@@ -5,6 +5,7 @@
   "nothing": "Kenderaan ini tidak mempunyai satu pun nilai yang dilaras oleh halaman ini.",
   "showGraph": "Graf langsung",
   "alsoSets": "Turut menetapkan {{list}}",
+  "alsoScales": "Berubah pada kadar yang sama: {{list}}",
   "was": "Kenderaan mempunyai {{value}}",
   "revert": "Kembalikan",
   "usual": "Julat biasa {{lo}} hingga {{hi}} {{unit}}",

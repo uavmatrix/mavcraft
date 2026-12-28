@@ -5,6 +5,7 @@
   "nothing": "Phương tiện này không có giá trị nào mà các trang này chỉnh.",
   "showGraph": "Đồ thị trực tiếp",
   "alsoSets": "Cũng đặt {{list}}",
+  "alsoScales": "Thay đổi theo cùng tỷ lệ: {{list}}",
   "was": "Phương tiện đang có {{value}}",
   "revert": "Hoàn tác",
   "usual": "Dải thường dùng {{lo}} đến {{hi}} {{unit}}",

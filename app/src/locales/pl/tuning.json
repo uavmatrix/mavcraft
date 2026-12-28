@@ -5,6 +5,7 @@
   "nothing": "Ten pojazd nie ma żadnej z wartości, które stroją te strony.",
   "showGraph": "Wykres na żywo",
   "alsoSets": "Ustawia także {{list}}",
+  "alsoScales": "Zmienia się w tej samej proporcji: {{list}}",
   "was": "Pojazd ma {{value}}",
   "revert": "Cofnij",
   "usual": "Typowy zakres {{lo}} do {{hi}} {{unit}}",

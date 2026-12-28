@@ -17,6 +17,7 @@ import {
 } from "../../../lib/tuneStore";
 import {
   blocked,
+  ownRatios,
   pctChange,
   review,
   shownValue,
@@ -139,7 +140,9 @@ export function TuneRow({ def }: { def: TuneDef }) {
   const linked = !!def.links?.length;
   // A typed value stays as typed; only the slider keeps to the steps.
   const set = (shown: number) => edit(def.name, toStored(def, shown), linked);
-  const help = t(`tuning.h.${def.key}`, { defaultValue: "" });
+  const own = useApp((s) => ownRatios(s.params));
+  // "I follows at a tenth": a multicopter's ratio.
+  const help = own && def.links?.some((l) => l.k !== 1) ? "" : t(`tuning.h.${def.key}`, { defaultValue: "" });
   const [lo, hi] = def.hard;
   const pct = (x: number) => ((x - lo) / (hi - lo)) * 100;
   const shown = value * (def.scale ?? 1);
@@ -244,9 +247,9 @@ export function TuneRow({ def }: { def: TuneDef }) {
         )}
         {def.links?.length ? (
           <div className="text-[10px] text-dim">
-            {t("tuning.alsoSets", {
+            {t(own ? "tuning.alsoScales" : "tuning.alsoSets", {
               list: def.links
-                .map((l) => (l.k === 1 ? l.name : `${l.name} ×${l.k}`))
+                .map((l) => (own || l.k === 1 ? l.name : `${l.name} ×${l.k}`))
                 .join(", "),
             })}
           </div>

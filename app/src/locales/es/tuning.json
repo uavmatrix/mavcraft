@@ -5,6 +5,7 @@
   "nothing": "Este vehículo no tiene ninguno de los valores que estas páginas ajustan.",
   "showGraph": "Gráfico en vivo",
   "alsoSets": "También establece {{list}}",
+  "alsoScales": "Cambia en la misma proporción: {{list}}",
   "was": "El vehículo tiene {{value}}",
   "revert": "Revertir",
   "usual": "Rango habitual {{lo}} a {{hi}} {{unit}}",

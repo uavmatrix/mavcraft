@@ -5,6 +5,7 @@
   "nothing": "Dit voertuig heeft geen van de waarden die deze pagina's afstellen.",
   "showGraph": "Live grafiek",
   "alsoSets": "Stelt ook {{list}} in",
+  "alsoScales": "Verandert in dezelfde verhouding: {{list}}",
   "was": "Voertuig heeft {{value}}",
   "revert": "Herstellen",
   "usual": "Gebruikelijk bereik {{lo}} tot {{hi}} {{unit}}",

@@ -5,6 +5,7 @@
   "nothing": "이 기체에는 이 페이지들이 조정하는 값이 하나도 없습니다.",
   "showGraph": "실시간 그래프",
   "alsoSets": "{{list}}도 함께 설정",
+  "alsoScales": "같은 비율로 변경됨: {{list}}",
   "was": "기체 값 {{value}}",
   "revert": "되돌리기",
   "usual": "일반 범위 {{lo}}~{{hi}} {{unit}}",

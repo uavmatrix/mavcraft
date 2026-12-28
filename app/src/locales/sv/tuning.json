@@ -5,6 +5,7 @@
   "nothing": "Den här farkosten har inga av de värden dessa sidor trimmar.",
   "showGraph": "Livegraf",
   "alsoSets": "Sätter även {{list}}",
+  "alsoScales": "Ändras i samma proportion: {{list}}",
   "was": "Farkosten har {{value}}",
   "revert": "Återställ",
   "usual": "Vanligt intervall {{lo}} till {{hi}} {{unit}}",

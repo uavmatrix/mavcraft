@@ -5,6 +5,7 @@
   "nothing": "Questo veicolo non ha nessuno dei valori che queste pagine regolano.",
   "showGraph": "Grafico in tempo reale",
   "alsoSets": "Imposta anche {{list}}",
+  "alsoScales": "Cambia nella stessa proporzione: {{list}}",
   "was": "Il veicolo ha {{value}}",
   "revert": "Ripristina",
   "usual": "Intervallo usuale da {{lo}} a {{hi}} {{unit}}",

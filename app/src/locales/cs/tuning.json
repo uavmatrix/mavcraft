@@ -5,6 +5,7 @@
   "nothing": "Toto vozidlo nemá žádné hodnoty, které tyto stránky ladí.",
   "showGraph": "Živý graf",
   "alsoSets": "Nastaví také {{list}}",
+  "alsoScales": "Mění se ve stejném poměru: {{list}}",
   "was": "Vozidlo má {{value}}",
   "revert": "Vrátit",
   "usual": "Obvyklý rozsah {{lo}} až {{hi}} {{unit}}",

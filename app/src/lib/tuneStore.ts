@@ -10,6 +10,7 @@ import i18n from "../i18n";
 import {
   blocked,
   defFor,
+  ownRatios,
   planWrites,
   sameValue,
   valueOf,
@@ -55,7 +56,7 @@ export function edit(name: string, to: number, withLinks = false) {
   const { pending: p, linked: l } = useTune.getState();
   const pending = { ...p };
   const linked = { ...l };
-  if (cur !== undefined && sameValue(cur, value) && !withLinks) {
+  if (cur !== undefined && sameValue(cur, value) && (!withLinks || ownRatios(params()))) {
     delete pending[name];
     delete linked[name];
   } else {

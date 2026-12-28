@@ -5,6 +5,7 @@
   "nothing": "Bu araçta bu sayfaların ayarladığı değerlerin hiçbiri yok.",
   "showGraph": "Canlı grafik",
   "alsoSets": "Ayrıca {{list}} değerini ayarlar",
+  "alsoScales": "Aynı oranda değişir: {{list}}",
   "was": "Araçta {{value}} var",
   "revert": "Geri al",
   "usual": "Olağan aralık {{lo}} – {{hi}} {{unit}}",

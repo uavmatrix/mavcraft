@@ -5,6 +5,7 @@
   "nothing": "Tällä ilma-aluksella ei ole yhtään näiden sivujen säätämiä arvoja.",
   "showGraph": "Reaaliaikainen kaavio",
   "alsoSets": "Asettaa myös {{list}}",
+  "alsoScales": "Muuttuu samassa suhteessa: {{list}}",
   "was": "Ilma-aluksella on {{value}}",
   "revert": "Palauta",
   "usual": "Tavanomainen alue {{lo}} – {{hi}} {{unit}}",

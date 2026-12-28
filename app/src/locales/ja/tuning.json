@@ -5,6 +5,7 @@
   "nothing": "この機体には、これらのページで調整する値がありません。",
   "showGraph": "ライブグラフ",
   "alsoSets": "{{list}} も設定します",
+  "alsoScales": "同じ比率で変わります: {{list}}",
   "was": "機体の現在の値: {{value}}",
   "revert": "元に戻す",
   "usual": "通常の範囲 {{lo}} から {{hi}} {{unit}}",
