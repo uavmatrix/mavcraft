@@ -2308,10 +2308,10 @@ mod tests {
     fn a_kept_text_tells_its_age() {
         let mut v = VehicleState::new();
         v.apply(0, &text(0, 0, "Battery 1 is low"));
-        v.opened -= Duration::from_secs(1200);
+        v.opened -= Duration::from_secs(5);
         v.apply(1, &text(0, 0, "Mission: 3 WP"));
         let ages: Vec<_> = v.past_texts().iter().map(|p| p.age_ms / 1000).collect();
-        assert_eq!(ages, [1200, 0]);
+        assert_eq!(ages, [5, 0]);
         // Replayed: against the log's clock, also where that is paused.
         let mut v = VehicleState::new();
         v.log_time_us = Some(1_797_781_409_000_000);
