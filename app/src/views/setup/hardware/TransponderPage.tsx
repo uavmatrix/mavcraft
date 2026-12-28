@@ -29,16 +29,35 @@ import {
 } from "../../../lib/transponder";
 import { Lead } from "../common";
 import { MetaParam, usePx4MetaLoaded } from "../px4/MetaParam";
-import { namedOptions, Notice, Stat, StatStrip } from "./common";
+import { namedOptions, Notice, Stat, StatStrip, useAdded } from "./common";
 
 export function TransponderPage() {
   const px4 = useApp((s) => s.t?.firmware === "px4");
   return px4 ? <Px4TransponderPage /> : <ApTransponderPage />;
 }
 
+/** What ArduPilot adds once a type is picked. */
+const ADSB_PARAMS = [
+  "ADSB_LIST_MAX",
+  "ADSB_LIST_RADIUS",
+  "ADSB_LIST_ALT",
+  "ADSB_ICAO_ID",
+  "ADSB_ICAO_SPECL",
+  "ADSB_EMIT_TYPE",
+  "ADSB_LEN_WIDTH",
+  "ADSB_OFFSET_LAT",
+  "ADSB_OFFSET_LON",
+  "ADSB_RF_CAPABLE",
+  "ADSB_RF_SELECT",
+  "ADSB_SQUAWK",
+  "ADSB_OPTIONS",
+  "ADSB_LOG",
+];
+
 function ApTransponderPage() {
   const { t } = useTranslation();
   const type = useParam("ADSB_TYPE");
+  useAdded(!!type, ADSB_PARAMS);
   const rf = useParam("ADSB_RF_SELECT") ?? 0;
   return (
     <div>

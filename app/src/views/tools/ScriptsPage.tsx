@@ -32,6 +32,7 @@ import {
 import { LuaEditor, type LuaEditorHandle } from "../../components/LuaEditor";
 import { Markdown } from "../../components/Markdown";
 import { ParamNumber, ParamSeg, Row, setParamBit, useParam } from "../../components/ParamControls";
+import { useAdded } from "../setup/hardware/common";
 import { openExternal } from "../../lib/help";
 import { NeedVehicle, useHasVehicle } from "./common";
 
@@ -665,12 +666,16 @@ function AppletView() {
 
 // ------------------------------------------------------------------ settings
 
+/** What ArduPilot adds once scripting is on. */
+const SCR_PARAMS = ["SCR_HEAP_SIZE", "SCR_VM_I_COUNT", "SCR_DEBUG_OPTS"];
+
 function SettingsPanel() {
   const { t } = useTranslation();
   const [touched, setTouched] = useState(false);
   const enable = useParam("SCR_ENABLE");
   const heap = useParam("SCR_HEAP_SIZE");
   const dbg = useParam("SCR_DEBUG_OPTS");
+  useAdded(!!enable, SCR_PARAMS);
   const set = useScripts((s) => s.set);
   const firstEnable = useRef(enable);
   const firstHeap = useRef(heap);

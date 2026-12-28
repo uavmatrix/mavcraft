@@ -10,18 +10,22 @@ import { ParamNumber, ParamSelect, Row, SectionTitle, useParam } from "../../../
 import { Lead } from "../common";
 import { MetaParam, usePx4MetaLoaded } from "../px4/MetaParam";
 import { RebootToSee } from "../px4/RebootToSee";
-import { ChannelSelect, namedOptions, Notice } from "./common";
+import { ChannelSelect, namedOptions, Notice, useAdded } from "./common";
 
 export function GimbalPage() {
   const px4 = useApp((s) => s.t?.firmware === "px4");
   return px4 ? <Px4GimbalPage /> : <ApGimbalPage />;
 }
 
+/** What ArduPilot adds once a type is picked. */
+const MOUNT_PARAMS = ["MNT1_DEFLT_MODE", "MNT1_RC_RATE", "MNT1_ROLL_MIN", "MNT1_ROLL_MAX", "MNT1_PITCH_MIN", "MNT1_PITCH_MAX", "MNT1_YAW_MIN", "MNT1_YAW_MAX"];
+
 const RC_CHANNELS = Array.from({ length: 16 }, (_, i) => i + 1);
 
 function ApGimbalPage() {
   const { t } = useTranslation();
   const type = useParam("MNT1_TYPE");
+  useAdded(!!type, MOUNT_PARAMS);
   const params = useApp((s) => s.params);
   const armed = useVehicle((v) => v.armed, false);
   const cls = useVehicle((v) => v.class, null);
