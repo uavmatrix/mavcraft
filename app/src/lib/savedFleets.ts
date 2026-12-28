@@ -306,6 +306,7 @@ export async function restoreOtherLinks(main: string, want: string[]) {
   if (mine !== session) return;
   if (info) noteOpenLinks(info.links ?? [], info.connected, info.demo, info.simLinks);
   const s = useApp.getState();
+  // Links, not drones: nothing may have been heard on them yet.
   if (opened) s.toast("ok", i18n.t("fleets.restored", { count: opened }));
   if (failed.length) s.toast("warn", i18n.t("fleets.restoreFailed", { count: failed.length }));
 }
