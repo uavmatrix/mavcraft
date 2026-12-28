@@ -969,12 +969,12 @@ mod tests {
     /// from 0°, 0° until the GPS has its first fix, and jumps to the real one.
     #[test]
     fn only_a_jump_while_armed_is_a_gps_glitch() {
-        // The GPS check for 60 s, armed from 20 s to 50 s, away from the field until `far` ends.
-        let gps = |far: std::ops::Range<u64>| {
+        // The GPS check for 60 s, armed for `armed` and near 0°, 0° for `far` (tenths of a second).
+        let gps = |armed: std::ops::Range<u64>, far: std::ops::Range<u64>| {
             let mut d = Vec::new();
             for i in 0..600u64 {
                 let t = T0 + 1000 + i * 100_000;
-                frame(&mut d, t, 1, 1, hb((200..500).contains(&i), 5));
+                frame(&mut d, t, 1, 1, hb(armed.contains(&i), 5));
                 let (lat, lon) = if far.contains(&i) {
                     (1638 + i as i32, -562)
                 } else {
@@ -1009,16 +1009,19 @@ mod tests {
             r.checks.into_iter().find(|c| c.id == "gps").unwrap()
         };
         use analysis::Status;
-        // The first fix before arming, and one after the landing.
-        for far in [0..90, 520..530] {
-            let c = gps(far);
+        // The first fix before arming, a jump after the landing, and the first fix of a log that never armed.
+        for (armed, far) in [(200..500, 0..90), (200..500, 520..530), (0..0, 0..90)] {
+            let c = gps(armed, far);
             assert_eq!((c.status, c.reason), (Status::Pass, "ok"), "{c:?}");
         }
         // Away and back in flight.
-        let c = gps(300..310);
+        let c = gps(200..500, 300..310);
         assert_eq!((c.status, c.reason), (Status::Warn, "glitch"), "{c:?}");
         assert_eq!(c.values["count"], 2);
         assert!((c.t.unwrap() - 30.0).abs() < 0.2, "{c:?}");
+        // Right when it armed.
+        let c = gps(200..500, 0..200);
+        assert_eq!((c.status, c.reason), (Status::Warn, "glitch"), "{c:?}");
     }
 
     #[test]
