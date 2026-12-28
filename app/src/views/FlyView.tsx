@@ -41,6 +41,7 @@ import { FleetPanel } from "../components/FleetPanel";
 import { FlightStrip } from "../components/FlightStrip";
 import { useFleetShown } from "../lib/fleet";
 import { attachMap, detachMap } from "../lib/mapWindow";
+import { waypointFlown } from "../lib/missionProgress";
 import { TELE_SIZES } from "../lib/teleStrip";
 import { swapsOnDoubleClick } from "../lib/swapView";
 import { flyHudAway, flyVideo } from "../lib/flyPanel";
@@ -670,6 +671,7 @@ function TouchPanel({ off, bottom, onTap, children }: { off: boolean; bottom: nu
 export function TelemetryStrip({ bottom = 0, windowed = false }: { bottom?: number; windowed?: boolean }) {
   const { t } = useTranslation();
   const tel = useApp((s) => s.t);
+  const missionMode = useApp((s) => s.profile?.commands.mission);
   const old = useApp(valuesOld);
   useUnits((u) => `${u.dist}${u.alt}${u.speed}${u.vspeed}`); // re-render on a unit change
   const pos = useApp((s) => s.settings.teleCard);
@@ -725,13 +727,14 @@ export function TelemetryStrip({ bottom = 0, windowed = false }: { bottom?: numb
   const style: React.CSSProperties = at ? { left: at.x, top: at.y } : { left: 10, bottom };
   const moving = drag || !spot?.h ? "" : " transition-[left,top] duration-150";
 
+  const wp = waypointFlown(tel, missionMode);
   const all: [string, string, string | undefined, string][] = [
     [t("tele.alt"), fmtNum("alt", tel.alt_rel), unitOf("alt"), "alt_rel"],
     [t("tele.gs"), fmtNum("speed", tel.groundspeed), unitOf("speed"), "groundspeed"],
     [t("tele.vs"), fmtNum("vspeed", tel.climb), unitOf("vspeed"), "climb"],
     [t("tele.hdg"), fmtValue(tel.heading, 0, true), "°", "heading"],
     [t("tele.home"), tel.has_home ? fmtDistance(tel.dist_to_home) : "—", undefined, "dist_to_home"],
-    [t("tele.wp"), tel.wp_current ? `${tel.wp_current} · ${fmtDistance(tel.wp_dist)}` : "—", undefined, "wp_dist"],
+    [t("tele.wp"), wp !== null ? `${wp} · ${fmtDistance(tel.wp_dist)}` : "—", undefined, "wp_dist"],
     [t("tele.thr"), String(tel.throttle), "%", "throttle"],
     [t("tele.current"), tel.battery_current.toFixed(1), "A", "battery_current"],
   ];

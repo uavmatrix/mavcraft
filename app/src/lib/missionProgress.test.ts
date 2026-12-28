@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { missionProgress, routeParts, wpState, type MissionProgress } from "./missionProgress";
+import { missionProgress, routeParts, waypointFlown, wpState, type MissionProgress } from "./missionProgress";
 
 // Home and four places 1000 m apart, going north. Row 3 is not a place (a camera trigger).
 const M = 1 / 111_320;
@@ -7,6 +7,24 @@ const route = [0, 1, 2, 4, 5].map((seq, i) => ({ seq, lat: 60 + i * 1000 * M, lo
 const tel = (wp: number, m: number, o = {}) => ({ armed: true, mode: "AUTO", wp_current: wp, lat: 60 + m * M, lon: 7, has_position: true, mission_state: 3, ...o });
 const step = (p: MissionProgress | null, t: ReturnType<typeof tel> | null, trail: [number, number][] = []) => missionProgress(p, t, "AUTO", route, trail);
 const trailTo = (m: number, from = 0): [number, number][] => Array.from({ length: Math.ceil((m - from) / 50) + 1 }, (_, i) => [60 + (from + i * 50) * M, 7]);
+
+describe("the waypoint the distance is to", () => {
+  it("is the current item while the mission is flown", () => {
+    expect(waypointFlown({ mode: "AUTO", wp_current: 2, mission_state: 3 }, "AUTO")).toBe(2);
+    // Not every version sends the state.
+    expect(waypointFlown({ mode: "MISSION", wp_current: 2, mission_state: 0 }, "MISSION")).toBe(2);
+    // The landing part of a mission, flown in a mode of its own.
+    expect(waypointFlown({ mode: "AUTO RTL", wp_current: 7, mission_state: 3 }, "AUTO")).toBe(7);
+  });
+  it("is none once it left the mission: the distance is to home or the point picked", () => {
+    expect(waypointFlown({ mode: "RTL", wp_current: 2, mission_state: 2 }, "AUTO")).toBeNull();
+    expect(waypointFlown({ mode: "GUIDED", wp_current: 2, mission_state: 0 }, "AUTO")).toBeNull();
+  });
+  it("is none without a mission, and as sent while its modes aren't known", () => {
+    expect(waypointFlown({ mode: "GUIDED", wp_current: 0 }, "AUTO")).toBeNull();
+    expect(waypointFlown({ mode: "?", wp_current: 2 }, null)).toBe(2);
+  });
+});
 
 describe("missionProgress", () => {
   it("has nothing flown on the ground, without a mission mode, or without a route", () => {
