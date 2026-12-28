@@ -5,8 +5,9 @@
 //! The UI keeps home in mission slot 0 (ArduPilot's layout); a `.plan` keeps it
 //! in `plannedHomePosition`, so it moves between the two on the way in and out.
 //! Complex items (survey, corridor scan) are flattened into the simple items QGC
-//! stored with them, and `DO_JUMP` targets are remapped from QGC's `doJumpId` to
-//! the flattened sequence numbers.
+//! stored with them, landing patterns into the ones QGC writes to the vehicle for
+//! them (it stores none), and `DO_JUMP` targets are remapped from QGC's
+//! `doJumpId` to the flattened sequence numbers.
 
 use std::collections::HashMap;
 
@@ -14,11 +15,18 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::mission::{
-    cmd, has_yaw, px4_yaw, renumber, xy_from_file, MissionItem, FRAME_GLOBAL, YAW_NORTH,
+    cmd, has_yaw, px4_yaw, renumber, xy_from_file, MissionItem, FRAME_GLOBAL,
+    FRAME_GLOBAL_RELATIVE_ALT, FRAME_MISSION, YAW_NORTH,
 };
 use crate::Error;
 
 const DO_JUMP: u16 = 177;
+// In a landing pattern.
+const NAV_LOITER_TO_ALT: u16 = 31;
+const NAV_VTOL_LAND: u16 = 85;
+const DO_SET_CAM_TRIGG_DIST: u16 = 206;
+const IMAGE_STOP_CAPTURE: u16 = 2001;
+const VIDEO_STOP_CAPTURE: u16 = 2501;
 /// MAV_AUTOPILOT_PX4, a plan's `firmwareType`.
 const PX4: u8 = 12;
 
@@ -180,6 +188,78 @@ fn simple(
     Ok(())
 }
 
+/// The rows of a landing pattern, as QGC writes them to the vehicle. Its start
+/// also has a place here, the approach, as in our own patterns: ArduPilot goes
+/// to the landing whose start is nearest. None for other complex items.
+fn landing(v: &Value) -> Option<Vec<MissionItem>> {
+    let vtol = match v["complexItemType"].as_str()? {
+        "fwLandingPattern" => false,
+        "vtolLandingPattern" => true,
+        _ => return None,
+    };
+    let place = |key: &str| {
+        let c = &v[key];
+        Some((num(&c[0])?, num(&c[1])?, num(&c[2])? as f32))
+    };
+    let on = |key: &str, default: bool| v[key].as_bool().unwrap_or(default);
+    // Version 1 called the approach the loiter, and had a frame for each end.
+    let approach = place("landingApproachCoordinate").or_else(|| place("loiterCoordinate"))?;
+    let land = place("landCoordinate")?;
+    let relative = v["altitudesAreRelative"]
+        .as_bool()
+        .unwrap_or_else(|| on("loiterAltitudeRelative", true) || on("landAltitudeRelative", true));
+    let row = |command: u16, params: [f32; 4], at: Option<(f64, f64, f32)>| {
+        let (x, y, z) = at.unwrap_or_default();
+        MissionItem {
+            command,
+            frame: match (at, relative) {
+                (None, _) => FRAME_MISSION,
+                (_, true) => FRAME_GLOBAL_RELATIVE_ALT,
+                (_, false) => FRAME_GLOBAL,
+            },
+            param1: params[0],
+            param2: params[1],
+            param3: params[2],
+            param4: params[3],
+            ..MissionItem::waypoint(0, x, y, z)
+        }
+    };
+    let start = Some((approach.0, approach.1, 0.0));
+    let mut out = vec![row(cmd::DO_LAND_START, [0.0; 4], start)];
+    if on("useDoChangeSpeed", false) {
+        let speed = num(&v["finalApproachSpeed"])? as f32;
+        out.push(row(cmd::DO_CHANGE_SPEED, [0.0, speed, -1.0, 0.0], None));
+    }
+    if on("stopTakingPhotos", false) {
+        out.push(row(DO_SET_CAM_TRIGG_DIST, [0.0; 4], None));
+        out.push(row(IMAGE_STOP_CAPTURE, [0.0; 4], None));
+    }
+    // QGC's own spelling of the key.
+    if on("stopVideoPhotos", false) {
+        out.push(row(VIDEO_STOP_CAPTURE, [0.0; 4], None));
+    }
+    out.push(if on("useLoiterToAlt", true) {
+        let radius = num(&v["loiterRadius"])? as f32;
+        let radius = if on("loiterClockwise", true) {
+            radius
+        } else {
+            -radius
+        };
+        // Leave towards the landing, on the circle's tangent.
+        let params = [1.0, radius, 0.0, 1.0];
+        row(NAV_LOITER_TO_ALT, params, Some(approach))
+    } else {
+        row(cmd::NAV_WAYPOINT, [0.0, 0.0, 0.0, f32::NAN], Some(approach))
+    });
+    out.push(if vtol {
+        let params = [0.0, 0.0, 0.0, f32::NAN];
+        row(NAV_VTOL_LAND, params, Some(land))
+    } else {
+        row(cmd::NAV_LAND, [0.0; 4], Some(land))
+    });
+    Some(out)
+}
+
 /// Read a `.plan` document. A yaw of 0 in another app's plan for PX4 is north.
 /// MavCraft's own files have 0 where no yaw was chosen, and so do plans for
 /// ArduPilot, which has no yaw there.
@@ -215,7 +295,10 @@ pub fn from_plan_file(text: &str) -> Result<PlanFile, Error> {
                             simple(s, &mut items, &mut jumps)?;
                         }
                     }
-                    _ => skipped += 1,
+                    _ => match landing(v) {
+                        Some(rows) => items.extend(rows),
+                        None => skipped += 1,
+                    },
                 }
             }
             _ => simple(v, &mut items, &mut jumps)?,
@@ -479,6 +562,80 @@ mod tests {
         assert_eq!(p.fence.circles[0].radius, 300.0);
         assert_eq!(p.rally.len(), 2);
         assert_eq!(p.rally[1].alt, 40.0);
+    }
+
+    /// A plan with one landing pattern, `with` its own fields.
+    fn landing_plan(kind: &str, with: Value) -> PlanFile {
+        let mut item = json!({
+            "type": "ComplexItem", "complexItemType": kind, "version": 2,
+            "altitudesAreRelative": true,
+            "landCoordinate": [-35.3632, 149.1652, 2.0],
+            "landingApproachCoordinate": [-35.3670, 149.1600, 40.0],
+            "loiterClockwise": false, "loiterRadius": 75, "useLoiterToAlt": true,
+            "stopTakingPhotos": false, "stopVideoPhotos": false,
+        });
+        for (k, v) in with.as_object().unwrap() {
+            item[k] = v.clone();
+        }
+        let wp = |id: i64, command: u16, p1: f64| {
+            json!({ "type": "SimpleItem", "command": command, "doJumpId": id, "frame": 3,
+                "autoContinue": true, "params": [p1, 1, 0, 0, -35.36, 149.16, 50] })
+        };
+        let plan = json!({
+            "fileType": "Plan", "groundStation": "QGroundControl", "version": 1,
+            "mission": {
+                "firmwareType": 3, "plannedHomePosition": [-35.3632, 149.1652, 584],
+                "items": [wp(1, 22, 15.0), item, wp(9, 16, 0.0), wp(10, 177, 9.0)],
+            },
+        });
+        from_plan_file(&plan.to_string()).unwrap()
+    }
+
+    #[test]
+    fn reads_qgc_landing_patterns() {
+        let p = landing_plan("fwLandingPattern", json!({}));
+        assert_eq!(p.skipped, 0);
+        let commands: Vec<u16> = p.mission.iter().map(|i| i.command).collect();
+        assert_eq!(commands, [16, 22, 189, 31, 21, 16, 177]);
+        let (start, loiter, land) = (&p.mission[2], &p.mission[3], &p.mission[4]);
+        assert_eq!((start.x, start.y), (-35.3670, 149.1600));
+        assert_eq!(
+            (loiter.param1, loiter.param2, loiter.param3, loiter.param4),
+            (1.0, -75.0, 0.0, 1.0)
+        );
+        assert_eq!((loiter.x, loiter.z, loiter.frame), (-35.3670, 40.0, 3));
+        assert_eq!((land.x, land.y, land.z), (-35.3632, 149.1652, 2.0));
+        // The jump still goes to the waypoint after the landing.
+        assert_eq!(p.mission[6].param1, 5.0);
+
+        // For a VTOL, straight in, above sea level, stopping the camera first.
+        let p = landing_plan(
+            "vtolLandingPattern",
+            json!({ "useLoiterToAlt": false, "altitudesAreRelative": false,
+                "stopTakingPhotos": true, "stopVideoPhotos": true,
+                "useDoChangeSpeed": true, "finalApproachSpeed": 14.0 }),
+        );
+        let commands: Vec<u16> = p.mission.iter().map(|i| i.command).collect();
+        assert_eq!(
+            commands,
+            [16, 22, 189, 178, 206, 2001, 2501, 16, 85, 16, 177]
+        );
+        assert_eq!((p.mission[3].param1, p.mission[3].param2), (0.0, 14.0));
+        assert_eq!(p.mission[4].frame, FRAME_MISSION);
+        assert_eq!((p.mission[7].frame, p.mission[7].z), (FRAME_GLOBAL, 40.0));
+        assert!(p.mission[8].param4.is_nan());
+    }
+
+    #[test]
+    fn reads_the_first_version_of_a_landing_pattern() {
+        let v1 = json!({ "version": 1, "altitudesAreRelative": null, "useLoiterToAlt": null,
+            "landingApproachCoordinate": null, "loiterCoordinate": [-35.37, 149.15, 60],
+            "loiterAltitudeRelative": false, "landAltitudeRelative": false });
+        let p = landing_plan("fwLandingPattern", v1);
+        assert_eq!(p.skipped, 0);
+        let loiter = &p.mission[3];
+        assert_eq!((loiter.command, loiter.frame), (31, FRAME_GLOBAL));
+        assert_eq!((loiter.x, loiter.z), (-35.37, 60.0));
     }
 
     /// Written by Mission Planner's own code.
