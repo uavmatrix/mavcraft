@@ -6,6 +6,7 @@ import {
   addedPerms,
   compareVersions,
   isVoicePack,
+  keptVersion,
   listings,
   pluginAdds,
   pluginName,
@@ -148,6 +149,18 @@ describe("plugin listings", () => {
     expect(l.manifest.permissions).not.toContain("net");
     const [same] = listings(state({ installed: [installed(v2)] }), index([v1]));
     expect(same.update).toBeNull();
+  });
+
+  it("calls going back to the newer version an update, not a roll back", () => {
+    const [v1, v2] = [manifest({ version: "1.9.0" }), manifest({ version: "1.10.0" })];
+    const kept = (m: Manifest, previous: string | null, idx: Manifest[], p: Partial<InstalledPlugin> = {}) =>
+      keptVersion(listings(state({ installed: [installed(m, { previous, ...p })] }), index(idx))[0]);
+    expect(kept(v2, null, [v2])).toBeNull();
+    expect(kept(v2, "1.9.0", [v2])).toEqual({ v: "1.9.0", newer: false });
+    // Rolled back: the kept version is the newer one. Update offers it already, unless the registry can't be reached.
+    expect(kept(v1, "1.10.0", [v2])).toBeNull();
+    expect(kept(v1, "1.10.0", [])).toEqual({ v: "1.10.0", newer: true });
+    expect(kept(v2, "1.9.0", [v2], { source: "sideload" })).toBeNull();
   });
 });
 

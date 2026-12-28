@@ -18,6 +18,7 @@ import {
   flies,
   fullAccess,
   isHelper,
+  keptVersion,
   kindKey,
   isVoicePack,
   listings,
@@ -168,6 +169,7 @@ function Detail({ l }: { l: Listing }) {
   const armed = useFleet((s) => s.vehicles.some((v) => v.armed));
   const m = l.manifest;
   const inst = l.installed;
+  const kept = keptVersion(l);
   // Its manifest can't be read: what this version may do isn't known. The registry
   // can name it, but may hold another version.
   const unread = !!inst && !inst.manifest;
@@ -215,9 +217,9 @@ function Detail({ l }: { l: Listing }) {
             {inst.enabled ? t("plugins.turnOff") : t("plugins.turnOn")}
           </button>
         )}
-        {inst?.previous && inst.source === "registry" && (
-          <button className="btn h-7 px-3 text-xs" disabled={!!busy || armed} onClick={() => void rollback(inst.id)}>
-            {t("plugins.rollback", { v: inst.previous })}
+        {inst && kept && (
+          <button className="btn h-7 px-3 text-xs" disabled={!!busy || armed} title={armed ? t("plugins.updateArmed") : undefined} onClick={() => void rollback(inst.id)}>
+            {t(kept.newer ? "plugins.updateTo" : "plugins.rollback", { v: kept.v })}
           </button>
         )}
         {inst && (
