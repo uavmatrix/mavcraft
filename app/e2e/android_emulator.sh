@@ -15,8 +15,10 @@ trap 'pkill arducopter || true; pkill gst-launch || true' EXIT
 (cd "$RUNNER_TEMP" && "$HOME/sitl/arducopter" --model + --speedup 1 --defaults "$HOME/sitl/copter.parm" -I0 --home -35.363261,149.165230,584,353 >"$OUT/sitl.log" 2>&1 &)
 
 # Test stream into the emulator: RTP/H.264 to host UDP 5600, redirected to the emulator's UDP 5600.
+# I420 (4:2:0), as cameras send: left to choose, GStreamer makes 4:4:4, which the WebView can't decode.
 adb emu redir add udp:5600:5600 || true
-(gst-launch-1.0 -q videotestsrc is-live=true pattern=ball ! video/x-raw,width=1280,height=720,framerate=30/1 ! clockoverlay ! \
+(gst-launch-1.0 -q videotestsrc is-live=true pattern=ball ! video/x-raw,format=I420,width=1280,height=720,framerate=30/1 ! \
+  clockoverlay ! video/x-raw,format=I420 ! \
   x264enc tune=zerolatency speed-preset=ultrafast key-int-max=30 bitrate=2500 ! rtph264pay config-interval=1 pt=96 ! \
   udpsink host=127.0.0.1 port=5600 >"$OUT/gst.log" 2>&1 &) || true
 
