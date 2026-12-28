@@ -3,7 +3,7 @@
 // of. Another drone, a new connection (another drone may be on it, with the
 // same id) or arming for a flight asks again.
 import { create } from "zustand";
-import { shownSysid, useShownSysid } from "./fleet";
+import { shownSysid, useFleet, useShownSysid } from "./fleet";
 import { useHold } from "./setupVehicle";
 import { useApp } from "./store";
 
@@ -21,27 +21,37 @@ const forget = (sysid?: number) =>
 
 /** A heartbeat a second: how long a drone can still say armed after a test. */
 const LAG_MS = 3000;
-let test: { sysid: number | null; until: number } = { sysid: null, until: 0 };
+/** ArduPilot says armed during a motor test too: when each drone's last one ends. */
+const testUntil = new Map<number, number>();
 
 /** Motors turn for a test on the drone shown for `ms` (0: stopped now). */
-export function noteMotorTest(ms: number) {
-  test = { sysid: shownSysid(), until: Date.now() + ms + LAG_MS };
+export function noteMotorTest(ms: number, sysid = shownSysid()) {
+  if (sysid !== null) testUntil.set(sysid, Date.now() + ms + LAG_MS);
 }
 
-/** ArduPilot says armed during a motor test or a motor calibration too. The
- *  hold of a motor test lasts longer than the test, so its own time counts. */
-const testArmed = (sysid: number) => {
-  if (test.sysid === sysid && Date.now() < test.until) return true;
-  const held = useHold.getState().held;
-  return held?.sysid === sysid && held.kinds.some((k) => k !== "motorTest");
-};
+/** The one calibration that arms the drone. A motor test's own hold lasts longer than the test. */
+const calibrating = (sysid: number, held = useHold.getState().held) => held?.sysid === sysid && held.kinds.includes("compassMot");
+useHold.subscribe((s, p) => {
+  const was = p.held?.sysid;
+  if (was !== undefined && calibrating(was, p.held) && !calibrating(was, s.held)) noteMotorTest(0, was);
+});
+
+/** Armed, and not for a test: a flight. */
+const flying = (v: { sysid: number; armed: boolean }) => v.armed && !calibrating(v.sysid) && Date.now() >= (testUntil.get(v.sysid) ?? 0);
+const isSaid = (sysid: number) => Object.values(useSaid.getState()).some((ids) => ids.includes(sysid));
 
 useApp.subscribe((s, p) => {
   if (s.connected !== p.connected || s.linkUrl !== p.linkUrl) forget();
-  const sysid = s.t?.sysid;
-  if (!sysid || !s.t?.armed || testArmed(sysid)) return;
-  const said = useSaid.getState();
-  if (said.props.includes(sysid) || said.wheels.includes(sysid)) forget(sysid);
+  if (s.t && isSaid(s.t.sysid) && flying(s.t)) forget(s.t.sysid);
+});
+// The drones that aren't shown fly too, and one that left may come back as another.
+useFleet.subscribe((s, p) => {
+  if (s.vehicles === p.vehicles) return;
+  for (const v of p.vehicles) {
+    if (!isSaid(v.sysid)) continue;
+    const now = s.vehicles.find((n) => n.sysid === v.sysid);
+    if (!now || flying(now)) forget(v.sysid);
+  }
 });
 
 const saidOf = (s: Record<SafeKind, number[]>, kind: SafeKind, sysid: number | null) => sysid !== null && s[kind].includes(sysid);
