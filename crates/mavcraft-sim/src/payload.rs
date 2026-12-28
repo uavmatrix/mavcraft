@@ -432,6 +432,25 @@ impl Payload {
         );
     }
 
+    /// GIMBAL_MANAGER_SET_ATTITUDE. Only its angles: PX4 doesn't turn a servo
+    /// gimbal at a rate.
+    pub fn set_attitude(&mut self, m: &GIMBAL_MANAGER_SET_ATTITUDE_DATA, heading: f32) {
+        let [w, x, y, z] = m.q;
+        if m.q.iter().any(|v| !v.is_finite()) {
+            return;
+        }
+        let pitch = (2.0 * (w * y - z * x)).clamp(-1.0, 1.0).asin();
+        let yaw = (2.0 * (w * z + x * y)).atan2(1.0 - 2.0 * (y * y + z * z));
+        self.aim(
+            pitch.to_degrees(),
+            yaw.to_degrees(),
+            f32::NAN,
+            f32::NAN,
+            m.flags.bits(),
+            heading,
+        );
+    }
+
     /// A payload command. `None` when it isn't one; otherwise the result and
     /// any status text, with answers queued in `out`.
     pub fn command(

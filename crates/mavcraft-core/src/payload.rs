@@ -4,7 +4,8 @@
 //! never guessed:
 //! * Gimbal protocol v2: a gimbal manager answers GIMBAL_MANAGER_INFORMATION
 //!   (asked of every component of the vehicle). It is aimed with
-//!   MAV_CMD_DO_GIMBAL_MANAGER_PITCHYAW and GIMBAL_MANAGER_SET_PITCHYAW.
+//!   MAV_CMD_DO_GIMBAL_MANAGER_PITCHYAW and GIMBAL_MANAGER_SET_PITCHYAW, or
+//!   GIMBAL_MANAGER_SET_ATTITUDE where PX4 is the manager.
 //! * Mount protocol (v1): no gimbal manager, but the autopilot has a mount
 //!   configured (ArduPilot `MNT1_TYPE`/`MNT_TYPE`, PX4 `MNT_MODE_IN` set to a
 //!   v1 input). It is aimed with MAV_CMD_DO_MOUNT_CONTROL.
@@ -243,6 +244,9 @@ pub struct Store {
     lock: bool,
     /// Mount protocol: where we last aimed, to move from with rates.
     v1_target: Option<(f32, f32)>,
+    /// PX4's gimbal manager: where the stick has moved the aim to so far, and
+    /// whether its yaw is a bearing (yaw lock). None while nobody moves it.
+    px4_target: Option<(f32, f32, bool)>,
     last_stream: Option<Instant>,
     last_status_ask: Option<Instant>,
     /// Tracking we started, by vehicle, component and camera, kept while
@@ -801,6 +805,17 @@ pub(crate) fn euler(q: [f32; 4]) -> Option<(f32, f32, f32)> {
     Some((roll.to_degrees(), pitch.to_degrees(), yaw.to_degrees()))
 }
 
+/// The quaternion (w, x, y, z) of a pitch and yaw in degrees, level in roll.
+fn quat(pitch: f32, yaw: f32) -> [f32; 4] {
+    let (p, y) = (pitch.to_radians() / 2.0, yaw.to_radians() / 2.0);
+    [
+        p.cos() * y.cos(),
+        -p.sin() * y.sin(),
+        p.sin() * y.cos(),
+        p.cos() * y.sin(),
+    ]
+}
+
 fn text(b: &[u8]) -> String {
     let end = b.iter().position(|c| *c == 0).unwrap_or(b.len());
     String::from_utf8_lossy(&b[..end]).trim().to_string()
@@ -1106,7 +1121,11 @@ impl Gcs {
         match g.protocol {
             Protocol::V2 => {
                 me.gimbal_control(&g, false);
-                me.inner.payload.lock().unwrap().lock = lock;
+                {
+                    let mut s = me.inner.payload.lock().unwrap();
+                    s.lock = lock;
+                    s.px4_target = None;
+                }
                 if wait {
                     let r = me.command_long_to(
                         Some(g.comp),
@@ -1124,6 +1143,8 @@ impl Gcs {
                     // Its lock and retract state, at once.
                     me.request_message(g.comp, MSG_GIMBAL_MANAGER_STATUS);
                     r
+                } else if me.px4_manages(&g) {
+                    me.set_attitude(&g, pitch, yaw, lock)
                 } else {
                     me.set_pitchyaw(&g, pitch, yaw, f32::NAN, f32::NAN, lock)
                 }
@@ -1193,8 +1214,8 @@ impl Gcs {
 
     /// Move a gimbal at a rate, degrees per second (pitch up and yaw right
     /// positive); 0, 0 stops it. Sent at most every 80 ms, so a joystick can
-    /// call it every tick. The mount protocol has no rates: the target angle
-    /// moves instead.
+    /// call it every tick. The mount protocol and PX4 have no rates: the target
+    /// angle moves instead.
     pub fn gimbal_rate(&self, r: PartRef, pitch_rate: f32, yaw_rate: f32) -> Result<(), Error> {
         // Letting go of the stick aims nothing.
         let stop = pitch_rate == 0.0 && yaw_rate == 0.0;
@@ -1217,6 +1238,37 @@ impl Gcs {
             me.inner.payload.lock().unwrap().last_stream = Some(Instant::now());
         }
         match g.protocol {
+            Protocol::V2 if me.px4_manages(&g) => {
+                if stop {
+                    // It holds the last angle.
+                    me.inner.payload.lock().unwrap().px4_target = None;
+                    return Ok(());
+                }
+                me.gimbal_control(&g, false);
+                let heading = me.telemetry().heading;
+                let (pitch, yaw) = {
+                    let mut s = me.inner.payload.lock().unwrap();
+                    let (from, dt) = match s.px4_target.filter(|t| t.2 == g.locked) {
+                        Some((p, y, _)) => ((p, y), dt),
+                        // The stick just moved: go on from where it points.
+                        None => {
+                            let y = g.yaw.unwrap_or(0.0);
+                            let y = if g.locked { wrap180(y + heading) } else { y };
+                            ((g.pitch.unwrap_or(0.0), y), STREAM_PERIOD.as_secs_f32())
+                        }
+                    };
+                    let p = (from.0 + pitch_rate * dt).clamp(g.pitch_min, g.pitch_max);
+                    let y = from.1 + yaw_rate * dt;
+                    let y = if g.locked {
+                        wrap180(y)
+                    } else {
+                        y.clamp(g.yaw_min, g.yaw_max)
+                    };
+                    s.px4_target = Some((p, y, g.locked));
+                    (p, y)
+                };
+                me.set_attitude(&g, pitch, yaw, g.locked)
+            }
             Protocol::V2 => {
                 me.gimbal_control(&g, false);
                 let lock = g.locked;
@@ -1261,6 +1313,7 @@ impl Gcs {
         match g.protocol {
             Protocol::V2 => {
                 me.gimbal_control(&g, false);
+                me.inner.payload.lock().unwrap().px4_target = None;
                 let flag = match mode {
                     GimbalMode::Retract => GimbalManagerFlags::GIMBAL_MANAGER_FLAGS_RETRACT,
                     GimbalMode::Neutral => GimbalManagerFlags::GIMBAL_MANAGER_FLAGS_NEUTRAL,
@@ -1299,6 +1352,35 @@ impl Gcs {
             s.last_stream = Some(Instant::now());
         }
         due
+    }
+
+    /// Whether PX4 itself is the gimbal's manager (not a gimbal or companion
+    /// computer that is its own). It takes no GIMBAL_MANAGER_SET_PITCHYAW, and
+    /// turns servo gimbals by angle only.
+    fn px4_manages(&self, g: &GimbalView) -> bool {
+        self.firmware() == Firmware::Px4 && g.comp == self.target().1
+    }
+
+    /// Aim a gimbal PX4 manages, without waiting for an answer (degrees; the
+    /// yaw is a bearing with `lock`).
+    fn set_attitude(&self, g: &GimbalView, pitch: f32, yaw: f32, lock: bool) -> Result<(), Error> {
+        let (sys, _) = self.require_vehicle()?;
+        self.send(&MavMessage::GIMBAL_MANAGER_SET_ATTITUDE(
+            GIMBAL_MANAGER_SET_ATTITUDE_DATA {
+                flags: if lock {
+                    GimbalManagerFlags::GIMBAL_MANAGER_FLAGS_YAW_LOCK
+                } else {
+                    GimbalManagerFlags::empty()
+                },
+                q: quat(pitch, yaw),
+                angular_velocity_x: f32::NAN,
+                angular_velocity_y: f32::NAN,
+                angular_velocity_z: f32::NAN,
+                target_system: sys,
+                target_component: g.comp,
+                gimbal_device_id: g.device,
+            },
+        ))
     }
 
     fn set_pitchyaw(
@@ -1544,16 +1626,6 @@ mod tests {
     }
 
     /// Quaternion for pitch then yaw, degrees.
-    fn quat(pitch: f32, yaw: f32) -> [f32; 4] {
-        let (p, y) = (pitch.to_radians() / 2.0, yaw.to_radians() / 2.0);
-        [
-            p.cos() * y.cos(),
-            -p.sin() * y.sin(),
-            p.sin() * y.cos(),
-            p.cos() * y.sin(),
-        ]
-    }
-
     #[test]
     fn nothing_found_means_nothing_shown() {
         let v = view(&store(), &no_fallback(), 0.0, Instant::now());
