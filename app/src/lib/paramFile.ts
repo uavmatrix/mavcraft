@@ -180,6 +180,12 @@ export function defaultPicks(rows: DiffRow[], includeHeld = false): Set<string> 
   return new Set(rows.filter((r) => r.status === "changed" && (includeHeld ? r.hold !== "readOnly" && r.hold !== "identity" : !r.hold)).map((r) => r.name));
 }
 
+/** The rows of `now` with a value to write that were only in the file in `before`: the vehicle has them since. */
+export function nowThere(before: DiffRow[], now: DiffRow[]): DiffRow[] {
+  const missing = new Set(before.flatMap((r) => (r.status === "fileOnly" ? [r.name.toUpperCase()] : [])));
+  return now.filter((r) => r.status === "changed" && missing.has((r.fileName ?? r.name).toUpperCase()));
+}
+
 export interface DiffCounts {
   changed: number;
   same: number;
