@@ -1024,6 +1024,7 @@ impl Gcs {
         let mut paired_now = false;
         let mut sim_joined = false;
         let mut new_candidate = false;
+        let mut armed = None;
         // The same vehicle found on a second link: (link used, link ignored).
         let mut two_links: Option<(String, String)> = None;
         {
@@ -1287,6 +1288,9 @@ impl Gcs {
                     if e.guided_radius && matches!(msg, MavMessage::HEARTBEAT(_)) {
                         e.guided_radius = e.state.telemetry.mode == "GUIDED";
                     }
+                    if matches!(msg, MavMessage::HEARTBEAT(_)) {
+                        armed = Some(e.state.telemetry.armed);
+                    }
                 } else if e.link_id == src.id
                     && matches!(
                         msg,
@@ -1301,6 +1305,11 @@ impl Gcs {
             }
         }
         let active = self.inner.target_sys.load(Ordering::SeqCst);
+        // The active vehicle's is noted once its operator log entry is
+        // written (`on_message`): a disarm can end the log.
+        if let Some(armed) = armed.filter(|_| sysid != active) {
+            self.log_armed(sysid, armed);
+        }
         if new_candidate {
             self.emit(CoreEvent::PairingChanged);
         }
