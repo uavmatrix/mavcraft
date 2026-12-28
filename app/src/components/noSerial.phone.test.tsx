@@ -16,6 +16,7 @@ vi.mock("../lib/follow", async (load) => {
 });
 const { LinkDrawer } = await import("./LinkDrawer");
 const { YourPositionSection } = await import("./YourPositionSection");
+const { sourceFrom } = await import("../lib/follow");
 const { RtkPage } = await import("../views/setup/RtkPage");
 
 const text = (el: React.ReactElement) => renderToStaticMarkup(el);
@@ -33,6 +34,8 @@ describe("a phone has no serial port", () => {
     expect(html).toContain("NMEA over UDP");
     expect(html).toMatch(/value="off" selected/);
     expect(html).not.toMatch(/USB|serial/i);
+    // Off is what runs too, also with a port in settings brought over from a desktop.
+    expect(sourceFrom({ source: "serial", serialPort: "COM3", baud: 9600, tcpHost: "", tcpPort: 50000, udpPort: 10110 })).toBeNull();
   });
 
   it("RTK corrections come from a caster, also when a base on serial was picked before", () => {

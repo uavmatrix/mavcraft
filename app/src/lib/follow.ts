@@ -6,6 +6,7 @@ import { core, inTauri, type FollowOverview, type FollowSettings, type FollowSta
 import { definePrefs } from "./prefs";
 import { guarded } from "./safety";
 import { bearingDeg } from "./geo";
+import { isMobile } from "./platform";
 
 export const useFollowPrefs = definePrefs("follow", {
   /** Where your position comes from; "off" reads nothing. */
@@ -30,7 +31,8 @@ export function sourceFrom(p: Pick<Prefs, "source" | "serialPort" | "baud" | "tc
   const port = (n: number) => Number.isInteger(n) && n > 0 && n < 65536;
   switch (p.source) {
     case "serial":
-      return p.serialPort ? { kind: "serial", port: p.serialPort, baud: p.baud } : null;
+      // A phone has no serial ports, and its settings may come from a desktop.
+      return p.serialPort && !isMobile ? { kind: "serial", port: p.serialPort, baud: p.baud } : null;
     case "tcp":
       return p.tcpHost.trim() && port(p.tcpPort) ? { kind: "tcp", host: p.tcpHost.trim(), port: p.tcpPort } : null;
     case "udp":
