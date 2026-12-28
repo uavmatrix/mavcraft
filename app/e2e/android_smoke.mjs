@@ -109,7 +109,7 @@ await shot("1-start");
 // Links from a web page or a QR code (uavcast-link:<Connect ID>).
 const filledIn = async (id) => {
   for (let i = 0; i < 20; i++) {
-    if (await page.evaluate((v) => [...document.querySelectorAll("input")].some((x) => x.value === v), id).catch(() => false)) return true;
+    if (await page.evaluate((v) => [...document.querySelectorAll("input")].some((x) => x.value === v && x.getClientRects().length > 0), id).catch(() => false)) return true;
     await sleep(500);
   }
   return false;
