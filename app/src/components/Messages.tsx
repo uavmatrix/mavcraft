@@ -291,7 +291,7 @@ function silencedTag(t: TFunction, s: Silence, now: number) {
   );
 }
 
-function logRow(t: TFunction, r: LogRow, f: RowFlags) {
+export function logRow(t: TFunction, r: LogRow, f: RowFlags) {
   const lv = levelOf(r.item.severity);
   // A phone has no room for where it came from and how often: they squeezed the text out. A tap opens the row with both.
   const cols = isPhone
@@ -341,6 +341,7 @@ function details(t: TFunction, r: LogRow, f: RowFlags) {
         {r.count > 1
           ? t("messages.seenMany", { first: fmtClock(r.first), last: fmtClock(r.last), count: r.count })
           : t("messages.seenOnce", { at: fmtClock(r.first) })}
+        {isPhone && r.count > 1 && r.every !== null && ` · ${t("messages.every", { s: fmtEvery(r.every) })}`}
         {" · "}
         {sourceLabel(t, r.item)}
         {r.item.sysid !== null && ` · ${vehicleName(r.item.sysid)}`}
