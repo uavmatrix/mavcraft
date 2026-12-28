@@ -95,4 +95,10 @@ describe("full-access plugins", () => {
     expect(html).toContain("Let others in");
     expect(html).toContain("Bee (en)");
   });
+
+  it("start the settings afresh for another plugin, so a half typed key isn't saved for it", () => {
+    const key = (id: string) => PluginSettings({ m: { ...helper, id }, installed: true }).key;
+    expect(key("dev.example.a")).toBe(key("dev.example.a"));
+    expect(key("dev.example.a")).not.toBe(key("dev.example.b"));
+  });
 });
