@@ -6,6 +6,7 @@
 // typing.
 import { create } from "zustand";
 import { core, inTauri } from "./core";
+import { parseMeasureText, parseNumberText } from "./numberText";
 import { definePrefs } from "./prefs";
 
 export type Region = "faa" | "eu" | "other";
@@ -92,6 +93,15 @@ export const useRidPrefs = definePrefs("remoteId", {
 type Prefs = ReturnType<typeof useRidPrefs.getState>;
 
 const num = (v: number) => typeof v === "number" && Number.isFinite(v);
+
+/** The point as typed (decimal point or comma), or which part of it is wrong. No altitude is NaN. */
+export function typedPoint(lat: string, lon: string, alt: string): { fixedLat: number; fixedLon: number; fixedAlt: number } | "point" | "alt" {
+  const fixedLat = parseNumberText(lat);
+  const fixedLon = parseNumberText(lon);
+  if (fixedLat === null || fixedLon === null || !validLatLon(fixedLat, fixedLon)) return "point";
+  const fixedAlt = alt.trim() === "" ? NaN : parseMeasureText(alt);
+  return fixedAlt === null ? "alt" : { fixedLat, fixedLon, fixedAlt };
+}
 
 /** The core's settings from the saved prefs. */
 export function settingsFrom(p: Omit<Prefs, "set" | "reset">): RidSettings {
