@@ -82,4 +82,5 @@ rc=0
 timeout 600 node app/e2e/android_smoke.mjs http://127.0.0.1:9222 "$OUT" "$PKG" || rc=$?
 # The artifact is hard to reach from some places: the app's own log lines go to the job log too.
 grep -iE "mavcraft|RustStdoutStderr|chromium.*(error|fatal)|AndroidRuntime" "$OUT/logcat.txt" | tail -80 || true
+echo "codec lines:"; grep -iE "codec|ccodec|c2\.|omx|webview.*version" "$OUT/logcat.txt" | grep -viE "RustStdoutStderr" | tail -60 | cut -c1-260 || true
 exit $rc
