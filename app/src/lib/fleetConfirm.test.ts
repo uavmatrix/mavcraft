@@ -5,6 +5,8 @@ import table from "./vehicleCommands.fixture.json";
 
 let onEvent: (e: CoreEvent) => void = () => {};
 let refuse = false;
+let slim = false;
+vi.mock("./slimToasts", async (real) => ({ ...(await real<typeof import("./slimToasts")>()), get SLIM() { return slim; } }));
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: async (cmd: string) => {
     if (cmd === "fleet_run" && refuse) throw new Error("refused");
@@ -17,7 +19,8 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async (_n: string, cb: (
 const { confirmPlan, startFleetBridge, stopAll, useFleet } = await import("./fleet");
 const { planAction } = await import("./fleetPlan");
 const { useApp } = await import("./store");
-await import("../i18n");
+const { useMessagePrefs } = await import("./messageLog");
+const { default: i18n } = await import("../i18n");
 
 const copter = (sysid: number) => {
   const k = table.find((r) => r.firmware === "ardupilot" && r.class === "copter")!;
@@ -34,6 +37,8 @@ const popups = () => useApp.getState().toasts.map((x) => `${x.kind}: ${x.text}`)
 describe("a confirmed command", () => {
   beforeEach(async () => {
     refuse = false;
+    slim = false;
+    useMessagePrefs.getState().set({ popupFrom: "info" });
     useApp.setState({ toasts: [] });
     await startFleetBridge();
   });
@@ -57,6 +62,42 @@ describe("a confirmed command", () => {
     onEvent({ type: "fleetJob", job: 1, sysid: 1, step: "note", code: "noAck" } as unknown as CoreEvent);
     ended(1, "done");
     expect(popups()).toEqual(["ok: Return to launch · Copter 1: Sent; this message has no acknowledgement"]);
+  });
+
+  it("for one vehicle: a failure can be opened, where Retry is", async () => {
+    await send(copter(1));
+    ended(1, "failed");
+    useApp.getState().toasts[0].action!.run();
+    expect(dialog()).toBe("job");
+  });
+
+  it("for one vehicle: the pop-up shows with pop-ups turned off, the only answer there is", async () => {
+    useMessagePrefs.getState().set({ popupFrom: "off" });
+    await send(copter(1));
+    ended(1, "done");
+    await send(copter(1));
+    ended(1, "failed");
+    expect(popups()).toHaveLength(2);
+  });
+
+  it("for one vehicle: says why it was skipped", async () => {
+    await send(copter(1));
+    onEvent({ type: "fleetJob", job: 1, sysid: 1, step: "skipped", reason: "alreadyInMode" } as unknown as CoreEvent);
+    expect(popups()).toEqual([`info: Return to launch · Copter 1: ${i18n.t("fleet.skip.alreadyThere")}`]);
+  });
+
+  it("for one vehicle: a disarmed one's own pop-up isn't said twice", async () => {
+    await send(copter(1));
+    onEvent({ type: "fleetJob", job: 1, sysid: 1, step: "note", code: "waitsForArming.mission" } as unknown as CoreEvent);
+    useApp.setState({ toasts: [] });
+    ended(1, "done");
+    expect(popups()).toEqual(["ok: Return to launch · Copter 1"]);
+  });
+
+  it("in the Fleet window: keeps the progress view for one vehicle too", async () => {
+    slim = true;
+    await send(copter(1));
+    expect(dialog()).toBe("job");
   });
 
   it("Stop all with one vehicle flying: no box either", async () => {
