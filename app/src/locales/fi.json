@@ -4379,7 +4379,7 @@
     "rowHelp": "Napsauta valitaksesi ja seuratakseen karttaa (uudelleen näyttääksesi koko laivaston) · Shift/Ctrl-napsautus lisätäksesi · Kaksoisnapsautus aktivoidaksesi · Hiiren oikea painike lisää vaihtoehtoja",
     "pinnedHelp": "HUD on kiinnitetty tähän ajoneuvoon: toisen valinta ei siirrä sitä",
     "armedShort": "ARMATTU",
-    "disarmedShort": "Lukittu",
+    "disarmedShort": "Disarmattu",
     "lostFor": "kadonnut {{s}} s",
     "health": {
       "ok": "Yhteys OK",

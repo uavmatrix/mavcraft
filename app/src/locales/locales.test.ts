@@ -201,20 +201,18 @@ describe("locales", () => {
     expect(same).toEqual([]);
   });
 
-  // The word for "disarmed" once stood for an armed drone in one language.
+  // Finnish once showed an armed drone with its word for "disarmed", and had
+  // both words swapped in another place.
   it("tell an armed drone from a disarmed one", () => {
-    const same: string[] = [];
+    const wrong: string[] = [];
     for (const { code } of LANGUAGES) {
       const { leaves } = load(code);
-      for (const [armed, disarmed] of [
-        ["fleet.armedShort", "fleet.disarmedShort"],
-        ["fleet.what.armed", "fleet.what.disarmed"],
-        ["status.armedYes", "status.armedNo"],
-      ]) {
-        const [a, d] = [armed, disarmed].map((k) => String(leaves.get(k)).toLowerCase());
-        if (a === d) same.push(`${code}: ${armed} and ${disarmed} are both "${a}"`);
-      }
+      const word = (k: string) => String(leaves.get(k)).toLowerCase();
+      const armed = ["actions.armed", "fleet.armedShort", "fleet.what.armed", "status.armedYes"];
+      const disarmed = ["actions.disarmed", "fleet.disarmedShort", "fleet.what.disarmed", "status.armedNo"];
+      for (const a of armed)
+        for (const d of disarmed) if (word(a).includes(word(d))) wrong.push(`${code}: ${a} "${word(a)}" says ${d} "${word(d)}"`);
     }
-    expect(same).toEqual([]);
+    expect(wrong).toEqual([]);
   });
 });
