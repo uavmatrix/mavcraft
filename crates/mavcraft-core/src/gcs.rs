@@ -2261,6 +2261,12 @@ impl Gcs {
             .collect()
     }
 
+    /// `status_messages` with the age of each, for a window that shows them
+    /// some time after they came.
+    pub fn past_texts(&self) -> Vec<crate::state::PastText> {
+        self.inner.state.lock().unwrap().past_texts()
+    }
+
     // ---------------------------------------------------------------- ADS-B
 
     /// Connect to an SBS-1 (BaseStation) server such as dump1090 on port 30003,

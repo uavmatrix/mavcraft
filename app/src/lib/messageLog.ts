@@ -147,16 +147,30 @@ const ids = new WeakMap<StatusText, LogItem>();
 /**
  * The log item for an autopilot text. The core stamps texts in ms since the
  * link opened; fleet texts carry the wall clock. `offset` turns the first into
- * the second; `sysid` is the active vehicle when the text came.
+ * the second, unless the core said how old the text is; `sysid` is the active
+ * vehicle when the text came.
  */
-export function autopilotItem(m: StatusText, offset: number, sysid: number | null): LogItem {
+export function autopilotItem(m: StatusText, offset: number, sysid: number | null, now = Date.now()): LogItem {
   let it = ids.get(m);
   if (!it) {
-    const wall = m.t_ms > 1e12 ? m.t_ms : m.t_ms + offset;
+    const wall = m.t_ms > 1e12 ? m.t_ms : m.age_ms !== undefined ? now - m.age_ms : m.t_ms + offset;
     it = { id: ++nextId, severity: m.severity, text: m.from ? m.from.text : m.text, at: wall, source: "autopilot", sysid: m.from ? m.from.sysid : sysid, ...(m.detail ? { detail: m.detail } : {}) };
     ids.set(m, it);
   }
   return it;
+}
+
+const cameAt = new WeakMap<StatusText, number>();
+
+/**
+ * When a text came, on the `performance.now()` clock: now for one just
+ * received, earlier for one loaded from the core's list (after a switch to
+ * another vehicle, or in a window opened later), so old news isn't shown as new.
+ */
+export function textCameAt(m: StatusText, now = performance.now()): number {
+  let at = cameAt.get(m);
+  if (at === undefined) cameAt.set(m, (at = now - (m.age_ms ?? 0)));
+  return at;
 }
 
 /** `next` replaces `old` (a richer copy of the same news): keep its log id and time. */
@@ -245,7 +259,7 @@ export function syncAutopilot(messages: StatusText[], sysid: number | null, now 
   let newest = -Infinity;
   for (const m of messages) if (!hasItem(m) && m.t_ms < 1e12) newest = Math.max(newest, m.t_ms);
   const offset = isFinite(newest) ? now - newest : 0;
-  useMessageLog.setState({ autopilot: messages.map((m) => autopilotItem(m, offset, sysid)) });
+  useMessageLog.setState({ autopilot: messages.map((m) => autopilotItem(m, offset, sysid, now)) });
 }
 
 /**

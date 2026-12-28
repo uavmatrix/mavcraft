@@ -711,6 +711,8 @@ export interface StatusText {
   severity: number;
   text: string;
   t_ms: number;
+  /** How long ago it came, for a text loaded from the core's list instead of just received. */
+  age_ms?: number;
   /** Longer explanation (decoded PX4 events carry one). */
   detail?: string;
   /** A text from another vehicle in the fleet: who sent it and its own words (`text` carries the vehicle's name). */
