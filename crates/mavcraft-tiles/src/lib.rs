@@ -153,7 +153,7 @@ pub fn plan(spec: &SetSpec) -> Vec<TileId> {
     let mut out = Vec::new();
     for l in &spec.layers {
         for z in spec.min_zoom..=spec.max_zoom {
-            let Some(pz) = layer_zoom(l, z) else { continue };
+            let pz = layer_zoom(l, z);
             if !seen.insert((l.key.clone(), pz)) {
                 continue;
             }
@@ -179,22 +179,47 @@ pub fn count(spec: &SetSpec) -> u64 {
     let mut n = 0;
     for l in &spec.layers {
         for z in spec.min_zoom..=spec.max_zoom {
-            if let Some(pz) = layer_zoom(l, z) {
-                if seen.insert((l.key.clone(), pz)) {
-                    n += geo::tiles_at(&spec.bounds, pz);
-                }
+            let pz = layer_zoom(l, z);
+            if seen.insert((l.key.clone(), pz)) {
+                n += geo::tiles_at(&spec.bounds, pz);
             }
         }
     }
     n
 }
 
-fn layer_zoom(l: &SetLayer, z: u8) -> Option<u8> {
-    let pz = (z as i16 + l.zoom_offset as i16).clamp(0, 24) as u8;
-    match l.max_zoom {
-        Some(m) if pz > m => None,
-        _ => Some(pz),
+/// Once per store: sets that start above a layer's highest zoom used to be
+/// complete without that layer (elevation, for an area drawn zoomed in). They
+/// are not complete any more, so the app offers to download what is missing.
+fn reopen_sets_without_a_layer(db: &Connection) -> Result<()> {
+    let version: i64 = db.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+    if version >= 1 {
+        return Ok(());
     }
+    let sets: Vec<(i64, String, i64)> = db
+        .prepare(
+            "SELECT id, layers, min_zoom FROM sets WHERE complete = 1 AND provider != 'imported'",
+        )?
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+        .collect::<std::result::Result<_, _>>()?;
+    for (id, layers, min_zoom) in sets {
+        let layers: Vec<SetLayer> = serde_json::from_str(&layers).unwrap_or_default();
+        if layers.iter().any(|l| {
+            l.max_zoom
+                .is_some_and(|m| min_zoom + l.zoom_offset as i64 > m as i64)
+        }) {
+            db.execute("UPDATE sets SET complete = 0 WHERE id = ?1", [id])?;
+        }
+    }
+    db.execute_batch("PRAGMA user_version = 1")?;
+    Ok(())
+}
+
+/// The layer's own zoom that a set needs at map zoom `z`: past the layer's
+/// highest zoom that one, so a set that starts above it still gets the layer.
+fn layer_zoom(l: &SetLayer, z: u8) -> u8 {
+    let pz = (z as i16 + l.zoom_offset as i16).clamp(0, 24) as u8;
+    l.max_zoom.map_or(pz, |m| pz.min(m))
 }
 
 /// A background worker: runs jobs until the store is gone or it sits idle.
@@ -487,6 +512,7 @@ impl TileStore {
         if db.prepare("SELECT complete FROM sets LIMIT 0").is_err() {
             db.execute_batch("ALTER TABLE sets ADD COLUMN complete INTEGER NOT NULL DEFAULT 0")?;
         }
+        reopen_sets_without_a_layer(&db)?;
         let bytes: i64 = db.query_row(BROWSE_BYTES_SQL, [], |r| r.get(1))?;
         let agent = ureq::Agent::config_builder()
             .timeout_connect(Some(Duration::from_secs(4)))
@@ -985,7 +1011,7 @@ impl TileStore {
         let mut c = Coverage::default();
         for l in &spec.layers {
             for z in spec.min_zoom..=spec.max_zoom {
-                let Some(pz) = layer_zoom(l, z) else { continue };
+                let pz = layer_zoom(l, z);
                 if !seen.insert((l.key.clone(), pz)) {
                     continue;
                 }
@@ -1581,6 +1607,63 @@ mod tests {
         assert_eq!(plan(&s).len() as u64, count(&s));
         assert!(plan(&s).iter().all(|t| t.layer != "e" || t.z <= 12));
         assert!(plan(&s).iter().any(|t| t.layer == "h" && t.z == 9));
+    }
+
+    #[test]
+    fn a_set_saved_without_a_layer_is_offered_again_once() {
+        let d = tempdir::Dir::new();
+        let path = d.0.join("tiles.db");
+        let elevation = SetLayer {
+            key: "e".into(),
+            zoom_offset: 0,
+            max_zoom: Some(12),
+        };
+        let mut zoomed_in = spec(vec![layer("a"), elevation]);
+        (zoomed_in.min_zoom, zoomed_in.max_zoom) = (13, 18);
+        let wide = spec(zoomed_in.layers.clone());
+        {
+            let s = TileStore::open(&path, "mavcraft-test").unwrap();
+            s.create_set(&zoomed_in).unwrap();
+            s.create_set(&wide).unwrap();
+            let db = s.db.lock().unwrap();
+            db.execute_batch("UPDATE sets SET complete = 1; PRAGMA user_version = 0")
+                .unwrap();
+        }
+        let complete = |s: &TileStore| -> Vec<(u8, bool)> {
+            let sets = s.sets().unwrap();
+            sets.iter().map(|x| (x.spec.min_zoom, x.complete)).collect()
+        };
+        {
+            let s = TileStore::open(&path, "mavcraft-test").unwrap();
+            assert_eq!(complete(&s), [(13, false), (10, true)]);
+            let db = s.db.lock().unwrap();
+            db.execute_batch("UPDATE sets SET complete = 1").unwrap();
+        }
+        // Downloaded again: it stays complete.
+        let s = TileStore::open(&path, "mavcraft-test").unwrap();
+        assert_eq!(complete(&s), [(13, true), (10, true)]);
+    }
+
+    #[test]
+    fn a_set_above_a_layers_highest_zoom_still_gets_it() {
+        let elevation = SetLayer {
+            key: "e".into(),
+            zoom_offset: 0,
+            max_zoom: Some(12),
+        };
+        let mut s = spec(vec![layer("a"), elevation]);
+        s.min_zoom = 13;
+        s.max_zoom = 18;
+        let tiles = plan(&s);
+        let zooms: HashSet<u8> = tiles
+            .iter()
+            .filter(|t| t.layer == "e")
+            .map(|t| t.z)
+            .collect();
+        assert_eq!(zooms, HashSet::from([12]));
+        assert_eq!(tiles.len() as u64, count(&s));
+        let (st, _d) = store();
+        assert_eq!(st.coverage(&s).unwrap().total, count(&s));
     }
 
     #[test]
