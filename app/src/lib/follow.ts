@@ -6,7 +6,7 @@ import { core, inTauri, type FollowOverview, type FollowSettings, type FollowSta
 import { definePrefs } from "./prefs";
 import { guarded } from "./safety";
 import { bearingDeg } from "./geo";
-import { isMobile } from "./platform";
+import { isMobile } from "./device";
 
 export const useFollowPrefs = definePrefs("follow", {
   /** Where your position comes from; "off" reads nothing. */

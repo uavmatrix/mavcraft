@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import "../i18n";
 
-vi.mock("../lib/platform", async (load) => ({ ...(await load<typeof import("../lib/platform")>()), isMobile: true, isPhone: true }));
+vi.mock("../lib/device", async (load) => ({ ...(await load<typeof import("../lib/device")>()), isMobile: true }));
 // What was picked before the choice was gone, from the first draw on.
 vi.mock("../lib/rtk", async (load) => {
   const real = await load<typeof import("../lib/rtk")>();
