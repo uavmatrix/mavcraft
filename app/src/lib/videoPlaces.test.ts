@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("./core", () => ({ core: { videoDetect: async () => [] } }));
+let probing: Promise<never[]> = Promise.resolve([]);
+vi.mock("./core", () => ({ core: { videoDetect: () => probing } }));
 const open = new Set<string>();
 const closed: string[] = [];
 vi.mock("@tauri-apps/api/webviewWindow", () => ({
@@ -213,5 +214,14 @@ describe("another format for a USB camera", () => {
     await findCaptureDevices();
     expect(rows()).toEqual([small]);
     expect(videoPlaces(rows()[0])).toEqual(["panel"]);
+    // Another format picked while the network is still probed.
+    let done = (_: never[]) => {};
+    probing = new Promise((r) => (done = r));
+    const looking = detectVideo(false);
+    await new Promise((r) => setTimeout(r, 0));
+    await replaceStream(small, plain);
+    done([]);
+    await looking;
+    expect(rows()).toEqual([plain]);
   });
 });
