@@ -9,6 +9,7 @@ import { FIELDS, field, fieldLabel, fmtValue, isMav, mavKey, MAV } from "../lib/
 import { mavCatalog, type MsgFields } from "../lib/mavFields";
 import { namedValueName } from "../lib/status";
 import { driverMsgValue } from "../lib/driverKeys";
+import { onEscape } from "../lib/onEscape";
 import { placedAt } from "../lib/placed";
 import { live } from "../lib/store";
 
@@ -115,6 +116,11 @@ export function PickerPanel({
     return () => window.removeEventListener("mousedown", onDown);
   }, [anchor, onClose]);
 
+  // Escape closes the picker, not what it was opened from.
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => onEscape(() => close.current()), []);
+
   const terms = useMemo(() => q.trim().toLowerCase().split(/\s+/).filter(Boolean), [q]);
   const searching = terms.length > 0;
   const common = t("gadget.common");
@@ -178,8 +184,7 @@ export function PickerPanel({
   }, [active]);
 
   const onKey = (e: React.KeyboardEvent) => {
-    if (e.key === "Escape") onClose();
-    else if (e.key === "ArrowDown") setActive((a) => Math.min(rows.length - 1, a + 1));
+    if (e.key === "ArrowDown") setActive((a) => Math.min(rows.length - 1, a + 1));
     else if (e.key === "ArrowUp") setActive((a) => Math.max(0, a - 1));
     else if (e.key === "Enter" && rows[active]) onPick(rows[active].key, rows[active].value);
     else return;

@@ -827,7 +827,7 @@ function usePopover(anchor: () => Element | null, onClose: () => void) {
       if (box.current?.contains(e.target as Node)) return;
       closeFromOutside(box.current, onClose);
     };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && onClose();
     // After the click that opened it.
     const id = setTimeout(() => window.addEventListener("mousedown", onDown), 0);
     window.addEventListener("keydown", onKey);
