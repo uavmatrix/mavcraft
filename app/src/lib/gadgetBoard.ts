@@ -412,6 +412,13 @@ export async function openCockpit(id: string) {
   await ensureBoard(size.w, size.h, true);
 }
 
+/**
+ * Open a cockpit from any window. The board window loads it itself; for the
+ * others the main window opens the board, as it must see it close: another
+ * window may be gone by then, and the gadgets would stay on a closed board.
+ */
+export const openCockpitAnywhere = BOARD ? openCockpit : mainOnly("openCockpit", openCockpit);
+
 export function renameCockpit(id: string, name: string) {
   const s = useApp.getState();
   s.setSettings({ cockpits: s.settings.cockpits.map((c) => (c.id === id ? { ...c, name: name.trim() || c.name } : c)) });

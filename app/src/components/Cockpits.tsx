@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, Download, LayoutDashboard, Pencil, Save, Trash2, Upload } from "lucide-react";
 import { useApp } from "../lib/store";
-import { BOARD, deleteCockpit, exportCockpit, importCockpit, openCockpit, renameCockpit, saveCockpit } from "../lib/gadgetBoard";
+import { BOARD, deleteCockpit, exportCockpit, importCockpit, openCockpitAnywhere, renameCockpit, saveCockpit } from "../lib/gadgetBoard";
 
 /** The "Cockpits" section of the + Gadget menu. */
 export function CockpitList({ onDone }: { onDone: () => void }) {
@@ -53,7 +53,7 @@ export function CockpitList({ onDone }: { onDone: () => void }) {
               className="flex-1 flex items-center gap-2 text-start min-w-0"
               title={t("gadget.openCockpit")}
               onClick={() => {
-                void openCockpit(c.id);
+                void openCockpitAnywhere(c.id);
                 onDone();
               }}
             >
