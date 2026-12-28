@@ -59,7 +59,8 @@ export async function detectVideo(autoStart: boolean): Promise<VideoSource[]> {
   try {
     const on = s.settings.videoAutoStart && !isSynthView(s.settings.videoUrl) ? s.settings.videoUrl : undefined;
     const [net, cams] = await Promise.all([core.videoDetect(on), captureSources(false)]);
-    const found = [...net, ...cams];
+    // Now, not when the devices were listed: the format may have changed while the network was probed.
+    const found = [...net, ...cams.map(captureAsShown)];
     const st = useApp.getState();
     st.set({ videoSources: withPlaying(found, st) });
     // Only video from the vehicle starts by itself: never a laptop's webcam.
@@ -117,6 +118,19 @@ function withPlaying(found: VideoSource[], s: AppStore): VideoSource[] {
   return out;
 }
 
+/**
+ * A capture device in the format it shows in now. The device is found
+ * without one: its row would say that it doesn't play, and Show would open it
+ * a second time.
+ */
+function captureAsShown(v: VideoSource): VideoSource {
+  const { settings, detached } = useApp.getState();
+  const id = parseCapture(v.url)?.id;
+  // The main stream also while it is stopped: Show then keeps its format.
+  const url = id && [...shownStreams(), ...detached, settings.videoUrl].find((u) => parseCapture(u)?.id === id);
+  return url ? { ...v, url } : v;
+}
+
 /** Capture devices as sources. `ask`: may ask for camera access (a user's click). */
 async function captureSources(ask: boolean): Promise<VideoSource[]> {
   try {
@@ -135,7 +149,7 @@ export async function findCaptureDevices(): Promise<number> {
     const cams = await captureSources(true);
     const st = useApp.getState();
     const keep = st.videoSources.filter((v) => v.kind !== "capture");
-    st.set({ videoSources: [...keep, ...cams] });
+    st.set({ videoSources: [...keep, ...cams.map(captureAsShown)] });
     if (!cams.length) s.toast("info", i18n.t("video.capture.none"));
     return cams.length;
   } catch (e) {
@@ -658,6 +672,7 @@ async function replaceStreamHere(url: string, next: string) {
     ...(st.videoUrl === url ? { videoUrl: next } : {}),
     recentVideo: [next, ...st.recentVideo.filter((u) => u !== next && u !== url)].slice(0, 6),
   });
+  s.set({ videoSources: s.videoSources.map((v) => (v.url === url ? { ...v, url: next } : v)) });
   if (out) await detachVideoHere(next);
 }
 
