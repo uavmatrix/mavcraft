@@ -45,6 +45,12 @@ describe("Orbit here in the map menu", () => {
     }
   });
 
+  it("stays, greyed out, while a PX4 VTOL changes between hover and forward flight", () => {
+    const { commands } = table.find((r) => r.firmware === "px4" && r.class === "plane" && r.vtol === "yes")!;
+    expect(commands.orbit).toBeNull();
+    expect(orbitRow([{ ...vehicle(1, "px4", "plane"), vtol: "yes", commands } as unknown as FleetVehicle])).toContain("disabled=");
+  });
+
   it("asks for one vehicle when one of several can orbit", () => {
     expect(orbitRow([vehicle(1, "ardupilot", "copter"), vehicle(2, "px4", "copter")], [1, 2])).toContain("disabled=");
   });

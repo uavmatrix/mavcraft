@@ -64,6 +64,7 @@ import {
   type CoordsFor,
   type MapMenuAt,
 } from "../lib/mapTools";
+import type { FleetVehicle } from "../lib/core";
 import { fmtDist, MAX_ORBIT_RADIUS, MIN_ORBIT_RADIUS } from "../lib/fleetPlan";
 import { holdsPlan, usePlanOnVehicle } from "../lib/planOnVehicle";
 import { live, useApp } from "../lib/store";
@@ -103,6 +104,13 @@ export function MapOverlays() {
     </>
   );
 }
+
+/**
+ * Whether the vehicle can orbit a point at all (from the core): ArduCopter,
+ * rovers, boats and subs can't. A PX4 VTOL can, though not while it changes
+ * between hover and forward flight; its `orbit` is null until it is done.
+ */
+const canOrbit = (v: FleetVehicle) => !!(v.commands?.orbit || v.commands?.vtol_transition);
 
 function MapMenu({ x, y, lat, lon, amsl, video }: MapMenuAt) {
   const { t } = useTranslation();
@@ -147,9 +155,7 @@ function MapMenu({ x, y, lat, lon, amsl, video }: MapMenuAt) {
   const toggle = (s: Sub) => setSub(sub === s ? null : s);
   const noVehicle = none ? t("mapMenu.noVehicle") : undefined;
   const orbitHow = tv.length === 1 ? (tv[0].commands?.orbit ?? null) : null;
-  // Not offered where the core has no orbit for the vehicle: ArduCopter, rovers, boats, subs.
-  const orbits = none || tv.some((v) => v.commands?.orbit);
-  const orbitHint = noVehicle ?? (tv.length > 1 ? t("mapMenu.orbitOne") : flying ? t("mapMenu.orbitHint") : t("mapMenu.needsFlying"));
+  const orbitHint = noVehicle ?? (tv.length > 1 ? t("mapMenu.orbitOne") : !flying ? t("mapMenu.needsFlying") : orbitHow ? t("mapMenu.orbitHint") : undefined);
 
   // Mission items to jump to: everything after home, and JUMP_TAG items by tag.
   const jumpItems = mission.map((it, i) => ({ it, i })).filter(({ it, i }) => i > 0 && (isNavWithPosition(it) || it.command === JUMP_TAG));
@@ -192,7 +198,7 @@ function MapMenu({ x, y, lat, lon, amsl, video }: MapMenuAt) {
         <Item icon={<Navigation size={13} />} label={t("mapMenu.flyHere")} hint={noVehicle ?? (flying ? t("mapMenu.flyHereHint") : t("mapMenu.needsFlying"))} disabled={none} onClick={cmd(() => mapCommand("flyTo", { point, flyAlt: null }, true))} />
         <Item icon={<Navigation size={13} />} label={t("mapMenu.flyHereAlt")} hint={noVehicle} disabled={none} onClick={cmd(() => mapCommand("flyTo", { point, flyAlt: Math.round(tv[0]?.alt_rel || defaultAlt) || defaultAlt }, true))} />
         <Item icon={<Crosshair size={13} />} label={t("mapMenu.flyCoords")} hint={noVehicle} disabled={none} onClick={cmd(() => set({ coords: { kind: "flyTo", lat, lon } }))} />
-        {orbits && <Item icon={<Orbit size={13} />} label={t("mapMenu.orbit")} hint={orbitHint} disabled={!orbitHow} onClick={cmd(() => set({ orbitAt: { lat, lon, x, y } }))} />}
+        {(none || tv.some(canOrbit)) && <Item icon={<Orbit size={13} />} label={t("mapMenu.orbit")} hint={orbitHint} disabled={!orbitHow} onClick={cmd(() => set({ orbitAt: { lat, lon, x, y } }))} />}
         <Item icon={<PlaneTakeoff size={13} />} label={t("mapMenu.takeoff")} hint={noVehicle ?? t("mapMenu.takeoffHint")} disabled={none} onClick={cmd(() => mapCommand("takeoff", {}, true))} />
         <Sep />
 
@@ -388,7 +394,7 @@ function OrbitCard({ lat, lon, x, y }: { lat: number; lon: number; x: number; y:
   const how = target?.commands?.orbit ?? null;
   const close = () => set({ orbitAt: null });
   // Another vehicle was picked meanwhile, one that can't orbit.
-  const cannot = !!target?.commands && !how;
+  const cannot = !!target?.commands && !canOrbit(target);
   useEffect(() => {
     if (cannot) set({ orbitAt: null });
   }, [cannot, set]);
