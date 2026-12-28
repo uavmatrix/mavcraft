@@ -52,6 +52,20 @@ impl LogEntry {
         }
     }
 
+    /// The log's time from a name `file_name` gave, in seconds since 1970.
+    pub fn time_in_name(name: &str) -> Option<i64> {
+        let (id, rest) = name.strip_prefix("log_")?.split_once('_')?;
+        id.parse::<u16>().ok()?;
+        let (day, time) = rest.get(..19)?.split_once('_')?;
+        if !rest[19..].starts_with(['.', '-']) {
+            return None;
+        }
+        let stamp = format!("{day}T{}Z", time.replace('-', ":"));
+        let t = crate::forecast::parse_rfc3339(&stamp)?;
+        // Not for a name that only looks like one, such as month 13.
+        (crate::forecast::rfc3339(t) == stamp).then_some(t)
+    }
+
     /// Where to save it in `dir`, and whether that file is this log already
     /// (same name and size). A file of another size under the name is
     /// another log, never overwritten: without GPS time the name is only
@@ -478,6 +492,18 @@ mod tests {
             e.file_name(Firmware::ArduPilot),
             "log_12_2026-12-04_14-03-11.bin"
         );
+        for (name, t) in [
+            ("log_12_2026-12-04_14-03-11.bin", Some(1_796_392_991)),
+            ("log_12_2026-12-04_14-03-11-2.ulg", Some(1_796_392_991)),
+            ("log_3.bin", None),
+            ("log_3-2.bin", None),
+            ("00000003.BIN", None),
+            ("log_3_2026-13-04_14-03-11.bin", None),
+            ("log_3_2026-12-04_14-03-111.bin", None),
+            ("log_3_flight over the lake é.bin", None),
+        ] {
+            assert_eq!(LogEntry::time_in_name(name), t, "{name}");
+        }
         let e = LogEntry {
             id: 3,
             size: 1,
