@@ -257,8 +257,7 @@ export const MSG_ROW = 14;
  * The line, counted from the bottom, where the last message (from `left` to `right`) fits between
  * the texts at both ends. `lines` has where those texts end and start; above them there is room.
  */
-export function messageRow(left: number, right: number, lines: { left: number; right: number }[]): number {
-  const from = MSG_RISE > 0 ? 1 : 0;
+export function messageRow(left: number, right: number, lines: { left: number; right: number }[], from = MSG_RISE > 0 ? 1 : 0): number {
   for (let i = from; i < lines.length; i++) if (left >= lines[i].left && right <= lines[i].right) return i;
   return lines.length;
 }
