@@ -39,6 +39,9 @@ const MSG_MOUNT_STATUS: f32 = 158.0;
 /// Rounds of asking for gimbal managers and cameras, and the wait after each.
 const SEARCH_ROUNDS: u32 = 3;
 const SEARCH_WAIT: Duration = Duration::from_millis(1200);
+/// Rounds after the vehicle restarted: its gimbal and camera may start slower
+/// than the autopilot, and those known from before don't end the search.
+const RESTART_ROUNDS: u32 = 10;
 /// An attitude older than this is not shown.
 const ATTITUDE_STALE: Duration = Duration::from_secs(3);
 /// Fastest a stream of aiming commands goes out.
@@ -233,6 +236,10 @@ pub(crate) struct CameraState {
 pub struct Store {
     pub(crate) sysid: u8,
     search: Search,
+    /// Which search is the current one: one begun before a restart stops.
+    search_id: u32,
+    /// The vehicle restarted since the last search.
+    after_restart: bool,
     gimbals: Vec<GimbalState>,
     pub(crate) cameras: Vec<CameraState>,
     /// Latest attitude per gimbal device id.
@@ -266,6 +273,7 @@ impl Store {
             );
             *self = Store {
                 sysid,
+                search_id: self.search_id.wrapping_add(1),
                 kept_tracks: kept,
                 ..Default::default()
             };
@@ -279,7 +287,24 @@ impl Store {
             self.in_control = false;
             self.v1_target = None;
             self.search = Search::Idle;
+            self.search_id = self.search_id.wrapping_add(1);
+            self.after_restart = true;
         }
+    }
+
+    /// Begin a search: its id and rounds. None while one is running.
+    fn begin_search(&mut self) -> Option<(u32, u32)> {
+        if self.search == Search::Searching {
+            return None;
+        }
+        self.search = Search::Searching;
+        self.search_id = self.search_id.wrapping_add(1);
+        let rounds = if std::mem::take(&mut self.after_restart) {
+            RESTART_ROUNDS
+        } else {
+            SEARCH_ROUNDS
+        };
+        Some((self.search_id, rounds))
     }
 
     /// Tracking this ground station started before on camera `comp`/`device`
@@ -914,17 +939,17 @@ impl Gcs {
         if sys == 0 || self.is_replaying() {
             return;
         }
-        {
+        let begun = {
             let mut s = self.inner.payload.lock().unwrap();
             s.for_vehicle(sys);
-            if s.search == Search::Searching {
-                return;
-            }
-            s.search = Search::Searching;
-        }
+            s.begin_search()
+        };
+        let Some((id, rounds)) = begun else {
+            return;
+        };
         let me = self.clone();
         thread::spawn(move || {
-            for round in 0..SEARCH_ROUNDS {
+            for round in 0..rounds {
                 if me.target().0 != sys {
                     return;
                 }
@@ -933,13 +958,17 @@ impl Gcs {
                 me.request_message(0, MSG_CAMERA_INFORMATION);
                 thread::sleep(SEARCH_WAIT);
                 let s = me.inner.payload.lock().unwrap();
-                if round > 0 && (!s.gimbals.is_empty() || !s.cameras.is_empty()) {
+                if s.sysid != sys || s.search_id != id {
+                    return;
+                }
+                let any = !s.gimbals.is_empty() || !s.cameras.is_empty();
+                if round > 0 && any && rounds == SEARCH_ROUNDS {
                     break;
                 }
             }
             let (gimbals, cameras) = {
                 let mut s = me.inner.payload.lock().unwrap();
-                if s.sysid != sys {
+                if s.sysid != sys || s.search_id != id {
                     return;
                 }
                 s.search = Search::Done;
@@ -1952,6 +1981,15 @@ mod tests {
         s.restarted(sys);
         assert!(!s.in_control && s.search == Search::Idle);
         assert_eq!(s.gimbals.len(), 1);
+        // That search looks longer, and one still running from before stops.
+        let (id, rounds) = s.begin_search().unwrap();
+        assert_eq!(rounds, RESTART_ROUNDS);
+        assert_eq!(s.begin_search(), None);
+        s.restarted(sys);
+        let (next, _) = s.begin_search().unwrap();
+        assert_ne!(id, next);
+        s.search = Search::Done;
+        assert_eq!(s.begin_search().unwrap().1, SEARCH_ROUNDS);
     }
 
     #[test]
