@@ -117,6 +117,7 @@
     "other": "Egyéb"
   },
   "pageLead": "Korrekciók NTRIP-szerverről vagy soros porton csatlakoztatott bázisállomásról, minden csatlakoztatott járműnek. Csatlakozás előtt állítsa be őket; repülés közben is futnak.",
+  "pageLeadMobile": "Korrekciók NTRIP-szerverről, minden csatlakoztatott járműnek. Csatlakozás előtt állítsa be őket; repülés közben is futnak.",
   "chip": {
     "label": "RTK",
     "title": "Kattintson az RTK-korrekciók megnyitásához a Beállításban",

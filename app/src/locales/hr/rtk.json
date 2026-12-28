@@ -119,6 +119,7 @@
     "other": "Ostalo"
   },
   "pageLead": "Korekcije s NTRIP poslužitelja ili bazne stanice na serijskom portu, šalju se svakom spojenom vozilu. Postavite ih prije spajanja; u letu rade dalje.",
+  "pageLeadMobile": "Korekcije s NTRIP poslužitelja, šalju se svakom spojenom vozilu. Postavite ih prije spajanja; u letu rade dalje.",
   "chip": {
     "label": "RTK",
     "title": "Kliknite za otvaranje RTK korekcija u Konfiguraciji",

@@ -117,6 +117,7 @@
     "other": "Övrigt"
   },
   "pageLead": "Korrigeringar från en NTRIP-caster eller en basstation på en seriell port, skickade till varje ansluten farkost. Ställ in dem innan du ansluter; de fortsätter att gå under flygning.",
+  "pageLeadMobile": "Korrigeringar från en NTRIP-caster, skickade till varje ansluten farkost. Ställ in dem innan du ansluter; de fortsätter att gå under flygning.",
   "chip": {
     "label": "RTK",
     "title": "Klicka för att öppna RTK-korrigeringar i Inställningar",

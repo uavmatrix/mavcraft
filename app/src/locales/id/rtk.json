@@ -117,6 +117,7 @@
     "other": "Lainnya"
   },
   "pageLead": "Koreksi dari caster NTRIP atau stasiun base di port serial, dikirim ke setiap wahana yang terhubung. Atur sebelum terhubung; koreksi tetap berjalan saat terbang.",
+  "pageLeadMobile": "Koreksi dari caster NTRIP, dikirim ke setiap wahana yang terhubung. Atur sebelum terhubung; koreksi tetap berjalan saat terbang.",
   "chip": {
     "label": "RTK",
     "title": "Klik untuk membuka koreksi RTK di Penyiapan",

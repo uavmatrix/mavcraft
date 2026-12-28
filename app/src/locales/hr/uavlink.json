@@ -45,6 +45,7 @@
   "codeHint": "Dopustite samo zahtjev koji prikazuje ovaj kod. Nazivi se mogu krivotvoriti.",
   "tabNearby": "Lokalno",
   "tabNearbyHint": "USB, radio, Wi-Fi",
+  "tabNearbyHintMobile": "Wi-Fi, UDP, TCP",
   "tabUavcast": "{{brand}} 4G/5G",
   "tabUavcastHint": "Preko interneta",
   "cameraLabel": "{{drone}} · Kamera {{n}}",

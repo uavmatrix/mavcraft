@@ -117,6 +117,7 @@
     "other": "Overig"
   },
   "pageLead": "Correcties van een NTRIP-caster of een basisstation op een seriële poort, verzonden naar elk verbonden voertuig. Stel ze in voordat je verbindt; ze blijven actief tijdens de vlucht.",
+  "pageLeadMobile": "Correcties van een NTRIP-caster, verzonden naar elk verbonden voertuig. Stel ze in voordat je verbindt; ze blijven actief tijdens de vlucht.",
   "chip": {
     "label": "RTK",
     "title": "Klik om RTK-correcties in Setup te openen",

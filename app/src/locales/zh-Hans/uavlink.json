@@ -45,6 +45,7 @@
   "codeHint": "只允许显示此代码的请求。名称可以伪造。",
   "tabNearby": "本地",
   "tabNearbyHint": "USB、数传、Wi-Fi",
+  "tabNearbyHintMobile": "Wi-Fi、UDP、TCP",
   "tabUavcast": "{{brand}} 4G/5G",
   "tabUavcastHint": "经互联网",
   "cameraLabel": "{{drone}} · 摄像头 {{n}}",

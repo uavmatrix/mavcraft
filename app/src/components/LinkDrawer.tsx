@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Fold } from "./Fold";
 import { useTranslation } from "react-i18next";
 import { ResetSection } from "./ResetSection";
-import { Cable, ChevronRight, Globe, Network, Plus, Radio, Search, Stethoscope, Trash2, Usb, X } from "lucide-react";
+import { Cable, ChevronRight, Globe, Network, Plus, Radio, Search, Stethoscope, Trash2, Usb, Wifi, X } from "lucide-react";
 import { core, type SerialPortInfo } from "../lib/core";
 import { HelpTip } from "./HelpTip";
 import { definePrefs } from "../lib/prefs";
@@ -185,7 +185,7 @@ function FindVehicle() {
         <Search size={13} />
         {s.searching ? t("link.searching") : t("link.autoDetect")}
       </button>
-      <p className="pt-1.5 text-[10.5px] text-dim">{t("link.autoHelp")}</p>
+      <p className="pt-1.5 text-[10.5px] text-dim">{t(isMobile ? "link.autoHelpMobile" : "link.autoHelp")}</p>
       <label className="flex items-center gap-2 pt-1.5 text-xs text-muted cursor-pointer select-none">
         <input type="checkbox" className="accent-(--primary)" checked={s.settings.autoConnect} onChange={(e) => s.setSettings({ autoConnect: e.target.checked })} />
         {t("link.autoOnStart")}
@@ -558,7 +558,7 @@ function ConnectTabs({ tab, onTab }: { tab: ConnectTab; onTab: (t: ConnectTab) =
   const { t } = useTranslation();
   const brand = useDefaultBrand();
   const tabs = [
-    { id: "nearby", icon: Usb, label: t("uavlink.tabNearby"), hint: t("uavlink.tabNearbyHint") },
+    { id: "nearby", icon: isMobile ? Wifi : Usb, label: t("uavlink.tabNearby"), hint: t(isMobile ? "uavlink.tabNearbyHintMobile" : "uavlink.tabNearbyHint") },
     { id: "uavcast", icon: Globe, label: t("uavlink.tabUavcast", { brand }), hint: t("uavlink.tabUavcastHint") },
   ] as const;
   return (
@@ -602,7 +602,7 @@ export function LinkDrawer() {
         <>
           <FindVehicle />
           <RecentLinks />
-          <Fold id="manual" title={t("link.manual")} summary={t("link.manualSummary")}>
+          <Fold id="manual" title={t("link.manual")} summary={t(isMobile ? "link.manualSummaryMobile" : "link.manualSummary")}>
             <ManualLink />
           </Fold>
         </>

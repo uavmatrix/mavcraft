@@ -117,6 +117,7 @@
     "other": "Iba pa"
   },
   "pageLead": "Mga koreksyon mula sa NTRIP caster o base station sa serial port, ipinapadala sa bawat nakakonektang sasakyan. I-set up bago kumonekta; tuloy-tuloy ito habang lumilipad.",
+  "pageLeadMobile": "Mga koreksyon mula sa NTRIP caster, ipinapadala sa bawat nakakonektang sasakyan. I-set up bago kumonekta; tuloy-tuloy ito habang lumilipad.",
   "chip": {
     "label": "RTK",
     "title": "I-click para buksan ang RTK corrections sa Setup",

@@ -45,6 +45,7 @@
   "codeHint": "Permite doar cererea care arată acest cod. Numele pot fi falsificate.",
   "tabNearby": "Local",
   "tabNearbyHint": "USB, radio, WiFi",
+  "tabNearbyHintMobile": "WiFi, UDP, TCP",
   "tabUavcast": "{{brand}} 4G/5G",
   "tabUavcastHint": "Prin internet",
   "cameraLabel": "{{drone}} · Cameră {{n}}",

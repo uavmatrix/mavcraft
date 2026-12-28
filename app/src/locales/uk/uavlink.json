@@ -45,6 +45,7 @@
   "codeHint": "Дозволяйте лише той запит, що показує цей код. Назви можна підробити.",
   "tabNearby": "Локально",
   "tabNearbyHint": "USB, радіо, Wi-Fi",
+  "tabNearbyHintMobile": "Wi-Fi, UDP, TCP",
   "tabUavcast": "{{brand}} 4G/5G",
   "tabUavcastHint": "Через інтернет",
   "cameraLabel": "{{drone}} · Камера {{n}}",

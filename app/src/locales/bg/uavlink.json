@@ -45,6 +45,7 @@
   "codeHint": "Разрешавайте само заявката, която показва този код. Имената могат да бъдат подправени.",
   "tabNearby": "Локално",
   "tabNearbyHint": "USB, радио, Wi-Fi",
+  "tabNearbyHintMobile": "Wi-Fi, UDP, TCP",
   "tabUavcast": "{{brand}} 4G/5G",
   "tabUavcastHint": "През интернет",
   "cameraLabel": "{{drone}} · Камера {{n}}",

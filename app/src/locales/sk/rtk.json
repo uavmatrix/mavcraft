@@ -121,6 +121,7 @@
     "other": "Iné"
   },
   "pageLead": "Korekcie z NTRIP casteru alebo zo základňovej stanice na sériovom porte, posielané každému pripojenému vozidlu. Nastavte ich pred pripojením; počas letu bežia ďalej.",
+  "pageLeadMobile": "Korekcie z NTRIP casteru, posielané každému pripojenému vozidlu. Nastavte ich pred pripojením; počas letu bežia ďalej.",
   "chip": {
     "label": "RTK",
     "title": "Kliknutím otvoríte korekcie RTK v Konfigurácii",

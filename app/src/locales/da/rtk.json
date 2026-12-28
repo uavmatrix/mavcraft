@@ -117,6 +117,7 @@
     "other": "Andet"
   },
   "pageLead": "Korrektioner fra en NTRIP-caster eller en basestation på en seriel port, sendt til hver forbundet farkost. Sæt dem op, før du forbinder; de kører videre under flyvning.",
+  "pageLeadMobile": "Korrektioner fra en NTRIP-caster, sendt til hver forbundet farkost. Sæt dem op, før du forbinder; de kører videre under flyvning.",
   "chip": {
     "label": "RTK",
     "title": "Klik for at åbne RTK-korrektioner i Opsætning",

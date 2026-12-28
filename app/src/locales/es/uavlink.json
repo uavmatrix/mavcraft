@@ -45,6 +45,7 @@
   "codeHint": "Permite solo la solicitud que muestra este código. Los nombres se pueden falsificar.",
   "tabNearby": "Local",
   "tabNearbyHint": "USB, radio, Wi-Fi",
+  "tabNearbyHintMobile": "Wi-Fi, UDP, TCP",
   "tabUavcast": "{{brand}} 4G/5G",
   "tabUavcastHint": "Por internet",
   "cameraLabel": "{{drone}} · Cámara {{n}}",

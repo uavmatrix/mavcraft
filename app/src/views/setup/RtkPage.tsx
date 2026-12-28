@@ -4,6 +4,7 @@
 import { useTranslation } from "react-i18next";
 import { SectionTitle } from "../../components/ParamControls";
 import { RtkSection } from "../../components/RtkSection";
+import { isMobile } from "../../lib/platform";
 import { Lead } from "./common";
 
 export function RtkPage() {
@@ -11,7 +12,7 @@ export function RtkPage() {
   return (
     <div>
       <SectionTitle>{t("rtk.title")}</SectionTitle>
-      <Lead>{t("rtk.pageLead")}</Lead>
+      <Lead>{t(isMobile ? "rtk.pageLeadMobile" : "rtk.pageLead")}</Lead>
       <RtkSection />
     </div>
   );

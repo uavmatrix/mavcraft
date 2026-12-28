@@ -9,8 +9,11 @@ import { applySource, useDeviceError, useFollow, useFollowPrefs } from "../lib/f
 import { Row } from "./ParamControls";
 import { NumberInput } from "./RtkSection";
 import { isolate } from "../lib/bidi";
+import { isMobile } from "../lib/platform";
 
 const SOURCES = ["off", "serial", "tcp", "udp", "device"] as const;
+/** Phones and tablets have no serial port the app can open. */
+const OFFERED = SOURCES.filter((s) => !isMobile || s !== "serial");
 
 /** One line for the folded section. */
 export function useYourPositionSummary(): string {
@@ -25,11 +28,12 @@ export function useYourPositionSummary(): string {
 export function YourPositionSection() {
   const { t } = useTranslation();
   const p = useFollowPrefs();
+  const source = OFFERED.includes(p.source) ? p.source : "off";
   const g = useFollow((s) => s.o.ground);
   const deviceErr = useDeviceError((s) => s.error);
   const [ports, setPorts] = useState<SerialPortInfo[]>([]);
   useEffect(() => {
-    if (p.source !== "serial") return;
+    if (source !== "serial") return;
     void core
       .serialPorts()
       .then((list) => {
@@ -40,23 +44,23 @@ export function YourPositionSection() {
         }
       })
       .catch(() => {});
-  }, [p.source]);
+  }, [source]);
   const set = (v: Partial<typeof p>) => {
     p.set(v);
     void applySource().catch(() => {});
   };
   return (
     <div data-your-position>
-      <Row label={t("follow.sourceLabel")} help={t(`follow.sourceHelp.${p.source}`)}>
-        <select className="input w-44" value={p.source} onChange={(e) => set({ source: e.target.value as (typeof SOURCES)[number] })}>
-          {SOURCES.map((s) => (
+      <Row label={t("follow.sourceLabel")} help={t(`follow.sourceHelp.${source}`)}>
+        <select className="input w-44" value={source} onChange={(e) => set({ source: e.target.value as (typeof SOURCES)[number] })}>
+          {OFFERED.map((s) => (
             <option key={s} value={s}>
               {t(`follow.source.${s}`)}
             </option>
           ))}
         </select>
       </Row>
-      {p.source === "serial" && (
+      {source === "serial" && (
         <>
           <Row label={t("link.serialPort")}>
             <select className="input w-44" value={p.serialPort} onChange={(e) => set({ serialPort: e.target.value })}>
@@ -80,7 +84,7 @@ export function YourPositionSection() {
           </Row>
         </>
       )}
-      {p.source === "tcp" && (
+      {source === "tcp" && (
         <>
           <Row label={t("follow.host")}>
             <input className="input w-44" value={p.tcpHost} placeholder="192.168.1.20" onChange={(e) => p.set({ tcpHost: e.target.value })} onBlur={() => void applySource()} />
@@ -90,13 +94,13 @@ export function YourPositionSection() {
           </Row>
         </>
       )}
-      {p.source === "udp" && (
+      {source === "udp" && (
         <Row label={t("follow.listenPort")}>
           <NumberInput value={p.udpPort} onChange={(v) => set({ udpPort: Math.round(v) })} className="w-24" />
         </Row>
       )}
-      {p.source === "device" && deviceErr && <div className="px-3 py-1.5 text-[11px] text-warn border-b border-line/60">{t(`follow.device.${deviceErr}`)}</div>}
-      {p.source !== "off" && (
+      {source === "device" && deviceErr && <div className="px-3 py-1.5 text-[11px] text-warn border-b border-line/60">{t(`follow.device.${deviceErr}`)}</div>}
+      {source !== "off" && (
         <div className="px-3 py-2 border-b border-line/60 text-[11.5px] flex items-center gap-2" data-ground-status>
           <i className={`w-[7px] h-[7px] rounded-full ${g.fix ? (g.fix.ageMs < 3000 ? "bg-ok" : "bg-warn") : g.state === "error" ? "bg-bad" : "bg-warn animate-pulse"}`} />
           <span className="flex-1 num text-muted truncate">

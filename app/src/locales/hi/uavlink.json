@@ -45,6 +45,7 @@
   "codeHint": "केवल वही अनुरोध स्वीकार करें जिसमें यह कोड दिखे। नाम नकली हो सकते हैं।",
   "tabNearby": "स्थानीय",
   "tabNearbyHint": "USB, रेडियो, Wi-Fi",
+  "tabNearbyHintMobile": "Wi-Fi, UDP, TCP",
   "tabUavcast": "{{brand}} 4G/5G",
   "tabUavcastHint": "इंटरनेट पर",
   "cameraLabel": "{{drone}} · कैमरा {{n}}",

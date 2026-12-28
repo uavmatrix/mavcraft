@@ -117,6 +117,7 @@
     "other": "Other"
   },
   "pageLead": "Corrections from an NTRIP caster or a base station on a serial port, sent to every connected vehicle. Set them up before you connect; they keep running in flight.",
+  "pageLeadMobile": "Corrections from an NTRIP caster, sent to every connected vehicle. Set them up before you connect; they keep running in flight.",
   "chip": {
     "label": "RTK",
     "title": "Click to open RTK corrections in Setup",

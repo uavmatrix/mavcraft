@@ -121,6 +121,7 @@
     "other": "Jiné"
   },
   "pageLead": "Korekce z caster NTRIP nebo ze základnové stanice na sériovém portu, posílané každému připojenému dronu. Nastavte je před připojením; během letu běží dál.",
+  "pageLeadMobile": "Korekce z caster NTRIP, posílané každému připojenému dronu. Nastavte je před připojením; během letu běží dál.",
   "chip": {
     "label": "RTK",
     "title": "Kliknutím otevřete korekce RTK v Setup",

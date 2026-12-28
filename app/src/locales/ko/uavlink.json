@@ -45,6 +45,7 @@
   "codeHint": "이 코드가 표시된 요청만 허용하세요. 이름은 위조될 수 있습니다.",
   "tabNearby": "로컬",
   "tabNearbyHint": "USB, 무선, Wi-Fi",
+  "tabNearbyHintMobile": "Wi-Fi, UDP, TCP",
   "tabUavcast": "{{brand}} 4G/5G",
   "tabUavcastHint": "인터넷 경유",
   "cameraLabel": "{{drone}} · 카메라 {{n}}",
