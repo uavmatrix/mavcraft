@@ -15,7 +15,7 @@ import { guardLinkChange } from "../lib/safety";
 import { applyGroundStation } from "../lib/groundStation";
 import { useApp, type Settings as AppSettings } from "../lib/store";
 import { startDemoMode, startSim } from "../lib/demo";
-import { refreshLinks, useFleet } from "../lib/fleet";
+import { closeAddDrone, refreshLinks, useFleet } from "../lib/fleet";
 import { Row, SectionTitle } from "./ParamControls";
 import { SigningSection } from "./settings/SigningSection";
 import { CotSection } from "./settings/CotSection";
@@ -126,35 +126,37 @@ function AddDrone() {
   const open = useFleet((f) => f.addDrone);
   const links = useFleet((f) => f.links);
   const lastTab = useApp((s) => s.settings.connectTab);
-  // UAVcast first when a drone is already on the direct link.
-  const [tab, setTab] = useState<ConnectTab>(() => (links.some(isUavlink) ? "uavcast" : lastTab));
-  // A `uavcast-link:` deep link that just opened this panel: show the UAVcast
-  // tab, where its Connect ID goes. Only when the panel opens, so a panel the
-  // user already has open (perhaps typing another connection) is left alone.
+  // A `uavcast-link:` deep link waits: show its Connect ID, on the UAVcast tab.
+  // Only when the panel opens or the drawer does, so a panel the user already
+  // has open (perhaps typing another connection) is left alone.
   const prefill = useFleet((f) => f.addDronePrefill);
+  // UAVcast first when a drone is already on the direct link.
+  const [tab, setTab] = useState<ConnectTab>(() => (prefill || links.some(isUavlink) ? "uavcast" : lastTab));
+  useEffect(() => {
+    if (useFleet.getState().addDronePrefill) useFleet.getState().set({ addDrone: true });
+  }, []);
   const wasOpen = useRef(open);
   useEffect(() => {
     if (open && !wasOpen.current && prefill) setTab("uavcast");
     wasOpen.current = open;
   }, [open, prefill]);
-  const close = () => useFleet.getState().set({ addDrone: false });
   if (!open) return null;
   return (
     <div ref={toTop} className="border-b border-line/60 bg-panel/60" data-add-drone>
       <div className="flex items-center gap-2 px-3 pt-2 pb-1">
         <Plus size={13} className="text-primary shrink-0" />
         <b className="flex-1 text-xs">{t("uavlink.addTitle")}</b>
-        <button className="btn btn-ghost h-6 w-6 p-0" title={t("common.close")} onClick={close}>
+        <button className="btn btn-ghost h-6 w-6 p-0" title={t("common.close")} onClick={closeAddDrone}>
           <X size={12} />
         </button>
       </div>
       <ConnectTabs tab={tab} onTab={setTab} />
       {tab === "uavcast" ? (
-        <UavcastConnect onDone={close} />
+        <UavcastConnect onDone={closeAddDrone} />
       ) : (
         <>
           <p className="px-3 pb-1 text-[10.5px] text-dim">{t("uavlink.addLocalHelp")}</p>
-          <ManualLink add onDone={close} />
+          <ManualLink add onDone={closeAddDrone} />
         </>
       )}
     </div>
@@ -586,6 +588,8 @@ function ConnectTabs({ tab, onTab }: { tab: ConnectTab; onTab: (t: ConnectTab) =
 export function LinkDrawer() {
   const { t } = useTranslation();
   const connected = useApp((s) => s.connected);
+  // The "Add vehicle" panel is there then, and a connect link's ID is for it.
+  const adding = useApp((s) => s.connected && !s.demo);
   const youSummary = useYourPositionSummary();
   const fleetsSummary = useSavedFleetsSummary();
   const tab = useApp((s) => s.settings.connectTab);
@@ -593,7 +597,7 @@ export function LinkDrawer() {
     <>
       <ConnectTabs tab={tab} onTab={(id) => useApp.getState().setSettings({ connectTab: id })} />
       {tab === "uavcast" ? (
-        <UavcastConnect />
+        <UavcastConnect takesLink={!adding} />
       ) : (
         <>
           <FindVehicle />

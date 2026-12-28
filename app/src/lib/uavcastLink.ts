@@ -2,6 +2,7 @@ import { listen } from "@tauri-apps/api/event";
 import i18n from "../i18n";
 import { core, inTauri } from "./core";
 import { openAddDrone, useFleet } from "./fleet";
+import { setFold } from "./folds";
 import { useApp } from "./store";
 import { parseConnectQr } from "./uavlink";
 
@@ -17,7 +18,7 @@ let lastLinkToastAt = 0;
  * connects on its own from a link, and ignores anything that is not a valid
  * Connect ID.
  *
- * While a vehicle is in use (connected or armed) the panel is not forced open
+ * While a vehicle is in use (connected or armed, not the demo's) the panel is not forced open
  * and the view is not taken over — a link must not disturb the current
  * connection or cover the flight controls; the Connect ID waits in the panel
  * and a toast says it is ready, at most once every few seconds so a web page
@@ -31,7 +32,8 @@ export function handleUavcastLinkUrl(url: string): boolean {
   const parsed = parseConnectQr(url.replace(/^uavcast-link:\/\//, "uavcast-link:"));
   if (!parsed) return false;
   useFleet.getState().set({ addDronePrefill: parsed.id });
-  const inUse = useApp.getState().connected || useFleet.getState().vehicles.some((v) => v.armed);
+  const { connected, demo } = useApp.getState();
+  const inUse = !demo && (connected || useFleet.getState().vehicles.some((v) => v.armed));
   if (inUse) {
     const now = Date.now();
     if (now - lastLinkToastAt > 4000) {
@@ -45,6 +47,8 @@ export function handleUavcastLinkUrl(url: string): boolean {
   // the panel open and may be typing another connection on the UDP/TCP tab.
   if (!useFleet.getState().addDrone) {
     useApp.getState().setSettings({ connectTab: "uavcast" });
+    // The section may be closed, as the user left it (during the demo it always starts closed).
+    setFold(demo ? "link.switch" : "link.connect", true);
   }
   openAddDrone();
   return true;

@@ -1,7 +1,7 @@
 // UAVcast direct link: connect to a UAVcast-Pro drone by its Connect ID over
 // 4G/5G or any network, with no port forwarding or VPN. Nothing here contacts
 // a UAVmatrix server until the user connects or asks for this computer's ID.
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, Copy, Globe, LayoutDashboard, Link2, ScanLine, Trash2, Video } from "lucide-react";
 import { core } from "../lib/core";
@@ -109,23 +109,30 @@ function MyId() {
   );
 }
 
-/** The Connect section's direct link part: paste an ID, or pick a saved drone. */
-export function UavcastConnect({ onDone }: { onDone?: () => void } = {}) {
+/**
+ * The Connect section's direct link part: paste an ID, or pick a saved drone.
+ * `takesLink`: a connect link's ID goes here. The drawer can hold this form twice, one
+ * of them in a closed section, where nobody would see it.
+ */
+export function UavcastConnect({ onDone, takesLink = true }: { onDone?: () => void; takesLink?: boolean } = {}) {
   const { t } = useTranslation();
   const s = useApp();
   const [text, setText] = useState("");
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
-  const id = parseConnectId(text);
-  // A Connect ID handed in by a `uavcast-link:` deep link: fill it in for the
-  // user to review and confirm. Only the ID comes from a link, never a name,
-  // and we never connect on our own.
+  // A Connect ID handed in by a `uavcast-link:` deep link: shown for the user
+  // to review and confirm. Only the ID comes from a link, never a name, and we
+  // never connect on our own. It stays in the store until it is used or changed,
+  // because the form is made anew when a vehicle connects in the meantime (the
+  // links of last time, reopened just after the start).
   const prefill = useFleet((f) => f.addDronePrefill);
-  useEffect(() => {
-    if (!prefill) return;
-    setText(prefill);
-    useFleet.getState().set({ addDronePrefill: null });
-  }, [prefill]);
+  const linked = takesLink ? prefill : null;
+  const shown = linked ?? text;
+  const setShown = (v: string) => {
+    setText(v);
+    if (linked) useFleet.getState().set({ addDronePrefill: null });
+  };
+  const id = parseConnectId(shown);
   const open = useOpenDrones();
   const adding = s.connected && !s.demo;
   const saved = s.settings.uavcastDrones.filter((d) => !open.has(d.id));
@@ -147,10 +154,10 @@ export function UavcastConnect({ onDone }: { onDone?: () => void } = {}) {
                 if (r !== "cancelled") s.toast(r === "denied" ? "warn" : "error", t(`uavlink.scan.${r}`, { brand }));
                 return;
               }
+              setShown("");
               setBusy(true);
               await connectDrone(r.id, name || r.name);
               setBusy(false);
-              setText("");
               setName("");
               onDone?.();
             }}
@@ -167,10 +174,10 @@ export function UavcastConnect({ onDone }: { onDone?: () => void } = {}) {
         placeholder={t("uavlink.idPlaceholder")}
         aria-label={t("uavlink.connectId")}
         spellCheck={false}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
+        value={shown}
+        onChange={(e) => setShown(e.target.value)}
       />
-      {text.trim() && !id && <p className="pt-1 text-[10.5px] text-bad">{t("uavlink.badId")}</p>}
+      {shown.trim() && !id && <p className="pt-1 text-[10.5px] text-bad">{t("uavlink.badId")}</p>}
       <div className="flex gap-2 pt-1.5">
         <input className="input flex-1 text-xs" placeholder={t("uavlink.namePlaceholder")} aria-label={t("uavlink.name")} value={name} onChange={(e) => setName(e.target.value)} />
         <button
@@ -178,6 +185,8 @@ export function UavcastConnect({ onDone }: { onDone?: () => void } = {}) {
           disabled={!id || busy}
           onClick={async () => {
             if (!id) return;
+            // The link is used now: "Add vehicle" doesn't open for it once this one is connected.
+            setShown(shown);
             setBusy(true);
             await connectDrone(id, name);
             setBusy(false);
