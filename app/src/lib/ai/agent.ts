@@ -15,6 +15,7 @@ import { airspaceTitle, limitsText } from "../airspace";
 import { checkMissionAirspace, type AirspaceResult } from "../airspaceCheck";
 import { snapshot } from "./context";
 import { applySetting } from "./apply";
+import { errorOf, type AiError } from "./errors";
 import { loadArduPilotDocs, useParamDocs } from "../paramDocs";
 import { loadPx4Meta, usePx4Meta } from "../px4";
 
@@ -73,7 +74,7 @@ export interface ChatItem {
   looked: string[];
   proposals: Proposal[];
   /** i18n key of an error, and the provider's words. */
-  error?: { key: string; detail?: string };
+  error?: AiError;
 }
 
 interface ChatStore {
@@ -134,12 +135,6 @@ async function loadDocs(): Promise<void> {
   } catch {
     // Without docs the tools refuse to propose; they still answer.
   }
-}
-
-function errorOf(e: unknown): { key: string; detail?: string } {
-  const o = (e ?? {}) as { code?: string; detail?: string; message?: string };
-  const known = ["noKey", "auth", "rateLimited", "offline", "server", "notFound", "noServer", "badUrl", "badAnswer"];
-  return { key: `ai.err.${known.includes(o.code ?? "") ? o.code : "other"}`, detail: o.detail ?? o.message ?? (typeof e === "string" ? e : undefined) };
 }
 
 /**

@@ -7,7 +7,9 @@ import { useTranslation } from "react-i18next";
 import { Check, KeyRound, Plug, ShieldCheck, Sparkles, X } from "lucide-react";
 import { aiCore, inTauri } from "../../lib/core";
 import { PROVIDERS, URL_HINTS, loadKeyState, modelOf, saveKey, shareOf, useAiKeys, useAiPrefs, useAiTab, type AiProvider, type AiShare } from "../../lib/ai/settings";
+import { testConnection } from "../../lib/ai/errors";
 import { useApp } from "../../lib/store";
+import { AiErrorBox } from "../AiErrorBox";
 import { Row, SectionTitle } from "../ParamControls";
 import { ReadMore } from "../ReadMore";
 import { SECTION_DOCS } from "../../lib/docs";
@@ -56,7 +58,7 @@ export function AiSection() {
     }
   };
   const [models, setModels] = useState<string[]>([]);
-  const [test, setTest] = useState<{ ok: boolean; text: string } | "busy" | null>(null);
+  const [test, setTest] = useState<Awaited<ReturnType<typeof testConnection>> | "busy" | null>(null);
   const share = shareOf(p);
 
   useEffect(() => {
@@ -70,17 +72,9 @@ export function AiSection() {
 
   const runTest = async () => {
     setTest("busy");
-    try {
-      const list = await aiCore.models(provider, p.baseUrls?.[provider] ?? "");
-      setModels(list);
-      setTest({ ok: true, text: t("ai.testOk", { count: list.length }) });
-    } catch (e) {
-      const o = (e ?? {}) as { code?: string; detail?: string };
-      setTest({
-        ok: false,
-        text: o.detail ?? t(`ai.err.${o.code ?? "other"}`, { defaultValue: t("ai.err.other") }),
-      });
-    }
+    const r = await testConnection(provider, p.baseUrls?.[provider] ?? "", aiCore.models);
+    if ("models" in r) setModels(r.models);
+    setTest(r);
   };
 
   return (
@@ -172,16 +166,21 @@ export function AiSection() {
           onChange={(e) => p.set({ baseUrls: { ...p.baseUrls, [provider]: e.target.value } })}
         />
       </Row>
-      <div className="px-3 py-1.5 flex items-center gap-2 border-b border-line/60">
+      <div className="px-3 py-1.5 flex flex-wrap items-center gap-2 border-b border-line/60">
         <button className="btn h-7 px-2 text-xs" disabled={test === "busy" || !inTauri} onClick={() => void runTest()}>
           <Plug size={12} />
           {test === "busy" ? t("ai.testing") : t("ai.test")}
         </button>
-        {test && test !== "busy" && (
-          <span className={`text-[10.5px] px-1.5 py-0.5 rounded flex items-center gap-1 min-w-0 ${test.ok ? "bg-ok/15 text-ok" : "bg-bad/15 text-bad"}`} title={test.text}>
-            {test.ok ? <Check size={11} /> : <X size={11} />}
-            <span className="truncate">{test.text}</span>
+        {test && test !== "busy" && "models" in test && (
+          <span className="text-[10.5px] px-1.5 py-0.5 rounded flex items-center gap-1 min-w-0 bg-ok/15 text-ok">
+            <Check size={11} />
+            <span className="truncate">{t("ai.testOk", { count: test.models.length })}</span>
           </span>
+        )}
+        {test && test !== "busy" && "error" in test && (
+          <div className="w-full">
+            <AiErrorBox error={test.error} />
+          </div>
         )}
       </div>
       <div className="px-3 pt-2.5 pb-1 text-[10.5px] font-semibold tracking-[.08em] uppercase text-dim">{t("ai.share")}</div>
