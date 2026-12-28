@@ -208,6 +208,24 @@ describe("placing and reading back", () => {
     expect(findLanding([home, wp(0, 500), { ...wp(0, 0), command: 21 }])).toBeNull();
     expect(findLanding([home, wp(0, 500), cmd(20)])).toBeNull();
   });
+
+  // The rows plan_file.rs makes of a pattern in a QGroundControl plan.
+  it("finds a QGroundControl pattern whole, and keeps its approach speed", () => {
+    const speed = { ...cmd(178), param2: 14, param3: -1 };
+    const start = { ...wp(0, 600, 0), command: 189 };
+    const stops = [cmd(206), cmd(2001), cmd(2501)];
+    const loiter = { ...wp(0, 600, 40), command: 31, param1: 1, param2: -75, param4: 1 };
+    const land = { ...wp(0, 0, 0), command: 21 };
+    for (const approach of [loiter, wp(0, 600, 40)])
+      for (const between of [[], [speed], stops, [speed, ...stops]]) {
+        const m = [home, wp(0, 500), start, ...between, approach, land];
+        const found = findLanding(m)!;
+        expect(found).toMatchObject({ start: 2, count: m.length - 2, stopCamera: between.includes(stops[0]) });
+        expect(landingItems(found.pattern, S, vehicle("ap-plane"), [home]).filter((i) => i.command === 178)).toEqual(between.includes(speed) ? [speed] : []);
+      }
+    // A speed change that isn't part of a landing stays out of it.
+    expect(findLanding([home, wp(0, 500), speed, loiter, land])).toMatchObject({ start: 3, count: 2 });
+  });
 });
 
 // The SITL test (crates/mavcraft-core/tests/ardupilot_sitl_landing.rs) uploads
