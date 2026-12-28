@@ -131,6 +131,8 @@ describe("readiness from parameters", () => {
   const d = defaultDelivery(at, "gripper", 30);
   it("gripper needs GRIP_ENABLE and an output set to Gripper", () => {
     expect(readiness("gripper", d, { GRIP_ENABLE: 0 })).toMatchObject({ ok: false, why: "gripperOff" });
+    // On, but of no type: ArduPilot accepts the commands and moves nothing.
+    expect(readiness("gripper", d, { GRIP_ENABLE: 1, GRIP_TYPE: 0, SERVO8_FUNCTION: 28 })).toMatchObject({ ok: false, why: "gripperOff" });
     expect(readiness("gripper", d, { GRIP_ENABLE: 1, GRIP_TYPE: 1, SERVO8_FUNCTION: 0 })).toMatchObject({ ok: false, why: "gripperNoOutput" });
     expect(readiness("place", d, { GRIP_ENABLE: 1, GRIP_TYPE: 1, SERVO8_FUNCTION: 28 })).toEqual({ ok: true });
   });

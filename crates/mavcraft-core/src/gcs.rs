@@ -1750,7 +1750,7 @@ impl Gcs {
         self.flight_on_message(sysid, &msg, firmware);
         if let Some(before) = before {
             self.op_mode_change(before);
-            self.log_armed(armed);
+            self.log_armed(sysid, armed);
         }
         for st in cut.into_iter().chain(status) {
             self.emit(CoreEvent::StatusText(st));

@@ -12,6 +12,7 @@ import { create } from "zustand";
 import type { CoordFormat } from "./coords";
 import type { ElevationProvider, MapType, TokenId } from "./maps";
 import { findSilence, mustPopUp } from "./silence";
+import { shownVehicle } from "./shownVehicle";
 import { keepInSlim, SLIM } from "./slimToasts";
 import { isMuted, popsUp, syncAutopilot, toastSeconds, TOAST_SEVERITY, useMessageLog, useMessagePrefs, type PopupFrom, type Source } from "./messageLog";
 import type { AdsbSource, FlightMode, MissionItem, NetStatus, OgnStatus, Param, ParamEdit, SbsStatus, StatusText, Telemetry, TrafficTarget, VehicleProfile, VideoSource } from "./core";
@@ -1038,8 +1039,10 @@ export const useApp = create<AppStore>((set, get) => ({
 
 // The Messages panel lists every autopilot text as it comes.
 useApp.subscribe((s, prev) => {
-  // Id 0 is no vehicle (telemetry not filled in yet): never list "Vehicle 0".
-  if (s.messages !== prev.messages) syncAutopilot(s.messages, s.t?.sysid || null);
+  // Id 0 is no vehicle (telemetry not filled in yet): never list "Vehicle 0". Texts often come
+  // before the telemetry, after a switch and at the start: the fleet list knows the vehicle by then
+  // (and a late frame may still be the previous one's), or they get it with the first telemetry.
+  if (s.messages !== prev.messages || (s.t?.sysid && !prev.t?.sysid)) syncAutopilot(s.messages, shownVehicle() ?? (s.t?.sysid || null));
 });
 
 export const useVehicle = <T,>(sel: (t: Telemetry) => T, fallback: T): T =>
