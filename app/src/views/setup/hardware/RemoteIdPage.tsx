@@ -357,7 +357,7 @@ function FixedPoint({ fixLat, fixLon, fixAlt }: { fixLat?: number; fixLon?: numb
   const homeLon = useApp((s) => s.t?.home_lon ?? 0);
   const home = hasHome ? { lat: homeLat, lon: homeLon } : null;
   const shown = (v: number, d: number) => (Number.isFinite(v) ? v.toFixed(d) : "");
-  const shownAlt = (v: number) => (Number.isFinite(v) ? String(+v.toFixed(1)) : "");
+  const shownAlt = (v: number) => (Number.isFinite(v) ? String(+v.toFixed(2)) : "");
   const [lat, setLat] = useState(shown(p.fixedLat, 7));
   const [lon, setLon] = useState(shown(p.fixedLon, 7));
   const [alt, setAlt] = useState(shownAlt(p.fixedAlt));
@@ -370,7 +370,7 @@ function FixedPoint({ fixLat, fixLon, fixAlt }: { fixLat?: number; fixLon?: numb
     if (!lat.trim() && !lon.trim()) return;
     const typed = typedPoint(lat, lon, alt);
     if (typed === "point") return useApp.getState().toast("warn", t("remoteId.setup.badPoint"));
-    if (typed === "alt") return useApp.getState().toast("warn", `${t("remoteId.setup.alt")}: ${t("params.notNumber")}`);
+    if (typed === "alt") return useApp.getState().toast("warn", t("sik.err.invalid", { detail: `${t("remoteId.setup.alt")} "${alt.trim()}"` }));
     p.set(typed);
   };
   const use = (la: number, lo: number, al?: number) => p.set({ fixedLat: la, fixedLon: lo, fixedAlt: al ?? NaN });
