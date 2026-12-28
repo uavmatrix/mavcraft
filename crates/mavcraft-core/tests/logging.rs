@@ -264,6 +264,10 @@ fn closing_the_app_finishes_the_log() {
         gcs.finish_log();
         assert_eq!(path.exists(), keep_unarmed);
         assert_eq!(path.with_extension("csv").exists(), keep_unarmed);
+        let closed = oplog::read(&oplog::ops_path(&path))
+            .iter()
+            .any(|e| matches!(e.kind, OpKind::Link { open: false, .. }));
+        assert_eq!(closed, keep_unarmed, "the operator log ends with the link");
         sleep(Duration::from_millis(500));
         assert!(gcs.log_status().path.is_none(), "a new log started");
         gcs.disconnect();

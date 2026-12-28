@@ -313,6 +313,11 @@ impl Gcs {
     /// closing): an unarmed one goes when those aren't kept, and its CSV is
     /// written.
     pub fn finish_log(&self) {
+        for url in self.link_urls() {
+            if !url.starts_with("replay:") {
+                self.op_link(&url, false);
+            }
+        }
         self.inner.logs.live.lock().unwrap().shutdown();
     }
 
