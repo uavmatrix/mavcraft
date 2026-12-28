@@ -12,7 +12,8 @@ use std::time::{Duration, Instant};
 use mavlink::dialects::ardupilotmega::*;
 use serde::{Deserialize, Serialize};
 
-use crate::gcs::{wait_for, CoreEvent, Gcs};
+use crate::gcs::{wait_for, CoreEvent, Gcs, Sub};
+use crate::statustext::Heard;
 use crate::Error;
 
 /// `AccelCalPos.pos` when the 6-position calibration succeeded.
@@ -136,6 +137,20 @@ pub fn motor_count(frame_class: u8) -> u8 {
     }
 }
 
+/// The vehicle's answer to a command sent once.
+enum Answer {
+    Accepted,
+    Refused(Box<Refusal>),
+}
+
+/// A refused command, and what is needed to find out why.
+struct Refusal {
+    sub: Sub,
+    heard: Heard,
+    recent: Vec<String>,
+    result: MavResult,
+}
+
 impl Gcs {
     /// Turn calibration messages into UI events. Called by the reader for
     /// every message from the target vehicle.
@@ -178,23 +193,48 @@ impl Gcs {
     /// `command_long` it never resends, because resending a calibration
     /// command restarts it.
     pub fn command_once(&self, cmd: MavCmd, p: [f32; 7], timeout: Duration) -> Result<(), Error> {
-        self.command_once_then(cmd, p, timeout, || {})
+        let answer = self.command_answer(cmd, p, timeout, || {})?;
+        self.explained(answer)
     }
 
-    /// `command_once`, calling `sent` when the command is out (or failed to
-    /// go), before the wait for its answer.
-    fn command_once_then(
+    /// `command_once` for a stop: it doesn't wait for the reason of a refusal,
+    /// which would hold up the next motor's stop.
+    pub(crate) fn command_stop(
+        &self,
+        cmd: MavCmd,
+        p: [f32; 7],
+        timeout: Duration,
+    ) -> Result<(), Error> {
+        match self.command_answer(cmd, p, timeout, || {})? {
+            Answer::Accepted => Ok(()),
+            Answer::Refused(r) => Err(Error::Rejected(format!("{:?}", r.result))),
+        }
+    }
+
+    /// Give the vehicle a moment to say why it refused.
+    fn explained(&self, answer: Answer) -> Result<(), Error> {
+        match answer {
+            Answer::Accepted => Ok(()),
+            Answer::Refused(mut r) => Err(self.refused(&r.sub, &mut r.heard, &r.recent, r.result)),
+        }
+    }
+
+    /// Send a command once and wait for its answer, calling `sent` when it is
+    /// out (or failed to go).
+    fn command_answer(
         &self,
         cmd: MavCmd,
         p: [f32; 7],
         timeout: Duration,
         sent: impl FnOnce(),
-    ) -> Result<(), Error> {
+    ) -> Result<Answer, Error> {
         let (sys, comp) = self.require_vehicle()?;
         if !crate::autopilot::safe_without_kind(cmd, p[0]) {
             self.require_kind()?;
         }
         let sub = self.subscribe();
+        let recent = self.recent_texts(Duration::from_secs(60));
+        let mut heard = Heard::default();
         self.send(&MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
             param1: p[0],
             param2: p[1],
@@ -215,11 +255,19 @@ impl Gcs {
             {
                 Some(a.result)
             }
-            _ => None,
+            m => {
+                heard.hear(m);
+                None
+            }
         });
         match ack {
-            Some(MavResult::MAV_RESULT_ACCEPTED) => Ok(()),
-            Some(r) => Err(Error::Rejected(format!("{r:?}"))),
+            Some(MavResult::MAV_RESULT_ACCEPTED) => Ok(Answer::Accepted),
+            Some(result) => Ok(Answer::Refused(Box::new(Refusal {
+                sub,
+                heard,
+                recent,
+                result,
+            }))),
             None => Err(Error::Timeout("calibration")),
         }
     }
@@ -476,15 +524,16 @@ impl Gcs {
         // Noted before the vehicle answers, as Stop may be pressed first, and
         // held until it is sent, so that Stop's command can't overtake it.
         let mine = runs.start(sys, seconds, count, Instant::now());
-        let res = self.command_once_then(MavCmd::MAV_CMD_DO_MOTOR_TEST, p, timeout, || drop(runs));
+        let answer =
+            self.command_answer(MavCmd::MAV_CMD_DO_MOTOR_TEST, p, timeout, || drop(runs))?;
         // Refused: only an earlier test may still run.
-        if matches!(res, Err(Error::Rejected(_))) {
+        if matches!(answer, Answer::Refused(_)) {
             let mut runs = self.inner.vtol_motor_tests.lock().unwrap();
             if runs.get(sys) == Some(mine) {
                 runs.set(sys, before);
             }
         }
-        res
+        self.explained(answer)
     }
 
     /// Stop every motor test at once (zero throttle on each motor).
@@ -494,7 +543,7 @@ impl Gcs {
         }
         let mut res = Ok(());
         for m in 1..=motors.max(1) {
-            let r = self.command_once(
+            let r = self.command_stop(
                 MavCmd::MAV_CMD_DO_MOTOR_TEST,
                 [m as f32, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
                 Duration::from_millis(800),
@@ -522,7 +571,7 @@ impl Gcs {
             .get(sys)
             .filter(|r| r.end > Instant::now());
         let zero = || {
-            self.command_once(
+            self.command_stop(
                 MavCmd::MAV_CMD_DO_MOTOR_TEST,
                 [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
                 Duration::from_millis(800),
@@ -645,7 +694,7 @@ impl Gcs {
             return Ok(());
         }
         let p = ugv_motor_test_params(1, 0.0, 0.0)?;
-        let res = self.command_once(
+        let res = self.command_stop(
             MavCmd::MAV_CMD_DO_MOTOR_TEST,
             p,
             Duration::from_millis(1500),
