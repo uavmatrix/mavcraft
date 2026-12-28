@@ -898,14 +898,16 @@ fn gps_verdict(
     c.show(key, hdop_field)
 }
 
-/// Position jumps faster than the vehicle could fly.
+/// Position jumps faster than the vehicle could fly, while it was armed. Before
+/// that the first GPS fix is one: a plane reports a position near 0°, 0° until
+/// then. So a log that never armed has none.
 fn jumps(log: &ReviewLog) -> (usize, Option<f64>) {
     let tr = log.track();
     let mut n = 0;
     let mut first = None;
     for i in 1..tr.len() {
         let dt = tr.t[i] - tr.t[i - 1];
-        if dt <= 0.0 || dt > 5.0 {
+        if dt <= 0.0 || dt > 5.0 || !log.armed_at(tr.t[i]) {
             continue;
         }
         let d = super::haversine(tr.lat[i - 1], tr.lon[i - 1], tr.lat[i], tr.lon[i]);
