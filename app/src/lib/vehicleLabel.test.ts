@@ -62,6 +62,8 @@ describe("vehicle label values", () => {
 
   it("leaves out the waypoint outside a mission and says when GPS has no fix", () => {
     expect(labelParts({ ...v, wp_current: 0 }, ["wp"], t)).toEqual([]);
+    // Returning home: 80 m is the way home, not to waypoint 3.
+    expect(labelParts({ ...v, mode: "RTL", commands: { mission: "AUTO" } }, ["wp"], t)).toEqual([]);
     const gps = labelParts({ ...v, gps_fix: 1 }, ["gps"], t)[0];
     expect(gps.text).toBe("No fix");
     expect(gps.tone).toBe("crit");

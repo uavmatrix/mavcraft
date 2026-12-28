@@ -9,6 +9,7 @@ import { bearingDeg } from "../lib/geo";
 import { wrap180 } from "../lib/angles";
 import { newHudSmooth, stepHudSmooth } from "../lib/hudSmooth";
 import { textCameAt } from "../lib/messageLog";
+import { waypointFlown } from "../lib/missionProgress";
 import { field, fieldLabel, fmtValue, isMav } from "../lib/fields";
 import { isStale, staleAge, telemetryAge } from "../lib/staleness";
 import { hudPrefs, live, useApp, type HudMode, type HudPrefs } from "../lib/store";
@@ -876,7 +877,9 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
   if (tel.wp_dist > 0 && begin("waypoint")) {
     c.font = font(10);
     c.fillStyle = WHITE === WHITE_0 ? MAGENTA : WHITE;
-    c.fillText(`WP ${tel.wp_current} · ${fmtDist(tel.wp_dist)}`, w - pad, 36 * s);
+    // Off the mission it is the distance to home or to the point it was sent to, not to the waypoint.
+    const wp = waypointFlown(tel, useApp.getState().profile?.commands.mission);
+    c.fillText(wp === null ? fmtDist(tel.wp_dist) : `WP ${wp} · ${fmtDist(tel.wp_dist)}`, w - pad, 36 * s);
     end();
   }
   // Values placed anywhere by the layout.
