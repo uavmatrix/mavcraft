@@ -265,14 +265,22 @@ fn start_blocking(app: &AppHandle, req: StartRequest) -> CmdResult<Vec<Running>>
             .unzip()
     };
     avoid.extend(req.avoid_sysids.iter().copied());
-    let free: Vec<u8> = (0..MAX_INSTANCES)
-        .filter(|i| !used.contains(i))
-        .take(count as usize)
-        .collect();
+    if px4 {
+        avoid.extend(sitl::px4_ids_in_use());
+    }
+    let free = sitl::free_instances(MAX_INSTANCES, &used, count as usize);
     if free.len() < count as usize {
-        return Err(io_err(format!(
-            "at most {MAX_INSTANCES} simulators can run at once"
-        )));
+        return Err(io_err(
+            if used.len() + count as usize > MAX_INSTANCES as usize {
+                format!("at most {MAX_INSTANCES} simulators can run at once")
+            } else {
+                format!(
+                    "other programs use the simulator ports (TCP {} to {})",
+                    sitl::tcp_port(0),
+                    sitl::tcp_port(MAX_INSTANCES - 1)
+                )
+            },
+        ));
     }
     let sysids = sitl::pick_sysids(&free, &avoid);
     if sysids.len() < free.len() {
