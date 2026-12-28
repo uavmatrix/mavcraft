@@ -2,7 +2,7 @@
 // (OS keychain), server URL and what the assistant may read. The note at the
 // top says what the code guarantees: it never sends anything to the flight
 // controller (lib/ai/tools.ts, src-tauri/src/ai.rs).
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, KeyRound, Plug, ShieldCheck, Sparkles, X } from "lucide-react";
 import { aiCore, inTauri } from "../../lib/core";
@@ -59,9 +59,12 @@ export function AiSection() {
   };
   const [models, setModels] = useState<string[]>([]);
   const [test, setTest] = useState<Awaited<ReturnType<typeof testConnection>> | "busy" | null>(null);
+  // Counts tests and provider changes: a result that comes after either is dropped.
+  const run = useRef(0);
   const share = shareOf(p);
 
   useEffect(() => {
+    run.current++;
     void loadKeyState(provider);
     setModels([]);
     setTest(null);
@@ -71,8 +74,10 @@ export function AiSection() {
   }, [provider]);
 
   const runTest = async () => {
+    const mine = ++run.current;
     setTest("busy");
     const r = await testConnection(provider, p.baseUrls?.[provider] ?? "", aiCore.models);
+    if (mine !== run.current) return;
     if ("models" in r) setModels(r.models);
     setTest(r);
   };
