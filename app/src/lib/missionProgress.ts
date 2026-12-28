@@ -20,6 +20,8 @@ type Corner = Pick<Vertex, "seq" | "lat" | "lon" | "d">;
 const MISSION_ACTIVE = 3;
 /** MISSION_CURRENT.mission_state: every item of the mission was flown. */
 const MISSION_COMPLETE = 5;
+/** ArduPilot's mode for flying the landing part of a mission. */
+const MISSION_LANDING = "AUTO_RTL";
 const NONE: ReadonlySet<number> = new Set();
 
 /**
@@ -31,7 +33,8 @@ const NONE: ReadonlySet<number> = new Set();
  */
 export function waypointFlown(t: Pick<Telemetry, "mode" | "wp_current"> & Partial<Pick<Telemetry, "mission_state">>, missionMode: string | null | undefined): number | null {
   if (!(t.wp_current > 0)) return null;
-  const flying = t.mission_state === MISSION_ACTIVE || (missionMode ? t.mode === missionMode : !t.mission_state);
+  // The mode decides where it is known: the state may be an old one on a slow link.
+  const flying = missionMode ? t.mode === missionMode || t.mode === MISSION_LANDING : !t.mission_state || t.mission_state === MISSION_ACTIVE;
   return flying ? t.wp_current : null;
 }
 

@@ -14,11 +14,13 @@ describe("the waypoint the distance is to", () => {
     // Not every version sends the state.
     expect(waypointFlown({ mode: "MISSION", wp_current: 2, mission_state: 0 }, "MISSION")).toBe(2);
     // The landing part of a mission, flown in a mode of its own.
-    expect(waypointFlown({ mode: "AUTO RTL", wp_current: 7, mission_state: 3 }, "AUTO")).toBe(7);
+    expect(waypointFlown({ mode: "AUTO_RTL", wp_current: 7, mission_state: 3 }, "AUTO")).toBe(7);
   });
   it("is none once it left the mission: the distance is to home or the point picked", () => {
     expect(waypointFlown({ mode: "RTL", wp_current: 2, mission_state: 2 }, "AUTO")).toBeNull();
     expect(waypointFlown({ mode: "GUIDED", wp_current: 2, mission_state: 0 }, "AUTO")).toBeNull();
+    // The mission's state comes later than the mode, or not at all on a slow link.
+    expect(waypointFlown({ mode: "RTL", wp_current: 2, mission_state: 3 }, "AUTO")).toBeNull();
   });
   it("is none without a mission, and as sent while its modes aren't known", () => {
     expect(waypointFlown({ mode: "GUIDED", wp_current: 0 }, "AUTO")).toBeNull();
