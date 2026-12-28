@@ -444,6 +444,13 @@ impl LiveLog {
         Some(path)
     }
 
+    /// Finish the current log and start no other: the app is closing, and
+    /// the links may still bring frames.
+    pub fn shutdown(&mut self) -> Option<PathBuf> {
+        self.enabled = false;
+        self.close()
+    }
+
     pub fn flush(&mut self) {
         if let Some(s) = &mut self.session {
             let _ = s.tlog.flush();

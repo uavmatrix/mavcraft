@@ -229,3 +229,44 @@ fn gcs_home_e7(tlog: &[u8]) -> [u8; 4] {
     }
     panic!("no position")
 }
+
+/// Quitting the app with a vehicle still connected ends the log like a
+/// disconnect does, and what the link brings after that starts no other.
+#[test]
+fn closing_the_app_finishes_the_log() {
+    for (keep_unarmed, port) in [(false, 14986), (true, 14987)] {
+        let dir = std::env::temp_dir().join(format!(
+            "mavcraft-logquit-{keep_unarmed}-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        let gcs = Gcs::new(Arc::new(|_| {}));
+        gcs.configure_logging(
+            true,
+            Some(dir.clone()),
+            LogOptions {
+                keep_unarmed,
+                csv: true,
+                ..LogOptions::default()
+            },
+        );
+        gcs.connect(&LinkConfig::Udp {
+            bind: "127.0.0.1".into(),
+            port,
+        })
+        .unwrap();
+        let _sim = Sim::start(&format!("udpout:127.0.0.1:{port}")).unwrap();
+        wait_until("log", Duration::from_secs(5), || {
+            gcs.log_status().bytes > 5_000
+        });
+        let path = std::path::PathBuf::from(gcs.log_status().path.unwrap());
+
+        gcs.finish_log();
+        assert_eq!(path.exists(), keep_unarmed);
+        assert_eq!(path.with_extension("csv").exists(), keep_unarmed);
+        sleep(Duration::from_millis(500));
+        assert!(gcs.log_status().path.is_none(), "a new log started");
+        gcs.disconnect();
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

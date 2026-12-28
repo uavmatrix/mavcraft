@@ -3408,6 +3408,10 @@ pub fn run() {
                 }
                 joystick::shutdown(app);
                 sitl::shutdown(app);
+                // After what must stop at once: a long log's CSV takes a moment.
+                if let Some(state) = app.try_state::<AppState>() {
+                    state.gcs.finish_log();
+                }
                 updates::install_on_exit(app);
             }
             // macOS hands files opened in Finder to the running app, not on the command line.
