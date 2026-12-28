@@ -81,7 +81,12 @@ adb forward tcp:9222 "localabstract:$SOCK"
 for _ in $(seq 1 30); do curl -sf http://127.0.0.1:9222/json/version >/dev/null && break; sleep 2; done
 
 rc=0
+export VIDEO=0
 timeout 600 node app/e2e/android_smoke.mjs http://127.0.0.1:9222 "$OUT" "$PKG" || rc=$?
 # The artifact is hard to reach from some places: the app's own log lines go to the job log too.
 grep -iE "mavcraft|RustStdoutStderr|chromium.*(error|fatal)|AndroidRuntime" "$OUT/logcat.txt" | tail -80 || true
+set +x
+for f in 2b-location-asked 2c-location; do
+  [ -f "$OUT/$f.png" ] && convert "$OUT/$f.png" -resize 1400x1400 -quality 70 "$OUT/$f.jpg" && base64 -w 3000 "$OUT/$f.jpg" | sed "s/^/IMG:$f:/"
+done
 exit $rc
