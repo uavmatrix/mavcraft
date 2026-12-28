@@ -4661,8 +4661,8 @@
       "transition": "askıda ve ileri uçuş arasında geçiş",
       "arm": "kilidi aç",
       "disarm": "kilitle",
-      "armed": "kilit durumu",
-      "disarmed": "kilit durumu",
+      "armed": "kilidin açılması",
+      "disarmed": "kilitlenmesi",
       "takeoff": "kalkış",
       "climb": "tırmanma",
       "mode": "mod değişikliği",
@@ -5268,7 +5268,7 @@
     },
     "remoteIdOffArmed": {
       "title": "Remote ID gönderimi durdurulsun mu?",
-      "body": "Araç kilitli. Bulunduğunuz yeri yayınlamayı durdurur; kurallar bunu tüm uçuş boyunca gerektirebilir.",
+      "body": "Aracın kilidi açık. Bulunduğunuz yeri yayınlamayı durdurur; kurallar bunu tüm uçuş boyunca gerektirebilir.",
       "ok": "Göndermeyi durdur"
     },
     "orbitRadius": {

@@ -200,4 +200,21 @@ describe("locales", () => {
     }
     expect(same).toEqual([]);
   });
+
+  // The word for "disarmed" once stood for an armed drone in one language.
+  it("tell an armed drone from a disarmed one", () => {
+    const same: string[] = [];
+    for (const { code } of LANGUAGES) {
+      const { leaves } = load(code);
+      for (const [armed, disarmed] of [
+        ["fleet.armedShort", "fleet.disarmedShort"],
+        ["fleet.what.armed", "fleet.what.disarmed"],
+        ["status.armedYes", "status.armedNo"],
+      ]) {
+        const [a, d] = [armed, disarmed].map((k) => String(leaves.get(k)).toLowerCase());
+        if (a === d) same.push(`${code}: ${armed} and ${disarmed} are both "${a}"`);
+      }
+    }
+    expect(same).toEqual([]);
+  });
 });

@@ -32,7 +32,7 @@
   "trailHint": "Reitit, jotka ovat lähempänä kuin erillään pidon etäisyys, pysyvät erillään vain korkeusportaan tai lähtövälin avulla.",
   "upload": "Lähetä {{count}} kulkuneuvolle",
   "uploadAnyway": "Lähetä silti {{count}} kulkuneuvolle",
-  "armedHint": "Poista kulkuneuvojen lukitus ensin: laivastosuunnitelma lähetetään vain maassa.",
+  "armedHint": "Lukitse kulkuneuvot ensin: laivastosuunnitelma lähetetään vain maassa.",
   "changed": "Suunnitelma muuttui lähetyksen jälkeen. Lähetä uudelleen ennen käynnistystä.",
   "slideStart": "Liu'uta käynnistääksesi {{count}} kulkuneuvoa",
   "releaseStart": "Vapauta käynnistääksesi",
