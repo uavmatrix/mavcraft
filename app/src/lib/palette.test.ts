@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { match, parseCommand, pushRecent, search, splitRanges, suggest, type PaletteItem } from "./palette";
+import de from "../locales/de.json";
+import en from "../locales/en.json";
+import { VIEW_WORDS, match, parseCommand, pushRecent, search, splitRanges, suggest, type PaletteItem } from "./palette";
 
 const item = (id: string, group: PaletteItem["group"], label: string, extra: Partial<PaletteItem> = {}): PaletteItem => ({ id, group, label, run: () => {}, ...extra });
 
@@ -26,6 +28,25 @@ describe("match", () => {
     expect(m!.ranges).toEqual([]);
   });
 
+  it("finds another form of a keyword, as people type it", () => {
+    const radio = en.setup.kw.radio;
+    for (const q of ["radio calibration", "rc calibration", "calibrating radio"]) expect(match(q, "Radio", radio), q).not.toBeNull();
+    expect(match("compass calibration", "Compass", en.setup.kw.compass)).not.toBeNull();
+    expect(match("motor testing", "Motor test", en.setup.kw.motors)).not.toBeNull();
+    expect(match("Kompass Kalibrierung", "Kompass", de.setup.kw.compass)).not.toBeNull();
+    // In the name too, highlighted.
+    expect(match("flashing", "Flash firmware")?.ranges).toEqual([[0, 5]]);
+    // Not any word that starts alike.
+    expect(match("radio calculation", "Radio", radio)).toBeNull();
+    expect(match("station", "Radio", "sticks")).toBeNull();
+  });
+
+  it("knows the views by the words other ground stations use", () => {
+    expect(match("parameters", "Params", VIEW_WORDS.params)).not.toBeNull();
+    expect(match("full parameter list", "Params", VIEW_WORDS.params)).not.toBeNull();
+    expect(match("mission planning", "Plan", VIEW_WORDS.plan)).not.toBeNull();
+  });
+
   it("falls back to letters in order", () => {
     expect(match("bvolt", "Battery voltage")?.ranges).toEqual([
       [0, 1],
@@ -41,6 +62,15 @@ describe("match", () => {
 
   it("ranks a label that starts with the query above one that only contains it", () => {
     expect(match("gps", "GPS satellites")!.score).toBeGreaterThan(match("gps", "Show GPS")!.score);
+  });
+});
+
+describe("vehicle commands", () => {
+  it("are found by their own words, not by another form that could put one on top", () => {
+    const land = item("mode.LAND", "modes", "Switch to Land", { keywords: "change mode LAND", vehicle: true });
+    const autoLogs = item("tools.autoLogs", "tools", "Download logs by itself", { keywords: "log auto download landing" });
+    expect(search([land, autoLogs], "landing").flatMap((s) => s.hits.map((h) => h.item.id))).toEqual(["tools.autoLogs"]);
+    expect(search([land, autoLogs], "land")[0].hits[0].item.id).toBe("mode.LAND");
   });
 });
 
