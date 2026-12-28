@@ -7,14 +7,16 @@
     "serial": "GPS en série/USB",
     "tcp": "NMEA par TCP",
     "udp": "NMEA par UDP",
-    "device": "Position de cet ordinateur"
+    "device": "Position de cet ordinateur",
+    "deviceMobile": "Position de cet appareil"
   },
   "sourceHelp": {
     "off": "Le suivi (suivez-moi) et les trackers qui ont besoin de votre position restent désactivés.",
     "serial": "Un récepteur GPS branché à cet ordinateur qui envoie des phrases NMEA (GGA, RMC).",
     "tcp": "Se connecte à un serveur qui diffuse du NMEA, comme une application GPS de téléphone ou le port NMEA de gpsd.",
     "udp": "Écoute les phrases NMEA envoyées sur ce port, par exemple depuis une application GPS de téléphone.",
-    "device": "Utilise le service de localisation du système d'exploitation. Souvent basé sur le Wi-Fi et précis seulement à quelques dizaines de mètres près."
+    "device": "Utilise le service de localisation du système d'exploitation. Souvent basé sur le Wi-Fi et précis seulement à quelques dizaines de mètres près.",
+    "deviceMobile": "Utilise le GPS de cet appareil. Fonctionne mieux en extérieur, avec une vue dégagée du ciel."
   },
   "host": "Hôte",
   "port": "Port",
@@ -36,7 +38,10 @@
   },
   "device": {
     "denied": "L'accès à la localisation a été refusé. Autorisez-le dans les réglages du système.",
-    "unavailable": "Aucune localisation disponible sur cet ordinateur."
+    "unavailable": "Aucune localisation disponible sur cet ordinateur.",
+    "unavailableMobile": "Pas encore de position. Activez la localisation sur cet appareil et essayez en extérieur.",
+    "inaccurate": "La position est trop imprécise pour être utilisée.",
+    "inaccurateMobile": "La position est trop imprécise pour être utilisée. Autorisez la position exacte pour cette application dans les réglages du système et essayez en extérieur."
   },
   "fix": {
     "none": "Pas de fix",

@@ -15,6 +15,7 @@ import {
   followingSysid,
   groundUsable,
   pointingError,
+  sourceKey,
   startFollowing,
   stopFollowing,
   stopText,
@@ -54,7 +55,7 @@ function YouRow({ g }: { g: GroundStatus }) {
   const fix = g.fix;
   const fresh = !!fix && fix.ageMs < 3000;
   const sub = (() => {
-    const src = g.source ? t(`follow.source.${g.source.kind}`) : "";
+    const src = g.source ? t(`follow.source.${sourceKey(g.source.kind)}`) : "";
     if (g.state === "error") return `${src} · ${t(`follow.err.${g.code ?? "internal"}`)}${g.retryS ? ` · ${t("follow.retryIn", { s: g.retryS })}` : ""}`;
     if (g.state === "connecting") return `${src} · ${t("follow.connecting")}`;
     if (!fix) return `${src} · ${t("follow.noFix")}`;

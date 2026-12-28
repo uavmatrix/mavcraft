@@ -48,6 +48,8 @@ if [ -z "$installed" ]; then
   exit 1
 fi
 adb logcat -c || true
+# Android's own hint about full screen apps would cover the pictures.
+adb shell settings put secure immersive_mode_confirmations confirmed || true
 (adb logcat >"$OUT/logcat.txt" 2>&1 &)
 # Started by a link, as from a web page: android_smoke.mjs checks where it ends up.
 adb shell am start -n "$PKG/.MainActivity" -a android.intent.action.VIEW -d "uavcast-link:$(printf 'a1%.0s' $(seq 32))"

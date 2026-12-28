@@ -7,14 +7,16 @@
     "serial": "GPS soros/USB-n",
     "tcp": "NMEA TCP-n",
     "udp": "NMEA UDP-n",
-    "device": "Ez a számítógép helye"
+    "device": "Ez a számítógép helye",
+    "deviceMobile": "Ennek az eszköznek a helye"
   },
   "sourceHelp": {
     "off": "A követés és a pozíciót igénylő követők kikapcsolva maradnak.",
     "serial": "A számítógéphez csatlakoztatott GPS-vevő, amely NMEA-mondatokat (GGA, RMC) küld.",
     "tcp": "Olyan szerverhez csatlakozik, amely NMEA-adatokat sugároz, például telefonos GPS-alkalmazáshoz vagy a gpsd NMEA-portjához.",
     "udp": "Erre a portra küldött NMEA-mondatokat figyel, például telefonos GPS-alkalmazástól.",
-    "device": "Az operációs rendszer helymeghatározó szolgáltatását használja. Gyakran Wi-Fi-alapú, és csak tíz méteres pontossággal."
+    "device": "Az operációs rendszer helymeghatározó szolgáltatását használja. Gyakran Wi-Fi-alapú, és csak tíz méteres pontossággal.",
+    "deviceMobile": "Ennek az eszköznek a GPS-ét használja. A szabadban, tiszta rálátással az égre működik a legjobban."
   },
   "host": "Gazdagép",
   "port": "Port",
@@ -36,7 +38,10 @@
   },
   "device": {
     "denied": "A helyhozzáférés meg lett tagadva. Engedélyezze a rendszerbeállításokban.",
-    "unavailable": "Nincs elérhető hely ezen a számítógépen."
+    "unavailable": "Nincs elérhető hely ezen a számítógépen.",
+    "unavailableMobile": "Még nincs hely. Kapcsolja be a helymeghatározást ezen az eszközön, és próbálja a szabadban.",
+    "inaccurate": "A hely túl pontatlan ahhoz, hogy használható legyen.",
+    "inaccurateMobile": "A hely túl pontatlan ahhoz, hogy használható legyen. Engedélyezze a pontos helyet ennek az alkalmazásnak a rendszerbeállításokban, és próbálja a szabadban."
   },
   "fix": {
     "none": "Nincs jel",

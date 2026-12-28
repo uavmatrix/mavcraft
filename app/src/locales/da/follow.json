@@ -7,14 +7,16 @@
     "serial": "GPS på seriel/USB",
     "tcp": "NMEA over TCP",
     "udp": "NMEA over UDP",
-    "device": "Denne computers position"
+    "device": "Denne computers position",
+    "deviceMobile": "Denne enheds placering"
   },
   "sourceHelp": {
     "off": "Følg-mig og trackere, der har brug for din position, forbliver slået fra.",
     "serial": "En GPS-modtager sluttet til denne computer, der sender NMEA-sætninger (GGA, RMC).",
     "tcp": "Forbinder til en server, der streamer NMEA, for eksempel en GPS-app på telefonen eller gpsd's NMEA-port.",
     "udp": "Lytter efter NMEA-sætninger sendt til denne port, for eksempel fra en GPS-app på telefonen.",
-    "device": "Bruger operativsystemets placeringstjeneste. Ofte Wi-Fi-baseret og kun nøjagtig til ti meter."
+    "device": "Bruger operativsystemets placeringstjeneste. Ofte Wi-Fi-baseret og kun nøjagtig til ti meter.",
+    "deviceMobile": "Bruger denne enheds GPS. Virker bedst udendørs med frit udsyn til himlen."
   },
   "host": "Vært",
   "port": "Port",
@@ -36,7 +38,10 @@
   },
   "device": {
     "denied": "Adgang til placering blev nægtet. Tillad den i systemindstillingerne.",
-    "unavailable": "Ingen placering tilgængelig på denne computer."
+    "unavailable": "Ingen placering tilgængelig på denne computer.",
+    "unavailableMobile": "Ingen placering endnu. Slå placering til på denne enhed, og prøv udendørs.",
+    "inaccurate": "Placeringen er for unøjagtig til at blive brugt.",
+    "inaccurateMobile": "Placeringen er for unøjagtig til at blive brugt. Tillad præcis placering for denne app i systemindstillingerne, og prøv udendørs."
   },
   "fix": {
     "none": "Intet fix",

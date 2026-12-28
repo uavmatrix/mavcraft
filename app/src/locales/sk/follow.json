@@ -7,14 +7,16 @@
     "serial": "GPS na sériovom/USB",
     "tcp": "NMEA cez TCP",
     "udp": "NMEA cez UDP",
-    "device": "Poloha tohto počítača"
+    "device": "Poloha tohto počítača",
+    "deviceMobile": "Poloha tohto zariadenia"
   },
   "sourceHelp": {
     "off": "Sledovanie a sledovače, ktoré potrebujú vašu polohu, zostanú vypnuté.",
     "serial": "Prijímač GPS zapojený do tohto počítača, ktorý posiela vety NMEA (GGA, RMC).",
     "tcp": "Pripája sa k serveru, ktorý streamuje NMEA, napríklad k aplikácii GPS v telefóne alebo k portu NMEA programu gpsd.",
     "udp": "Počúva vety NMEA posielané na tento port, napríklad z aplikácie GPS v telefóne.",
-    "device": "Používa službu určovania polohy operačného systému. Často založená na Wi-Fi a presná iba na desiatky metrov."
+    "device": "Používa službu určovania polohy operačného systému. Často založená na Wi-Fi a presná iba na desiatky metrov.",
+    "deviceMobile": "Používa GPS tohto zariadenia. Najlepšie funguje vonku s voľným výhľadom na oblohu."
   },
   "host": "Hostiteľ",
   "port": "Port",
@@ -36,7 +38,10 @@
   },
   "device": {
     "denied": "Prístup k polohe bol zamietnutý. Povoľte ho v nastaveniach systému.",
-    "unavailable": "Na tomto počítači nie je k dispozícii žiadna poloha."
+    "unavailable": "Na tomto počítači nie je k dispozícii žiadna poloha.",
+    "unavailableMobile": "Zatiaľ žiadna poloha. Zapnite na tomto zariadení polohu a skúste to vonku.",
+    "inaccurate": "Poloha je príliš nepresná, preto sa nepoužije.",
+    "inaccurateMobile": "Poloha je príliš nepresná, preto sa nepoužije. Povoľte tejto aplikácii presnú polohu v nastaveniach systému a skúste to vonku."
   },
   "fix": {
     "none": "Bez určenia",

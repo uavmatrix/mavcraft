@@ -7,14 +7,16 @@
     "serial": "GPS via serie/USB",
     "tcp": "NMEA över TCP",
     "udp": "NMEA över UDP",
-    "device": "Den här datorns plats"
+    "device": "Den här datorns plats",
+    "deviceMobile": "Den här enhetens plats"
   },
   "sourceHelp": {
     "off": "Följ mig och spårare som behöver din position är avstängda.",
     "serial": "En GPS-mottagare inkopplad i den här datorn som skickar NMEA-meningar (GGA, RMC).",
     "tcp": "Ansluter till en server som strömmar NMEA, till exempel en GPS-app i telefonen eller gpsds NMEA-port.",
     "udp": "Lyssnar efter NMEA-meningar som skickas till den här porten, till exempel från en GPS-app i telefonen.",
-    "device": "Använder operativsystemets platstjänst. Ofta Wi-Fi-baserad och bara exakt inom tiotals meter."
+    "device": "Använder operativsystemets platstjänst. Ofta Wi-Fi-baserad och bara exakt inom tiotals meter.",
+    "deviceMobile": "Använder den här enhetens GPS. Fungerar bäst utomhus med fri sikt mot himlen."
   },
   "host": "Värd",
   "port": "Port",
@@ -36,7 +38,10 @@
   },
   "device": {
     "denied": "Åtkomst till platsen nekades. Tillåt den i systeminställningarna.",
-    "unavailable": "Ingen plats tillgänglig på den här datorn."
+    "unavailable": "Ingen plats tillgänglig på den här datorn.",
+    "unavailableMobile": "Ingen plats än. Slå på plats på den här enheten och prova utomhus.",
+    "inaccurate": "Platsen är för osäker för att användas.",
+    "inaccurateMobile": "Platsen är för osäker för att användas. Tillåt exakt plats för den här appen i systeminställningarna och prova utomhus."
   },
   "fix": {
     "none": "Ingen fix",

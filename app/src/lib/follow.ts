@@ -109,6 +109,13 @@ export async function applySource(): Promise<void> {
   await poll();
 }
 
+/**
+ * A position of this device that may be further off than this isn't used, m. On
+ * Android and iOS the user can allow only an approximate one, which is off by
+ * kilometres, and a computer without Wi-Fi may only know the town.
+ */
+const MAX_DEVICE_ERROR_M = 100;
+
 /** The computer's location service feeds the core while the source is "device". */
 function watchDevice(on: boolean) {
   const g = globalThis.navigator?.geolocation;
@@ -118,6 +125,9 @@ function watchDevice(on: boolean) {
   geoWatch = g.watchPosition(
     (p) => {
       const c = p.coords;
+      // Not sent on: follow-me would fly there. It ends as for a lost position.
+      if (c.accuracy > MAX_DEVICE_ERROR_M) return useDeviceError.setState({ error: "inaccurate" });
+      useDeviceError.setState({ error: null });
       void core.groundPush({
         lat: c.latitude,
         lon: c.longitude,
@@ -133,8 +143,13 @@ function watchDevice(on: boolean) {
   useDeviceError.setState({ error: null });
 }
 
-/** Why the computer's location service gives nothing, if it doesn't. */
-export const useDeviceError = create<{ error: "denied" | "unavailable" | null }>(() => ({ error: null }));
+/** Why the computer's location service gives nothing that can be used, if it doesn't. */
+export const useDeviceError = create<{ error: "denied" | "unavailable" | "inaccurate" | null }>(() => ({ error: null }));
+
+/** The i18n key for a text about this device: a phone has a GPS of its own, so it gets other words than a computer. */
+export const deviceKey = (key: string) => (isMobile ? `${key}Mobile` : key);
+/** The i18n key under `follow.source` and `follow.sourceHelp`. */
+export const sourceKey = (kind: string) => (kind === "device" ? deviceKey(kind) : kind);
 
 // ------------------------------------------------------------------ follow-me
 

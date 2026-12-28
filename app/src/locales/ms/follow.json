@@ -7,14 +7,16 @@
     "serial": "GPS melalui bersiri/USB",
     "tcp": "NMEA melalui TCP",
     "udp": "NMEA melalui UDP",
-    "device": "Lokasi komputer ini"
+    "device": "Lokasi komputer ini",
+    "deviceMobile": "Lokasi peranti ini"
   },
   "sourceHelp": {
     "off": "Ikut-saya dan penjejak yang memerlukan kedudukan anda kekal mati.",
     "serial": "Penerima GPS yang dipasang pada komputer ini dan menghantar ayat NMEA (GGA, RMC).",
     "tcp": "Bersambung ke pelayan yang menstrim NMEA, seperti aplikasi GPS telefon atau port NMEA gpsd.",
     "udp": "Mendengar ayat NMEA yang dihantar ke port ini, seperti daripada aplikasi GPS telefon.",
-    "device": "Guna perkhidmatan lokasi sistem pengendalian. Selalunya berasaskan Wi-Fi dan hanya tepat kepada puluhan meter."
+    "device": "Guna perkhidmatan lokasi sistem pengendalian. Selalunya berasaskan Wi-Fi dan hanya tepat kepada puluhan meter.",
+    "deviceMobile": "Guna GPS peranti ini. Paling baik di luar dengan langit terbuka."
   },
   "host": "Hos",
   "port": "Port",
@@ -36,7 +38,10 @@
   },
   "device": {
     "denied": "Akses lokasi ditolak. Benarkannya dalam tetapan sistem.",
-    "unavailable": "Tiada lokasi tersedia pada komputer ini."
+    "unavailable": "Tiada lokasi tersedia pada komputer ini.",
+    "unavailableMobile": "Belum ada lokasi. Hidupkan lokasi pada peranti ini, dan cuba di luar.",
+    "inaccurate": "Lokasi terlalu tidak tepat untuk digunakan.",
+    "inaccurateMobile": "Lokasi terlalu tidak tepat untuk digunakan. Benarkan lokasi tepat untuk aplikasi ini dalam tetapan sistem, dan cuba di luar."
   },
   "fix": {
     "none": "Tiada kunci",

@@ -7,14 +7,16 @@
     "serial": "GPS preko serijskog/USB-a",
     "tcp": "NMEA preko TCP-a",
     "udp": "NMEA preko UDP-a",
-    "device": "Lokacija ovog računala"
+    "device": "Lokacija ovog računala",
+    "deviceMobile": "Lokacija ovog uređaja"
   },
   "sourceHelp": {
     "off": "Prati me i pratitelji kojima treba vaš položaj ostaju isključeni.",
     "serial": "GPS prijemnik spojen na ovo računalo koji šalje NMEA rečenice (GGA, RMC).",
     "tcp": "Povezuje se s poslužiteljem koji šalje NMEA, kao što je GPS aplikacija na telefonu ili NMEA port gpsd-a.",
     "udp": "Sluša NMEA rečenice poslane na ovaj port, npr. iz GPS aplikacije na telefonu.",
-    "device": "Koristi servis lokacije operativnog sustava. Često se temelji na Wi-Fi-ju i točan je samo unutar desetaka metara."
+    "device": "Koristi servis lokacije operativnog sustava. Često se temelji na Wi-Fi-ju i točan je samo unutar desetaka metara.",
+    "deviceMobile": "Koristi GPS ovog uređaja. Najbolje radi na otvorenom, s čistim pogledom na nebo."
   },
   "host": "Host",
   "port": "Port",
@@ -36,7 +38,10 @@
   },
   "device": {
     "denied": "Pristup lokaciji je odbijen. Dopustite ga u postavkama sustava.",
-    "unavailable": "Na ovom računalu nije dostupna lokacija."
+    "unavailable": "Na ovom računalu nije dostupna lokacija.",
+    "unavailableMobile": "Još nema lokacije. Uključite lokaciju na ovom uređaju i pokušajte na otvorenom.",
+    "inaccurate": "Lokacija je previše neprecizna da bi se koristila.",
+    "inaccurateMobile": "Lokacija je previše neprecizna da bi se koristila. Dopustite preciznu lokaciju za ovu aplikaciju u postavkama sustava i pokušajte na otvorenom."
   },
   "fix": {
     "none": "Nema fiksa",

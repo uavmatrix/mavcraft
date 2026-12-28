@@ -7,14 +7,16 @@
     "serial": "GPS por serie/USB",
     "tcp": "NMEA por TCP",
     "udp": "NMEA por UDP",
-    "device": "Ubicación de este ordenador"
+    "device": "Ubicación de este ordenador",
+    "deviceMobile": "Ubicación de este dispositivo"
   },
   "sourceHelp": {
     "off": "El modo sígueme y los seguidores que necesitan tu posición quedan desactivados.",
     "serial": "Un receptor GPS conectado a este ordenador que envía sentencias NMEA (GGA, RMC).",
     "tcp": "Se conecta a un servidor que emite NMEA, como una app GPS del móvil o el puerto NMEA de gpsd.",
     "udp": "Escucha sentencias NMEA enviadas a este puerto, por ejemplo desde una app GPS del móvil.",
-    "device": "Usa el servicio de ubicación del sistema. A menudo se basa en Wi-Fi y solo es preciso a decenas de metros."
+    "device": "Usa el servicio de ubicación del sistema. A menudo se basa en Wi-Fi y solo es preciso a decenas de metros.",
+    "deviceMobile": "Usa el GPS de este dispositivo. Funciona mejor al aire libre, con el cielo despejado a la vista."
   },
   "host": "Host",
   "port": "Puerto",
@@ -36,7 +38,10 @@
   },
   "device": {
     "denied": "Se denegó el acceso a la ubicación. Permítelo en los ajustes del sistema.",
-    "unavailable": "No hay ubicación disponible en este ordenador."
+    "unavailable": "No hay ubicación disponible en este ordenador.",
+    "unavailableMobile": "Aún no hay ubicación. Activa la ubicación en este dispositivo y prueba al aire libre.",
+    "inaccurate": "La ubicación es demasiado imprecisa para usarla.",
+    "inaccurateMobile": "La ubicación es demasiado imprecisa para usarla. Permite la ubicación precisa para esta app en los ajustes del sistema y prueba al aire libre."
   },
   "fix": {
     "none": "Sin fix",

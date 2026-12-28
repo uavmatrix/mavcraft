@@ -7,14 +7,16 @@
     "serial": "GPS på serie/USB",
     "tcp": "NMEA over TCP",
     "udp": "NMEA over UDP",
-    "device": "Denne datamaskinens posisjon"
+    "device": "Denne datamaskinens posisjon",
+    "deviceMobile": "Denne enhetens posisjon"
   },
   "sourceHelp": {
     "off": "Følg-meg og sporere som trenger posisjonen din, forblir av.",
     "serial": "En GPS-mottaker koblet til denne datamaskinen som sender NMEA-setninger (GGA, RMC).",
     "tcp": "Kobler til en server som strømmer NMEA, for eksempel en GPS-app på telefonen eller gpsd sin NMEA-port.",
     "udp": "Lytter etter NMEA-setninger sendt til denne porten, for eksempel fra en GPS-app på telefonen.",
-    "device": "Bruker operativsystemets posisjonstjeneste. Ofte Wi-Fi-basert og bare nøyaktig innen titalls meter."
+    "device": "Bruker operativsystemets posisjonstjeneste. Ofte Wi-Fi-basert og bare nøyaktig innen titalls meter.",
+    "deviceMobile": "Bruker GPS-en i denne enheten. Virker best utendørs med fri sikt mot himmelen."
   },
   "host": "Vert",
   "port": "Port",
@@ -36,7 +38,10 @@
   },
   "device": {
     "denied": "Tilgang til posisjon ble nektet. Tillat den i systeminnstillingene.",
-    "unavailable": "Ingen posisjon tilgjengelig på denne datamaskinen."
+    "unavailable": "Ingen posisjon tilgjengelig på denne datamaskinen.",
+    "unavailableMobile": "Ingen posisjon ennå. Slå på posisjon på denne enheten, og prøv utendørs.",
+    "inaccurate": "Posisjonen er for unøyaktig til å brukes.",
+    "inaccurateMobile": "Posisjonen er for unøyaktig til å brukes. Tillat nøyaktig posisjon for denne appen i systeminnstillingene, og prøv utendørs."
   },
   "fix": {
     "none": "Ingen fiks",
