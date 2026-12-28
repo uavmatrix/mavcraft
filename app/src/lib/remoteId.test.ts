@@ -9,6 +9,7 @@ import {
   operatorIdProblem,
   regionFromTimeZone,
   settingsFrom,
+  typedPoint,
   uasIdProblem,
   useRidPrefs,
   withBasicId,
@@ -99,6 +100,17 @@ describe("settings", () => {
   it("uses live location under FAA rules whatever was picked", () => {
     expect(effectiveLocation("faa", "fixed")).toBe("live");
     expect(effectiveLocation("eu", "takeoff")).toBe("takeoff");
+  });
+
+  it("reads a point typed with a decimal comma, and says which part is wrong", () => {
+    expect(typedPoint("59,9139", "10,7522", "12,5")).toEqual({ fixedLat: 59.9139, fixedLon: 10.7522, fixedAlt: 12.5 });
+    expect(typedPoint("59.9139", "10.7522", " ")).toEqual({ fixedLat: 59.9139, fixedLon: 10.7522, fixedAlt: NaN });
+    expect(typedPoint("59.9139", "", "")).toBe("point");
+    expect(typedPoint("95", "10", "")).toBe("point");
+    // Never saved as "no altitude" while the field shows one.
+    expect(typedPoint("59.9139", "10.7522", "12 m")).toBe("alt");
+    // One and a half, or fifteen hundred?
+    expect(typedPoint("59.9139", "10.7522", "1,500")).toBe("alt");
   });
 
   it("builds the core's settings, leaving out a fixed point that isn't set", () => {

@@ -24,7 +24,7 @@ import {
   uasIdProblem,
   useRemoteId,
   useRidPrefs,
-  validLatLon,
+  typedPoint,
   watchRemoteId,
   withBasicId,
   type LocationSource,
@@ -357,31 +357,31 @@ function FixedPoint({ fixLat, fixLon, fixAlt }: { fixLat?: number; fixLon?: numb
   const homeLon = useApp((s) => s.t?.home_lon ?? 0);
   const home = hasHome ? { lat: homeLat, lon: homeLon } : null;
   const shown = (v: number, d: number) => (Number.isFinite(v) ? v.toFixed(d) : "");
+  const shownAlt = (v: number) => (Number.isFinite(v) ? String(+v.toFixed(2)) : "");
   const [lat, setLat] = useState(shown(p.fixedLat, 7));
   const [lon, setLon] = useState(shown(p.fixedLon, 7));
-  const [alt, setAlt] = useState(shown(p.fixedAlt, 0));
+  const [alt, setAlt] = useState(shownAlt(p.fixedAlt));
   useEffect(() => {
     setLat(shown(p.fixedLat, 7));
     setLon(shown(p.fixedLon, 7));
-    setAlt(shown(p.fixedAlt, 0));
+    setAlt(shownAlt(p.fixedAlt));
   }, [p.fixedLat, p.fixedLon, p.fixedAlt]);
   const commit = () => {
-    const la = Number(lat);
-    const lo = Number(lon);
-    if (lat.trim() === "" || lon.trim() === "" || !validLatLon(la, lo)) {
-      if (lat.trim() || lon.trim()) useApp.getState().toast("warn", t("remoteId.setup.badPoint"));
-      return;
-    }
-    p.set({ fixedLat: la, fixedLon: lo, fixedAlt: alt.trim() === "" ? NaN : Number(alt) });
+    if (!lat.trim() && !lon.trim()) return;
+    const typed = typedPoint(lat, lon, alt);
+    if (typed === "point") return useApp.getState().toast("warn", t("remoteId.setup.badPoint"));
+    if (typed === "alt") return useApp.getState().toast("warn", t("sik.err.invalid", { detail: `${t("remoteId.setup.alt")} "${alt.trim()}"` }));
+    p.set(typed);
   };
   const use = (la: number, lo: number, al?: number) => p.set({ fixedLat: la, fixedLon: lo, fixedAlt: al ?? NaN });
   return (
     <Row label={t("remoteId.setup.point")} help={t("remoteId.setup.pointHelp")}>
       <div className="flex flex-col items-end gap-1">
-        <div className="flex gap-1">
-          <input className="input h-6 w-[96px] num" value={lat} placeholder={t("remoteId.setup.lat")} onChange={(e) => setLat(e.target.value)} onBlur={commit} />
-          <input className="input h-6 w-[100px] num" value={lon} placeholder={t("remoteId.setup.lon")} onChange={(e) => setLon(e.target.value)} onBlur={commit} />
-          <input className="input h-6 w-[56px] num" value={alt} placeholder={t("remoteId.setup.alt")} onChange={(e) => setAlt(e.target.value)} onBlur={commit} />
+        {/* Read when all three are left, not while going from one to the next. */}
+        <div className="flex gap-1" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && commit()}>
+          <input className="input h-6 w-[96px] num" value={lat} placeholder={t("remoteId.setup.lat")} onChange={(e) => setLat(e.target.value)} />
+          <input className="input h-6 w-[100px] num" value={lon} placeholder={t("remoteId.setup.lon")} onChange={(e) => setLon(e.target.value)} />
+          <input className="input h-6 w-[56px] num" value={alt} placeholder={t("remoteId.setup.alt")} onChange={(e) => setAlt(e.target.value)} />
         </div>
         <div className="flex gap-1">
           <button className="btn h-5 px-1.5 text-[10.5px]" disabled={fixLat === undefined || fixLon === undefined} onClick={() => fixLat !== undefined && fixLon !== undefined && use(fixLat, fixLon, fixAlt)}>
