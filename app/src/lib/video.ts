@@ -117,11 +117,23 @@ function withPlaying(found: VideoSource[], s: AppStore): VideoSource[] {
   return out;
 }
 
+/**
+ * A capture device's URL in the format it shows in now. The device is listed
+ * without one: its row would say that it doesn't play, and Show would open it
+ * a second time.
+ */
+function captureAsShown(url: string): string {
+  const { settings, detached } = useApp.getState();
+  const id = parseCapture(url)?.id;
+  // The main stream also while it is stopped: Show then keeps its format.
+  return (id && [...shownStreams(), ...detached, settings.videoUrl].find((u) => parseCapture(u)?.id === id)) || url;
+}
+
 /** Capture devices as sources. `ask`: may ask for camera access (a user's click). */
 async function captureSources(ask: boolean): Promise<VideoSource[]> {
   try {
     const devs = await listCaptureDevices(ask);
-    return devs.map((d) => ({ url: captureUrl(d), kind: "capture" as const, from: null }));
+    return devs.map((d) => ({ url: captureAsShown(captureUrl(d)), kind: "capture" as const, from: null }));
   } catch (e) {
     if (ask) throw e;
     return [];
@@ -658,6 +670,7 @@ async function replaceStreamHere(url: string, next: string) {
     ...(st.videoUrl === url ? { videoUrl: next } : {}),
     recentVideo: [next, ...st.recentVideo.filter((u) => u !== next && u !== url)].slice(0, 6),
   });
+  s.set({ videoSources: s.videoSources.map((v) => (v.url === url ? { ...v, url: next } : v)) });
   if (out) await detachVideoHere(next);
 }
 

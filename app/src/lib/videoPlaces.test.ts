@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("./core", () => ({ core: {} }));
+vi.mock("./core", () => ({ core: { videoDetect: async () => [] } }));
 const open = new Set<string>();
 const closed: string[] = [];
 vi.mock("@tauri-apps/api/webviewWindow", () => ({
@@ -14,8 +14,9 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
 }));
 vi.mock("@tauri-apps/api/event", () => ({ emit: async () => {} }));
 
+import { captureUrl, withFormat } from "./capture";
 import { useApp } from "./store";
-import { detachVideo, replaceStream, showAsCard, showInPanel, showInWindow, showVideoUnderHud, stopEverywhere, videoPlaces, videoWindowLabel } from "./video";
+import { detachVideo, detectVideo, findCaptureDevices, replaceStream, showAsCard, showInPanel, showInWindow, showVideoUnderHud, stopEverywhere, videoPlaces, videoWindowLabel } from "./video";
 
 const st = () => useApp.getState().settings;
 const tiles = () => st().videoTiles.map((t) => t.url);
@@ -194,5 +195,23 @@ describe("another format for a USB camera", () => {
     expect([...open]).toEqual([videoWindowLabel(next)]);
     expect(useApp.getState().detached).toContain(next);
     expect(st().videoWindowHudFor[next]).toBe(true);
+  });
+
+  it("keeps the camera's one row in the list, as playing, in the picked format", async () => {
+    vi.stubGlobal("navigator", { mediaDevices: { getUserMedia: async () => null, enumerateDevices: async () => [{ kind: "videoinput", deviceId: "grab", label: "Grabber" }] } });
+    const plain = captureUrl({ id: "grab", name: "Grabber" });
+    const small = withFormat(plain, { w: 640, h: 480, fps: 30 });
+    const rows = () => useApp.getState().videoSources.map((v) => v.url);
+    useApp.getState().setSettings({ videoAutoStart: true, videoUrl: plain, videoTiles: [] } as never);
+    useApp.setState({ videoSources: [], videoDetecting: false } as never);
+    await findCaptureDevices();
+    expect(rows()).toEqual([plain]);
+    await replaceStream(plain, small);
+    expect(rows()).toEqual([small]);
+    await detectVideo(false);
+    expect(rows()).toEqual([small]);
+    await findCaptureDevices();
+    expect(rows()).toEqual([small]);
+    expect(videoPlaces(rows()[0])).toEqual(["panel"]);
   });
 });
