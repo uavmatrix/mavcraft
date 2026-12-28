@@ -119,12 +119,6 @@ await shot("1-link-start");
 execFileSync("adb", ["shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", `uavcast-link:${"b2".repeat(32)}`, pkg]);
 step("a link opened while the app runs is filled in", await filledIn("b2".repeat(32)));
 await shot("1-link-running");
-for (const n of ["after"]) {
-  await evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Got it")?.click());
-  await sleep(1000);
-  const r = await send("Page.captureScreenshot", { format: "jpeg", quality: 55 });
-  for (const l of r.data.match(/.{1,4000}/g)) console.log(`@@${n} ${l}`);
-}
 const linked = await invoke("link_info");
 step("a link alone connects to nothing", linked.ok && !linked.v?.links?.some((l) => l.startsWith("uavlink:")), linked.ok ? { links: linked.v?.links } : linked.e);
 
