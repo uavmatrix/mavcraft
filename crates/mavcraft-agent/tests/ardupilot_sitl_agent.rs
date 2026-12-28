@@ -70,14 +70,12 @@ fn copter_plan() {
 
     r.takeoff(15.0);
     let (g_lat, g_lon) = east(&v, 60.0);
-    let (o_lat, o_lon) = north(&v, 40.0);
     let j = r.fly(
         &format!(
             r#"{{"vehicles":[1],"purpose":"every copter intent","envelope":{{"max_alt_m":40,"max_radius_m":300}},"steps":[
               {{"do":{{"intent":"goto","lat":{g_lat},"lon":{g_lon},"alt_m":20}},"never":[{{"check":"tilt_over","deg":40}}]}},
               {{"do":{{"intent":"change_alt","alt_m":25}}}},
               {{"do":{{"intent":"change_speed","m_s":4}}}},
-              {{"do":{{"intent":"orbit","lat":{o_lat},"lon":{o_lon},"radius_m":20,"clockwise":true}},"then_wait_s":15}},
               {{"do":{{"intent":"hold"}},"then_wait_s":3}},
               {{"do":{{"intent":"start_mission"}},"expect":[{{"check":"armed","within_s":5}}],"then_wait_s":8}},
               {{"do":{{"intent":"pause"}},"then_wait_s":3}},
@@ -91,7 +89,6 @@ fn copter_plan() {
     assert_eq!(j.status, JobStatus::Done, "{:#?}", j.events);
     let fv = r.fv();
     assert!(!fv.armed && !fv.airborne);
-    // The orbit really circled the point it was given (it was told 20 m).
     // The rest is checked by each step's own contracts.
 }
 

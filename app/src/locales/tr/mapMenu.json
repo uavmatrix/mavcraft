@@ -11,7 +11,6 @@
   "orbit": "Buraya yörünge…",
   "orbitHint": "Bu noktanın etrafında daire çiz: yarıçap, yön ve hız",
   "orbitOne": "Yörüngeye girecek bir araç seçin",
-  "orbitNot": "Bu araç bir noktanın etrafında yörüngeye giremez",
   "orbitCard": {
     "title": "Buraya yörünge",
     "radius": "Yarıçap",
@@ -20,10 +19,8 @@
     "ccw": "Saat yönünün tersine",
     "speed": "Hız",
     "ownSpeed": "Kendi hava hızında uçar",
-    "maxSpeed": "Bu yarıçapta en fazla {{v}} m/s",
     "alt": "Yükseklik",
     "drag": "Yarıçapı değiştirmek için haritadaki tutamacı sürükleyin.",
-    "centre": "Önce merkeze, sonra daireye çıkar. Gaz kolunu ortada tutun: Circle modunda yine de yükselir ve alçalır.",
     "next": "İleri",
     "label": "Yörünge {{r}}",
     "dragRunning": "Yarıçapı değiştirmek için sürükleyin"

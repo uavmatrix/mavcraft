@@ -11,7 +11,6 @@
   "orbit": "Skristi orbita čia…",
   "orbitHint": "Skraidyti apskritimu aplink šį tašką: spindulys, kryptis ir greitis",
   "orbitOne": "Pasirinkite vieną aparatą orbitai",
-  "orbitNot": "Šis aparatas negali skristi orbita aplink tašką",
   "orbitCard": {
     "title": "Orbita čia",
     "radius": "Spindulys",
@@ -20,10 +19,8 @@
     "ccw": "Prieš laikrodžio rodyklę",
     "speed": "Greitis",
     "ownSpeed": "Skrenda pagal savo oro greitį",
-    "maxSpeed": "Ne daugiau kaip {{v}} m/s šiuo spinduliu",
     "alt": "Aukštis",
     "drag": "Spinduliui keisti vilkite rankenėlę žemėlapyje.",
-    "centre": "Pirmiausia skrenda į centrą, po to išskrenda į apskritimą. Droselio svirtelę laikykite centre: Ratas režimu aparatas vis tiek kyla ir leidžiasi.",
     "next": "Toliau",
     "label": "Orbita {{r}}",
     "dragRunning": "Vilkite, kad pakeistumėte spindulį"

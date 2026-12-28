@@ -1,7 +1,8 @@
 # An example flying plugin (kind = "ui", permission flight.command): a gadget
 # with an "Orbit here" button. It sends a typed plan (orbit, then hold)
 # through MavCraft's command gate and supervisor, nothing else. The pilot
-# grants it each drone on its page under Flight access; simulators only.
+# grants it each drone on its page under Flight access; simulators only. PX4
+# copters: an ArduPilot copter has no orbit command.
 id = "com.uavmatrix.example-orbit"
 name = "Orbit here (example)"
 version = "0.1.0"

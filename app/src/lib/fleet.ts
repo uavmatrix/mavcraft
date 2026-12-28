@@ -960,7 +960,7 @@ export function paramNoteKey(name: string): string {
   if (name.includes("SYS")) return "fleet.note.sysid";
   if (name.endsWith("LOITER_RAD")) return "fleet.note.loiterRadius";
   if (RTL_ALT_PARAMS.includes(name)) return "fleet.note.rtlAlt";
-  // Anything else by its name: a plane takeoff's TKOFF_ALT, an orbit's CIRCLE_RADIUS.
+  // Anything else by its name: a plane takeoff's TKOFF_ALT.
   return "fleet.note.param";
 }
 

@@ -12,7 +12,7 @@ export const MODE_INFO: Record<string, string> = {
   ACRO: "Manual rate mode, no self-levelling.",
   ALT_HOLD: "Holds altitude with the barometer; pilot controls position (drifts with wind).",
   AUTO: "Flies the mission uploaded to the vehicle.",
-  GUIDED: "Flies to points sent by the ground station (Fly to here, Orbit).",
+  GUIDED: "Flies to points sent by the ground station (Fly to here, and Orbit on a plane).",
   LOITER: "Copter: holds position and altitude with GPS; sticks move it.",
   RTL: "Returns to home (or rally point) and lands or loiters.",
   CIRCLE: "Circles a point.",

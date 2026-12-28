@@ -11,7 +11,6 @@
   "orbit": "Krúžiť nad miestom…",
   "orbitHint": "Krúžiť okolo tohto bodu: polomer, smer a rýchlosť",
   "orbitOne": "Vyberte jedno vozidlo, ktoré bude krúžiť",
-  "orbitNot": "Toto vozidlo nedokáže krúžiť okolo bodu",
   "orbitCard": {
     "title": "Obiehať tu",
     "radius": "Polomer",
@@ -20,10 +19,8 @@
     "ccw": "Proti smeru hodinových ručičiek",
     "speed": "Rýchlosť",
     "ownSpeed": "Letí vlastnou vzdušnou rýchlosťou",
-    "maxSpeed": "Najviac {{v}} m/s pri tomto polomere",
     "alt": "Výška",
     "drag": "Presunutím úchytu na mape zmeníte polomer.",
-    "centre": "Najprv letí do stredu, potom na kružnicu. Páčku plynu nechajte v strede: v režime Kruh sa vozidlo aj tak stúpa a klesá.",
     "next": "Ďalej",
     "label": "Orbita {{r}}",
     "dragRunning": "Presunutím zmeníte polomer"

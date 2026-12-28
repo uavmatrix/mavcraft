@@ -11,7 +11,6 @@
   "orbit": "Bay vòng quanh đây…",
   "orbitHint": "Bay vòng tròn quanh điểm này: bán kính, chiều và tốc độ",
   "orbitOne": "Chọn một phương tiện để bay vòng",
-  "orbitNot": "Phương tiện này không thể bay vòng quanh một điểm",
   "orbitCard": {
     "title": "Bay vòng quanh đây",
     "radius": "Bán kính",
@@ -20,10 +19,8 @@
     "ccw": "Ngược chiều kim đồng hồ",
     "speed": "Tốc độ",
     "ownSpeed": "Bay theo tốc độ không khí của chính nó",
-    "maxSpeed": "Tối đa {{v}} m/s ở bán kính này",
     "alt": "Độ cao",
     "drag": "Kéo tay nắm trên bản đồ để đổi bán kính.",
-    "centre": "Bay đến tâm trước, rồi ra vòng tròn. Giữ cần ga ở giữa: ở chế độ Circle nó vẫn leo và hạ.",
     "next": "Tiếp",
     "label": "Vòng {{r}}",
     "dragRunning": "Kéo để đổi bán kính"

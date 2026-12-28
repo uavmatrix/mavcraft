@@ -22,7 +22,7 @@ use mavcraft_agent::RefusalCode;
 use mavcraft_core::autopilot::VehicleClass;
 use mavcraft_core::fleet::LinkHealth;
 
-const CASES: u64 = 200_000;
+const CASES: u64 = 400_000;
 
 fn action_kind(c: &mavcraft_agent::Compiled) -> String {
     serde_json::to_value(&c.action).unwrap()["kind"]

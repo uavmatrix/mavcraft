@@ -18,11 +18,7 @@
       },
       "loiter_radius": null,
       "mission": "AUTO",
-      "orbit": {
-        "method": "circle_mode",
-        "mode": "CIRCLE",
-        "speed": true
-      },
+      "orbit": null,
       "pause_in": [
         "AUTO",
         "GUIDED"

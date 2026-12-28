@@ -11,7 +11,6 @@
   "orbit": "Orbitiraj ovde…",
   "orbitHint": "Kruži oko ove tačke: poluprečnik, smer i brzina",
   "orbitOne": "Izaberite jedno vozilo za orbitu",
-  "orbitNot": "Ovo vozilo ne može da orbitira oko tačke",
   "orbitCard": {
     "title": "Orbita ovde",
     "radius": "Poluprečnik",
@@ -20,10 +19,8 @@
     "ccw": "Suprotno od kazaljke na satu",
     "speed": "Brzina",
     "ownSpeed": "Leti sopstvenom brzinom u vazduhu",
-    "maxSpeed": "Najviše {{v}} m/s na ovom poluprečniku",
     "alt": "Visina",
     "drag": "Prevucite ručicu na mapi da promenite poluprečnik.",
-    "centre": "Prvo leti do centra, pa napolje do kruga. Držite palicu gasa u sredini: u režimu Krug i dalje se penje i spušta.",
     "next": "Dalje",
     "label": "Orbita {{r}}",
     "dragRunning": "Prevucite da promenite poluprečnik"

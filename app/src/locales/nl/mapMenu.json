@@ -11,7 +11,6 @@
   "orbit": "Hier cirkelen…",
   "orbitHint": "Cirkel om dit punt: straal, richting en snelheid",
   "orbitOne": "Kies één voertuig om te laten cirkelen",
-  "orbitNot": "Dit voertuig kan niet om een punt cirkelen",
   "orbitCard": {
     "title": "Hier cirkelen",
     "radius": "Straal",
@@ -20,10 +19,8 @@
     "ccw": "Tegen de klok in",
     "speed": "Snelheid",
     "ownSpeed": "Vliegt met de eigen luchtsnelheid",
-    "maxSpeed": "Maximaal {{v}} m/s bij deze straal",
     "alt": "Hoogte",
     "drag": "Sleep het handvat op de kaart om de straal te wijzigen.",
-    "centre": "Vliegt eerst naar het midden en daarna naar de cirkel. Houd de gashendel gecentreerd: in Circle-modus stijgt en daalt het toestel nog steeds.",
     "next": "Volgende",
     "label": "Cirkel {{r}}",
     "dragRunning": "Sleep om de straal te wijzigen"

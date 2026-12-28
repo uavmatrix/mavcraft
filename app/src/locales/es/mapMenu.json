@@ -11,7 +11,6 @@
   "orbit": "Orbitar aquí…",
   "orbitHint": "Dar vueltas a este punto: radio, sentido y velocidad",
   "orbitOne": "Elige un vehículo para orbitar",
-  "orbitNot": "Este vehículo no puede orbitar un punto",
   "orbitCard": {
     "title": "Orbitar aquí",
     "radius": "Radio",
@@ -20,10 +19,8 @@
     "ccw": "Antihorario",
     "speed": "Velocidad",
     "ownSpeed": "Vuela a su propia velocidad aerodinámica",
-    "maxSpeed": "Como máximo {{v}} m/s con este radio",
     "alt": "Altitud",
     "drag": "Arrastra el control en el mapa para cambiar el radio.",
-    "centre": "Vuela primero al centro y luego hacia fuera hasta el círculo. Mantén la palanca de gas centrada: en modo Circle sigue subiendo y bajando.",
     "next": "Siguiente",
     "label": "Orbitar {{r}}",
     "dragRunning": "Arrastra para cambiar el radio"

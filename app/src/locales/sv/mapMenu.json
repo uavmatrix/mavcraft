@@ -11,7 +11,6 @@
   "orbit": "Kretsa här…",
   "orbitHint": "Cirkla kring denna punkt: radie, riktning och hastighet",
   "orbitOne": "Välj en farkost att kretsa med",
-  "orbitNot": "Den här farkosten kan inte kretsa kring en punkt",
   "orbitCard": {
     "title": "Kretsa här",
     "radius": "Radie",
@@ -20,10 +19,8 @@
     "ccw": "Moturs",
     "speed": "Hastighet",
     "ownSpeed": "Flyger med sin egen lufthastighet",
-    "maxSpeed": "Högst {{v}} m/s vid denna radie",
     "alt": "Höjd",
     "drag": "Dra handtaget på kartan för att ändra radien.",
-    "centre": "Flyger först till centrum, sedan ut till cirkeln. Håll gasspaken centrerad: i Circle-läge stiger och sjunker den fortfarande.",
     "next": "Nästa",
     "label": "Kretsa {{r}}",
     "dragRunning": "Dra för att ändra radien"

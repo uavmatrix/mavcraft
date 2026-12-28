@@ -11,7 +11,6 @@
   "orbit": "Kruži ovdje…",
   "orbitHint": "Kruži oko ove točke: polumjer, smjer i brzina",
   "orbitOne": "Odaberite jedno vozilo za kruženje",
-  "orbitNot": "Ovo vozilo ne može kružiti oko točke",
   "orbitCard": {
     "title": "Kruži ovdje",
     "radius": "Polumjer",
@@ -20,10 +19,8 @@
     "ccw": "Suprotno od kazaljke",
     "speed": "Brzina",
     "ownSpeed": "Leti svojom brzinom zraka",
-    "maxSpeed": "Najviše {{v}} m/s na ovom polumjeru",
     "alt": "Visina",
     "drag": "Povucite ručicu na karti za promjenu polumjera.",
-    "centre": "Prvo leti do središta, pa van do kruga. Držite palicu gasa u sredini: u načinu Circle se i dalje penje i spušta.",
     "next": "Dalje",
     "label": "Kruženje {{r}}",
     "dragRunning": "Povucite za promjenu polumjera"

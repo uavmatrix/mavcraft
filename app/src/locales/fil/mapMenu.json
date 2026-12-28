@@ -11,7 +11,6 @@
   "orbit": "Umikot dito…",
   "orbitHint": "Ikutan ang puntong ito: radius, direksyon at bilis",
   "orbitOne": "Pumili ng isang sasakyan para umikot",
-  "orbitNot": "Hindi kayang umikot sa isang punto ng sasakyang ito",
   "orbitCard": {
     "title": "Umikot dito",
     "radius": "Radius",
@@ -20,10 +19,8 @@
     "ccw": "Counter-clockwise",
     "speed": "Bilis",
     "ownSpeed": "Lumilipad sa sarili nitong airspeed",
-    "maxSpeed": "Hanggang {{v}} m/s sa radius na ito",
     "alt": "Altitude",
     "drag": "I-drag ang handle sa mapa para baguhin ang radius.",
-    "centre": "Pupunta muna sa gitna, saka palabas sa bilog. Panatilihing nasa gitna ang throttle stick: sa Circle mode, umaakyat at bumababa pa rin ito.",
     "next": "Susunod",
     "label": "Orbit {{r}}",
     "dragRunning": "I-drag para baguhin ang radius"

@@ -11,7 +11,6 @@
   "orbit": "Körözés itt…",
   "orbitHint": "Kör ezen pont körül: sugár, irány és sebesség",
   "orbitOne": "Válasszon ki egy járművet a körözéshez",
-  "orbitNot": "Ez a jármű nem tud pont körül körözni",
   "orbitCard": {
     "title": "Körözés itt",
     "radius": "Sugár",
@@ -20,10 +19,8 @@
     "ccw": "Óramutató járásával ellentétes",
     "speed": "Sebesség",
     "ownSpeed": "A saját légsebességén repül",
-    "maxSpeed": "Legfeljebb {{v}} m/s ezen a sugáron",
     "alt": "Magasság",
     "drag": "A sugár módosításához húzza a fogantyút a térképen.",
-    "centre": "Először a középpontba repül, majd kifelé a körre. Tartsa a gázkart középen: a Circle módban is emelkedik és süllyed.",
     "next": "Tovább",
     "label": "Körözés {{r}}",
     "dragRunning": "Húzza a sugár módosításához"

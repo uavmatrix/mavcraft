@@ -11,7 +11,6 @@
   "orbit": "Sirkle her…",
   "orbitHint": "Sirkle rundt dette punktet: radius, retning og fart",
   "orbitOne": "Velg ett fartøy som skal sirkle",
-  "orbitNot": "Dette fartøyet kan ikke sirkle et punkt",
   "orbitCard": {
     "title": "Sirkle her",
     "radius": "Radius",
@@ -20,10 +19,8 @@
     "ccw": "Mot klokken",
     "speed": "Fart",
     "ownSpeed": "Flyr med sin egen lufthastighet",
-    "maxSpeed": "Høyst {{v}} m/s ved denne radiusen",
     "alt": "Høyde",
     "drag": "Dra håndtaket på kartet for å endre radiusen.",
-    "centre": "Flyr først til midten, deretter ut til sirkelen. Hold gassspaken midtstilt: i sirkelmodus stiger og synker den fortsatt.",
     "next": "Neste",
     "label": "Sirkel {{r}}",
     "dragRunning": "Dra for å endre radiusen"

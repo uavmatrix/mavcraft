@@ -514,8 +514,8 @@ fn home_keeps_height(class: VehicleClass, t: &Telemetry) -> bool {
 /// Longest gap between vehicles in a spaced fleet command, seconds.
 pub const MAX_START_GAP_S: f32 = 120.0;
 
-/// Smallest and largest orbit radius, metres (ArduCopter's CIRCLE_RADIUS
-/// goes to 2 km; below 5 m a circle is mostly a spin on the spot).
+/// Smallest and largest orbit radius, metres (below 5 m a circle is mostly a
+/// spin on the spot).
 pub const MIN_ORBIT_RADIUS: f32 = 5.0;
 pub const MAX_ORBIT_RADIUS: f32 = 2000.0;
 
@@ -582,7 +582,7 @@ pub enum FleetAction {
     /// vehicle's own default) and `alt` m above home (none keeps the current
     /// altitude). How depends on the vehicle (`autopilot::orbit_method`).
     /// `adjust`: the vehicle already circles this centre and only the radius
-    /// changed (dragged on the map); ArduCopter then only sets CIRCLE_RADIUS.
+    /// changed (dragged on the map).
     Orbit {
         lat: f64,
         lon: f64,
@@ -3655,99 +3655,7 @@ impl Gcs {
                     "orbit",
                 )
             }
-            OrbitMethod::CircleMode => self.circle_mode(job, v, tel, r),
         }
-    }
-
-    /// ArduCopter has no DO_ORBIT: set CIRCLE_RADIUS and CIRCLE_RATE, fly
-    /// to the centre in Guided, then switch to CIRCLE with "start at centre"
-    /// set (CIRCLE_OPTIONS bit 2) for the switch only; the operator's own
-    /// CIRCLE_OPTIONS come back right after. CIRCLE takes radius changes
-    /// live, so a dragged radius on a running orbit is one parameter.
-    fn circle_mode(
-        &self,
-        job: u64,
-        v: &Target,
-        tel: &Telemetry,
-        r: &OrbitRequest,
-    ) -> Result<(), Error> {
-        let missing = || Error::NotForVehicle("CIRCLE_RADIUS".into());
-        if r.adjust && tel.mode.eq_ignore_ascii_case("CIRCLE") {
-            return if self.write_param_on(job, v, "CIRCLE_RADIUS", 100.0, r.radius as f64)? {
-                Ok(())
-            } else {
-                Err(missing())
-            };
-        }
-        // CIRCLE_RATE is deg/s, positive clockwise, at most 90.
-        let mag = if r.speed > 0.0 {
-            (r.speed / r.radius).to_degrees()
-        } else {
-            self.find_param_on(v, "CIRCLE_RATE")
-                .map(|p| p.value.abs() as f32)
-                .filter(|x| *x > 0.0)
-                .unwrap_or(20.0)
-        };
-        // Only the upper limit: a slow orbit on a wide circle needs well under 1°/s.
-        let rate = mag.clamp(0.01, 90.0) * if r.clockwise { 1.0 } else { -1.0 };
-        if !self.write_param_on(job, v, "CIRCLE_RADIUS", 100.0, r.radius as f64)? {
-            return Err(missing());
-        }
-        if !self.write_param_on(job, v, "CIRCLE_RATE", 1.0, rate as f64)? {
-            return Err(Error::NotForVehicle("CIRCLE_RATE".into()));
-        }
-        let options = self
-            .find_param_on(v, "CIRCLE_OPTIONS")
-            .ok_or_else(|| Error::NotForVehicle("CIRCLE_OPTIONS".into()))?
-            .value
-            .round() as i64;
-
-        // To the centre, at the orbit's altitude.
-        let alt = r.alt.unwrap_or(tel.alt_rel);
-        let now = self.fleet_tel(v.sys).unwrap_or_else(|| tel.clone());
-        self.fly_to(job, v, &now, r.lat, r.lon, alt)?;
-        self.step(
-            job,
-            v.sys,
-            FleetStep::Waiting {
-                what: "orbitCentre".into(),
-            },
-        );
-        let dist = haversine_m(now.lat, now.lon, r.lat, r.lon);
-        let end = Instant::now() + Duration::from_secs_f64(30.0 + dist / 2.0);
-        loop {
-            if !self.is_current(job, v.sys) {
-                return Err(Error::Cancelled);
-            }
-            let Some(t) = self.fleet_tel(v.sys) else {
-                return Err(Error::UnknownVehicle(v.sys));
-            };
-            if !t.mode.eq_ignore_ascii_case("GUIDED") {
-                // The pilot or a failsafe took over: don't start circling.
-                return Err(Error::Rejected(format!("mode changed to {}", t.mode)));
-            }
-            if haversine_m(t.lat, t.lon, r.lat, r.lon) < 2.0 && (t.alt_rel - alt).abs() < 1.5 {
-                break;
-            }
-            if Instant::now() > end {
-                return Err(Error::Timeout("orbit centre"));
-            }
-            thread::sleep(Duration::from_millis(100));
-        }
-
-        if options & 4 != 0 {
-            // The operator already starts circles at the centre.
-            return self.mode_to(job, v, "CIRCLE");
-        }
-        let temp = options | 4;
-        let res = self
-            .write_param_on(job, v, "CIRCLE_OPTIONS", 1.0, temp as f64)
-            .and_then(|_| self.mode_to(job, v, "CIRCLE"));
-        // Put the operator's setting back on every way out: a refused switch,
-        // a timeout, or a newer command (Hold, RTL) cancelling this one.
-        let back = self.restore_param(v, "CIRCLE_OPTIONS", temp as f64, options as f64);
-        res?;
-        back
     }
 
     /// Put a parameter this job changed for a moment back to `original`,
@@ -4449,8 +4357,8 @@ impl Gcs {
         None
     }
 
-    /// Write `value` (in `name`'s unit times `1/scale`, e.g. metres for
-    /// CIRCLE_RADIUS with scale 100) to a fleet member. Ok(false) when the
+    /// Write `value` (in `name`'s unit times `1/scale`, e.g. metres for a
+    /// parameter in cm with scale 100) to a fleet member. Ok(false) when the
     /// vehicle has no such parameter; Rejected when it echoes another value
     /// (out of range, read-only).
     fn write_param_on(

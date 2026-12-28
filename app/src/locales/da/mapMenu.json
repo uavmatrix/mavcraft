@@ -11,7 +11,6 @@
   "orbit": "Kredsflyv her…",
   "orbitHint": "Kredsflyv dette punkt: radius, retning og hastighed",
   "orbitOne": "Vælg ét køretøj til at kredse",
-  "orbitNot": "Dette køretøj kan ikke kredse om et punkt",
   "orbitCard": {
     "title": "Kredsflyv her",
     "radius": "Radius",
@@ -20,10 +19,8 @@
     "ccw": "Mod uret",
     "speed": "Hastighed",
     "ownSpeed": "Flyver med sin egen lufthastighed",
-    "maxSpeed": "Højst {{v}} m/s ved denne radius",
     "alt": "Højde",
     "drag": "Træk håndtaget på kortet for at ændre radius.",
-    "centre": "Flyver først til centrum og derefter ud til cirklen. Hold gashåndtaget centreret: i Circle-tilstand stiger og falder den stadig.",
     "next": "Næste",
     "label": "Kredsflyv {{r}}",
     "dragRunning": "Træk for at ændre radius"

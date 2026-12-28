@@ -11,7 +11,6 @@
   "orbit": "Hier umkreisen…",
   "orbitHint": "Diesen Punkt kreisend umfliegen: Radius, Richtung und Geschwindigkeit",
   "orbitOne": "Wählen Sie ein Fahrzeug zum Umkreisen",
-  "orbitNot": "Dieses Fahrzeug kann keinen Punkt umkreisen",
   "orbitCard": {
     "title": "Hier umkreisen",
     "radius": "Radius",
@@ -20,10 +19,8 @@
     "ccw": "Gegen den Uhrzeigersinn",
     "speed": "Geschwindigkeit",
     "ownSpeed": "Fliegt mit eigener Fluggeschwindigkeit",
-    "maxSpeed": "Höchstens {{v}} m/s bei diesem Radius",
     "alt": "Höhe",
     "drag": "Ziehen Sie den Griff auf der Karte, um den Radius zu ändern.",
-    "centre": "Fliegt zuerst in die Mitte und dann hinaus zum Kreis. Halten Sie den Gashebel zentriert: Im Circle-Modus steigt und sinkt das Fahrzeug trotzdem.",
     "next": "Weiter",
     "label": "Umkreisen {{r}}",
     "dragRunning": "Ziehen, um den Radius zu ändern"

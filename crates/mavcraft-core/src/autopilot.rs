@@ -885,10 +885,6 @@ pub enum OrbitMethod {
     /// MAV_CMD_DO_ORBIT (PX4): centre, signed radius, speed and altitude in
     /// one command. Multicopters switch to Orbit, fixed-wing to Hold.
     DoOrbit,
-    /// ArduCopter has no DO_ORBIT: fly to the centre in GUIDED, set
-    /// CIRCLE_RADIUS and CIRCLE_RATE, then switch to CIRCLE with "start at
-    /// centre" (CIRCLE_OPTIONS bit 2) set for the switch only.
-    CircleMode,
     /// ArduPlane: MAV_CMD_DO_REPOSITION in GUIDED with a loiter radius
     /// (param3) and direction (param4: 0 clockwise, otherwise counter-clockwise).
     Reposition,
@@ -926,13 +922,14 @@ pub fn orbit_method_now(k: Kind, vtol_state: u8) -> Option<Orbit> {
 
 /// How "Orbit here" works on this vehicle, if at all. Rovers, boats, subs
 /// and unknown vehicles can't; a PX4 VTOL depends on how it flies now, see
-/// [`orbit_method_now`].
+/// [`orbit_method_now`]. ArduCopter and its helicopters can't either: they
+/// have no DO_ORBIT, and their Circle mode takes climb and descent from the
+/// throttle stick, so a stick left low would fly them into the ground.
 pub fn orbit_method(k: Kind) -> Option<Orbit> {
     if !k.supported() {
         return None;
     }
     let (method, mode, speed) = match (k.firmware, k.class) {
-        (Firmware::ArduPilot, VehicleClass::Copter) => (OrbitMethod::CircleMode, "CIRCLE", true),
         (Firmware::ArduPilot, VehicleClass::Plane) => (OrbitMethod::Reposition, "GUIDED", false),
         (Firmware::Px4, VehicleClass::Copter) => (OrbitMethod::DoOrbit, "ORBIT", true),
         // PX4 fixed-wing takes DO_ORBIT as a loiter at its own cruise speed:
@@ -1479,11 +1476,6 @@ mod tests {
             flavor: Flavor::Stock,
             heli: false,
         };
-        let o = orbit_method(k(Firmware::ArduPilot, VehicleClass::Copter, Vtol::No)).unwrap();
-        assert_eq!(
-            (o.method, o.mode, o.speed),
-            (OrbitMethod::CircleMode, "CIRCLE", true)
-        );
         let o = orbit_method(k(Firmware::ArduPilot, VehicleClass::Plane, Vtol::Yes)).unwrap();
         assert_eq!(
             (o.method, o.mode, o.speed),
@@ -1496,7 +1488,14 @@ mod tests {
             (o.method, o.mode, o.speed),
             (OrbitMethod::DoOrbit, "HOLD", false)
         );
+        // An ArduPilot helicopter flies ArduCopter's modes: no orbit either.
+        let heli = Kind {
+            heli: true,
+            ..k(Firmware::ArduPilot, VehicleClass::Copter, Vtol::No)
+        };
+        assert!(orbit_method(heli).is_none());
         for (fw, class, vtol) in [
+            (Firmware::ArduPilot, VehicleClass::Copter, Vtol::No),
             (Firmware::Px4, VehicleClass::Plane, Vtol::Yes),
             (Firmware::ArduPilot, VehicleClass::Rover, Vtol::No),
             (Firmware::ArduPilot, VehicleClass::Boat, Vtol::No),
