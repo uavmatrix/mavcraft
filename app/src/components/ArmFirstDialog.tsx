@@ -10,6 +10,7 @@ import { useAutopilotChecks } from "../lib/autopilotChecks";
 import { useChecklist } from "../lib/preflight";
 import { useFleet, vehicleName } from "../lib/fleet";
 import { useApp } from "../lib/store";
+import { setTakeoffHeight, useTakeoffHeight } from "../lib/takeoffHeight";
 import { fmtAlt, fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { missionBlocks } from "../lib/missionReady";
 import { SlideToConfirm } from "./SlideToConfirm";
@@ -30,7 +31,7 @@ export function ArmFirstDialog() {
   // Asked for the active vehicle when it was active; otherwise a fleet vehicle.
   const forActive = useArmFirst((a) => a.forActive);
   const fleetV = useFleet((f) => (ask ? f.vehicles.find((v) => v.sysid === ask.sysid) : undefined));
-  const setSettings = useApp((s) => s.setSettings);
+  const usual = useTakeoffHeight(ask ? [ask.sysid] : undefined);
   // The height is kept in metres and shown in the user's altitude unit.
   const u = useUnits();
   // Start mission on the active vehicle: what ArduPilot would refuse once
@@ -64,9 +65,10 @@ export function ArmFirstDialog() {
   }, [ask]);
 
   if (!ask) return null;
+  const alt = ask.alt ?? usual;
   const mode = ask.mode ? modeLabelOf(ask.mode, ask.sysid) : "";
   const name = vehicleName(ask.sysid);
-  const vars = { mode, name, alt: fmtAlt(ask.alt, u) };
+  const vars = { mode, name, alt: fmtAlt(alt, u) };
   const body = ask.mode ? `armFirst.body.${ask.intent}Mode` : `armFirst.body.${ask.intent}`;
   return (
     <div className="fixed inset-0 z-3000 bg-black/45 grid place-items-center p-4" onMouseDown={() => !busy && closeArmFirst()}>
@@ -90,7 +92,7 @@ export function ArmFirstDialog() {
             {t("actions.takeoffAlt")}
             {/* Commits on Enter or blur, at least 1 m, like the Vehicle drawer's box. */}
             <NumField
-              value={toDisplay("alt", ask.alt, u)}
+              value={toDisplay("alt", alt, u)}
               digits={1}
               min={+toDisplay("alt", 1, u).toFixed(1)}
               disabled={busy}
@@ -98,7 +100,7 @@ export function ArmFirstDialog() {
               onCommit={(v) => {
                 const n = Math.max(1, fromDisplay("alt", v, u));
                 useArmFirst.setState({ ask: { ...ask, alt: n } });
-                setSettings({ takeoffAlt: n });
+                setTakeoffHeight(n, [ask.sysid]);
               }}
             />
           </label>
@@ -134,7 +136,7 @@ export function ArmFirstDialog() {
               releaseLabel={t("armFirst.release")}
               tone="primary"
               busy={busy}
-              disabled={busy || !!block || (ask.intent === "takeoff" && !(ask.alt >= 1))}
+              disabled={busy || !!block || (ask.intent === "takeoff" && !(alt >= 1))}
               onConfirm={() => void armFirstGo()}
             />
           )}

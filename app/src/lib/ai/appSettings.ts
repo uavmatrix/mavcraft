@@ -209,7 +209,7 @@ export const SETTING_DEFS: SettingDef[] = [
   { id: "planner.acceptRadius", store: "planner", key: "acceptRadius", label: "planner.acceptRadius", section: "map.planning", drawer: "map", type: "number", min: 0, max: 1000, unit: "m", note: "Acceptance radius for new waypoints; 0 = the vehicle's default.", kw: "acceptance radius waypoint plan" },
 
   // ------------------------------------------------------------ Vehicle drawer
-  { id: "vehicle.takeoffAlt", store: "app", key: "takeoffAlt", label: "actions.takeoffAlt", drawer: "vehicle", type: "number", min: 1, max: 500, unit: "m", note: "Height the Takeoff button climbs to, metres.", kw: "takeoff take off altitude height default button" },
+  { id: "vehicle.takeoffAlt", store: "app", key: "takeoffAlt", label: "actions.takeoffAlt", drawer: "vehicle", type: "number", min: 1, max: 500, unit: "m", note: "Height the Takeoff button climbs to, metres. Not for a fixed-wing ArduPlane: that climbs to its own TKOFF_ALT.", kw: "takeoff take off altitude height default button" },
 
   // ------------------------------------------------------------ Video drawer
   { id: "video.auto", store: "app", key: "videoAuto", label: "video.autoStart", section: "video.source", drawer: "video", type: "bool", note: "Find and start video automatically.", kw: "video camera auto start automatic find" },

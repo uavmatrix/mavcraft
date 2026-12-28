@@ -36,6 +36,7 @@ import { core } from "../lib/core";
 import { run } from "../lib/actions";
 import { goView } from "../lib/calCancel";
 import { useApp } from "../lib/store";
+import { planesOf, setTakeoffHeight, useTakeoffHeight } from "../lib/takeoffHeight";
 import { jobLabel,
   PALETTE,
   jobCounts,
@@ -480,6 +481,8 @@ function PreviewDialog({ action, targets, opts }: { action: ActionKind; targets:
   const tm = useMsg();
   const settings = useApp((s) => s.settings);
   const setSettings = useApp((s) => s.setSettings);
+  const takeoffAlt = useTakeoffHeight(targets);
+  const planeTakeoffAlt = useTakeoffHeight(planesOf(targets));
   const all = useFleet((f) => f.vehicles);
   const modes = useFleet((f) => f.modes);
   const [mode, setMode] = useState(opts.mode ?? "");
@@ -497,7 +500,8 @@ function PreviewDialog({ action, targets, opts }: { action: ActionKind; targets:
     formation,
     mode,
     stagger,
-    takeoffAlt: settings.takeoffAlt,
+    takeoffAlt,
+    planeTakeoffAlt,
     takeoffStep: vehicles.length > 1 ? settings.takeoffStep : 0,
     rtlBase: settings.rtlBase,
     rtlStep: settings.rtlStep,
@@ -588,7 +592,7 @@ function PreviewDialog({ action, targets, opts }: { action: ActionKind; targets:
           {(action === "takeoff" || action === "flyMission") && (
             <>
               <label className="flex items-center gap-2">
-                {t("fleet.preview.alt")} {num(settings.takeoffAlt, (n) => setSettings({ takeoffAlt: n }))}
+                {t("fleet.preview.alt")} {num(takeoffAlt, (n) => setTakeoffHeight(n, targets))}
               </label>
               {vehicles.length > 1 && (
                 <label className="flex items-center gap-2">

@@ -860,6 +860,41 @@ fn wait_job(events: &Events, job: u64, n: usize) -> BTreeMap<u8, String> {
     job_results(events, job)
 }
 
+/// The fleet list keeps a plane's own takeoff height once another vehicle is
+/// active, for the UI to offer that and not the multirotors' height.
+#[test]
+fn the_fleet_list_has_a_planes_own_takeoff_height() {
+    let base = 15190;
+    let (gcs, _events) = gcs();
+    gcs.pair_trusted(&[1, 2]);
+    gcs.connect(&udp(base)).unwrap();
+    let _plane = Fake::start(base, 1, AP, MavType::MAV_TYPE_FIXED_WING, Some(0.0));
+    wait_until("the plane", Duration::from_secs(5), || gcs.target().0 == 1);
+    gcs.add_link(&udp(base + 1)).unwrap();
+    let _copter = Fake::start(base + 1, 2, AP, MavType::MAV_TYPE_QUADROTOR, None);
+    wait_until("two vehicles", Duration::from_secs(5), || {
+        gcs.fleet().len() == 2
+    });
+    gcs.fetch_params().unwrap();
+    let height = |s: u8| {
+        let f = gcs.fleet();
+        f.iter().find(|v| v.sysid == s).unwrap().takeoff_alt
+    };
+    assert_eq!((height(1), height(2)), (Some(50.0), None));
+    gcs.set_active(2).unwrap();
+    assert_eq!((height(1), height(2)), (Some(50.0), None));
+    // Active again: not unknown for a moment, or the app would offer ArduPlane's default.
+    gcs.set_active(1).unwrap();
+    assert_eq!((height(1), height(2)), (Some(50.0), None));
+    // Nor while its parameters are read again.
+    let again = gcs.clone();
+    let read = std::thread::spawn(move || again.fetch_params());
+    while !read.is_finished() {
+        assert_eq!(height(1), Some(50.0));
+    }
+    read.join().unwrap().unwrap();
+}
+
 #[test]
 fn a_mixed_fleet_gets_one_command_with_each_vehicles_meaning() {
     use MavType::*;

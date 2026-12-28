@@ -1230,6 +1230,8 @@ export interface FleetVehicle {
   /** HEARTBEAT type (MAV_TYPE): picks the frame's map icon. */
   mav_type: number;
   commands: VehicleCommands;
+  /** ArduPlane's own takeoff height (TKOFF_ALT, m), when its parameters were loaded while it was active. */
+  takeoff_alt?: number | null;
   active: boolean;
   link: string;
   /** A built-in simulator (its link is pinned to it). */

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { core } from "../lib/core";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
+import { setTakeoffHeight, useTakeoffHeight } from "../lib/takeoffHeight";
 import { fmtAlt, fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { Row } from "./ParamControls";
 import { NumField } from "./settings/NumField";
@@ -47,8 +48,8 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
   const s = useApp();
   const modes = useApp((s) => s.modes);
   const tel = s.t;
-  // From the settings, not a copy: Map › Planning and the arm prompt change it too.
-  const alt = s.settings.takeoffAlt;
+  // Kept in one place, not a copy: Map › Planning and the arm prompt change it too. A plane has its own.
+  const alt = useTakeoffHeight();
   // In the user's altitude unit, like Map › Planning's takeoff height (the same setting, kept in metres).
   const u = useUnits();
   const [arming, setArming] = useState(false);
@@ -106,7 +107,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
               </ConfirmButton>
             </span>
           ) : (
-            <button className="btn" disabled={runup || off(cmds?.takeoff || s.profile?.kind.vtol === "unknown")} title={t(runup ? "armFirst.heli.body" : "armFirst.buttonTip")} onClick={() => void takeoffOrArm(alt)} data-arm-takeoff>
+            <button className="btn" disabled={runup || off(cmds?.takeoff || s.profile?.kind.vtol === "unknown")} title={t(runup ? "armFirst.heli.body" : "armFirst.buttonTip")} onClick={() => void takeoffOrArm()} data-arm-takeoff>
               {t("armFirst.button.takeoff", { alt: fmtAlt(alt, u) })}
             </button>
           ))}
@@ -155,7 +156,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
       {!compact && fb.takeoff && (
         <Row label={t("actions.takeoffAlt")}>
           {/* Commits on Enter or blur; an emptied box keeps the height (it used to save 0 m). */}
-          <NumField value={toDisplay("alt", alt, u)} digits={1} min={+toDisplay("alt", 1, u).toFixed(1)} unit={unitOf("alt", u)} onCommit={(v) => s.setSettings({ takeoffAlt: fromDisplay("alt", v, u) })} />
+          <NumField value={toDisplay("alt", alt, u)} digits={1} min={+toDisplay("alt", 1, u).toFixed(1)} unit={unitOf("alt", u)} onCommit={(v) => setTakeoffHeight(fromDisplay("alt", v, u))} />
         </Row>
       )}
       {!compact && cmds?.speed && (

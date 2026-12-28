@@ -55,6 +55,7 @@ import { PRESETS, addDiveCard, addGadget, addProximityRadar, pinValue, unpinValu
 import { addBookmark, closeReplay, openReplay, useLogs } from "../lib/logs";
 import { shouldArmNow } from "../lib/preflight";
 import { live, useApp, type DrawerId, type View } from "../lib/store";
+import { useTakeoffHeight } from "../lib/takeoffHeight";
 import { openSetup, SETUP_PAGES } from "../views/SetupView";
 import { setupPageState } from "../lib/setupAvailability";
 import { openWizard } from "../views/setup/Wizard";
@@ -174,7 +175,8 @@ function Palette() {
   const plugins = usePlugins((p) => p.state);
   // Labels name heights in the altitude unit: rebuild when it changes.
   const altUnit = useUnits((u) => u.alt);
-  const items = useMemo(() => buildItems(t, s.demo, modes, s.params, s.settings, s.mission, meta), [t, s.demo, modes, s.params, s.settings, s.mission, meta, plugins, altUnit]); // eslint-disable-line react-hooks/exhaustive-deps
+  const takeoffAlt = useTakeoffHeight();
+  const items = useMemo(() => buildItems(t, s.demo, modes, s.params, s.settings, s.mission, meta, takeoffAlt), [t, s.demo, modes, s.params, s.settings, s.mission, meta, takeoffAlt, plugins, altUnit]); // eslint-disable-line react-hooks/exhaustive-deps
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
 
   const cmd = useMemo(
@@ -862,6 +864,7 @@ function buildItems(
   settings: ReturnType<typeof useApp.getState>["settings"],
   mission: ReturnType<typeof useApp.getState>["mission"],
   meta: Record<string, ParamMeta> | null,
+  takeoffAlt: number,
 ): PaletteItem[] {
   const s = useApp.getState();
   const out: PaletteItem[] = [];
@@ -908,7 +911,7 @@ function buildItems(
   out.push(
     veh("arm", t("actions.arm"), { kind: "arm" }, () => (shouldArmNow() ? void guard({ kind: "arm" }, () => run(core.arm(true), "actions.armed")) : s.set({ drawer: "vehicle" }))),
     veh("disarm", t("actions.disarm"), { kind: "disarm" }, () => void guard({ kind: "disarm" }, () => run(core.arm(false), "actions.disarmed"))),
-    veh("takeoff", t("actions.takeoff", { alt: fmtAlt(settings.takeoffAlt) }), { kind: "takeoff", alt: settings.takeoffAlt }, () => void takeoffOrArm(settings.takeoffAlt)),
+    veh("takeoff", t("actions.takeoff", { alt: fmtAlt(takeoffAlt) }), { kind: "takeoff", alt: takeoffAlt }, () => void takeoffOrArm()),
     veh("rtl", t("actions.rtl"), { kind: "rtl" }, () => void guard({ kind: "rtl" }, () => run(core.rtl())), "rtl return home"),
     veh("land", t("actions.land"), { kind: "land" }, () => void guard({ kind: "land" }, () => run(core.land())), "land down"),
     veh("hold", t("palette.hold"), { kind: "hold" }, () => mapCommand("hold", {}), "hold brake pause loiter stop"),

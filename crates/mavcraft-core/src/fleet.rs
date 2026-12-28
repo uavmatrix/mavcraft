@@ -396,6 +396,9 @@ pub struct FleetVehicle {
     /// What Return, Land, Hold, Mission and Takeoff do on this vehicle, as
     /// the core will send them. The UI previews from this, never its own guess.
     pub commands: Commands,
+    /// ArduPlane's own takeoff height (`TKOFF_ALT`, m), when it is known: the
+    /// vehicle is active, or its parameters were loaded while it was.
+    pub takeoff_alt: Option<f32>,
     pub active: bool,
     /// The link it is heard on (URL).
     pub link: String,
@@ -1536,7 +1539,19 @@ impl Gcs {
 
     /// Every vehicle, for the fleet list and the map.
     pub fn fleet(&self) -> Vec<FleetVehicle> {
-        let active = self.inner.target_sys.load(Ordering::SeqCst);
+        // `resolve`: also while the parameters are being read again.
+        let takeoff_alt = |p: &ParamStore| {
+            let (p, _) = p.resolve(crate::gcs::PLANE_TAKEOFF_ALT)?;
+            Some(p.value as f32)
+        };
+        // Read together: `set_active` swaps the store and the target under this lock.
+        let (active, active_takeoff_alt) = {
+            let p = self.inner.params.lock().unwrap();
+            (
+                self.inner.target_sys.load(Ordering::SeqCst),
+                takeoff_alt(&p),
+            )
+        };
         let named_age = self.latest_max_age();
         let mut f = self.inner.fleet.lock().unwrap();
         let pinned = f.pinned.clone();
@@ -1558,6 +1573,11 @@ impl Gcs {
                     commands: Commands {
                         orbit: autopilot::orbit_method_now(kind, t.vtol_state),
                         ..kind.commands()
+                    },
+                    takeoff_alt: if *sys == active {
+                        active_takeoff_alt
+                    } else {
+                        e.params.as_ref().and_then(takeoff_alt)
                     },
                     active: *sys == active,
                     link: e.link_url.clone(),
