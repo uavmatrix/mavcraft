@@ -29,12 +29,13 @@ export function AddMenu({ inav, onTakeoff, onCommand }: { inav: boolean; onTakeo
   const delivery = useDeliveryAction();
   useEffect(() => {
     if (!open) return;
-    const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const close = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("mousedown", close);
+    // On the way down, so that a swipe of the toolbar closes it too.
+    window.addEventListener("pointerdown", close, true);
     window.addEventListener("keydown", esc);
     return () => {
-      window.removeEventListener("mousedown", close);
+      window.removeEventListener("pointerdown", close, true);
       window.removeEventListener("keydown", esc);
     };
   }, [open]);

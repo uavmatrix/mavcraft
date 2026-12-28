@@ -796,7 +796,7 @@ export function PlanView() {
             {open && <ResizeHandle height={height} onChange={(v) => s.setSettings({ planH: v })} />}
             {/* toolbar */}
             {/* A phone has no room for all of it: what matters most comes first, the rest is a swipe away. */}
-            <div className={`flex items-center gap-1 px-2 shrink-0 border-b border-line text-xs whitespace-nowrap ${isPhone ? "overflow-x-auto [scrollbar-width:none]" : ""}`} style={{ height: PLAN_HEADER_H }}>
+            <div className={`flex items-center gap-1 px-2 shrink-0 border-b border-line text-xs whitespace-nowrap ${isPhone ? "overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0" : ""}`} style={{ height: PLAN_HEADER_H }}>
               <button className="btn btn-ghost h-6 w-6 p-0" onClick={() => s.setSettings({ planOpen: !open })} title={t(open ? "plan.collapse" : "plan.expand")}>
                 {open ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
               </button>
