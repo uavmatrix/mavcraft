@@ -50,7 +50,7 @@ import { run } from "../lib/actions";
 import { askFor, guard, guardLinkChange, type Action } from "../lib/safety";
 import { startDemoMode, startSim, stopDemoMode, userDisconnected } from "../lib/demo";
 import { addVideoTile, availableCameras, openAddCamera, sourceName } from "../lib/video";
-import { openCockpit } from "../lib/gadgetBoard";
+import { openCockpitAnywhere } from "../lib/gadgetBoard";
 import { PRESETS, addDiveCard, addGadget, addProximityRadar, pinValue, unpinValue } from "./Gadgets";
 import { addBookmark, closeReplay, openReplay, useLogs } from "../lib/logs";
 import { shouldArmNow } from "../lib/preflight";
@@ -1009,7 +1009,7 @@ function buildItems(
     })),
     { id: "proximity-radar", group: "display" as const, label: t("proximity.paletteAdd"), keywords: "proximity radar obstacle avoidance distance sensor lidar collision", run: () => addProximityRadar() },
     { id: "dive-card", group: "display" as const, label: t("sub.paletteAdd"), keywords: "ardusub sub rov dive depth lights tilt gain underwater", run: () => addDiveCard() },
-    ...settings.cockpits.map((c) => ({ id: `cockpit.${c.id}`, group: "display" as const, label: t("gadget.openCockpitNamed", { name: c.name }), keywords: "cockpit gadget board window template", run: () => void openCockpit(c.id) })),
+    ...settings.cockpits.map((c) => ({ id: `cockpit.${c.id}`, group: "display" as const, label: t("gadget.openCockpitNamed", { name: c.name }), keywords: "cockpit gadget board window template", run: () => void openCockpitAnywhere(c.id) })),
   );
 
   // Link and fleet.
