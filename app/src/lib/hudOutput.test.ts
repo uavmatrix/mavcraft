@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("./vehicleInvoke", () => ({ invoke: vi.fn(async (cmd: string) => (cmd === "hud_out_stop" ? [] : null)) }));
 
-import { encoderCodecs, fitRect, outputSize, restAfter, rtspUrls, setHudVideoSource, startHudOutput, startOptions, stopHudOutput, useHudOut, useHudOutPrefs, validTarget, wireConfig, wireFrame } from "./hudOutput";
+import { encoderCodecs, fitRect, outputSize, restAfter, rtspUrls, setHudVideoSource, shownSize, startHudOutput, startOptions, stopHudOutput, useHudOut, useHudOutPrefs, validTarget, wireConfig, wireFrame } from "./hudOutput";
+import { useApp } from "./store";
 
 describe("hud output", () => {
   it("sizes the frame to the video's shape, even numbers, 16:9 without video", () => {
@@ -27,6 +28,24 @@ describe("hud output", () => {
     expect(r.h).toBe(720);
     expect(r.w).toBe(960);
     expect(r.x).toBe(160);
+  });
+
+  it("sends the picture in the shape picked for its stream", () => {
+    vi.stubGlobal("HTMLVideoElement", class {});
+    const app = useApp.getState();
+    const { videoUrl, videoAspect } = app.settings;
+    const pal = { width: 720, height: 480 } as HTMLCanvasElement;
+    app.setSettings({ videoUrl: "udp://0.0.0.0:5600", videoAspect: { "udp://0.0.0.0:5600": 4 / 3, "rtsp://cam/2": 16 / 9 } });
+    expect(outputSize(...shownSize(pal), 480)).toEqual({ w: 640, h: 480 });
+    expect(shownSize(pal, "rtsp://cam/2")[0]).toBeCloseTo(853.3, 1);
+    expect(shownSize(pal, "rtsp://cam/3")).toEqual([720, 480]);
+    // The main view can show another stream than the main one in the settings.
+    const main = () => pal;
+    setHudVideoSource("rtsp://cam/2", main, true);
+    expect(shownSize(pal)[0]).toBeCloseTo(853.3, 1);
+    setHudVideoSource("rtsp://cam/2", null, true, main);
+    app.setSettings({ videoUrl, videoAspect });
+    vi.unstubAllGlobals();
   });
 
   it("asks for a level that fits the frame", () => {

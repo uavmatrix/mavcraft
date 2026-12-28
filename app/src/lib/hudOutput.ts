@@ -191,9 +191,18 @@ export function videoViewUrls(): string[] {
   return [...allSources.keys()];
 }
 
-export function sourceSize(el: Picture): [number, number] {
+function sourceSize(el: Picture): [number, number] {
   if (el instanceof HTMLVideoElement) return [el.videoWidth, el.videoHeight];
   return [el.width, el.height];
+}
+
+/** The size to draw a picture of `url` in: its own, or stretched to the aspect ratio
+ * picked for that stream, as on screen. Without `url`: the main stream's picture. */
+export function shownSize(el: Picture, url?: string): [number, number] {
+  const [w, h] = sourceSize(el);
+  const { videoAspect, videoUrl } = useApp.getState().settings;
+  const r = videoAspect[url ?? source?.url ?? videoUrl];
+  return r ? [h * r, h] : [w, h];
 }
 
 /** The source's element when it has a picture to draw. Off the Fly page the
@@ -264,7 +273,7 @@ export async function startHudOutput() {
     let encoder: "hardware" | "software" | null = null;
     if (p.content !== "video") {
       const pic = picture();
-      const [sw, sh] = pic ? sourceSize(pic) : [0, 0];
+      const [sw, sh] = pic ? shownSize(pic) : [0, 0];
       const { w, h } = outputSize(p.content === "hud" ? 0 : sw, sh, p.size);
       const enc = await pickEncoder(w, h, p.fps, p.kbps);
       if (!enc) return fail(i18n.t("hudOut.noEncoder"));
@@ -464,7 +473,7 @@ export function runEncoder(config: VideoEncoderConfig, p: Pick<HudOutPrefs, "con
     ctx.fillRect(0, 0, w, h);
     const video = p.content === "videoHud" ? picture() : null;
     if (video) {
-      const [sw, sh] = sourceSize(video);
+      const [sw, sh] = shownSize(video);
       const r = fitRect(sw, sh, w, h);
       ctx.drawImage(video, r.x, r.y, r.w, r.h);
     }
