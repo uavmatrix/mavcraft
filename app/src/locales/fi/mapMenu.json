@@ -11,7 +11,6 @@
   "orbit": "Kiertorata täällä…",
   "orbitHint": "Kierrä tätä pistettä: säde, suunta ja nopeus",
   "orbitOne": "Valitse yksi ajoneuvo kiertämään",
-  "orbitNot": "Tämä ajoneuvo ei voi kiertää pistettä",
   "orbitCard": {
     "title": "Kiertorata täällä",
     "radius": "Säde",
@@ -20,10 +19,8 @@
     "ccw": "Vastapäivään",
     "speed": "Nopeus",
     "ownSpeed": "Lentää omalla ilmanopeudellaan",
-    "maxSpeed": "Enintään {{v}} m/s tällä säteellä",
     "alt": "Korkeus",
     "drag": "Vedä kahvaa kartalla muuttaaksesi sädettä.",
-    "centre": "Lentää ensin keskelle ja sitten ulos ympyrälle. Pidä kaasusauva keskellä: Circle-tilassa se yhä nousee ja laskee.",
     "next": "Seuraava",
     "label": "Kierto {{r}}",
     "dragRunning": "Vedä muuttaaksesi sädettä"

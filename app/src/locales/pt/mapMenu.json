@@ -11,7 +11,6 @@
   "orbit": "Orbitar aqui…",
   "orbitHint": "Circular este ponto: raio, sentido e velocidade",
   "orbitOne": "Escolha um veículo para orbitar",
-  "orbitNot": "Este veículo não pode orbitar um ponto",
   "orbitCard": {
     "title": "Orbitar aqui",
     "radius": "Raio",
@@ -20,10 +19,8 @@
     "ccw": "Anti-horário",
     "speed": "Velocidade",
     "ownSpeed": "Voa na sua própria velocidade aerodinâmica",
-    "maxSpeed": "No máximo {{v}} m/s neste raio",
     "alt": "Altitude",
     "drag": "Arraste a alça no mapa para alterar o raio.",
-    "centre": "Voa primeiro até o centro e depois até o círculo. Mantenha o manche do acelerador centralizado: no modo Circle ele ainda sobe e desce.",
     "next": "Próximo",
     "label": "Órbita {{r}}",
     "dragRunning": "Arraste para alterar o raio"

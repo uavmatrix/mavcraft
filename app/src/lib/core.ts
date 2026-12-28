@@ -183,8 +183,8 @@ export interface VehicleCommands {
   aux_functions: boolean;
   /** How follow-me steers this vehicle (`mode`: the mode it is in while following), or null. */
   follow: { method: "position_target" | "reposition"; circles: boolean; mode: string } | null;
-  /** How "Orbit here" circles a point (`mode`: the mode it is in while orbiting; `speed`: the speed can be set), or null. */
-  orbit: { method: "do_orbit" | "circle_mode" | "reposition"; mode: string; speed: boolean } | null;
+  /** How "Orbit here" circles a point (`mode`: the mode it is in while orbiting; `speed`: the speed can be set), or null: ArduCopter has no command for it. */
+  orbit: { method: "do_orbit" | "reposition"; mode: string; speed: boolean } | null;
   /** Modes in which Pause stops in place (MAV_CMD_DO_PAUSE_CONTINUE); elsewhere it switches to `hold`. */
   pause_in: string[];
   /** The vehicle also flies to points in its hold mode (PX4), so Hold and Pause stop it there too. */

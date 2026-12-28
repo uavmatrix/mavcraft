@@ -11,7 +11,6 @@
   "orbit": "Orbit di sini…",
   "orbitHint": "Mengelilingi titik ini: radius, arah, dan kecepatan",
   "orbitOne": "Pilih satu wahana untuk mengorbit",
-  "orbitNot": "Wahana ini tidak bisa mengorbit suatu titik",
   "orbitCard": {
     "title": "Orbit di sini",
     "radius": "Radius",
@@ -20,10 +19,8 @@
     "ccw": "Berlawanan jarum jam",
     "speed": "Kecepatan",
     "ownSpeed": "Terbang dengan kecepatan udara sendiri",
-    "maxSpeed": "Paling tinggi {{v}} m/s pada radius ini",
     "alt": "Ketinggian",
     "drag": "Seret gagang di peta untuk mengubah radius.",
-    "centre": "Terbang ke tengah dulu, lalu keluar ke lingkaran. Jaga tuas gas tetap di tengah: dalam mode Circle wahana tetap naik dan turun.",
     "next": "Berikutnya",
     "label": "Orbit {{r}}",
     "dragRunning": "Seret untuk mengubah radius"

@@ -11,7 +11,6 @@
   "orbit": "Kroužit zde…",
   "orbitHint": "Kroužit kolem tohoto bodu: poloměr, směr a rychlost",
   "orbitOne": "Vyberte jedno vozidlo, které bude kroužit",
-  "orbitNot": "Toto vozidlo nemůže kroužit kolem bodu",
   "orbitCard": {
     "title": "Kroužit zde",
     "radius": "Poloměr",
@@ -20,10 +19,8 @@
     "ccw": "Proti směru hodinových ručiček",
     "speed": "Rychlost",
     "ownSpeed": "Letí vlastní rychlostí vzduchu",
-    "maxSpeed": "Nejvýše {{v}} m/s při tomto poloměru",
     "alt": "Výška",
     "drag": "Tažením úchytu na mapě změníte poloměr.",
-    "centre": "Nejdřív letí do středu, pak ven na kružnici. Držte páku plynu uprostřed: v režimu Circle stoupá a klesá i tak.",
     "next": "Další",
     "label": "Kroužení {{r}}",
     "dragRunning": "Tažením změníte poloměr"

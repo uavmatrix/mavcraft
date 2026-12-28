@@ -4,9 +4,9 @@
 // it, and the pilot can take over at any time.
 const mc = window.mavcraft;
 const S = {
-  en: { go: "Orbit here", stop: "Stop", none: "No drone", read: "{name}: not allowed (grant it on the plugin's page)", ready: "{name}: ready", job: "Job {id}: {status}", refused: "Refused: {why}" },
-  nb: { go: "Sirkle her", stop: "Stopp", none: "Ingen drone", read: "{name}: ikke tillatt (gi tilgang på tilleggets side)", ready: "{name}: klar", job: "Jobb {id}: {status}", refused: "Avvist: {why}" },
-  de: { go: "Hier kreisen", stop: "Stopp", none: "Keine Drohne", read: "{name}: nicht erlaubt (auf der Plugin-Seite freigeben)", ready: "{name}: bereit", job: "Auftrag {id}: {status}", refused: "Abgelehnt: {why}" },
+  en: { go: "Orbit here", stop: "Stop", none: "No drone", read: "{name}: not allowed (grant it on the plugin's page)", ready: "{name}: ready", cannot: "{name}: can't orbit now", job: "Job {id}: {status}", refused: "Refused: {why}" },
+  nb: { go: "Sirkle her", stop: "Stopp", none: "Ingen drone", read: "{name}: ikke tillatt (gi tilgang på tilleggets side)", ready: "{name}: klar", cannot: "{name}: kan ikke sirkle nå", job: "Jobb {id}: {status}", refused: "Avvist: {why}" },
+  de: { go: "Hier kreisen", stop: "Stopp", none: "Keine Drohne", read: "{name}: nicht erlaubt (auf der Plugin-Seite freigeben)", ready: "{name}: bereit", cannot: "{name}: kann jetzt nicht kreisen", job: "Auftrag {id}: {status}", refused: "Abgelehnt: {why}" },
 };
 const $ = (id) => document.getElementById(id);
 let shown = null;
@@ -28,8 +28,10 @@ async function refresh() {
   const v = fleet && fleet.vehicles.find((x) => x.sysid === shown.sysid);
   const name = shown.name;
   const may = !!v && v.level !== "read";
-  $("who").textContent = say(may ? "ready" : "read", { name });
-  $("go").disabled = !may || !!(job && (job.status === "running" || job.status === "awaiting_approval"));
+  // Not on the ground, and never on an ArduPilot copter, which has no orbit command.
+  const can = may && v.intents_now.includes("orbit");
+  $("who").textContent = say(can ? "ready" : may ? "cannot" : "read", { name });
+  $("go").disabled = !can || !!(job && (job.status === "running" || job.status === "awaiting_approval"));
 }
 
 mc.ready.then(() => {

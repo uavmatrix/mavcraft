@@ -64,7 +64,7 @@ import {
   type CoordsFor,
   type MapMenuAt,
 } from "../lib/mapTools";
-import { fmtDist, maxCircleSpeed, MAX_ORBIT_RADIUS, MIN_ORBIT_RADIUS } from "../lib/fleetPlan";
+import { fmtDist, MAX_ORBIT_RADIUS, MIN_ORBIT_RADIUS } from "../lib/fleetPlan";
 import { holdsPlan, usePlanOnVehicle } from "../lib/planOnVehicle";
 import { live, useApp } from "../lib/store";
 import { fmtNum, unitOf } from "../lib/units";
@@ -147,7 +147,9 @@ function MapMenu({ x, y, lat, lon, amsl, video }: MapMenuAt) {
   const toggle = (s: Sub) => setSub(sub === s ? null : s);
   const noVehicle = none ? t("mapMenu.noVehicle") : undefined;
   const orbitHow = tv.length === 1 ? (tv[0].commands?.orbit ?? null) : null;
-  const orbitHint = noVehicle ?? (tv.length > 1 ? t("mapMenu.orbitOne") : !orbitHow ? t("mapMenu.orbitNot") : flying ? t("mapMenu.orbitHint") : t("mapMenu.needsFlying"));
+  // Not offered where the core has no orbit for the vehicle: ArduCopter, rovers, boats, subs.
+  const orbits = none || tv.some((v) => v.commands?.orbit);
+  const orbitHint = noVehicle ?? (tv.length > 1 ? t("mapMenu.orbitOne") : flying ? t("mapMenu.orbitHint") : t("mapMenu.needsFlying"));
 
   // Mission items to jump to: everything after home, and JUMP_TAG items by tag.
   const jumpItems = mission.map((it, i) => ({ it, i })).filter(({ it, i }) => i > 0 && (isNavWithPosition(it) || it.command === JUMP_TAG));
@@ -190,7 +192,7 @@ function MapMenu({ x, y, lat, lon, amsl, video }: MapMenuAt) {
         <Item icon={<Navigation size={13} />} label={t("mapMenu.flyHere")} hint={noVehicle ?? (flying ? t("mapMenu.flyHereHint") : t("mapMenu.needsFlying"))} disabled={none} onClick={cmd(() => mapCommand("flyTo", { point, flyAlt: null }, true))} />
         <Item icon={<Navigation size={13} />} label={t("mapMenu.flyHereAlt")} hint={noVehicle} disabled={none} onClick={cmd(() => mapCommand("flyTo", { point, flyAlt: Math.round(tv[0]?.alt_rel || defaultAlt) || defaultAlt }, true))} />
         <Item icon={<Crosshair size={13} />} label={t("mapMenu.flyCoords")} hint={noVehicle} disabled={none} onClick={cmd(() => set({ coords: { kind: "flyTo", lat, lon } }))} />
-        <Item icon={<Orbit size={13} />} label={t("mapMenu.orbit")} hint={orbitHint} disabled={!orbitHow} onClick={cmd(() => set({ orbitAt: { lat, lon, x, y } }))} />
+        {orbits && <Item icon={<Orbit size={13} />} label={t("mapMenu.orbit")} hint={orbitHint} disabled={!orbitHow} onClick={cmd(() => set({ orbitAt: { lat, lon, x, y } }))} />}
         <Item icon={<PlaneTakeoff size={13} />} label={t("mapMenu.takeoff")} hint={noVehicle ?? t("mapMenu.takeoffHint")} disabled={none} onClick={cmd(() => mapCommand("takeoff", {}, true))} />
         <Sep />
 
@@ -384,8 +386,12 @@ function OrbitCard({ lat, lon, x, y }: { lat: number; lon: number; x: number; y:
   const [pos, setPos] = useState({ left: x, top: y });
   const target = vehicles.find((v) => mapTargets().includes(v.sysid));
   const how = target?.commands?.orbit ?? null;
-  const maxSpeed = how?.method === "circle_mode" ? maxCircleSpeed(radius) : Infinity;
   const close = () => set({ orbitAt: null });
+  // Another vehicle was picked meanwhile, one that can't orbit.
+  const cannot = !!target?.commands && !how;
+  useEffect(() => {
+    if (cannot) set({ orbitAt: null });
+  }, [cannot, set]);
 
   // The map's handle changes the radius: show it here too, unless typing.
   useEffect(() => {
@@ -478,7 +484,6 @@ function OrbitCard({ lat, lon, x, y }: { lat: number; lon: number; x: number; y:
               }}
             />
             <span className="text-dim">m/s</span>
-            {speed > maxSpeed && <span className="text-warn text-[10.5px] leading-tight">{t("mapMenu.orbitCard.maxSpeed", { v: Math.round(maxSpeed * 10) / 10 })}</span>}
           </span>
         )}
         <span className="text-muted">{t("mapMenu.orbitCard.alt")}</span>
@@ -499,10 +504,7 @@ function OrbitCard({ lat, lon, x, y }: { lat: number; lon: number; x: number; y:
           )}
         </span>
       </div>
-      <div className="px-3.5 pb-1 text-[10.5px] text-dim leading-snug">
-        {t("mapMenu.orbitCard.drag")}
-        {how?.method === "circle_mode" && ` ${t("mapMenu.orbitCard.centre")}`}
-      </div>
+      <div className="px-3.5 pb-1 text-[10.5px] text-dim leading-snug">{t("mapMenu.orbitCard.drag")}</div>
       <div className="px-3.5 pt-1.5 pb-3 flex justify-end gap-2">
         <button type="button" className="btn h-8 px-3" onClick={close}>
           {t("common.cancel")}

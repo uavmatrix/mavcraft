@@ -11,7 +11,6 @@
   "orbit": "Orbita qui…",
   "orbitHint": "Gira in cerchio attorno a questo punto: raggio, direzione e velocità",
   "orbitOne": "Scegli un veicolo da far orbitare",
-  "orbitNot": "Questo veicolo non può orbitare un punto",
   "orbitCard": {
     "title": "Orbita qui",
     "radius": "Raggio",
@@ -20,10 +19,8 @@
     "ccw": "In senso antiorario",
     "speed": "Velocità",
     "ownSpeed": "Vola alla propria velocità aerodinamica",
-    "maxSpeed": "Al massimo {{v}} m/s a questo raggio",
     "alt": "Quota",
     "drag": "Trascina la maniglia sulla mappa per cambiare il raggio.",
-    "centre": "Prima vola al centro, poi all'esterno fino al cerchio. Tieni la leva del gas centrata: in modalità Circle sale e scende comunque.",
     "next": "Avanti",
     "label": "Orbita {{r}}",
     "dragRunning": "Trascina per cambiare il raggio"

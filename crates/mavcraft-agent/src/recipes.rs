@@ -62,7 +62,6 @@ pub const RECIPES: &[RecipeSet] = &[
             K::Hold,
             K::Goto,
             K::ChangeAlt,
-            K::Orbit,
             K::StartMission,
             K::Pause,
             K::Resume,

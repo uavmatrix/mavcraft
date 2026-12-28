@@ -143,13 +143,6 @@ export interface OrbitOptions {
 /** Orbit radius limits, m (the core refuses anything outside). */
 export const MIN_ORBIT_RADIUS = 5;
 export const MAX_ORBIT_RADIUS = 2000;
-/** ArduCopter's CIRCLE_RATE limit, deg/s. */
-const MAX_CIRCLE_RATE = 90;
-
-/** The fastest an ArduCopter can circle at `radius` m (CIRCLE_RATE ≤ 90°/s), m/s. */
-export function maxCircleSpeed(radius: number) {
-  return (MAX_CIRCLE_RATE * Math.PI * radius) / 180;
-}
 
 /** Commands that can start vehicles one after another (spaced start). */
 export const SPACED: ActionKind[] = ["takeoff", "startMission", "flyMission"];
@@ -458,15 +451,13 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
         else {
           const d = haversine([v.lat, v.lon], [pt.lat, pt.lon]);
           const dir = oo.clockwise ? "Cw" : "Ccw";
-          const speed = how.speed && oo.speed > 0 ? Math.min(oo.speed, how.method === "circle_mode" ? maxCircleSpeed(oo.radius) : Infinity) : 0;
+          const speed = how.speed ? Math.max(0, oo.speed) : 0;
           const vars = { radius: fmtDist(oo.radius), dist: fmtDist(d), speed: Math.round(speed * 10) / 10 };
           if (oo.adjust) row.impact = m("fleet.impact.orbitRadius", vars);
           else row.impact = m(`fleet.impact.orbit${dir}${speed > 0 ? "" : "Own"}`, vars);
           if (o.flyAlt != null) row.alt = o.flyAlt;
           if (!oo.adjust) {
             if (d > 1000) warnings.push(m("fleet.warn.far"));
-            if (how.method === "circle_mode") warnings.push(m("fleet.warn.orbitCentre"), m("fleet.warn.circleThrottle"));
-            if (how.method === "circle_mode" && oo.speed > maxCircleSpeed(oo.radius)) warnings.push(m("fleet.warn.orbitCapped", { speed: Math.round(maxCircleSpeed(oo.radius) * 10) / 10 }));
             if (how.method !== "do_orbit" && v.mode !== "GUIDED" && v.mode !== how.mode) warnings.push(m("fleet.warn.toGuided", { mode: v.mode }));
           }
         }

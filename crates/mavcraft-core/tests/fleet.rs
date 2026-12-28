@@ -1144,11 +1144,11 @@ fn spaced_takeoff_starts_vehicles_one_after_another() {
     );
 }
 
-/// Orbit here: the simulated ArduCopter flies to the centre and switches to
-/// CIRCLE; the simulated PX4 takes DO_ORBIT. Both then fly the circle, and a
-/// dragged radius on the copter changes only CIRCLE_RADIUS.
+/// Orbit here: the simulated PX4 takes DO_ORBIT, flies the circle and follows
+/// a changed radius. An ArduCopter is refused and stays as it was: its Circle
+/// mode would take climb and descent from the throttle stick.
 #[test]
-fn orbit_here_copter_and_px4() {
+fn orbit_here_px4_but_not_ardupilot_copter() {
     let (gcs, events) = gcs();
     gcs.pair_trusted(&[1, 2]);
     gcs.connect(&udp(14895)).unwrap();
@@ -1167,32 +1167,28 @@ fn orbit_here_copter_and_px4() {
     wait_until("two vehicles", Duration::from_secs(5), || {
         gcs.fleet().len() == 2
     });
-
-    // On the ground it is skipped.
-    let here = gcs.fleet().into_iter().find(|v| v.sysid == 1).unwrap();
-    let orbit = |sysid: u8, radius: f32, clockwise: bool, adjust: bool| {
-        let v = gcs.fleet().into_iter().find(|v| v.sysid == sysid).unwrap();
-        // The centre 25 m north of where the vehicle is.
-        let lat = v.lat + 25.0 / 111_320.0;
-        let job = gcs
-            .fleet_run(
-                FleetAction::Orbit {
-                    lat,
-                    lon: v.lon,
-                    radius,
-                    clockwise,
-                    speed: 5.0,
-                    alt: Some(15.0),
-                    adjust,
-                },
-                vec![sysid],
-            )
-            .unwrap();
-        (job, (lat, v.lon))
+    let v = |s: u8| gcs.fleet().into_iter().find(|v| v.sysid == s).unwrap();
+    // The centre 25 m north of where the vehicle is.
+    let north = |s: u8| (v(s).lat + 25.0 / 111_320.0, v(s).lon);
+    let orbit = |sysid: u8, at: (f64, f64), radius: f32, clockwise: bool, adjust: bool| {
+        gcs.fleet_run(
+            FleetAction::Orbit {
+                lat: at.0,
+                lon: at.1,
+                radius,
+                clockwise,
+                speed: 5.0,
+                alt: Some(15.0),
+                adjust,
+            },
+            vec![sysid],
+        )
+        .unwrap()
     };
-    let (job, _) = orbit(1, 20.0, true, false);
+    // On the ground it is skipped.
+    let job = orbit(2, north(2), 20.0, true, false);
     let r = wait_job(&events, job, 1, Duration::from_secs(5));
-    assert_eq!(r[&1], "skipped:disarmed", "{here:?}");
+    assert_eq!(r[&2], "skipped:disarmed");
 
     let job = gcs
         .fleet_run(
@@ -1209,70 +1205,63 @@ fn orbit_here_copter_and_px4() {
         gcs.fleet().iter().all(|v| v.airborne && v.alt_rel > 12.0)
     });
 
-    // A radius outside the limits is refused.
-    let (job, _) = orbit(1, 1.0, true, false);
+    // ArduCopter: not offered, and refused whoever asks, also as a radius
+    // change while the pilot circles.
+    assert!(v(1).commands.orbit.is_none());
+    let mode = v(1).mode;
+    let job = orbit(1, north(1), 20.0, true, false);
     let r = wait_job(&events, job, 1, Duration::from_secs(5));
     assert!(r[&1].starts_with("failed:"), "{r:?}");
-
-    // ArduCopter: to the centre, then CIRCLE, out to 20 m.
-    let (job, centre) = orbit(1, 20.0, true, false);
-    let r = wait_job(&events, job, 1, Duration::from_secs(40));
-    assert_eq!(r[&1], "done");
-    let v = |s: u8| gcs.fleet().into_iter().find(|v| v.sysid == s).unwrap();
-    assert_eq!(v(1).mode, "CIRCLE");
-    wait_until("copter on the 20 m circle", Duration::from_secs(20), || {
-        (dist_m((v(1).lat, v(1).lon), centre) - 20.0).abs() < 3.0
-    });
-
-    // Dragged to 35 m: only the radius changes, it stays in CIRCLE.
-    let job = gcs
-        .fleet_run(
-            FleetAction::Orbit {
-                lat: centre.0,
-                lon: centre.1,
-                radius: 35.0,
-                clockwise: true,
-                speed: 5.0,
-                alt: Some(15.0),
-                adjust: true,
-            },
-            vec![1],
-        )
-        .unwrap();
-    let r = wait_job(&events, job, 1, Duration::from_secs(10));
-    assert_eq!(r[&1], "done");
-    wait_until("copter on the 35 m circle", Duration::from_secs(20), || {
-        (dist_m((v(1).lat, v(1).lon), centre) - 35.0).abs() < 3.0
-    });
-    assert_eq!(v(1).mode, "CIRCLE");
-
-    // PX4: DO_ORBIT, Orbit mode, out to 30 m counter-clockwise.
-    let (job, centre) = orbit(2, 30.0, false, false);
-    let r = wait_job(&events, job, 1, Duration::from_secs(10));
-    assert_eq!(r[&2], "done");
-    assert_eq!(v(2).mode, "ORBIT");
-    wait_until("PX4 on the 30 m circle", Duration::from_secs(30), || {
-        (dist_m((v(2).lat, v(2).lon), centre) - 30.0).abs() < 3.0
-    });
-
-    // The pilot ends the copter's orbit: a late radius change is refused,
-    // not turned into a new orbit.
+    assert_eq!(v(1).mode, mode);
     let job = gcs
         .fleet_run(
             FleetAction::Mode {
-                mode: "LOITER".into(),
+                mode: "CIRCLE".into(),
             },
             vec![1],
         )
         .unwrap();
+    let r = wait_job(&events, job, 1, Duration::from_secs(5));
+    assert_eq!(r[&1], "done", "Circle stays a mode the pilot can pick");
+    let job = orbit(1, north(1), 40.0, true, true);
+    let r = wait_job(&events, job, 1, Duration::from_secs(5));
+    assert!(r[&1].starts_with("failed:"), "{r:?}");
+
+    // PX4: a radius outside the limits is refused.
+    let centre = north(2);
+    let job = orbit(2, centre, 1.0, false, false);
+    let r = wait_job(&events, job, 1, Duration::from_secs(5));
+    assert!(r[&2].starts_with("failed:"), "{r:?}");
+
+    // DO_ORBIT, Orbit mode, out to 30 m counter-clockwise, then dragged to 45 m.
+    for (radius, adjust) in [(30.0, false), (45.0, true)] {
+        let job = orbit(2, centre, radius, false, adjust);
+        let r = wait_job(&events, job, 1, Duration::from_secs(10));
+        assert_eq!(r[&2], "done");
+        assert_eq!(v(2).mode, "ORBIT");
+        wait_until("PX4 on the circle", Duration::from_secs(30), || {
+            (dist_m((v(2).lat, v(2).lon), centre) - radius as f64).abs() < 3.0
+        });
+    }
+
+    // The pilot ends the orbit: a late radius change is refused, not turned
+    // into a new orbit.
+    let job = gcs
+        .fleet_run(
+            FleetAction::Mode {
+                mode: "HOLD".into(),
+            },
+            vec![2],
+        )
+        .unwrap();
     assert_eq!(
-        wait_job(&events, job, 1, Duration::from_secs(5))[&1],
+        wait_job(&events, job, 1, Duration::from_secs(5))[&2],
         "done"
     );
-    let (job, _) = orbit(1, 40.0, true, true);
+    let job = orbit(2, centre, 40.0, true, true);
     let r = wait_job(&events, job, 1, Duration::from_secs(5));
-    assert!(r[&1].starts_with("failed:rejected"), "{r:?}");
-    assert_eq!(v(1).mode, "LOITER");
+    assert!(r[&2].starts_with("failed:rejected"), "{r:?}");
+    assert_eq!(v(2).mode, "HOLD");
 }
 
 /// Forwards one simulator to two ground station ports, like UAVcast sending

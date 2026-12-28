@@ -310,7 +310,9 @@ impl FleetIo for Fake {
                     sim.target = Some((here.0, here.1, 0.0));
                     sim.land_at_target = true;
                 }
-                FleetAction::Orbit { .. } => v.mode = "CIRCLE".into(),
+                FleetAction::Orbit { .. } => {
+                    v.mode = c.orbit.expect("an orbit it can fly").mode.into()
+                }
                 FleetAction::StartMission | FleetAction::Continue => {
                     v.mode = c.mission.unwrap_or("AUTO").into()
                 }

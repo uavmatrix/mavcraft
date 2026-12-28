@@ -11,7 +11,6 @@
   "orbit": "Orbiter ici…",
   "orbitHint": "Tourner autour de ce point : rayon, sens et vitesse",
   "orbitOne": "Choisissez un véhicule pour orbiter",
-  "orbitNot": "Ce véhicule ne peut pas orbiter autour d’un point",
   "orbitCard": {
     "title": "Orbiter ici",
     "radius": "Rayon",
@@ -20,10 +19,8 @@
     "ccw": "Antihoraire",
     "speed": "Vitesse",
     "ownSpeed": "Vole à sa propre vitesse air",
-    "maxSpeed": "Au plus {{v}} m/s à ce rayon",
     "alt": "Altitude",
     "drag": "Faites glisser la poignée sur la carte pour changer le rayon.",
-    "centre": "Vole d’abord vers le centre, puis vers le cercle. Gardez la manette des gaz centrée : en mode Circle, il monte et descend toujours.",
     "next": "Suivant",
     "label": "Orbite {{r}}",
     "dragRunning": "Faites glisser pour changer le rayon"

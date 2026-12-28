@@ -11,7 +11,6 @@
   "orbit": "Orbitează aici…",
   "orbitHint": "Ocolește acest punct: rază, direcție și viteză",
   "orbitOne": "Alege un vehicul care să orbiteze",
-  "orbitNot": "Acest vehicul nu poate orbita un punct",
   "orbitCard": {
     "title": "Orbitează aici",
     "radius": "Rază",
@@ -20,10 +19,8 @@
     "ccw": "În sens invers acelor de ceasornic",
     "speed": "Viteză",
     "ownSpeed": "Zboară cu propria viteză aerodinamică",
-    "maxSpeed": "Cel mult {{v}} m/s la această rază",
     "alt": "Altitudine",
     "drag": "Trage mânerul de pe hartă ca să schimbi raza.",
-    "centre": "Zboară întâi spre centru, apoi spre cerc. Ține maneta de accelerație centrată: în modul Cerc urcă și coboară oricum.",
     "next": "Următorul",
     "label": "Orbită {{r}}",
     "dragRunning": "Trage ca să schimbi raza"

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FleetVehicle, Firmware, VehicleClass, VehicleCommands, Vtol } from "./core";
-import { armFirstOffer, fmtDist, holdMode, landMode, maxCircleSpeed, planAction, rtlMode, switchesForward } from "./fleetPlan";
+import { armFirstOffer, fmtDist, holdMode, landMode, planAction, rtlMode, switchesForward } from "./fleetPlan";
 // Written by the core's own tests from its per-vehicle tables (autopilot.rs).
 import table from "./vehicleCommands.fixture.json";
 
@@ -234,28 +234,28 @@ describe("map commands", () => {
   it("orbit: how each vehicle circles, with a slide", () => {
     const orbit = { radius: 40, clockwise: true, speed: 5 };
     const near = { lat: 59.901, lon: 10.7 };
-    const plan = planAction("orbit", [flying(1, { mode: "LOITER" }), veh(2), veh(3, { class: "rover", armed: true, airborne: true })], { point: near, flyAlt: null, orbit });
+    const px4 = { firmware: "px4", mode: "HOLD" } as const;
+    const plan = planAction("orbit", [flying(1, px4), veh(2, px4), veh(3, { class: "rover", armed: true, airborne: true })], { point: near, flyAlt: null, orbit });
     expect(plan.rows.map((r) => r.skip?.key ?? r.impact?.key)).toEqual(["fleet.impact.orbitCw", "fleet.skip.disarmed", "fleet.skip.notForVehicle"]);
-    expect(plan.rows[0].warnings.map((w) => w.key)).toEqual(["fleet.warn.orbitCentre", "fleet.warn.circleThrottle", "fleet.warn.toGuided"]);
+    expect(plan.rows[0].warnings).toEqual([]);
     expect(plan.risky).toBe(true);
     expect(plan.action).toEqual({ kind: "orbit", lat: near.lat, lon: near.lon, radius: 40, clockwise: true, speed: 5, alt: null, adjust: false });
-    // PX4 takes DO_ORBIT: no trip to the centre first.
-    const px4 = planAction("orbit", [flying(1, { firmware: "px4", mode: "HOLD" })], { point: near, flyAlt: 30, orbit: { ...orbit, clockwise: false } });
-    expect(px4.rows[0].impact?.key).toBe("fleet.impact.orbitCcw");
-    expect(px4.rows[0].warnings).toEqual([]);
-    expect(px4.action).toMatchObject({ alt: 30, clockwise: false });
+    const ccw = planAction("orbit", [flying(1, px4)], { point: near, flyAlt: 30, orbit: { ...orbit, clockwise: false } });
+    expect(ccw.rows[0].impact?.key).toBe("fleet.impact.orbitCcw");
+    expect(ccw.action).toMatchObject({ alt: 30, clockwise: false });
+    // ArduCopter's Circle mode climbs and descends with the throttle stick: never sent.
+    const copter = planAction("orbit", [flying(1, { mode: "LOITER" })], { point: near, orbit });
+    expect(copter.rows[0].skip?.key).toBe("fleet.skip.notForVehicle");
+    expect(copter.sends).toBe(0);
     // ArduPlane flies its own airspeed.
     const plane = planAction("orbit", [flying(1, { class: "plane", vtol: "no", mode: "AUTO" })], { point: near, orbit });
     expect(plane.rows[0].impact?.key).toBe("fleet.impact.orbitCwOwn");
-    // ArduCopter's CIRCLE_RATE tops out at 90°/s.
-    const fast = planAction("orbit", [flying(1)], { point: near, orbit: { radius: 5, clockwise: true, speed: 20 } });
-    expect(fast.rows[0].warnings.map((w) => w.key)).toContain("fleet.warn.orbitCapped");
-    expect(fast.rows[0].impact?.vars?.speed).toBeCloseTo(maxCircleSpeed(5), 1);
+    expect(plane.rows[0].warnings.map((w) => w.key)).toEqual(["fleet.warn.toGuided"]);
     // Several vehicles on one circle would collide.
-    const two = planAction("orbit", [flying(1), flying(2)], { point: near, orbit });
+    const two = planAction("orbit", [flying(1, px4), flying(2, px4)], { point: near, orbit });
     expect(two.rows.every((r) => r.warnings.some((w) => w.key === "fleet.warn.sameCircle"))).toBe(true);
     // A dragged radius only changes the radius.
-    const adj = planAction("orbit", [flying(1, { mode: "CIRCLE" })], { point: near, orbit: { ...orbit, radius: 60, adjust: true } });
+    const adj = planAction("orbit", [flying(1, { ...px4, mode: "ORBIT" })], { point: near, orbit: { ...orbit, radius: 60, adjust: true } });
     expect(adj.rows[0].impact?.key).toBe("fleet.impact.orbitRadius");
     expect(adj.rows[0].warnings).toEqual([]);
   });

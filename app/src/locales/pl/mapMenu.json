@@ -11,7 +11,6 @@
   "orbit": "Krążenie tutaj…",
   "orbitHint": "Okrąż ten punkt: promień, kierunek i prędkość",
   "orbitOne": "Wybierz jeden pojazd do krążenia",
-  "orbitNot": "Ten pojazd nie może krążyć wokół punktu",
   "orbitCard": {
     "title": "Krążenie tutaj",
     "radius": "Promień",
@@ -20,10 +19,8 @@
     "ccw": "Przeciwnie do ruchu wskazówek zegara",
     "speed": "Prędkość",
     "ownSpeed": "Leci z własną prędkością powietrzną",
-    "maxSpeed": "Najwyżej {{v}} m/s przy tym promieniu",
     "alt": "Wysokość",
     "drag": "Przeciągnij uchwyt na mapie, aby zmienić promień.",
-    "centre": "Najpierw leci do środka, potem na okrąg. Trzymaj drążek przepustnicy na środku: w trybie Circle nadal wznosi się i opada.",
     "next": "Dalej",
     "label": "Krążenie {{r}}",
     "dragRunning": "Przeciągnij, aby zmienić promień"
