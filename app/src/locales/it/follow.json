@@ -7,14 +7,16 @@
     "serial": "GPS su seriale/USB",
     "tcp": "NMEA via TCP",
     "udp": "NMEA via UDP",
-    "device": "Posizione di questo computer"
+    "device": "Posizione di questo computer",
+    "deviceMobile": "Posizione di questo dispositivo"
   },
   "sourceHelp": {
     "off": "Il seguimi e i tracker che richiedono la tua posizione restano spenti.",
     "serial": "Un ricevitore GPS collegato a questo computer che invia frasi NMEA (GGA, RMC).",
     "tcp": "Si collega a un server che trasmette NMEA, come un'app GPS del telefono o la porta NMEA di gpsd.",
     "udp": "Ascolta le frasi NMEA inviate a questa porta, ad esempio da un'app GPS del telefono.",
-    "device": "Usa il servizio di localizzazione del sistema. Spesso basato sul Wi-Fi e preciso solo a decine di metri."
+    "device": "Usa il servizio di localizzazione del sistema. Spesso basato sul Wi-Fi e preciso solo a decine di metri.",
+    "deviceMobile": "Usa il GPS di questo dispositivo. Funziona meglio all'aperto, con una buona visuale del cielo."
   },
   "host": "Host",
   "port": "Porta",
@@ -36,7 +38,8 @@
   },
   "device": {
     "denied": "Accesso alla posizione negato. Consentilo nelle impostazioni di sistema.",
-    "unavailable": "Nessuna posizione disponibile su questo computer."
+    "unavailable": "Nessuna posizione disponibile su questo computer.",
+    "unavailableMobile": "Ancora nessuna posizione. Attiva la localizzazione su questo dispositivo e prova all'aperto."
   },
   "fix": {
     "none": "Nessun fix",

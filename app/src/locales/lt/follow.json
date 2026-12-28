@@ -7,14 +7,16 @@
     "serial": "GPS per nuoseklųjį/USB",
     "tcp": "NMEA per TCP",
     "udp": "NMEA per UDP",
-    "device": "Šio kompiuterio vieta"
+    "device": "Šio kompiuterio vieta",
+    "deviceMobile": "Šio įrenginio vieta"
   },
   "sourceHelp": {
     "off": "Sekimas ir stebėtojai, kuriems reikia jūsų padėties, lieka išjungti.",
     "serial": "Prie šio kompiuterio prijungtas GPS imtuvas, siunčiantis NMEA sakinius (GGA, RMC).",
     "tcp": "Jungiasi prie serverio, transliuojančio NMEA, pvz., telefono GPS programos ar gpsd NMEA prievado.",
     "udp": "Klauso NMEA sakinių, siunčiamų į šį prievadą, pvz., iš telefono GPS programos.",
-    "device": "Naudoja operacinės sistemos vietos paslaugą. Dažnai remiasi Wi-Fi, todėl tikslumas siekia tik dešimtis metrų."
+    "device": "Naudoja operacinės sistemos vietos paslaugą. Dažnai remiasi Wi-Fi, todėl tikslumas siekia tik dešimtis metrų.",
+    "deviceMobile": "Naudoja šio įrenginio GPS. Geriausiai veikia lauke, kai gerai matomas dangus."
   },
   "host": "Adresas (host)",
   "port": "Prievadas",
@@ -36,7 +38,8 @@
   },
   "device": {
     "denied": "Prieiga prie vietos uždrausta. Leiskite ją sistemos nustatymuose.",
-    "unavailable": "Šiame kompiuteryje vietos nėra."
+    "unavailable": "Šiame kompiuteryje vietos nėra.",
+    "unavailableMobile": "Vietos dar nėra. Įjunkite vietą šiame įrenginyje ir pabandykite lauke."
   },
   "fix": {
     "none": "Padėties nėra",

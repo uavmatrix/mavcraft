@@ -7,14 +7,16 @@
     "serial": "GPS qua serial/USB",
     "tcp": "NMEA qua TCP",
     "udp": "NMEA qua UDP",
-    "device": "Vị trí của máy tính này"
+    "device": "Vị trí của máy tính này",
+    "deviceMobile": "Vị trí của thiết bị này"
   },
   "sourceHelp": {
     "off": "Chế độ theo bạn và các thiết bị theo dõi cần vị trí của bạn sẽ tắt.",
     "serial": "Một bộ thu GPS cắm vào máy tính này và gửi câu NMEA (GGA, RMC).",
     "tcp": "Kết nối tới máy chủ phát luồng NMEA, chẳng hạn ứng dụng GPS trên điện thoại hoặc cổng NMEA của gpsd.",
     "udp": "Lắng nghe câu NMEA gửi tới cổng này, chẳng hạn từ ứng dụng GPS trên điện thoại.",
-    "device": "Dùng dịch vụ định vị của hệ điều hành. Thường dựa trên Wi-Fi và chỉ chính xác trong phạm vi vài chục mét."
+    "device": "Dùng dịch vụ định vị của hệ điều hành. Thường dựa trên Wi-Fi và chỉ chính xác trong phạm vi vài chục mét.",
+    "deviceMobile": "Dùng GPS của thiết bị này. Hoạt động tốt nhất ngoài trời, nơi thoáng đãng."
   },
   "host": "Máy chủ",
   "port": "Cổng",
@@ -36,7 +38,8 @@
   },
   "device": {
     "denied": "Quyền truy cập vị trí bị từ chối. Hãy cho phép trong cài đặt hệ thống.",
-    "unavailable": "Máy tính này không có vị trí khả dụng."
+    "unavailable": "Máy tính này không có vị trí khả dụng.",
+    "unavailableMobile": "Chưa có vị trí. Bật vị trí trên thiết bị này và thử ngoài trời."
   },
   "fix": {
     "none": "Chưa có fix",

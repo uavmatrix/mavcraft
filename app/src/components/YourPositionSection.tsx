@@ -1,6 +1,6 @@
 // Your position, in the Connections drawer: where the ground station's
-// position comes from (a GPS on USB, NMEA over the network, or this
-// computer's location), and what follow-me does when it is lost. Changes
+// position comes from (a GPS on USB, NMEA over the network, or the location
+// of this computer, phone or tablet), and what follow-me does when it is lost. Changes
 // apply at once.
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,8 +9,13 @@ import { applySource, useDeviceError, useFollow, useFollowPrefs } from "../lib/f
 import { Row } from "./ParamControls";
 import { NumberInput } from "./RtkSection";
 import { isolate } from "../lib/bidi";
+import { isMobile } from "../lib/platform";
 
 const SOURCES = ["off", "serial", "tcp", "udp", "device"] as const;
+
+// A phone has a GPS of its own, so it gets other words than a computer.
+const own = (key: string) => (isMobile ? `${key}Mobile` : key);
+const sourceKey = (s: string) => (s === "device" ? own(s) : s);
 
 /** One line for the folded section. */
 export function useYourPositionSummary(): string {
@@ -47,11 +52,11 @@ export function YourPositionSection() {
   };
   return (
     <div data-your-position>
-      <Row label={t("follow.sourceLabel")} help={t(`follow.sourceHelp.${p.source}`)}>
+      <Row label={t("follow.sourceLabel")} help={t(`follow.sourceHelp.${sourceKey(p.source)}`)}>
         <select className="input w-44" value={p.source} onChange={(e) => set({ source: e.target.value as (typeof SOURCES)[number] })}>
           {SOURCES.map((s) => (
             <option key={s} value={s}>
-              {t(`follow.source.${s}`)}
+              {t(`follow.source.${sourceKey(s)}`)}
             </option>
           ))}
         </select>
@@ -95,7 +100,7 @@ export function YourPositionSection() {
           <NumberInput value={p.udpPort} onChange={(v) => set({ udpPort: Math.round(v) })} className="w-24" />
         </Row>
       )}
-      {p.source === "device" && deviceErr && <div className="px-3 py-1.5 text-[11px] text-warn border-b border-line/60">{t(`follow.device.${deviceErr}`)}</div>}
+      {p.source === "device" && deviceErr && <div className="px-3 py-1.5 text-[11px] text-warn border-b border-line/60">{t(`follow.device.${deviceErr === "unavailable" ? own(deviceErr) : deviceErr}`)}</div>}
       {p.source !== "off" && (
         <div className="px-3 py-2 border-b border-line/60 text-[11.5px] flex items-center gap-2" data-ground-status>
           <i className={`w-[7px] h-[7px] rounded-full ${g.fix ? (g.fix.ageMs < 3000 ? "bg-ok" : "bg-warn") : g.state === "error" ? "bg-bad" : "bg-warn animate-pulse"}`} />

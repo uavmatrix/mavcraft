@@ -7,14 +7,16 @@
     "serial": "Seri/USB GPS",
     "tcp": "TCP üzerinden NMEA",
     "udp": "UDP üzerinden NMEA",
-    "device": "Bu bilgisayarın konumu"
+    "device": "Bu bilgisayarın konumu",
+    "deviceMobile": "Bu cihazın konumu"
   },
   "sourceHelp": {
     "off": "Beni takip et ve konumunuza ihtiyaç duyan izleyiciler kapalı kalır.",
     "serial": "Bu bilgisayara takılı, NMEA cümleleri (GGA, RMC) gönderen bir GPS alıcısı.",
     "tcp": "NMEA yayınlayan bir sunucuya bağlanır, örneğin bir telefon GPS uygulaması veya gpsd'nin NMEA portu.",
     "udp": "Bu porta gönderilen NMEA cümlelerini dinler, örneğin bir telefon GPS uygulamasından.",
-    "device": "İşletim sisteminin konum hizmetini kullanır. Çoğunlukla Wi-Fi tabanlıdır ve yalnızca onlarca metre hassasiyetindedir."
+    "device": "İşletim sisteminin konum hizmetini kullanır. Çoğunlukla Wi-Fi tabanlıdır ve yalnızca onlarca metre hassasiyetindedir.",
+    "deviceMobile": "Bu cihazın GPS'ini kullanır. En iyi açık havada, gökyüzü açıkken çalışır."
   },
   "host": "Sunucu",
   "port": "Port",
@@ -36,7 +38,8 @@
   },
   "device": {
     "denied": "Konum erişimi reddedildi. Sistem ayarlarından izin verin.",
-    "unavailable": "Bu bilgisayarda konum yok."
+    "unavailable": "Bu bilgisayarda konum yok.",
+    "unavailableMobile": "Henüz konum yok. Bu cihazda konumu açın ve açık havada deneyin."
   },
   "fix": {
     "none": "Fix yok",

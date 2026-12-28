@@ -7,14 +7,16 @@
     "serial": "GPS via serieel/USB",
     "tcp": "NMEA via TCP",
     "udp": "NMEA via UDP",
-    "device": "Locatie van deze computer"
+    "device": "Locatie van deze computer",
+    "deviceMobile": "Locatie van dit apparaat"
   },
   "sourceHelp": {
     "off": "Volg-mij en trackers die jouw positie nodig hebben blijven uit.",
     "serial": "Een GPS-ontvanger aan deze computer die NMEA-zinnen (GGA, RMC) stuurt.",
     "tcp": "Verbindt met een server die NMEA streamt, zoals een GPS-app op je telefoon of de NMEA-poort van gpsd.",
     "udp": "Luistert naar NMEA-zinnen die naar deze poort worden gestuurd, bijvoorbeeld van een GPS-app op je telefoon.",
-    "device": "Gebruikt de locatiedienst van het systeem. Vaak op wifi gebaseerd en maar tot op tientallen meters nauwkeurig."
+    "device": "Gebruikt de locatiedienst van het systeem. Vaak op wifi gebaseerd en maar tot op tientallen meters nauwkeurig.",
+    "deviceMobile": "Gebruikt de gps van dit apparaat. Werkt het best buiten, met vrij zicht op de lucht."
   },
   "host": "Host",
   "port": "Poort",
@@ -36,7 +38,8 @@
   },
   "device": {
     "denied": "Toegang tot locatie geweigerd. Sta het toe in de systeeminstellingen.",
-    "unavailable": "Geen locatie beschikbaar op deze computer."
+    "unavailable": "Geen locatie beschikbaar op deze computer.",
+    "unavailableMobile": "Nog geen locatie. Zet locatie aan op dit apparaat en probeer het buiten."
   },
   "fix": {
     "none": "Geen fix",

@@ -7,14 +7,16 @@
     "serial": "GPS on serial/USB",
     "tcp": "NMEA over TCP",
     "udp": "NMEA over UDP",
-    "device": "This computer's location"
+    "device": "This computer's location",
+    "deviceMobile": "This device's location"
   },
   "sourceHelp": {
     "off": "Follow-me and trackers that need your position stay off.",
     "serial": "A GPS receiver plugged into this computer that sends NMEA sentences (GGA, RMC).",
     "tcp": "Connects to a server that streams NMEA, such as a phone GPS app or gpsd's NMEA port.",
     "udp": "Listens for NMEA sentences sent to this port, such as from a phone GPS app.",
-    "device": "Uses the operating system's location service. Often Wi-Fi based and only accurate to tens of metres."
+    "device": "Uses the operating system's location service. Often Wi-Fi based and only accurate to tens of metres.",
+    "deviceMobile": "Uses this device's GPS. Works best outdoors, with a clear view of the sky."
   },
   "host": "Host",
   "port": "Port",
@@ -36,7 +38,8 @@
   },
   "device": {
     "denied": "Location access was denied. Allow it in the system settings.",
-    "unavailable": "No location available on this computer."
+    "unavailable": "No location available on this computer.",
+    "unavailableMobile": "No location yet. Turn on location on this device, and try it outdoors."
   },
   "fix": {
     "none": "No fix",
