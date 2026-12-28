@@ -423,16 +423,25 @@ fn vibration_tlog(log: &ReviewLog) -> Check {
             }
         }
     }
+    // The rise of each accelerometer's clip counter, and the one that rose
+    // most: by how much, from when.
     let mut clips = 0.0;
-    for k in 0..3 {
-        if let Some(c) = log.column(key, &format!("clipping_{k}")) {
+    let mut clipped = (0.0, None, "clipping_0");
+    for name in ["clipping_0", "clipping_1", "clipping_2"] {
+        if let Some(c) = log.column(key, name) {
             let f = flying(log, &c);
             if let (Some(a), Some(b)) = (f.v.first(), f.v.last()) {
-                clips += (b - a).max(0.0);
+                let rise = (b - a).max(0.0);
+                clips += rise;
+                if rise > clipped.0 {
+                    let from = f.v.iter().position(|v| v > a).map(|i| f.t[i]);
+                    clipped = (rise, from, name);
+                }
             }
         }
     }
-    let (peak, axis, t) = worst;
+    let (peak, axis, mut t) = worst;
+    let mut field = format!("vibration_{axis}").to_lowercase();
     let status = if peak > 60.0 || clips > 100.0 {
         Status::Fail
     } else if peak > 30.0 || clips > 0.0 {
@@ -442,7 +451,11 @@ fn vibration_tlog(log: &ReviewLog) -> Check {
     };
     let reason = match status {
         Status::Pass => "ok",
-        _ if peak <= 30.0 => "clipping",
+        _ if peak <= 30.0 => {
+            t = clipped.1;
+            field = clipped.2.into();
+            "clipping"
+        }
         _ => "high",
     };
     let axis = match axis {
@@ -455,7 +468,7 @@ fn vibration_tlog(log: &ReviewLog) -> Check {
         .v("axis", axis)
         .v("clips", clips as u64)
         .at(t)
-        .show(key, &format!("vibration_{}", axis.to_lowercase()))
+        .show(key, &field)
 }
 
 fn interference(field: &Column, thr: &Column) -> Option<(f64, f64)> {

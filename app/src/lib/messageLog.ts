@@ -81,6 +81,8 @@ export interface LogItem {
   raw?: string;
   /** Says that its vehicle's link is lost, or that only its satellite link is left; "over" once that link is back (endLinkLoss). */
   linkLoss?: "now" | "satellite" | "over";
+  /** Says that its vehicle's battery is low. */
+  battery?: true;
   /** Logged while a demo ran: about simulated vehicles, dropped when the demo ends. */
   demo?: true;
 }
@@ -127,15 +129,17 @@ export function groupRows(items: LogItem[], group: boolean, windowMs: number): L
  * that has not missed two of its beats yet. A "PreArm: ..." refusal is over
  * once its vehicle is armed (`armed` lists those vehicles' system ids), and a
  * lost link once its vehicle was heard again. `linkShown` is the vehicle whose
- * lost link is shown live beside these rows, so not once more here. `lost`
- * lists the vehicles still lost: their message stays current that long.
+ * lost link is shown live beside these rows, so not once more here, and
+ * `batteryShown` the one whose low battery is. `lost` lists the vehicles still
+ * lost: their message stays current that long.
  */
-export function activeRows(rows: LogRow[], now: number, armed: ReadonlySet<number> = new Set(), linkShown: number | null = null, lost: ReadonlySet<number> = new Set()): LogRow[] {
+export function activeRows(rows: LogRow[], now: number, armed: ReadonlySet<number> = new Set(), linkShown: number | null = null, batteryShown: number | null = null, lost: ReadonlySet<number> = new Set()): LogRow[] {
   return rows.filter((r) => {
     if (r.item.severity > 4) return false;
     if (r.item.sysid !== null && armed.has(r.item.sysid) && r.item.text.startsWith("PreArm")) return false;
     if (r.item.linkLoss === "over" || (r.item.linkLoss && r.item.sysid === linkShown)) return false;
     if (r.item.linkLoss === "now" && r.item.sysid !== null && lost.has(r.item.sysid)) return true;
+    if (r.item.battery && r.item.sysid === batteryShown) return false;
     const hold = Math.max(30_000, r.every ? r.every * 2000 + 2000 : 0);
     return now - r.last <= hold;
   });

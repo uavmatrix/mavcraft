@@ -51,7 +51,7 @@ export function emit(a: Alert) {
     const severity = a.level === "crit" ? 1 : undefined;
     // Warnings and worse (battery, GPS lost, weak link, too high/far) are alarms in any language.
     const alarm = a.level !== "info";
-    useApp.getState().toast(kind, text, { source: "alert", sysid, alarm, ...(severity !== undefined ? { severity } : {}) });
+    useApp.getState().toast(kind, text, { source: "alert", sysid, alarm, ...(a.id === "battery" ? { battery: true } : {}), ...(severity !== undefined ? { severity } : {}) });
     // Pop-outs (a HUD on its own monitor) show it too.
     if (!quiet) shareToast(kind, text, { sysid, severity, alarm });
   }

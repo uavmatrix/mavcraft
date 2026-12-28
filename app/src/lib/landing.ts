@@ -48,6 +48,8 @@ export interface LandingPattern {
   ccw: boolean;
   /** Circle down at the loiter; off: a plain waypoint at the start of the final. */
   loiter: boolean;
+  /** The speed set for the approach, from a QGroundControl plan: kept as it is, right after the landing start. */
+  speed?: MissionItem;
 }
 
 export interface LandingSettings {
@@ -200,6 +202,7 @@ export function landingItems(p: LandingPattern, s: LandingSettings, v: SurveyVeh
   // The landing sequence starts here. ArduPilot picks the DO_LAND_START
   // nearest the plane, so it carries the loiter's position.
   out.push(item(CMD_DO_LAND_START, frame, [0, 0, 0, 0], g.loiter.lat, g.loiter.lon, 0));
+  if (p.speed) out.push(p.speed);
   if (s.stopCamera) out.push(...cameraStops(before));
   const za = Math.max(0, p.approachAlt);
   if (p.loiter) {
@@ -235,7 +238,7 @@ const STOPS = new Set([CMD_CAM_TRIGG_DIST, CMD_IMAGE_STOP, CMD_VIDEO_STOP]);
 
 /**
  * The last landing pattern in a mission, so a downloaded or opened plan can be
- * edited: [DO_LAND_START] [camera stops] LOITER_TO_ALT|WAYPOINT LAND|VTOL_LAND.
+ * edited: [DO_LAND_START [speed]] [camera stops] LOITER_TO_ALT|WAYPOINT LAND|VTOL_LAND.
  * A loiter straight before a landing counts without DO_LAND_START; a waypoint doesn't.
  */
 export function findLanding(mission: MissionItem[]): FoundLanding | null {
@@ -252,6 +255,8 @@ export function findLanding(mission: MissionItem[]): FoundLanding | null {
       start--;
       stops++;
     }
+    let speed: MissionItem | undefined;
+    if (start - 2 >= 1 && mission[start - 1].command === CMD.DO_CHANGE_SPEED && mission[start - 2].command === CMD_DO_LAND_START) speed = mission[--start];
     if (start - 1 >= 1 && mission[start - 1].command === CMD_DO_LAND_START) start--;
     else if (app.command === CMD.NAV_WAYPOINT) return null; // a plain waypoint and LAND: the user's own
     else start += stops; // stops without DO_LAND_START aren't ours
@@ -267,6 +272,7 @@ export function findLanding(mission: MissionItem[]): FoundLanding | null {
       radius: loiter ? Math.abs(app.param2) || 80 : 80,
       ccw: loiter && app.param2 < 0,
       loiter,
+      ...(speed ? { speed } : {}),
     };
     const pattern = withLoiterAt(base, { lat: app.x, lon: app.y });
     return { start, count: i - start + 1, pattern, frame: app.frame, stopCamera: stops > 0 };

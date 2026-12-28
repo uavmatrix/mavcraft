@@ -10,6 +10,8 @@ import type { TFunction } from "i18next";
 import { AlertTriangle, BellOff, Bell, Check, ChevronDown, ChevronUp, Copy, Info, Search, Settings2, SquareArrowOutUpRight, XCircle } from "lucide-react";
 import { useApp } from "../lib/store";
 import { useFleet, vehicleName } from "../lib/fleet";
+import { batteryAlert, useAlerts } from "../lib/alerts";
+import { alertText } from "../lib/alertsBridge";
 import { activeRows, groupRows, levelOf, setMuted, useMessageLog, useMessagePrefs, type Level, type LogItem, type LogRow, type Silence, type TextSize } from "../lib/messageLog";
 import { findSilence, leftText, mayMute, useSilences } from "../lib/silence";
 import { openSilenceMenu } from "./SilenceMenu";
@@ -364,8 +366,8 @@ function details(t: TFunction, r: LogRow, f: RowFlags) {
   );
 }
 
-/** Current problems: recent or still-repeating warnings and errors, and the link and GPS as they are now. */
-function ActiveNow({ rows, silences, onPick }: { rows: LogRow[]; silences: Silence[]; onPick: (r: LogRow) => void }) {
+/** Current problems: recent or still-repeating warnings and errors, and the link, GPS and battery as they are now. */
+export function ActiveNow({ rows, silences, onPick }: { rows: LogRow[]; silences: Silence[]; onPick: (r: LogRow) => void }) {
   const { t } = useTranslation();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -376,6 +378,13 @@ function ActiveNow({ rows, silences, onPick }: { rows: LogRow[]; silences: Silen
   const linkLost = useApp((s) => s.connected && s.vehicleLost);
   const gpsFix = useApp((s) => (s.vehicleSeen && s.t ? s.t.gps_fix : null));
   const gpsSats = useApp((s) => (s.t ? s.t.gps_sats : 0));
+  const limits = useAlerts();
+  // The battery alert is logged once, but the battery stays low.
+  const battery = useApp((s) => {
+    const b = s.connected && s.vehicleSeen && !s.vehicleLost && s.t ? batteryAlert(s.t, limits) : null;
+    return b && `${b.level}:${alertText(b)}`;
+  });
+  const batterySysid = useApp((s) => (battery ? (s.t?.sysid ?? null) : null));
   // Vehicles armed now: their "PreArm: ..." refusals are over. A string, so telemetry ticks don't re-render.
   const armedKey = useFleet((f) => f.vehicles.filter((v) => v.armed).map((v) => v.sysid).join(","));
   const activeArmed = useApp((s) => (s.t?.armed ? s.t.sysid : null));
@@ -385,10 +394,23 @@ function ActiveNow({ rows, silences, onPick }: { rows: LogRow[]; silences: Silen
   // The other vehicles that are lost: their message stays for as long as they are.
   const lostKey = useFleet((f) => f.vehicles.filter((v) => v.health === "lost" && !v.active).map((v) => v.sysid).join(","));
   const lost = useMemo(() => new Set(lostKey.split(",").filter(Boolean).map(Number)), [lostKey]);
-  const active = activeRows(rows, now, armed, linkShown, lost).slice(0, 8);
+  const active = activeRows(rows, now, armed, linkShown, batterySysid, lost).slice(0, 8);
   // The log keeps a limited number of messages: a card stands in for one that is gone.
   const lostUnlisted = [...lost].filter((id) => !active.some((r) => r.item.linkLoss === "now" && r.item.sysid === id));
   const noGps = gpsFix !== null && gpsFix < 3;
+  // Opens and silences like the logged alert it stands in for.
+  const batteryCard = () => {
+    const crit = battery!.startsWith("crit");
+    const text = battery!.slice(battery!.indexOf(":") + 1);
+    const logged = rows.find((r) => r.item.battery && r.item.sysid === batterySysid);
+    const at = Date.now();
+    const sil = findSilence(text, batterySysid, at, silences);
+    return (
+      <button className={`text-start ${sil ? "opacity-60" : ""}`} onClick={() => logged && onPick(logged)} onContextMenu={(e) => openSilenceMenu(e, { text, sysid: batterySysid, severity: crit ? 1 : 4, autopilot: false })} title={t("silence.rightClick")}>
+        {activeCard(crit ? "critical" : "warning", text, "", batterySysid, sil ? silencedTag(t, sil, at) : null)}
+      </button>
+    );
+  };
   return (
     <div className="w-60 shrink-0 border-e border-line/60 overflow-y-auto px-2 py-1.5 flex flex-col gap-1.5">
       <div className="text-[10px] font-semibold uppercase tracking-wider text-dim px-0.5">{t("messages.activeNow")}</div>
@@ -397,6 +419,7 @@ function ActiveNow({ rows, silences, onPick }: { rows: LogRow[]; silences: Silen
         <Fragment key={id}>{activeCard("warning", t("messages.live.linkLost"), t("messages.live.linkLostHelp"), id)}</Fragment>
       ))}
       {noGps && activeCard("warning", t("messages.live.noGps"), t("messages.live.noGpsHelp", { sats: gpsSats }))}
+      {battery && batteryCard()}
       {active.map((r) => {
         // Wall clock here: the parent re-renders every second while anything is silenced.
         const at = Date.now();
@@ -413,7 +436,7 @@ function ActiveNow({ rows, silences, onPick }: { rows: LogRow[]; silences: Silen
           </button>
         );
       })}
-      {!linkLost && !noGps && !lostUnlisted.length && active.length === 0 && <div className="text-[11px] text-dim px-0.5">{t("messages.allClear")}</div>}
+      {!linkLost && !noGps && !battery && !lostUnlisted.length && active.length === 0 && <div className="text-[11px] text-dim px-0.5">{t("messages.allClear")}</div>}
     </div>
   );
 }
@@ -428,8 +451,7 @@ function activeCard(level: Level, title: string, sub: string, sysid: number | nu
       </div>
       <div className="text-[10.5px] text-muted mt-0.5 ps-[18px] flex items-center gap-1.5 min-w-0">
         <span className="truncate">
-          {sysid !== null && `${vehicleName(sysid)} · `}
-          {sub}
+          {[sysid !== null && vehicleName(sysid), sub].filter(Boolean).join(" · ")}
         </span>
         {tag && <span className="ms-auto shrink-0">{tag}</span>}
       </div>

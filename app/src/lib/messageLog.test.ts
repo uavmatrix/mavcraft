@@ -31,6 +31,12 @@ describe("groupRows", () => {
 });
 
 describe("activeRows", () => {
+  it("leaves a low battery out while it is shown as it is now", () => {
+    const rows = groupRows([item("Battery critical, 9 percent", 90_000, { battery: true }), item("Battery critical, 8 percent", 90_000, { battery: true, sysid: 2 })], true, 60_000);
+    expect(activeRows(rows, 100_000)).toHaveLength(2);
+    expect(activeRows(rows, 100_000, new Set(), null, 1).map((r) => r.item.sysid)).toEqual([2]);
+  });
+
   it("keeps recent warnings and repeats that have not stopped", () => {
     const rows = groupRows([item("old", 0), item("info", 99_000, { severity: 6 }), item("rep", 10_000), item("rep", 50_000), item("rep", 90_000), item("new", 95_000)], true, 60_000);
     expect(activeRows(rows, 100_000).map((r) => r.item.text)).toEqual(["new", "rep"]);
@@ -53,9 +59,9 @@ describe("activeRows", () => {
 
   it("keeps a lost link for as long as its vehicle is lost", () => {
     const rows = groupRows([item("Copter 2: link lost", 91_000, { sysid: 2, linkLoss: "now" }), item("Copter 3: link lost", 92_000, { sysid: 3, linkLoss: "now" })], true, 60_000);
-    expect(activeRows(rows, 900_000, new Set(), null, new Set([2])).map((r) => r.item.text)).toEqual(["Copter 2: link lost"]);
+    expect(activeRows(rows, 900_000, new Set(), null, null, new Set([2])).map((r) => r.item.text)).toEqual(["Copter 2: link lost"]);
     const over = rows.map((r) => ({ ...r, item: { ...r.item, linkLoss: "over" as const } }));
-    expect(activeRows(over, 900_000, new Set(), null, new Set([2]))).toEqual([]);
+    expect(activeRows(over, 900_000, new Set(), null, null, new Set([2]))).toEqual([]);
   });
 });
 
