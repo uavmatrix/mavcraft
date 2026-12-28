@@ -6,7 +6,7 @@ import { create } from "zustand";
 import { definePrefs } from "./prefs";
 import type { MissionItem } from "./core";
 import { distanceM } from "./geo";
-import { CMD, FRAME_GLOBAL, isLanding, isNavWithPosition, isRoutePoint, keepsHeight } from "./mission";
+import { CMD, FRAME_GLOBAL, isLanding, isNavWithPosition, isRoutePoint, jumpLegs, keepsHeight } from "./mission";
 
 export type Category = "prohibited" | "restricted" | "danger" | "controlled" | "other";
 export const CATEGORIES: Category[] = ["prohibited", "restricted", "danger", "controlled", "other"];
@@ -150,6 +150,8 @@ interface PathPoint {
   lon: number;
   amsl: number | null;
   agl: number | null;
+  /** The start of a leg of its own: not flown to from the point before. */
+  start?: boolean;
 }
 
 const FRAME_TERRAIN = 10;
@@ -160,7 +162,8 @@ const FRAME_TERRAIN_INT = 11;
  * The flown path: home, then every item it flies to (not a camera target), with take-off,
  * land and RTL placed where the vehicle does them. `homeAmsl` turns
  * relative heights into AMSL; `ground` gives the terrain under a point
- * (AMSL), for floors measured from the ground.
+ * (AMSL), for floors measured from the ground. The legs flown by a jump come
+ * last, each on its own, under the jump's row.
  */
 export function missionPath(items: MissionItem[], homeAmsl: number | null, ground: (lat: number, lon: number) => number | null = () => null): PathPoint[] {
   const out: PathPoint[] = [];
@@ -215,7 +218,11 @@ export function missionPath(items: MissionItem[], homeAmsl: number | null, groun
     }
     out.push({ seq: i, lat, lon, amsl, agl });
   }
-  return out;
+  const jumps = jumpLegs(items, out.map((p) => p.seq)).flatMap((j) => [
+    { ...out.filter((p) => p.seq === j.from).at(-1)!, seq: j.row, start: true },
+    { ...out.find((p) => p.seq === j.to)!, seq: j.row },
+  ]);
+  return [...out, ...jumps];
 }
 
 export interface Conflict {
@@ -253,7 +260,7 @@ export function samplePath(path: PathPoint[]): PathPoint[] {
   const rise = (a: number | null, b: number | null) => (a === null || b === null ? 0 : Math.abs(b - a));
   for (let i = 0; i < path.length; i++) {
     const b = path[i];
-    if (i === 0) {
+    if (i === 0 || b.start) {
       out.push(b);
       continue;
     }

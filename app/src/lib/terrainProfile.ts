@@ -8,7 +8,7 @@
 import { create } from "zustand";
 import type { MissionItem } from "./core";
 import { distanceM } from "./geo";
-import { CMD, isLanding, isNavWithPosition, isRoutePoint, keepsHeight } from "./mission";
+import { CMD, isLanding, isNavWithPosition, isRoutePoint, jumpLegs, keepsHeight } from "./mission";
 import { withVehicleHome } from "./homeItem";
 import { definePrefs } from "./prefs";
 
@@ -80,7 +80,7 @@ export function lookVertices(items: MissionItem[]): Vertex[] {
 export function sampleRoute(v: Vertex[], step: number): Sample[] {
   const out: Sample[] = [];
   if (!v.length) return out;
-  out.push({ d: 0, lat: v[0].lat, lon: v[0].lon, to: 0 });
+  out.push({ d: v[0].d, lat: v[0].lat, lon: v[0].lon, to: 0 });
   for (let k = 1; k < v.length; k++) {
     const a = v[k - 1];
     const b = v[k];
@@ -114,6 +114,8 @@ export interface Profile {
   total: number;
   /** Stretches closer to the ground than the minimum, by the mission row they lead to. */
   warnings: { seq: number; clearance: number; d: number }[];
+  /** The legs flown by jumps, each a profile of its own: they are not on the route, so not on its chart. Their `d` go on after its end. */
+  jumps?: Profile[];
 }
 
 /** Combine the route with ground heights. `ground[i]` belongs to `samples[i]`; `vertexGround[k]` to vertex k. */
@@ -124,9 +126,11 @@ export function buildProfile(
   vertexGround: (number | null)[],
   minClearance: number,
   looks: { v: Vertex; ground: number | null }[] = [],
+  /** The ground at home, when the first vertex isn't home. */
+  home?: number | null,
 ): Profile {
   const homeGuessed = vertices.length > 0 && vertices[0].seq !== 0;
-  const homeGround = vertexGround[0] ?? null;
+  const homeGround = home !== undefined ? home : (vertexGround[0] ?? null);
   const amslAt = (v: Vertex, g: number | null): number | null => {
     if (v.seq === 0) return g;
     if (ABSOLUTE_FRAMES.has(v.frame)) return v.z;
@@ -241,7 +245,23 @@ export async function computeProfile(items: MissionItem[], minClearance: number,
   const ground = await Promise.all(samples.map((s) => elev(s.lat, s.lon).catch(() => null)));
   const vertexGround = await Promise.all(v.map((x) => elev(x.lat, x.lon).catch(() => null)));
   const looks = await Promise.all(lookVertices(items).map(async (x) => ({ v: x, ground: await elev(x.lat, x.lon).catch(() => null) })));
-  return buildProfile(v, samples, ground, vertexGround, minClearance, looks);
+  const p = buildProfile(v, samples, ground, vertexGround, minClearance, looks);
+  const jumps: Profile[] = [];
+  let end = p.total;
+  for (const j of jumpLegs(items, v.map((x) => x.seq))) {
+    const [a, b] = [j.from, j.to].map((seq) => v.findIndex((x) => x.seq === seq));
+    // Off the ground after a landing: a climb out, as from home.
+    if (v[a].land || v[a].seq === 0) continue;
+    // A row flown to at the height before it: at that height here too.
+    const fixed = (k: number): Vertex => (v[k].holds && p.vertices[k].amsl !== null ? { ...v[k], z: p.vertices[k].amsl!, frame: 0, holds: false } : v[k]);
+    const from = { ...fixed(a), d: end + 1 };
+    const to = { ...fixed(b), d: from.d + distanceM(v[a].lat, v[a].lon, v[b].lat, v[b].lon) };
+    const s = sampleRoute([from, to], stepFor(to.d - from.d));
+    const g = await Promise.all(s.map((x) => elev(x.lat, x.lon).catch(() => null)));
+    jumps.push(buildProfile([from, to], s, g, [vertexGround[a], vertexGround[b]], minClearance, [], p.homeGround));
+    end = to.d;
+  }
+  return jumps.length ? { ...p, jumps } : p;
 }
 
 /**
@@ -252,6 +272,6 @@ export async function computeProfile(items: MissionItem[], minClearance: number,
  */
 export async function firstGroundHit(items: MissionItem[], elev: (lat: number, lon: number) => Promise<number | null>): Promise<{ seq: number; clearance: number } | null> {
   const p = await computeProfile(items, 0, elev).catch(() => null);
-  const w = p?.warnings[0];
+  const w = p && [p, ...(p.jumps ?? [])].flatMap((x) => x.warnings)[0];
   return w ? { seq: w.seq, clearance: w.clearance } : null;
 }

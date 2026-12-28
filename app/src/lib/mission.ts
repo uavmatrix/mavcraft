@@ -215,6 +215,36 @@ export function legs(items: MissionItem[], speed: number, rates: { up: number; d
   });
 }
 
+/** A leg flown by a DO_JUMP: from the last place before the jump straight to the first one at or after its target. */
+export interface JumpLeg {
+  /** The jump's row. */
+  row: number;
+  /** Rows it goes from (0: home) and to. */
+  from: number;
+  to: number;
+}
+
+/**
+ * The legs jumps add to a route. `seqs`: the rows the route has a place for, in order.
+ * Left out: a jump that never runs (no repeats, after a Return), and one that leads
+ * where the route goes next anyway.
+ */
+export function jumpLegs(items: MissionItem[], seqs: number[]): JumpLeg[] {
+  const out: JumpLeg[] = [];
+  for (let row = 1; row < items.length; row++) {
+    const it = items[row];
+    // The vehicle goes no further than a Return.
+    if (it.command === CMD.NAV_RETURN_TO_LAUNCH) break;
+    const target = Math.round(it.param1);
+    if (it.command !== CMD.DO_JUMP || Math.round(it.param2) === 0 || !(target >= 1 && target < items.length)) continue;
+    const from = seqs.filter((s) => s < row).at(-1);
+    const to = seqs.find((s) => s >= target);
+    if (from === undefined || to === undefined || from === to || to === seqs.find((s) => s > row)) continue;
+    if (!out.some((l) => l.from === from && l.to === to)) out.push({ row, from, to });
+  }
+  return out;
+}
+
 /** Move rows `from` (indexes, home excluded) so they land before row `to`. DO_JUMP targets follow their rows. */
 export function moveRows(items: MissionItem[], from: number[], to: number): MissionItem[] {
   const set = new Set(from.filter((i) => i > 0 && i < items.length));

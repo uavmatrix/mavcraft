@@ -41,7 +41,9 @@ export function HeightProfile({ onSelect, onOpen, lead, empty }: { onSelect: (se
   const items = useApp((s) => s.mission);
   const selected = useApp((s) => s.selectedWp);
   const provider = useApp((s) => s.settings.elevationProvider);
-  const { profile: found, tops, legs, mission: checkedFor } = useLowLegs();
+  const { profile: found, tops, legs: lowLegs, mission: checkedFor } = useLowLegs();
+  // A leg flown by a jump isn't on this chart: the toolbar's list has it.
+  const legs = lowLegs.filter((l) => !l.jump);
   const frame = useProfilePrefs((p) => p.frame);
   const minClearance = useProfilePrefs((p) => p.minClearance);
   const [drag, setDrag] = useState<Drag | null>(null);

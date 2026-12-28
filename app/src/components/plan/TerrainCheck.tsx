@@ -107,7 +107,7 @@ export function TerrainCheck() {
       {open && (
         <div className={`absolute start-0 ${side} z-800 w-[340px] max-h-[360px] overflow-y-auto overflow-x-hidden whitespace-normal panel bg-panel shadow-xl py-1 text-xs`} onMouseLeave={() => setOpen(false)}>
           {legs.slice(0, LISTED).map((l) => (
-            <div key={l.seq} className="flex items-start gap-1.5 px-2 py-1 hover:bg-raised/50">
+            <div key={`${l.fromSeq}-${l.seq}`} className="flex items-start gap-1.5 px-2 py-1 hover:bg-raised/50">
               <i className={`mt-1 inline-block w-2 h-2 rounded-sm shrink-0 ${l.clearance < 0 ? "bg-bad" : "bg-warn"}`} />
               <button className="flex-1 min-w-0 text-start" onClick={() => select(l.seq)}>
                 {t("map3d.leg", { from: l.fromSeq, to: l.seq, clear: alt(l.clearance), what: t(`map3d.what.${l.by}`), min: alt(minClearance) })}
