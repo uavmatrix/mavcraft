@@ -198,6 +198,27 @@ if (process.env.VIDEO !== "0") {
   } else {
     summary.video = { frames: dec?.frames ?? 0 };
     step("video plays", false, { decoder: dec });
+    // probe: which decoder choices work here
+    console.log("PROBE sup", JSON.stringify(await page.evaluate(async () => {
+      const out = { ua: navigator.userAgent };
+      for (const codec of ["avc1.42c01f", "avc1.64001f", "avc1.f4001f"]) for (const hw of ["prefer-hardware", "no-preference", "prefer-software"]) for (const lat of [true, false]) {
+        const conf = { codec, codedWidth: 1280, codedHeight: 720, hardwareAcceleration: hw, optimizeForLatency: lat };
+        const sup = (await VideoDecoder.isConfigSupported(conf).catch((e) => ({ supported: String(e) }))).supported;
+        const err = await new Promise((r) => {
+          const d = new VideoDecoder({ output: () => {}, error: (e) => r(e.name + ": " + e.message) });
+          try { d.configure(conf); d.flush().then(() => r("ok"), (e) => r("flush " + e.message)); } catch (e) { r("throw " + e.message); }
+          setTimeout(() => r("no answer"), 3000);
+        });
+        out[codec + " " + hw + " " + lat] = [sup, err];
+      }
+      return out;
+    })));
+    for (const force of ["no-preference", "prefer-hardware"]) {
+      await page.addInitScript(new Function(`const R = window.VideoDecoder; window.__conf = null; window.VideoDecoder = class extends R { configure(c) { window.__conf = { codec: c.codec, w: c.codedWidth, h: c.codedHeight, lat: c.optimizeForLatency, desc: c.description?.length }; return super.configure({ ...c, hardwareAcceleration: "${force}" }); } }`));
+      await page.reload();
+      await sleep(15000);
+      console.log("PROBE force", force, JSON.stringify(await page.evaluate(() => ({ frames: window.__dec?.frames, conf: window.__conf }))));
+    }
   }
 }
 
