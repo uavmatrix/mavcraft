@@ -850,6 +850,19 @@ fn port_free(port: u16) -> bool {
         })
 }
 
+/// System ids of the PX4 simulators running on this computer, the user's own
+/// too (`make px4_sitl`). A PX4 takes its ports and its lock from its system
+/// id, so two with one id can't run together.
+pub fn px4_ids_in_use() -> Vec<u8> {
+    use crate::px4_sitl::{instance_for, udp_port};
+    (1..=250)
+        .filter(|&id| {
+            let bound = std::net::UdpSocket::bind(("0.0.0.0", udp_port(instance_for(id))));
+            matches!(bound, Err(e) if e.kind() == std::io::ErrorKind::AddrInUse)
+        })
+        .collect()
+}
+
 /// System ids for `instances` new simulators. Each gets its usual id
 /// (instance + 1) unless a real vehicle the app knows uses it (`avoid`: heard,
 /// remembered, named, ...); then the lowest id nobody uses. A simulator must
@@ -1535,6 +1548,15 @@ mod tests {
             drop(other);
             assert_eq!(free_instances(32, &used, 3), before, "{ip}");
         }
+    }
+
+    #[test]
+    fn a_running_px4_keeps_its_id() {
+        let port = crate::px4_sitl::udp_port(crate::px4_sitl::instance_for(240));
+        let px4 = std::net::UdpSocket::bind(("0.0.0.0", port)).expect("bind");
+        assert!(px4_ids_in_use().contains(&240));
+        drop(px4);
+        assert!(!px4_ids_in_use().contains(&240));
     }
 
     #[test]
