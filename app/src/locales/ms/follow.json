@@ -39,7 +39,9 @@
   "device": {
     "denied": "Akses lokasi ditolak. Benarkannya dalam tetapan sistem.",
     "unavailable": "Tiada lokasi tersedia pada komputer ini.",
-    "unavailableMobile": "Belum ada lokasi. Hidupkan lokasi pada peranti ini, dan cuba di luar."
+    "unavailableMobile": "Belum ada lokasi. Hidupkan lokasi pada peranti ini, dan cuba di luar.",
+    "inaccurate": "Lokasi terlalu tidak tepat untuk digunakan.",
+    "inaccurateMobile": "Lokasi terlalu tidak tepat untuk digunakan. Benarkan lokasi tepat untuk aplikasi ini dalam tetapan sistem, dan cuba di luar."
   },
   "fix": {
     "none": "Tiada kunci",

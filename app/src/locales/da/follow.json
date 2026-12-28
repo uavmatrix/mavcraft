@@ -39,7 +39,9 @@
   "device": {
     "denied": "Adgang til placering blev nægtet. Tillad den i systemindstillingerne.",
     "unavailable": "Ingen placering tilgængelig på denne computer.",
-    "unavailableMobile": "Ingen placering endnu. Slå placering til på denne enhed, og prøv udendørs."
+    "unavailableMobile": "Ingen placering endnu. Slå placering til på denne enhed, og prøv udendørs.",
+    "inaccurate": "Placeringen er for unøjagtig til at blive brugt.",
+    "inaccurateMobile": "Placeringen er for unøjagtig til at blive brugt. Tillad præcis placering for denne app i systemindstillingerne, og prøv udendørs."
   },
   "fix": {
     "none": "Intet fix",

@@ -39,7 +39,9 @@
   "device": {
     "denied": "Prieiga prie vietos uždrausta. Leiskite ją sistemos nustatymuose.",
     "unavailable": "Šiame kompiuteryje vietos nėra.",
-    "unavailableMobile": "Vietos dar nėra. Įjunkite vietą šiame įrenginyje ir pabandykite lauke."
+    "unavailableMobile": "Vietos dar nėra. Įjunkite vietą šiame įrenginyje ir pabandykite lauke.",
+    "inaccurate": "Vieta per netiksli, todėl nenaudojama.",
+    "inaccurateMobile": "Vieta per netiksli, todėl nenaudojama. Sistemos nustatymuose leiskite šiai programai tikslią vietą ir pabandykite lauke."
   },
   "fix": {
     "none": "Padėties nėra",

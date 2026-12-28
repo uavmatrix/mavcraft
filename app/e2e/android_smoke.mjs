@@ -141,7 +141,6 @@ await page.waitForSelector("[data-fly-view]", { timeout: 30000 }).then(
 await shot("2-connected");
 
 // Your position: Connections > Your position > "This device's location".
-const PKG = process.env.PKG ?? "com.uavmatrix.oxide";
 const adb = (...a) => execFileSync("adb", a, { encoding: "utf8", maxBuffer: 64 << 20 });
 const screen = (name) => writeFileSync(`${out}/${name}.png`, execFileSync("adb", ["exec-out", "screencap", "-p"], { maxBuffer: 64 << 20 }));
 /** Picks where your position comes from, as a finger would. */
@@ -175,7 +174,7 @@ try {
   // The dialog can't be pressed from here while the map redraws: allow it, then pick the source again.
   for (const p of ["COARSE", "FINE"]) {
     try {
-      adb("shell", "pm", "grant", PKG, `android.permission.ACCESS_${p}_LOCATION`);
+      adb("shell", "pm", "grant", pkg, `android.permission.ACCESS_${p}_LOCATION`);
     } catch (e) {
       console.log(`grant ${p}: ${String(e.stderr ?? e.message).trim().split("\n")[0]}`);
     }

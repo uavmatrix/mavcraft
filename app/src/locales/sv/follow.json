@@ -39,7 +39,9 @@
   "device": {
     "denied": "Åtkomst till platsen nekades. Tillåt den i systeminställningarna.",
     "unavailable": "Ingen plats tillgänglig på den här datorn.",
-    "unavailableMobile": "Ingen plats än. Slå på plats på den här enheten och prova utomhus."
+    "unavailableMobile": "Ingen plats än. Slå på plats på den här enheten och prova utomhus.",
+    "inaccurate": "Platsen är för osäker för att användas.",
+    "inaccurateMobile": "Platsen är för osäker för att användas. Tillåt exakt plats för den här appen i systeminställningarna och prova utomhus."
   },
   "fix": {
     "none": "Ingen fix",

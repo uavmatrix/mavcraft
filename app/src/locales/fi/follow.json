@@ -39,7 +39,9 @@
   "device": {
     "denied": "Sijaintiin pääsy evättiin. Salli se järjestelmäasetuksissa.",
     "unavailable": "Tässä tietokoneessa ei ole saatavilla sijaintia.",
-    "unavailableMobile": "Ei vielä sijaintia. Ota sijainti käyttöön tässä laitteessa ja kokeile ulkona."
+    "unavailableMobile": "Ei vielä sijaintia. Ota sijainti käyttöön tässä laitteessa ja kokeile ulkona.",
+    "inaccurate": "Sijainti on liian epätarkka käytettäväksi.",
+    "inaccurateMobile": "Sijainti on liian epätarkka käytettäväksi. Salli tälle sovellukselle tarkka sijainti järjestelmäasetuksissa ja kokeile ulkona."
   },
   "fix": {
     "none": "Ei kiinnitystä",

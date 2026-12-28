@@ -39,7 +39,9 @@
   "device": {
     "denied": "L'accès à la localisation a été refusé. Autorisez-le dans les réglages du système.",
     "unavailable": "Aucune localisation disponible sur cet ordinateur.",
-    "unavailableMobile": "Pas encore de position. Activez la localisation sur cet appareil et essayez en extérieur."
+    "unavailableMobile": "Pas encore de position. Activez la localisation sur cet appareil et essayez en extérieur.",
+    "inaccurate": "La position est trop imprécise pour être utilisée.",
+    "inaccurateMobile": "La position est trop imprécise pour être utilisée. Autorisez la position exacte pour cette application dans les réglages du système et essayez en extérieur."
   },
   "fix": {
     "none": "Pas de fix",

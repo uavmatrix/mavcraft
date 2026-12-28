@@ -39,7 +39,9 @@
   "device": {
     "denied": "Quyền truy cập vị trí bị từ chối. Hãy cho phép trong cài đặt hệ thống.",
     "unavailable": "Máy tính này không có vị trí khả dụng.",
-    "unavailableMobile": "Chưa có vị trí. Bật vị trí trên thiết bị này và thử ngoài trời."
+    "unavailableMobile": "Chưa có vị trí. Bật vị trí trên thiết bị này và thử ngoài trời.",
+    "inaccurate": "Vị trí quá thiếu chính xác nên không được dùng.",
+    "inaccurateMobile": "Vị trí quá thiếu chính xác nên không được dùng. Hãy cho phép vị trí chính xác cho ứng dụng này trong cài đặt hệ thống và thử ngoài trời."
   },
   "fix": {
     "none": "Chưa có fix",

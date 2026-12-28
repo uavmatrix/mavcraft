@@ -39,7 +39,9 @@
   "device": {
     "denied": "Toegang tot locatie geweigerd. Sta het toe in de systeeminstellingen.",
     "unavailable": "Geen locatie beschikbaar op deze computer.",
-    "unavailableMobile": "Nog geen locatie. Zet locatie aan op dit apparaat en probeer het buiten."
+    "unavailableMobile": "Nog geen locatie. Zet locatie aan op dit apparaat en probeer het buiten.",
+    "inaccurate": "De locatie is te onnauwkeurig om te gebruiken.",
+    "inaccurateMobile": "De locatie is te onnauwkeurig om te gebruiken. Sta de exacte locatie voor deze app toe in de systeeminstellingen en probeer het buiten."
   },
   "fix": {
     "none": "Geen fix",

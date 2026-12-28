@@ -39,7 +39,9 @@
   "device": {
     "denied": "Accesso alla posizione negato. Consentilo nelle impostazioni di sistema.",
     "unavailable": "Nessuna posizione disponibile su questo computer.",
-    "unavailableMobile": "Ancora nessuna posizione. Attiva la localizzazione su questo dispositivo e prova all'aperto."
+    "unavailableMobile": "Ancora nessuna posizione. Attiva la localizzazione su questo dispositivo e prova all'aperto.",
+    "inaccurate": "La posizione è troppo imprecisa per essere usata.",
+    "inaccurateMobile": "La posizione è troppo imprecisa per essere usata. Consenti la posizione precisa per questa app nelle impostazioni di sistema e prova all'aperto."
   },
   "fix": {
     "none": "Nessun fix",

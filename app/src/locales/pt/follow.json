@@ -39,7 +39,9 @@
   "device": {
     "denied": "O acesso à localização foi negado. Permita-o nas definições do sistema.",
     "unavailable": "Nenhuma localização disponível neste computador.",
-    "unavailableMobile": "Ainda sem localização. Ative a localização neste dispositivo e tente ao ar livre."
+    "unavailableMobile": "Ainda sem localização. Ative a localização neste dispositivo e tente ao ar livre.",
+    "inaccurate": "A localização é demasiado imprecisa para ser usada.",
+    "inaccurateMobile": "A localização é demasiado imprecisa para ser usada. Permita a localização exata para esta app nas definições do sistema e tente ao ar livre."
   },
   "fix": {
     "none": "Sem fix",

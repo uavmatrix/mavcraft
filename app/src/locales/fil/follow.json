@@ -39,7 +39,9 @@
   "device": {
     "denied": "Tinanggihan ang access sa lokasyon. Payagan ito sa system settings.",
     "unavailable": "Walang available na lokasyon sa computer na ito.",
-    "unavailableMobile": "Wala pang lokasyon. I-on ang lokasyon sa device na ito, at subukan sa labas."
+    "unavailableMobile": "Wala pang lokasyon. I-on ang lokasyon sa device na ito, at subukan sa labas.",
+    "inaccurate": "Masyadong hindi tumpak ang lokasyon para gamitin.",
+    "inaccurateMobile": "Masyadong hindi tumpak ang lokasyon para gamitin. Payagan ang eksaktong lokasyon para sa app na ito sa system settings, at subukan sa labas."
   },
   "fix": {
     "none": "Walang fix",

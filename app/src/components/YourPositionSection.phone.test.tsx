@@ -6,6 +6,7 @@ import "../i18n";
 import manifest from "../../src-tauri/gen/android/app/src/main/AndroidManifest.xml?raw";
 
 vi.mock("../lib/platform", async (load) => ({ ...(await load<typeof import("../lib/platform")>()), isMobile: true, isPhone: true }));
+vi.mock("../lib/device", async (load) => ({ ...(await load<typeof import("../lib/device")>()), isMobile: true, isPhone: true }));
 // Static markup shows a store's first state, not one set later.
 vi.mock("../lib/follow", async (load) => {
   const real = await load<typeof import("../lib/follow")>();

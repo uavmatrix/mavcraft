@@ -39,7 +39,9 @@
   "device": {
     "denied": "Akses lokasi ditolak. Izinkan di pengaturan sistem.",
     "unavailable": "Tidak ada lokasi yang tersedia di komputer ini.",
-    "unavailableMobile": "Belum ada lokasi. Aktifkan lokasi di perangkat ini, lalu coba di luar ruangan."
+    "unavailableMobile": "Belum ada lokasi. Aktifkan lokasi di perangkat ini, lalu coba di luar ruangan.",
+    "inaccurate": "Lokasi terlalu tidak akurat untuk digunakan.",
+    "inaccurateMobile": "Lokasi terlalu tidak akurat untuk digunakan. Izinkan lokasi akurat untuk aplikasi ini di pengaturan sistem, lalu coba di luar ruangan."
   },
   "fix": {
     "none": "Tanpa fix",

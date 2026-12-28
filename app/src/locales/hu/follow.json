@@ -39,7 +39,9 @@
   "device": {
     "denied": "A helyhozzáférés meg lett tagadva. Engedélyezze a rendszerbeállításokban.",
     "unavailable": "Nincs elérhető hely ezen a számítógépen.",
-    "unavailableMobile": "Még nincs hely. Kapcsolja be a helymeghatározást ezen az eszközön, és próbálja a szabadban."
+    "unavailableMobile": "Még nincs hely. Kapcsolja be a helymeghatározást ezen az eszközön, és próbálja a szabadban.",
+    "inaccurate": "A hely túl pontatlan ahhoz, hogy használható legyen.",
+    "inaccurateMobile": "A hely túl pontatlan ahhoz, hogy használható legyen. Engedélyezze a pontos helyet ennek az alkalmazásnak a rendszerbeállításokban, és próbálja a szabadban."
   },
   "fix": {
     "none": "Nincs jel",

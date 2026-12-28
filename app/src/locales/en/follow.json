@@ -39,7 +39,9 @@
   "device": {
     "denied": "Location access was denied. Allow it in the system settings.",
     "unavailable": "No location available on this computer.",
-    "unavailableMobile": "No location yet. Turn on location on this device, and try it outdoors."
+    "unavailableMobile": "No location yet. Turn on location on this device, and try it outdoors.",
+    "inaccurate": "The position is too inaccurate to use.",
+    "inaccurateMobile": "The position is too inaccurate to use. Allow the precise location for this app in the system settings, and try it outdoors."
   },
   "fix": {
     "none": "No fix",

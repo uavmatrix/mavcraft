@@ -39,7 +39,9 @@
   "device": {
     "denied": "Accesul la locație a fost refuzat. Permite-l în setările sistemului.",
     "unavailable": "Nicio locație disponibilă pe acest calculator.",
-    "unavailableMobile": "Încă nicio locație. Activează locația pe acest dispozitiv și încearcă afară."
+    "unavailableMobile": "Încă nicio locație. Activează locația pe acest dispozitiv și încearcă afară.",
+    "inaccurate": "Locația este prea imprecisă pentru a fi folosită.",
+    "inaccurateMobile": "Locația este prea imprecisă pentru a fi folosită. Permite locația precisă pentru această aplicație în setările sistemului și încearcă afară."
   },
   "fix": {
     "none": "Fără fix",

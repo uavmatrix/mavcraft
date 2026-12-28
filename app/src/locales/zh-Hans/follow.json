@@ -39,7 +39,9 @@
   "device": {
     "denied": "定位权限被拒绝。请在系统设置中允许。",
     "unavailable": "本机没有可用的定位。",
-    "unavailableMobile": "还没有位置。请在此设备上打开定位，并到户外试试。"
+    "unavailableMobile": "还没有位置。请在此设备上打开定位，并到户外试试。",
+    "inaccurate": "定位误差太大，不予使用。",
+    "inaccurateMobile": "定位误差太大，不予使用。请在系统设置中允许此应用使用精确位置，并到户外试试。"
   },
   "fix": {
     "none": "未定位",

@@ -39,7 +39,9 @@
   "device": {
     "denied": "Der Zugriff auf den Standort wurde verweigert. Erlaube ihn in den Systemeinstellungen.",
     "unavailable": "Auf diesem Computer ist kein Standort verfügbar.",
-    "unavailableMobile": "Noch kein Standort. Schalte den Standort auf diesem Gerät ein und versuche es im Freien."
+    "unavailableMobile": "Noch kein Standort. Schalte den Standort auf diesem Gerät ein und versuche es im Freien.",
+    "inaccurate": "Der Standort ist zu ungenau und wird nicht verwendet.",
+    "inaccurateMobile": "Der Standort ist zu ungenau und wird nicht verwendet. Erlaube dieser App in den Systemeinstellungen den genauen Standort und versuche es im Freien."
   },
   "fix": {
     "none": "Kein Fix",

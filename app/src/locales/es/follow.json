@@ -39,7 +39,9 @@
   "device": {
     "denied": "Se denegó el acceso a la ubicación. Permítelo en los ajustes del sistema.",
     "unavailable": "No hay ubicación disponible en este ordenador.",
-    "unavailableMobile": "Aún no hay ubicación. Activa la ubicación en este dispositivo y prueba al aire libre."
+    "unavailableMobile": "Aún no hay ubicación. Activa la ubicación en este dispositivo y prueba al aire libre.",
+    "inaccurate": "La ubicación es demasiado imprecisa para usarla.",
+    "inaccurateMobile": "La ubicación es demasiado imprecisa para usarla. Permite la ubicación precisa para esta app en los ajustes del sistema y prueba al aire libre."
   },
   "fix": {
     "none": "Sin fix",

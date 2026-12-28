@@ -39,7 +39,9 @@
   "device": {
     "denied": "Konum erişimi reddedildi. Sistem ayarlarından izin verin.",
     "unavailable": "Bu bilgisayarda konum yok.",
-    "unavailableMobile": "Henüz konum yok. Bu cihazda konumu açın ve açık havada deneyin."
+    "unavailableMobile": "Henüz konum yok. Bu cihazda konumu açın ve açık havada deneyin.",
+    "inaccurate": "Konum kullanılamayacak kadar hatalı.",
+    "inaccurateMobile": "Konum kullanılamayacak kadar hatalı. Sistem ayarlarından bu uygulama için tam konuma izin verin ve açık havada deneyin."
   },
   "fix": {
     "none": "Fix yok",

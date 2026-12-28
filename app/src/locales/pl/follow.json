@@ -39,7 +39,9 @@
   "device": {
     "denied": "Odmówiono dostępu do lokalizacji. Zezwól na niego w ustawieniach systemu.",
     "unavailable": "Brak dostępnej lokalizacji na tym komputerze.",
-    "unavailableMobile": "Brak lokalizacji. Włącz lokalizację na tym urządzeniu i spróbuj na zewnątrz."
+    "unavailableMobile": "Brak lokalizacji. Włącz lokalizację na tym urządzeniu i spróbuj na zewnątrz.",
+    "inaccurate": "Lokalizacja jest zbyt niedokładna, aby jej użyć.",
+    "inaccurateMobile": "Lokalizacja jest zbyt niedokładna, aby jej użyć. Zezwól tej aplikacji na dokładną lokalizację w ustawieniach systemu i spróbuj na zewnątrz."
   },
   "fix": {
     "none": "Brak fixa",

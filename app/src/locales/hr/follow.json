@@ -39,7 +39,9 @@
   "device": {
     "denied": "Pristup lokaciji je odbijen. Dopustite ga u postavkama sustava.",
     "unavailable": "Na ovom računalu nije dostupna lokacija.",
-    "unavailableMobile": "Još nema lokacije. Uključite lokaciju na ovom uređaju i pokušajte na otvorenom."
+    "unavailableMobile": "Još nema lokacije. Uključite lokaciju na ovom uređaju i pokušajte na otvorenom.",
+    "inaccurate": "Lokacija je previše neprecizna da bi se koristila.",
+    "inaccurateMobile": "Lokacija je previše neprecizna da bi se koristila. Dopustite preciznu lokaciju za ovu aplikaciju u postavkama sustava i pokušajte na otvorenom."
   },
   "fix": {
     "none": "Nema fiksa",

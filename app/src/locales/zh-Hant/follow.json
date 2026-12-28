@@ -39,7 +39,9 @@
   "device": {
     "denied": "定位權限遭拒。請在系統設定中允許。",
     "unavailable": "本機沒有可用的定位。",
-    "unavailableMobile": "尚無位置。請在此裝置上開啟定位，並到戶外試試。"
+    "unavailableMobile": "尚無位置。請在此裝置上開啟定位，並到戶外試試。",
+    "inaccurate": "定位誤差太大，不予使用。",
+    "inaccurateMobile": "定位誤差太大，不予使用。請在系統設定中允許此應用程式使用精確位置，並到戶外試試。"
   },
   "fix": {
     "none": "未定位",

@@ -39,7 +39,9 @@
   "device": {
     "denied": "Přístup k poloze byl odepřen. Povolte jej v nastavení systému.",
     "unavailable": "Na tomto počítači není dostupná žádná poloha.",
-    "unavailableMobile": "Zatím žádná poloha. Zapněte na tomto zařízení polohu a zkuste to venku."
+    "unavailableMobile": "Zatím žádná poloha. Zapněte na tomto zařízení polohu a zkuste to venku.",
+    "inaccurate": "Poloha je příliš nepřesná, takže se nepoužije.",
+    "inaccurateMobile": "Poloha je příliš nepřesná, takže se nepoužije. Povolte této aplikaci přesnou polohu v nastavení systému a zkuste to venku."
   },
   "fix": {
     "none": "Bez fixu",

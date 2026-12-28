@@ -39,7 +39,9 @@
   "device": {
     "denied": "Prístup k polohe bol zamietnutý. Povoľte ho v nastaveniach systému.",
     "unavailable": "Na tomto počítači nie je k dispozícii žiadna poloha.",
-    "unavailableMobile": "Zatiaľ žiadna poloha. Zapnite na tomto zariadení polohu a skúste to vonku."
+    "unavailableMobile": "Zatiaľ žiadna poloha. Zapnite na tomto zariadení polohu a skúste to vonku.",
+    "inaccurate": "Poloha je príliš nepresná, preto sa nepoužije.",
+    "inaccurateMobile": "Poloha je príliš nepresná, preto sa nepoužije. Povoľte tejto aplikácii presnú polohu v nastaveniach systému a skúste to vonku."
   },
   "fix": {
     "none": "Bez určenia",

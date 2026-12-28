@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { core, type SerialPortInfo } from "../lib/core";
-import { applySource, useDeviceError, useFollow, useFollowPrefs } from "../lib/follow";
+import { applySource, deviceKey, sourceKey, useDeviceError, useFollow, useFollowPrefs } from "../lib/follow";
 import { Row } from "./ParamControls";
 import { NumberInput } from "./RtkSection";
 import { isolate } from "../lib/bidi";
@@ -14,10 +14,6 @@ import { isMobile } from "../lib/platform";
 const SOURCES = ["off", "serial", "tcp", "udp", "device"] as const;
 /** Phones and tablets have no serial port the app can open. */
 const OFFERED = SOURCES.filter((s) => !isMobile || s !== "serial");
-
-// A phone has a GPS of its own, so it gets other words than a computer.
-const own = (key: string) => (isMobile ? `${key}Mobile` : key);
-const sourceKey = (s: string) => (s === "device" ? own(s) : s);
 
 /** One line for the folded section. */
 export function useYourPositionSummary(): string {
@@ -103,7 +99,7 @@ export function YourPositionSection() {
           <NumberInput value={p.udpPort} onChange={(v) => set({ udpPort: Math.round(v) })} className="w-24" />
         </Row>
       )}
-      {source === "device" && deviceErr && <div className="px-3 py-1.5 text-[11px] text-warn border-b border-line/60">{t(`follow.device.${deviceErr === "unavailable" ? own(deviceErr) : deviceErr}`)}</div>}
+      {source === "device" && deviceErr && <div className="px-3 py-1.5 text-[11px] text-warn border-b border-line/60">{t(`follow.device.${deviceErr === "denied" ? deviceErr : deviceKey(deviceErr)}`)}</div>}
       {source !== "off" && (
         <div className="px-3 py-2 border-b border-line/60 text-[11.5px] flex items-center gap-2" data-ground-status>
           <i className={`w-[7px] h-[7px] rounded-full ${g.fix ? (g.fix.ageMs < 3000 ? "bg-ok" : "bg-warn") : g.state === "error" ? "bg-bad" : "bg-warn animate-pulse"}`} />

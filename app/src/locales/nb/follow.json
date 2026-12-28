@@ -39,7 +39,9 @@
   "device": {
     "denied": "Tilgang til posisjon ble nektet. Tillat den i systeminnstillingene.",
     "unavailable": "Ingen posisjon tilgjengelig på denne datamaskinen.",
-    "unavailableMobile": "Ingen posisjon ennå. Slå på posisjon på denne enheten, og prøv utendørs."
+    "unavailableMobile": "Ingen posisjon ennå. Slå på posisjon på denne enheten, og prøv utendørs.",
+    "inaccurate": "Posisjonen er for unøyaktig til å brukes.",
+    "inaccurateMobile": "Posisjonen er for unøyaktig til å brukes. Tillat nøyaktig posisjon for denne appen i systeminnstillingene, og prøv utendørs."
   },
   "fix": {
     "none": "Ingen fiks",
