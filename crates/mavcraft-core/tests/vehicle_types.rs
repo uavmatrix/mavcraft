@@ -886,6 +886,13 @@ fn the_fleet_list_has_a_planes_own_takeoff_height() {
     // Active again: not unknown for a moment, or the app would offer ArduPlane's default.
     gcs.set_active(1).unwrap();
     assert_eq!((height(1), height(2)), (Some(50.0), None));
+    // Nor while its parameters are read again.
+    let again = gcs.clone();
+    let read = std::thread::spawn(move || again.fetch_params());
+    while !read.is_finished() {
+        assert_eq!(height(1), Some(50.0));
+    }
+    read.join().unwrap().unwrap();
 }
 
 #[test]

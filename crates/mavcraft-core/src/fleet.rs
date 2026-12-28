@@ -1539,8 +1539,11 @@ impl Gcs {
 
     /// Every vehicle, for the fleet list and the map.
     pub fn fleet(&self) -> Vec<FleetVehicle> {
-        let takeoff_alt =
-            |p: &ParamStore| p.get(crate::gcs::PLANE_TAKEOFF_ALT).map(|p| p.value as f32);
+        // `resolve`: also while the parameters are being read again.
+        let takeoff_alt = |p: &ParamStore| {
+            let (p, _) = p.resolve(crate::gcs::PLANE_TAKEOFF_ALT)?;
+            Some(p.value as f32)
+        };
         // Read together: `set_active` swaps the store and the target under this lock.
         let (active, active_takeoff_alt) = {
             let p = self.inner.params.lock().unwrap();
