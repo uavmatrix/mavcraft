@@ -10,13 +10,6 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Android 17 blocks everything on the local network until the user allows it (MainActivity asks). -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
-    <!-- "This device's location" under Connections > Your position, for follow-me. Android asks
-         the first time it is picked. Without these lines the web view refuses it at once, and
-         the system settings have nothing to allow. A device without GPS can still install the app. -->
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-feature android:name="android.hardware.location" android:required="false" />
-    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <!-- Network links only: no USB host, no Bluetooth. -->
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />
     <!-- The camera only scans a drone's QR code, and its Connect ID can be typed instead. Without
