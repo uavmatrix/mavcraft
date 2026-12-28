@@ -309,6 +309,18 @@ impl Gcs {
         }
     }
 
+    /// Finish the telemetry log as if the links had closed (the app is
+    /// closing): an unarmed one goes when those aren't kept, and its CSV is
+    /// written.
+    pub fn finish_log(&self) {
+        for url in self.link_urls() {
+            if !url.starts_with("replay:") {
+                self.op_link(&url, false);
+            }
+        }
+        self.inner.logs.live.lock().unwrap().shutdown();
+    }
+
     /// Another vehicle took system id `sysid`: its logs must not carry the
     /// old one's version and parameters.
     pub(super) fn forget_logged_vehicle(&self, sysid: u8) {
