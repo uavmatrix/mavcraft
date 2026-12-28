@@ -3,9 +3,11 @@
 // stay local until Write sends them as one batch of OSD* parameters.
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { create } from "zustand";
 import { Grid3x3, Search, Settings2, Undo2 } from "lucide-react";
 import { core } from "../../../lib/core";
 import { run } from "../../../lib/actions";
+import { onRebootSent } from "../../../lib/rebootWatch";
 import {
   availableScreens,
   copyLayout,
@@ -17,6 +19,7 @@ import {
   OPTION_BITS,
   OSD_TYPES,
   osdState,
+  osdUnread,
   overlaps,
   pendingWrites,
   screenGrid,
@@ -32,8 +35,8 @@ import {
 } from "../../../lib/osd";
 import { useApp, useVehicle } from "../../../lib/store";
 import { NumberInput } from "../../../components/NumberInput";
+import { ParamsFetching } from "../../../components/VehicleParamsLoading";
 import { ConfirmButton } from "../../../components/VehicleActions";
-import { Notice } from "./common";
 import { OsdCanvas } from "./OsdCanvas";
 import { enumOption } from "../../../lib/paramDocs";
 
@@ -45,19 +48,30 @@ export function OsdPage() {
   return osdState(params) === "on" ? <OsdEditor /> : <OsdOff />;
 }
 
-/** OSD_TYPE is 0: offer to switch it on (takes a reboot). */
+/** The vehicle whose OSD was switched on here and not rebooted since: it draws nothing until then. */
+const useOsdReboot = create<{ sysid: number | null }>(() => ({ sysid: null }));
+onRebootSent((sent) => {
+  const sysid = useApp.getState().t?.sysid;
+  sent.then(
+    () => {
+      if (useOsdReboot.getState().sysid === sysid) useOsdReboot.setState({ sysid: null });
+    },
+    () => {},
+  );
+});
+
+/** OSD_TYPE is 0: offer to switch it on. The editor takes over once the vehicle has the new type. */
 function OsdOff() {
   const { t } = useTranslation();
   const armed = useVehicle((v) => v.armed, false);
   const [type, setType] = useState(MSP_DISPLAYPORT);
-  const [sent, setSent] = useState(false);
   return (
     <div className="max-w-[640px]">
       <h4 className="px-3 pt-2 pb-1 text-[11px] font-semibold tracking-wider uppercase text-muted">{t("setup.pages.osd")}</h4>
       <p className="px-3 pb-3 text-[12px] text-muted">{t("osd.offLead")}</p>
       <div className="mx-3 rounded-lg border border-line bg-panel p-3 flex flex-wrap items-center gap-2">
         <span className="text-sm">{t("osd.type")}</span>
-        <select className="input pe-6" value={type} onChange={(e) => setType(Number(e.target.value))} disabled={sent}>
+        <select className="input pe-6" value={type} onChange={(e) => setType(Number(e.target.value))}>
           {OSD_TYPES.filter(([v]) => v !== 0).map(([v]) => (
             <option key={v} value={v}>
               {t(`osd.types.${v}`)}
@@ -66,22 +80,31 @@ function OsdOff() {
         </select>
         <button
           className="btn btn-primary"
-          disabled={armed || sent}
+          disabled={armed}
           onClick={async () => {
-            if ((await run(core.setParam("OSD_TYPE", type), "osd.enabled")) !== undefined) setSent(true);
+            const sysid = useApp.getState().t?.sysid ?? null;
+            if ((await run(core.setParam("OSD_TYPE", type), "osd.enabled")) !== undefined) useOsdReboot.setState({ sysid });
           }}
         >
           {t("osd.enable")}
         </button>
       </div>
-      {sent && (
-        <div className="mx-3 mt-2 flex items-center gap-2">
-          <Notice tone="warn">{t("osd.rebootToShow")}</Notice>
-          <ConfirmButton className="btn shrink-0" disabled={armed} confirmText={t("osd.rebootConfirm")} onConfirm={() => run(core.reboot(), "actions.rebooting")}>
-            {t("osd.reboot")}
-          </ConfirmButton>
-        </div>
-      )}
+    </div>
+  );
+}
+
+function RebootNotice() {
+  const { t } = useTranslation();
+  const armed = useVehicle((v) => v.armed, false);
+  const here = useApp((s) => s.t?.sysid ?? null);
+  const waiting = useOsdReboot((s) => s.sysid);
+  if (waiting === null || waiting !== here) return null;
+  return (
+    <div className="flex items-center gap-2 rounded border border-warn/40 bg-warn/10 px-2.5 py-1.5 text-[12px]" data-osd-reboot>
+      <span className="flex-1">{t("osd.rebootToShow")}</span>
+      <ConfirmButton className="btn h-6 shrink-0" disabled={armed} confirmText={t("osd.rebootConfirm")} onConfirm={() => run(core.reboot(), "actions.rebooting")}>
+        {t("osd.reboot")}
+      </ConfirmButton>
     </div>
   );
 }
@@ -100,6 +123,19 @@ function OsdEditor() {
   const [query, setQuery] = useState("");
   const [options, setOptions] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  // ArduPilot lists the screens once OSD_TYPE is set, and a screen's items once
+  // that screen is on, so both are read when the vehicle has them.
+  const unread = osdUnread(params);
+  const [reading, setReading] = useState(unread);
+  useEffect(() => {
+    if (!unread) return;
+    setReading(true);
+    void core
+      .refreshParams()
+      .catch(() => undefined)
+      .finally(() => setReading(false));
+  }, [unread]);
 
   // A screen the vehicle doesn't have (e.g. after reconnecting to another one).
   useEffect(() => {
@@ -196,7 +232,10 @@ function OsdEditor() {
         <span className="text-[12px] text-muted truncate">{t("osd.lead")}</span>
       </div>
 
-      <div className="flex gap-3 min-h-0">
+      <RebootNotice />
+      {reading && <ParamsFetching what={t("setup.pages.osd")} />}
+
+      <div className={`flex gap-3 min-h-0 ${reading ? "opacity-40 pointer-events-none" : ""}`} inert={reading}>
         <div className="flex-1 min-w-0 flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <div className="seg" role="tablist">

@@ -11,6 +11,10 @@
 # returns a list of findings, each marked sure or maybe, and the last step puts
 # them on the lines. What it looks for is in .github/claude-review.md. Needs the
 # secret CLAUDE_CODE_OAUTH_TOKEN, made with `claude setup-token`.
+#
+# The comments come from the GitHub App in the secrets REVIEW_APP_ID and
+# REVIEW_APP_KEY. Without them, or if the app can't sign in, they come from
+# github-actions. That is why earlier reviews are found by their first line.
 name: Claude review
 
 on:
@@ -44,6 +48,7 @@ jobs:
       pull-requests: write
     env:
       GH_TOKEN: ${{ github.token }}
+      HAS_APP: ${{ secrets.REVIEW_APP_ID != '' && secrets.REVIEW_APP_KEY != '' }}
       REPO: ${{ github.repository }}
       NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
     steps:
@@ -69,7 +74,7 @@ jobs:
             esac
           else
             reviewed=$(gh api --paginate "repos/$REPO/issues/$NUMBER/comments?per_page=100" \
-              --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- claude-review -->"))) | .id')
+              --jq '.[] | select(.user.type == "Bot" and (.body | startswith("<!-- claude-review -->"))) | .id')
             [ -z "$reviewed" ] || skip "it already has one"
           fi
 
@@ -95,7 +100,7 @@ jobs:
           gh api --paginate "repos/$REPO/pulls/$NUMBER/comments?per_page=100" \
             --jq '.[] | "=== \(.path):\(.line // "outdated") by \(.user.login)\n\(.body)\n"' > claude-review/earlier-comments.md
           gh api --paginate "repos/$REPO/issues/$NUMBER/comments?per_page=100" \
-            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- claude-review -->"))) | "=== earlier review\n\(.body)\n"' \
+            --jq '.[] | select(.user.type == "Bot" and (.body | startswith("<!-- claude-review -->"))) | "=== earlier review\n\(.body)\n"' \
             >> claude-review/earlier-comments.md
 
           {
@@ -150,9 +155,21 @@ jobs:
             --tools "Read,Grep,Glob"
             --json-schema '{"type":"object","properties":{"findings":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"line":{"type":"integer","minimum":1},"certainty":{"type":"string","enum":["sure","maybe"]},"text":{"type":"string"},"reported":{"type":"boolean"}},"required":["path","line","certainty","text","reported"],"additionalProperties":false}},"summary":{"type":"string"}},"required":["findings","summary"],"additionalProperties":false}'
 
+      # After the review, so Claude never runs next to this token.
+      - name: Sign in as the review app
+        id: app
+        if: always() && steps.gate.outputs.run == 'true' && env.HAS_APP == 'true'
+        continue-on-error: true
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.REVIEW_APP_ID }}
+          private-key: ${{ secrets.REVIEW_APP_KEY }}
+          permission-pull-requests: write
+
       - name: Post the findings
         if: always() && steps.gate.outputs.run == 'true'
         env:
+          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
           RESULT: ${{ steps.claude.outputs.structured_output }}
           SHA: ${{ steps.gate.outputs.sha }}
         run: |
@@ -186,7 +203,7 @@ jobs:
 
           echo "::warning::The review did not finish. See the Review step."
           failed=$(gh api --paginate "repos/$REPO/issues/$NUMBER/comments?per_page=100" \
-            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- claude-review-failed -->"))) | .id')
+            --jq '.[] | select(.user.type == "Bot" and (.body | startswith("<!-- claude-review-failed -->"))) | .id')
           if [ -z "$failed" ] || [ "$GITHUB_EVENT_NAME" = issue_comment ]; then
             printf '%s\n' "<!-- claude-review-failed -->" \
               "**Claude review** did not finish, so this pull request has no review yet. The next push tries again, or comment \`/review\`." | comment
