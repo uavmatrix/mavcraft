@@ -3,15 +3,15 @@
 // side is in delivery.ts.
 import { core, type FleetVehicle, type WinchCmd } from "./core";
 import { run } from "./actions";
-import { pv } from "./delivery";
+import { gripperOn, pv } from "./delivery";
 import { useApp } from "./store";
 import { askFor, guard, armedNow, type Action } from "./safety";
 import i18n from "../i18n";
 
 type Params = Parameters<typeof pv>[0];
 
-/** ArduPilot with the gripper library on (GRIP_ENABLE 1). */
-export const hasGripper = (firmware: string | null | undefined, p: Params) => firmware === "ardupilot" && pv(p, "GRIP_ENABLE") === 1;
+/** ArduPilot with a gripper set up. */
+export const hasGripper = (firmware: string | null | undefined, p: Params) => firmware === "ardupilot" && gripperOn(p);
 
 /** ArduCopter with a winch set up (WINCH_TYPE > 0; the winch library is Copter's). */
 export const hasWinch = (firmware: string | null | undefined, cls: string | null | undefined, p: Params) => firmware === "ardupilot" && cls === "copter" && (pv(p, "WINCH_TYPE") ?? 0) > 0;
