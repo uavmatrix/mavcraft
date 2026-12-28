@@ -12,7 +12,8 @@
 //!   the vehicle arms with (ArduPilot BRD_VBUS_MIN); the servo rail likewise
 //!   (BRD_VSERVO_MIN); battery under 3.5 V per cell
 //!   in flight is low, under 3.3 V a failure.
-//! - GPS: a 3D fix all through the flight, HDOP under 2, 6+ satellites.
+//! - GPS: a 3D fix all through the flight, HDOP under 2, 6+ satellites. A
+//!   flight that never had one (indoors) lost nothing: a warning, not a failure.
 //! - EKF: innovation test ratios under 0.5 are good, over 1 means the EKF
 //!   rejected sensor data.
 //! - Motors: outputs at the top of their range for more than 5% of the
@@ -793,10 +794,66 @@ fn battery(log: &ReviewLog, df: bool) -> Check {
 
 // ------------------------------------------------------------------ GPS
 
+/// What a GPS's fix did while the vehicle was armed.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Fix {
+    /// Fix type 0 all along: no GPS (MAVLink, ArduPilot).
+    NoGps(f64),
+    /// No 3D fix since arming, indoors for one. Nothing was lost: Stabilize,
+    /// Acro and the like fly without one.
+    Never(f64),
+    /// Had a 3D fix in this flight and lost it at this time.
+    Lost(f64),
+    Held,
+}
+
+/// `c` is the fix type over time: 0 no GPS, 1 no fix, 3 and up a 3D fix.
+fn fix_while_armed(log: &ReviewLog, c: &Column) -> Fix {
+    let (mut never, mut gps) = (None, false);
+    for a in &log.info().armed {
+        let mut had = false;
+        for i in (0..c.t.len()).filter(|&i| c.t[i] >= a[0] && c.t[i] <= a[1]) {
+            gps |= c.v[i] >= 1.0;
+            if c.v[i] >= 3.0 {
+                had = true;
+            } else if had {
+                return Fix::Lost(c.t[i]);
+            } else {
+                never.get_or_insert(c.t[i]);
+            }
+        }
+    }
+    match never {
+        Some(t) if !gps => Fix::NoGps(t),
+        Some(t) => Fix::Never(t),
+        None => Fix::Held,
+    }
+}
+
+/// The GPS to judge: the first, or a later one when that never had a fix and
+/// the later one did.
+fn best_gps(log: &ReviewLog, keys: &[String], field: &str) -> Option<(String, Fix)> {
+    let gps: Vec<_> = keys
+        .iter()
+        .map(|k| {
+            let fix = log
+                .column(k, field)
+                .map_or(Fix::Held, |c| fix_while_armed(log, &c));
+            (k.clone(), fix)
+        })
+        .collect();
+    let flew = |f: &Fix| matches!(f, Fix::Held | Fix::Lost(_));
+    gps.iter()
+        .find(|(_, f)| flew(f))
+        .or_else(|| gps.iter().find(|(_, f)| matches!(f, Fix::Never(_))))
+        .or(gps.first())
+        .cloned()
+}
+
 #[allow(clippy::too_many_arguments)]
 fn gps_verdict(
     key: &str,
-    lost: Option<f64>,
+    (fix, fix_field): (Fix, &str),
     hdop: Option<f64>,
     sats: Option<f64>,
     glitches: usize,
@@ -804,10 +861,20 @@ fn gps_verdict(
     hdop_limit: f64,
     hdop_field: &str,
 ) -> Check {
-    if let Some(t) = lost {
-        return check("gps", Status::Fail, "lost")
-            .at(Some(t))
-            .show(key, "Status");
+    match fix {
+        Fix::NoGps(_) => return check("gps", Status::Na, "noData"),
+        // A fix that came late can still have jumped.
+        Fix::Never(t) if glitches == 0 => {
+            return check("gps", Status::Warn, "noFix")
+                .at(Some(t))
+                .show(key, fix_field)
+        }
+        Fix::Lost(t) => {
+            return check("gps", Status::Fail, "lost")
+                .at(Some(t))
+                .show(key, fix_field)
+        }
+        Fix::Never(_) | Fix::Held => {}
     }
     let mut c = check("gps", Status::Pass, "ok");
     if let Some(h) = hdop {
@@ -851,18 +918,9 @@ fn jumps(log: &ReviewLog) -> (usize, Option<f64>) {
 }
 
 fn gps_ap(log: &ReviewLog) -> Check {
-    let Some(key) = log.key("GPS", 0) else {
+    let keys: Vec<String> = (0..2).filter_map(|i| log.key("GPS", i)).collect();
+    let Some((key, fix)) = best_gps(log, &keys, "Status") else {
         return check("gps", Status::Na, "noData");
-    };
-    let st = log.column(&key, "Status").map(|c| flying(log, &c));
-    let lost = st
-        .as_ref()
-        .and_then(|s| (0..s.v.len()).find(|&i| s.v[i] < 3.0).map(|i| s.t[i]));
-    // Only call it lost if the fix was there first (not a cold start on the ground).
-    let lost = if log.info().armed.is_empty() {
-        None
-    } else {
-        lost
     };
     let hdop = log
         .column(&key, "HDop")
@@ -894,24 +952,30 @@ fn gps_ap(log: &ReviewLog) -> Check {
         glitches = n;
         glitch_t = t;
     }
-    gps_verdict(&key, lost, hdop, sats, glitches, glitch_t, 2.0, "HDop")
+    gps_verdict(
+        &key,
+        (fix, "Status"),
+        hdop,
+        sats,
+        glitches,
+        glitch_t,
+        2.0,
+        "HDop",
+    )
 }
 
 /// A telemetry log: GPS_RAW_INT (fix_type, eph = HDOP × 100, satellites).
 fn gps_tlog(log: &ReviewLog) -> Check {
-    let key = "GPS_RAW_INT";
-    if !log.has(key) {
+    let keys: Vec<String> = ["GPS_RAW_INT", "GPS2_RAW"]
+        .iter()
+        .filter(|k| log.has(k))
+        .map(|k| k.to_string())
+        .collect();
+    let Some((key, fix)) = best_gps(log, &keys, "fix_type") else {
         return check("gps", Status::Na, "noData");
-    }
-    let lost = if log.info().armed.is_empty() {
-        None
-    } else {
-        log.column(key, "fix_type")
-            .map(|c| flying(log, &c))
-            .and_then(|s| (0..s.v.len()).find(|&i| s.v[i] < 3.0).map(|i| s.t[i]))
     };
     let hdop = log
-        .column(key, "eph")
+        .column(&key, "eph")
         .map(|c| flying(log, &c))
         .map(|c| Column {
             t: c.t,
@@ -923,15 +987,11 @@ fn gps_tlog(log: &ReviewLog) -> Check {
         })
         .and_then(|c| percentile(&c.v, 95.0));
     let sats = log
-        .column(key, "satellites_visible")
+        .column(&key, "satellites_visible")
         .map(|c| flying(log, &c))
         .and_then(|c| percentile(&c.v, 2.0));
     let (n, t) = jumps(log);
-    let mut c = gps_verdict(key, lost, hdop, sats, n, t, 2.0, "eph");
-    if lost.is_some() {
-        c.fields = vec![[key.to_string(), "fix_type".into()]];
-    }
-    c
+    gps_verdict(&key, (fix, "fix_type"), hdop, sats, n, t, 2.0, "eph")
 }
 
 fn gps_px4(log: &ReviewLog) -> Check {
@@ -941,12 +1001,13 @@ fn gps_px4(log: &ReviewLog) -> Check {
     else {
         return check("gps", Status::Na, "noData");
     };
-    let fix = log.column(&key, "fix_type").map(|c| flying(log, &c));
-    let lost = if log.info().armed.is_empty() {
-        None
-    } else {
-        fix.as_ref()
-            .and_then(|s| (0..s.v.len()).find(|&i| s.v[i] < 3.0).map(|i| s.t[i]))
+    let fix = log
+        .column(&key, "fix_type")
+        .map_or(Fix::Held, |c| fix_while_armed(log, &c));
+    // PX4 logs this only with a GPS, and 0 is a valid "no fix" (SensorGps.msg).
+    let fix = match fix {
+        Fix::NoGps(t) => Fix::Never(t),
+        f => f,
     };
     let eph = log
         .column(&key, "eph")
@@ -958,10 +1019,7 @@ fn gps_px4(log: &ReviewLog) -> Check {
         .and_then(|c| percentile(&c.v, 2.0));
     let (n, t) = jumps(log);
     // eph is metres, not HDOP; 3 m is PX4's default COM_POS_FS_EPH-ish margin.
-    let mut c = gps_verdict(&key, lost, eph, sats, n, t, 3.0, "eph");
-    if lost.is_some() {
-        c.fields = vec![[key.clone(), "fix_type".into()]];
-    }
+    let mut c = gps_verdict(&key, (fix, "fix_type"), eph, sats, n, t, 3.0, "eph");
     if let Some(h) = c.values.remove("hdop") {
         c.values.insert("eph".into(), h);
         if c.reason == "ok" {

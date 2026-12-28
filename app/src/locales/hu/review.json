@@ -203,6 +203,7 @@
     "gps": {
       "title": "GPS",
       "noData": "A naplóban nincs GPS-adat.",
+      "noFix": "A GPS-nek nem volt 3D-s jele a jármű élesítésekor. A pozíciót tartó módokhoz szükség van rá.",
       "ok": "3D-s jel a teljes repülés alatt, HDOP legfeljebb {{hdop}}, legalább {{sats}} műhold.",
       "okPx4": "3D-s jel a teljes repülés alatt, pontosság {{eph}} m vagy jobb, legalább {{sats}} műhold.",
       "weak": "A jel kitartott, de a HDOP elérte a {{hdop}}-t, vagy a műholdak száma {{sats}}-re csökkent. A pozíciótartás elcsúszhat.",

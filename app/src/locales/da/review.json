@@ -203,6 +203,7 @@
     "gps": {
       "title": "GPS",
       "noData": "Loggen har ingen GPS-data.",
+      "noFix": "GPS'en havde intet 3D-fix, da fartøjet blev armeret. Tilstande, der holder positionen, kræver det.",
       "ok": "3D-fix hele flyvningen, HDOP op til {{hdop}}, mindst {{sats}} satellitter.",
       "okPx4": "3D-fix hele flyvningen, nøjagtighed {{eph}} m eller bedre, mindst {{sats}} satellitter.",
       "weak": "Fixet holdt, men HDOP nåede {{hdop}}, eller satellitterne faldt til {{sats}}. Positionsfastholdelse kan drive.",

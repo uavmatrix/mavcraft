@@ -205,6 +205,7 @@
     "gps": {
       "title": "GPS",
       "noData": "Log nie zawiera danych GPS.",
+      "noFix": "GPS nie miał ustalenia 3D w chwili uzbrojenia pojazdu. Tryby utrzymujące pozycję go potrzebują.",
       "ok": "Ustalenie 3D przez cały lot, HDOP do {{hdop}}, co najmniej {{sats}} satelitów.",
       "okPx4": "Ustalenie 3D przez cały lot, dokładność {{eph}} m lub lepsza, co najmniej {{sats}} satelitów.",
       "weak": "Ustalenie się utrzymało, ale HDOP sięgnął {{hdop}} albo liczba satelitów spadła do {{sats}}. Utrzymywanie pozycji może dryfować.",

@@ -204,6 +204,7 @@
     "gps": {
       "title": "GPS",
       "noData": "El registro no tiene datos de GPS.",
+      "noFix": "El GPS no tenía fijación 3D cuando se armó el vehículo. Los modos que mantienen la posición la necesitan.",
       "ok": "Fijación 3D durante todo el vuelo, HDOP de hasta {{hdop}}, al menos {{sats}} satélites.",
       "okPx4": "Fijación 3D durante todo el vuelo, precisión de {{eph}} m o mejor, al menos {{sats}} satélites.",
       "weak": "La fijación se mantuvo, pero el HDOP llegó a {{hdop}} o los satélites bajaron a {{sats}}. El mantenimiento de posición puede desviarse.",

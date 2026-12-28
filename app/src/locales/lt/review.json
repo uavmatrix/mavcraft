@@ -205,6 +205,7 @@
     "gps": {
       "title": "GPS",
       "noData": "Žurnale nėra GPS duomenų.",
+      "noFix": "Armuojant aparatą GPS neturėjo 3D fiksacijos. Poziciją laikantiems režimams jos reikia.",
       "ok": "Visą skrydį 3D fiksacija, HDOP iki {{hdop}}, mažiausiai {{sats}} palydovų.",
       "okPx4": "Visą skrydį 3D fiksacija, tikslumas {{eph}} m ar geresnis, mažiausiai {{sats}} palydovų.",
       "weak": "Fiksacija išsilaikė, bet HDOP pasiekė {{hdop}} arba palydovų skaičius nukrito iki {{sats}}. Pozicijos išlaikymas gali klaidžioti.",

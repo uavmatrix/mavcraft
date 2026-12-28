@@ -203,6 +203,7 @@
     "gps": {
       "title": "GPS",
       "noData": "Het log bevat geen GPS-gegevens.",
+      "noFix": "De GPS had geen 3D-fix toen het toestel gewapend werd. Modi die de positie vasthouden hebben die nodig.",
       "ok": "3D-fix de hele vlucht, HDOP tot {{hdop}}, minstens {{sats}} satellieten.",
       "okPx4": "3D-fix de hele vlucht, nauwkeurigheid {{eph}} m of beter, minstens {{sats}} satellieten.",
       "weak": "De fix bleef behouden, maar de HDOP kwam tot {{hdop}} of het aantal satellieten zakte naar {{sats}}. De positiehouding kan afwijken.",

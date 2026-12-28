@@ -783,6 +783,54 @@ mod tests {
         assert_eq!(get("gps").status, analysis::Status::Pass);
     }
 
+    /// GPS fix type at each second of a log armed at 10-20 s and 30-40 s.
+    fn gps_check(first: fn(u64) -> u32, second: Option<u32>) -> analysis::Check {
+        use mavlink::dialects::ardupilotmega::GPS2_RAW_DATA;
+        let fix = |f: u32| num_traits::FromPrimitive::from_u32(f).unwrap();
+        let mut d = Vec::new();
+        for s in 0..50u64 {
+            let t = T0 + s * 1_000_000;
+            let armed = (10..20).contains(&s) || (30..40).contains(&s);
+            frame(&mut d, t, 1, 1, hb(armed, 0));
+            let gps = GPS_RAW_INT_DATA {
+                fix_type: fix(first(s)),
+                eph: 80,
+                satellites_visible: 14,
+                ..Default::default()
+            };
+            frame(&mut d, t, 1, 1, MavMessage::GPS_RAW_INT(gps));
+            if let Some(f) = second {
+                let gps = GPS2_RAW_DATA {
+                    fix_type: fix(f),
+                    eph: 90,
+                    satellites_visible: 12,
+                    ..Default::default()
+                };
+                frame(&mut d, t, 1, 1, MavMessage::GPS2_RAW(gps));
+            }
+        }
+        let log = ReviewLog::from_bytes(PathBuf::from("gps.tlog"), d).unwrap();
+        let report = analysis::analyze(&log);
+        report.checks.into_iter().find(|c| c.id == "gps").unwrap()
+    }
+
+    #[test]
+    fn only_a_fix_that_was_there_is_lost() {
+        use analysis::Status::*;
+        // ArduPilot always sends GPS_RAW_INT: 0 without a GPS.
+        let c = gps_check(|_| 0, None);
+        assert_eq!((c.status, c.reason), (Na, "noData"), "{c:?}");
+        let c = gps_check(|_| 0, Some(3));
+        assert_eq!((c.status, c.reason), (Pass, "ok"), "{c:?}");
+        assert_eq!(c.fields[0][0], "GPS2_RAW");
+        // Outdoors first, then a flight indoors.
+        let c = gps_check(|s| if s < 25 { 3 } else { 1 }, None);
+        assert_eq!((c.status, c.reason), (Warn, "noFix"), "{c:?}");
+        assert!((c.t.unwrap() - 30.0).abs() < 1.1, "{c:?}");
+        let c = gps_check(|s| if s < 35 { 3 } else { 1 }, None);
+        assert_eq!((c.status, c.reason), (Fail, "lost"), "{c:?}");
+    }
+
     #[test]
     fn clipping_points_at_the_counter_that_rose() {
         let mut d = Vec::new();

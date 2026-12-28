@@ -203,6 +203,7 @@
     "gps": {
       "title": "GPS",
       "noData": "Log tiada data GPS.",
+      "noFix": "GPS tiada kunci 3D semasa kenderaan diarmkan. Mod yang mengekalkan kedudukan memerlukannya.",
       "ok": "Kunci 3D sepanjang penerbangan, HDOP sehingga {{hdop}}, sekurang-kurangnya {{sats}} satelit.",
       "okPx4": "Kunci 3D sepanjang penerbangan, ketepatan {{eph}} m atau lebih baik, sekurang-kurangnya {{sats}} satelit.",
       "weak": "Kunci bertahan, tetapi HDOP mencapai {{hdop}} atau satelit turun kepada {{sats}}. Pegangan kedudukan mungkin hanyut.",

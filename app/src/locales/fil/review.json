@@ -203,6 +203,7 @@
     "gps": {
       "title": "GPS",
       "noData": "Walang datos ng GPS ang log.",
+      "noFix": "Walang 3D fix ang GPS nang mag-arm ang sasakyan. Kailangan ito ng mga mode na humahawak ng posisyon.",
       "ok": "3D fix buong flight, HDOP hanggang {{hdop}}, hindi bababa sa {{sats}} satellite.",
       "okPx4": "3D fix buong flight, katumpakan na {{eph}} m o mas mahusay, hindi bababa sa {{sats}} satellite.",
       "weak": "Nanatili ang fix, pero umabot ang HDOP sa {{hdop}} o bumaba ang satellite sa {{sats}}. Maaaring gumala ang position hold.",

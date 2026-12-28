@@ -203,6 +203,7 @@
     "gps": {
       "title": "GPS",
       "noData": "Kayıtta GPS verisi yok.",
+      "noFix": "Aracın kilidi açıldığında GPS'in 3B konumu yoktu. Konumu koruyan modların buna ihtiyacı vardır.",
       "ok": "Uçuş boyunca 3B konum, HDOP en fazla {{hdop}}, en az {{sats}} uydu.",
       "okPx4": "Uçuş boyunca 3B konum, doğruluk {{eph}} m veya daha iyi, en az {{sats}} uydu.",
       "weak": "Konum korundu, ama HDOP {{hdop}} değerine ulaştı ya da uydu sayısı {{sats}} değerine düştü. Konum tutma kayabilir.",

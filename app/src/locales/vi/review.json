@@ -203,6 +203,7 @@
     "gps": {
       "title": "GPS",
       "noData": "Nhật ký không có dữ liệu GPS.",
+      "noFix": "GPS không có fix 3D khi phương tiện được arm. Các chế độ giữ vị trí cần có nó.",
       "ok": "Fix 3D suốt chuyến bay, HDOP tối đa {{hdop}}, ít nhất {{sats}} vệ tinh.",
       "okPx4": "Fix 3D suốt chuyến bay, độ chính xác {{eph}} m trở xuống, ít nhất {{sats}} vệ tinh.",
       "weak": "Fix được giữ, nhưng HDOP đạt {{hdop}} hoặc số vệ tinh giảm xuống {{sats}}. Giữ vị trí có thể bị trôi.",
