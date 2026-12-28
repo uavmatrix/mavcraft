@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countDiff, defaultPicks, diffParams, formatParamFile, holdFor, idLast, parseParamFile } from "./paramFile";
+import { countDiff, defaultPicks, diffParams, formatParamFile, holdFor, idLast, nowThere, parseParamFile } from "./paramFile";
 
 describe("parseParamFile", () => {
   it("reads Mission Planner, ArduPilot and QGroundControl lines", () => {
@@ -62,6 +62,16 @@ describe("diffParams", () => {
     expect(countDiff(rows)).toEqual({ changed: 4, same: 1, fileOnly: 1, vehicleOnly: 1 });
     expect([...defaultPicks(rows)].sort()).toEqual(["FRAME_CLASS", "RTL_ALT_M"]);
     expect([...defaultPicks(rows, true)].sort()).toEqual(["FRAME_CLASS", "INS_ACCOFFS_X", "RTL_ALT_M", "STAT_RUNTIME"]);
+  });
+
+  it("finds what the vehicle has only since the last write", () => {
+    // ArduPilot lists BATT_LOW_VOLT and the rest only once BATT_MONITOR is on.
+    const file = parseParamFile("BATT_MONITOR,4\nBATT_LOW_VOLT,14.4\nBATT_CRT_VOLT,0\nBATT_VOLT_MULT,12\nFENCE_ENABLE,1").values;
+    const before = diffParams(file, { BATT_MONITOR: { value: 0 }, FENCE_ENABLE: { value: 0 } }, null, "ardupilot");
+    expect(countDiff(before)).toMatchObject({ changed: 2, fileOnly: 3 });
+    const now = diffParams(file, { BATT_MONITOR: { value: 4 }, BATT_LOW_VOLT: { value: 10.5 }, BATT_CRT_VOLT: { value: 0 }, FENCE_ENABLE: { value: 0 } }, null, "ardupilot");
+    // Not FENCE_ENABLE, which the operator had left unticked, nor BATT_CRT_VOLT, which matches.
+    expect(nowThere(before, now).map((r) => r.name)).toEqual(["BATT_LOW_VOLT"]);
   });
 
   it("uses the docs' flags", () => {
