@@ -149,8 +149,8 @@ pub struct LibraryFile {
     /// Last written, µs since the epoch.
     pub modified_us: u64,
     /// When the log is from, µs since the epoch: the first frame of a tlog,
-    /// the time the vehicle gave a downloaded log, otherwise the time the
-    /// file was last written.
+    /// the time the vehicle gave a downloaded log (for ArduPilot, when it
+    /// ended), otherwise the time the file was last written.
     pub start_us: u64,
     /// Length from the frames' timestamps (tlog only), else 0.
     pub duration_s: f64,
@@ -161,6 +161,10 @@ pub struct LibraryFile {
     /// Bytes of the files that go with it (a tlog's operator log and CSV).
     pub side_bytes: u64,
 }
+
+/// 2015-01-01, Unix seconds. An earlier log is from a vehicle whose clock was
+/// never set: without GPS time, ArduPilot's boards date their files 1980.
+const CLOCK_SET: i64 = 1_420_070_400;
 
 /// Every `.tlog`, `.bin` and `.ulg` in `dirs` (each folder once), newest first.
 pub fn library(dirs: &[PathBuf]) -> Vec<LibraryFile> {
@@ -208,7 +212,7 @@ pub fn library(dirs: &[PathBuf]) -> Vec<LibraryFile> {
                 .unwrap_or_default();
             if kind != LogKind::Tlog {
                 // Written when it was downloaded, maybe long after the flight.
-                if let Some(t) = LogEntry::time_in_name(&name).filter(|t| *t > 0) {
+                if let Some(t) = LogEntry::time_in_name(&name).filter(|t| *t > CLOCK_SET) {
                     start_us = t as u64 * 1_000_000;
                 }
             }
@@ -278,6 +282,7 @@ mod tests {
             "log_2_2026-12-04_14-03-11.bin",
             "log_1_2026-12-01_09-00-00.ulg",
             "log_3.bin",
+            "log_4_1980-01-01_00-00-00.bin",
         ] {
             std::fs::write(dir.join(n), b"x").unwrap();
         }
@@ -285,8 +290,10 @@ mod tests {
         let by = |n: &str| l.iter().find(|f| f.name.starts_with(n)).unwrap();
         assert_eq!(by("log_2_").start_us, 1_796_392_991_000_000);
         assert_eq!(iso8601(by("log_1_").start_us), "2026-12-01T09:00:00.000Z");
-        // The vehicle had no time for this one: when it was downloaded.
-        assert_eq!(by("log_3.").start_us, by("log_3.").modified_us);
+        // The vehicle had no time for these: when they were downloaded.
+        for n in ["log_3.", "log_4_"] {
+            assert_eq!(by(n).start_us, by(n).modified_us);
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 
