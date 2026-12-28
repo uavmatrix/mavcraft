@@ -2546,34 +2546,44 @@ impl Gcs {
                 Some(r) => r,
                 None => continue,
             };
-            // The autopilot often says why just before or after the ACK.
-            if refusal_reason(&heard.said, &recent).is_none() {
-                wait_for(&sub, Duration::from_millis(500), |m| {
-                    heard.hear(m);
-                    refusal_reason(&heard.said, &recent).map(|_| ())
-                });
-                heard.finish();
-            }
-            let why = refusal_reason(&heard.said, &recent);
-            if let Some(w) = &why {
-                let mut r = self.inner.refusals.lock().unwrap();
-                if !r.contains(w) {
-                    if r.len() >= 20 {
-                        r.remove(0);
-                    }
-                    r.push(w.clone());
-                }
-            }
-            return Err(Error::Rejected(
-                why.unwrap_or_else(|| format!("{result:?}")),
-            ));
+            return Err(self.refused(&sub, &mut heard, &recent, result));
         }
         Err(Error::Timeout("command"))
     }
 
+    /// What to report for a refused command: the reason the vehicle gave,
+    /// else its bare answer. `recent` is `recent_texts` from before it was sent.
+    pub(crate) fn refused(
+        &self,
+        sub: &Sub,
+        heard: &mut Heard,
+        recent: &[String],
+        result: MavResult,
+    ) -> Error {
+        // The autopilot often says why just before or after the ACK.
+        if refusal_reason(&heard.said, recent).is_none() {
+            wait_for(sub, Duration::from_millis(500), |m| {
+                heard.hear(m);
+                refusal_reason(&heard.said, recent).map(|_| ())
+            });
+            heard.finish();
+        }
+        let why = refusal_reason(&heard.said, recent);
+        if let Some(w) = &why {
+            let mut r = self.inner.refusals.lock().unwrap();
+            if !r.contains(w) {
+                if r.len() >= 20 {
+                    r.remove(0);
+                }
+                r.push(w.clone());
+            }
+        }
+        Error::Rejected(why.unwrap_or_else(|| format!("{result:?}")))
+    }
+
     /// Texts the active vehicle sent within `within`, other than reasons it
     /// gave for refusing a command (those come again when asked again).
-    fn recent_texts(&self, within: Duration) -> Vec<String> {
+    pub(crate) fn recent_texts(&self, within: Duration) -> Vec<String> {
         let refusals = self.inner.refusals.lock().unwrap().clone();
         let state = self.inner.state.lock().unwrap();
         let since = state.elapsed_ms().saturating_sub(within.as_millis() as u64);
@@ -3776,9 +3786,28 @@ pub(crate) fn header() -> MavHeader {
 /// Estimate", "Arm: Throttle too high") and that it had not already been
 /// repeating (`recent`). Other news that happens to arrive then is not a reason.
 pub(crate) fn refusal_reason(said: &[(u8, String)], recent: &[String]) -> Option<String> {
-    const WORDS: [&str; 15] = [
-        "fail", "refus", "denied", "reject", "requires", "require ", "need", "not ", "unable",
-        "cannot", "can't", "prearm", "arm:", "invalid", "missing",
+    const WORDS: [&str; 19] = [
+        "fail",
+        "refus",
+        "denied",
+        "reject",
+        "requires",
+        "require ",
+        "need",
+        "not ",
+        "unable",
+        "cannot",
+        "can't",
+        "prearm",
+        "arm:",
+        "invalid",
+        "missing",
+        // ArduPilot's motor and compass/motor tests name only what is in the way:
+        // "Motor Test: Safety switch", "Arm motors before testing motors.", "Check compass".
+        "motor test",
+        "testing motors",
+        "check compass",
+        "compass disabled",
     ];
     said.iter()
         .find(|(sev, text)| {
@@ -4100,6 +4129,23 @@ mod refusal_tests {
             refusal_reason(&s, &[]).as_deref(),
             Some("Auto: Missing Takeoff Cmd")
         );
+    }
+
+    #[test]
+    fn knows_what_stops_a_motor_test() {
+        // ArduCopter, Rover and Sub: the text names the cause without any "failed" or "not".
+        for why in [
+            "Motor Test: Safety switch",
+            "Motor Test: Motor Emergency Stopped",
+            "Motor Test: Check frame class and type",
+            "Arm motors before testing motors.",
+            "10 second cooldown required after motor test",
+            "Check compass",
+            "Compass disabled",
+        ] {
+            let s = said(&[(6, "starting motor test"), (2, why)]);
+            assert_eq!(refusal_reason(&s, &[]).as_deref(), Some(why));
+        }
     }
 
     #[test]

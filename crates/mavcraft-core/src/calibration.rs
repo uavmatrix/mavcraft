@@ -13,6 +13,7 @@ use mavlink::dialects::ardupilotmega::*;
 use serde::{Deserialize, Serialize};
 
 use crate::gcs::{wait_for, CoreEvent, Gcs};
+use crate::statustext::Heard;
 use crate::Error;
 
 /// `AccelCalPos.pos` when the 6-position calibration succeeded.
@@ -195,6 +196,8 @@ impl Gcs {
             self.require_kind()?;
         }
         let sub = self.subscribe();
+        let recent = self.recent_texts(Duration::from_secs(60));
+        let mut heard = Heard::default();
         self.send(&MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
             param1: p[0],
             param2: p[1],
@@ -215,11 +218,22 @@ impl Gcs {
             {
                 Some(a.result)
             }
-            _ => None,
+            m => {
+                heard.hear(m);
+                None
+            }
         });
+        // Motor and actuator tests stop one motor after the other: a refused
+        // stop must not hold up the next one by waiting for the reason.
+        let hurry = match cmd {
+            MavCmd::MAV_CMD_DO_MOTOR_TEST => p[2] == 0.0,
+            MavCmd::MAV_CMD_ACTUATOR_TEST => true,
+            _ => false,
+        };
         match ack {
             Some(MavResult::MAV_RESULT_ACCEPTED) => Ok(()),
-            Some(r) => Err(Error::Rejected(format!("{r:?}"))),
+            Some(r) if hurry => Err(Error::Rejected(format!("{r:?}"))),
+            Some(r) => Err(self.refused(&sub, &mut heard, &recent, r)),
             None => Err(Error::Timeout("calibration")),
         }
     }

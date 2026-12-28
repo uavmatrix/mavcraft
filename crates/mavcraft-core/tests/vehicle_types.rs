@@ -71,6 +71,8 @@ struct FakeState {
     list_late: bool,
     /// A STATUSTEXT sent with every heartbeat.
     text: Option<String>,
+    /// Refuse every command, saying this as ArduPilot does: before the ACK.
+    refuse: Option<String>,
 }
 
 /// A minimal autopilot: heartbeats and position, ACKs every command and
@@ -119,6 +121,7 @@ impl Fake {
             params: Default::default(),
             list_late: false,
             text: None,
+            refuse: None,
         }));
         let got = Arc::new(Mutex::new(Vec::new()));
         let stop = Arc::new(AtomicBool::new(false));
@@ -233,11 +236,26 @@ impl Fake {
                             ) {
                                 got.lock().unwrap().push(Got { cmd: c.command, p });
                             }
+                            let refuse = st.lock().unwrap().refuse.clone();
+                            if let Some(why) = &refuse {
+                                let _ = conn.send(
+                                    &hdr(1),
+                                    &MavMessage::STATUSTEXT(STATUSTEXT_DATA {
+                                        severity: MavSeverity::MAV_SEVERITY_CRITICAL,
+                                        text: why.as_str().into(),
+                                        ..Default::default()
+                                    }),
+                                );
+                            }
                             let _ = conn.send(
                                 &hdr(1),
                                 &MavMessage::COMMAND_ACK(COMMAND_ACK_DATA {
                                     command: c.command,
-                                    result: MavResult::MAV_RESULT_ACCEPTED,
+                                    result: if refuse.is_some() {
+                                        MavResult::MAV_RESULT_FAILED
+                                    } else {
+                                        MavResult::MAV_RESULT_ACCEPTED
+                                    },
                                     ..Default::default()
                                 }),
                             );
@@ -664,6 +682,36 @@ fn commands_that_do_not_apply_are_refused() {
         Err(Error::NotForVehicle(_))
     ));
     assert!(fake.got().is_empty());
+    gcs.disconnect();
+}
+
+#[test]
+fn a_refused_test_or_calibration_says_why() {
+    let (fake, gcs, _ev) = single(15143, AP, MavType::MAV_TYPE_QUADROTOR, None);
+    let refuse = |why: &str| fake.st.lock().unwrap().refuse = Some(why.into());
+    let why = |r: Result<(), Error>| match r {
+        Err(Error::Rejected(w)) => w,
+        r => panic!("not refused: {r:?}"),
+    };
+    refuse("Motor Test: Safety switch");
+    // The second time too: said a moment ago, but as the answer to this command.
+    for _ in 0..2 {
+        assert_eq!(
+            why(gcs.motor_test(1, 5.0, 1.0, 1)),
+            "Motor Test: Safety switch"
+        );
+    }
+    refuse("PreArm: Gyros not healthy");
+    assert_eq!(why(gcs.gyro_cal()), "PreArm: Gyros not healthy");
+    // Stop doesn't wait for a reason: the next motor's stop is due.
+    let t = Instant::now();
+    fake.st.lock().unwrap().refuse = Some("Something else".into());
+    assert_eq!(why(gcs.motor_test_stop(4)), "MAV_RESULT_FAILED");
+    assert!(
+        t.elapsed() < Duration::from_millis(500),
+        "{:?}",
+        t.elapsed()
+    );
     gcs.disconnect();
 }
 
