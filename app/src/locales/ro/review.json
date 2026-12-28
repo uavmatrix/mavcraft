@@ -204,6 +204,7 @@
     "gps": {
       "title": "GPS",
       "noData": "Jurnalul nu conține date GPS.",
+      "noFix": "GPS-ul nu avea fix 3D când vehiculul a fost armat. Modurile care mențin poziția au nevoie de el.",
       "ok": "Fix 3D pe tot zborul, HDOP până la {{hdop}}, cel puțin {{sats}} sateliți.",
       "okPx4": "Fix 3D pe tot zborul, precizie {{eph}} m sau mai bună, cel puțin {{sats}} sateliți.",
       "weak": "Fixul s-a menținut, dar HDOP a ajuns la {{hdop}} sau sateliții au scăzut la {{sats}}. Menținerea poziției poate deriva.",

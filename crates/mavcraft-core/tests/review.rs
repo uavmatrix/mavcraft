@@ -28,6 +28,8 @@ type Rate = fn(f64) -> ([f64; 3], f64);
 struct Opts {
     vibe_z: f64,
     gps_dropout: bool,
+    /// The GPS's Status at a second of the log, when not a 3D fix throughout.
+    gps_status: fn(f64) -> u64,
     motor_max: bool,
     /// A second accelerometer that clips and a second GPS; the first GPS
     /// never gets a fix. The log also drops a message every 10 s.
@@ -58,6 +60,7 @@ impl Default for Opts {
         Opts {
             vibe_z: 12.0,
             gps_dropout: false,
+            gps_status: |_| 3,
             motor_max: false,
             second: false,
             with_err: false,
@@ -216,7 +219,7 @@ fn copter_bin(o: &Opts) -> Vec<u8> {
                 &[
                     V::U(t),
                     V::U(gps),
-                    V::U(if lost { 1 } else { 3 }),
+                    V::U(if lost { 1 } else { (o.gps_status)(s) }),
                     V::U(GMS0 as u64 + i * 100),
                     V::U(GWK as u64),
                     V::U(14),
@@ -581,6 +584,10 @@ fn second_sensors_and_motor_numbers_count() {
     assert_eq!(log.info().start_utc_us, Some(UTC0));
     let r = analyze(&log);
     let get = |id: &str| r.checks.iter().find(|c| c.id == id).unwrap();
+    // The second GPS held its fix all flight.
+    let c = get("gps");
+    assert_eq!((c.status, c.reason), (Status::Pass, "ok"), "{c:?}");
+    assert_eq!(c.fields[0][0], "GPS[1]");
     // The first accelerometer is fine, the second one clipped 7 times. The
     // third is worse but no EKF uses it.
     let c = get("vibration");
@@ -694,6 +701,36 @@ fn board_voltage_counts_while_armed() {
         let c = power(powr, &[("BRD_VBUS_MIN", 4.3)]);
         assert_eq!((c.status, c.reason), (Status::Na, "noData"), "{c:?}");
     }
+}
+
+/// Armed 10-110 s. Only a fix that was there can be lost.
+#[test]
+fn a_flight_without_a_gps_fix_lost_nothing() {
+    let gps = |gps_status| {
+        let o = Opts {
+            gps_status,
+            ..Opts::default()
+        };
+        find_check("gps", o).unwrap()
+    };
+    // Indoors all along, or from before arming.
+    for status in [
+        (|_| 1) as fn(f64) -> u64,
+        |s| if s < 5.0 { 3 } else { 1 },
+        |s| if s < 60.0 { 2 } else { 3 },
+    ] {
+        let c = gps(status);
+        assert_eq!((c.status, c.reason), (Status::Warn, "noFix"), "{c:?}");
+        assert!((c.t.unwrap() - 10.0).abs() < 0.2, "{c:?}");
+        assert_eq!(c.fields[0], ["GPS[0]".to_string(), "Status".to_string()]);
+    }
+    // No GPS on the vehicle.
+    let c = gps(|_| 0);
+    assert_eq!((c.status, c.reason), (Status::Na, "noData"), "{c:?}");
+    // A fix that comes late and goes again is a lost one.
+    let c = gps(|s| if (30.0..60.0).contains(&s) { 3 } else { 1 });
+    assert_eq!((c.status, c.reason), (Status::Fail, "lost"), "{c:?}");
+    assert!((c.t.unwrap() - 60.0).abs() < 0.2, "{c:?}");
 }
 
 fn find_check(id: &str, o: Opts) -> Option<mavcraft_core::review::analysis::Check> {

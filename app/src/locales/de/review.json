@@ -203,6 +203,7 @@
     "gps": {
       "title": "GPS",
       "noData": "Das Protokoll enthält keine GPS-Daten.",
+      "noFix": "Das GPS hatte beim Scharfschalten keinen 3D-Fix. Modi, die die Position halten, brauchen einen.",
       "ok": "3D-Fix während des ganzen Flugs, HDOP bis {{hdop}}, mindestens {{sats}} Satelliten.",
       "okPx4": "3D-Fix während des ganzen Flugs, Genauigkeit {{eph}} m oder besser, mindestens {{sats}} Satelliten.",
       "weak": "Der Fix hielt, aber HDOP erreichte {{hdop}} oder die Satelliten fielen auf {{sats}}. Die Positionshaltung kann driften.",

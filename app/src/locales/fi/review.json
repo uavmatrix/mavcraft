@@ -203,6 +203,7 @@
     "gps": {
       "title": "GPS",
       "noData": "Lokissa ei ole GPS-dataa.",
+      "noFix": "GPS:llä ei ollut 3D-kiinnitystä, kun kulkuneuvo armattiin. Paikan pitävät tilat tarvitsevat sen.",
       "ok": "3D-kiinnitys koko lennon ajan, HDOP enintään {{hdop}}, vähintään {{sats}} satelliittia.",
       "okPx4": "3D-kiinnitys koko lennon ajan, tarkkuus {{eph}} m tai parempi, vähintään {{sats}} satelliittia.",
       "weak": "Kiinnitys pysyi, mutta HDOP nousi arvoon {{hdop}} tai satelliitteja putosi {{sats}}:een. Sijainnin pitäminen voi heittää.",

@@ -203,6 +203,7 @@
     "gps": {
       "title": "GPS",
       "noData": "The log has no GPS data.",
+      "noFix": "The GPS had no 3D fix when the vehicle armed. Modes that hold position need one.",
       "ok": "3D fix all flight, HDOP up to {{hdop}}, at least {{sats}} satellites.",
       "okPx4": "3D fix all flight, accuracy {{eph}} m or better, at least {{sats}} satellites.",
       "weak": "The fix held, but HDOP reached {{hdop}} or satellites dropped to {{sats}}. Position hold may wander.",

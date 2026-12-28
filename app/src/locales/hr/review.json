@@ -204,6 +204,7 @@
     "gps": {
       "title": "GPS",
       "noData": "Zapis nema GPS podatke.",
+      "noFix": "GPS nije imao 3D fiks kad je vozilo armirano. Načini koji drže položaj ga trebaju.",
       "ok": "3D fiks cijeli let, HDOP do {{hdop}}, najmanje {{sats}} satelita.",
       "okPx4": "3D fiks cijeli let, točnost {{eph}} m ili bolja, najmanje {{sats}} satelita.",
       "weak": "Fiks se održao, ali HDOP je dosegao {{hdop}} ili su sateliti pali na {{sats}}. Držanje pozicije može lutati.",

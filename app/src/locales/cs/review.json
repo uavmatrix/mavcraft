@@ -205,6 +205,7 @@
     "gps": {
       "title": "GPS",
       "noData": "Log neobsahuje data GPS.",
+      "noFix": "GPS nemělo při zbrojení vozidla 3D fix. Režimy, které drží polohu, ho potřebují.",
       "ok": "3D fix po celý let, HDOP až {{hdop}}, alespoň {{sats}} satelitů.",
       "okPx4": "3D fix po celý let, přesnost {{eph}} m nebo lepší, alespoň {{sats}} satelitů.",
       "weak": "Fix se udržel, ale HDOP dosáhlo {{hdop}} nebo satelity klesly na {{sats}}. Držení pozice může driftovat.",

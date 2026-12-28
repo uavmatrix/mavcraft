@@ -204,6 +204,7 @@
     "gps": {
       "title": "GPS",
       "noData": "Le journal ne contient pas de données GPS.",
+      "noFix": "Le GPS n'avait pas de fix 3D quand le véhicule a été armé. Les modes qui tiennent la position en ont besoin.",
       "ok": "Fix 3D pendant tout le vol, HDOP jusqu'à {{hdop}}, au moins {{sats}} satellites.",
       "okPx4": "Fix 3D pendant tout le vol, précision de {{eph}} m ou mieux, au moins {{sats}} satellites.",
       "weak": "Le fix a tenu, mais le HDOP a atteint {{hdop}} ou les satellites sont tombés à {{sats}}. Le maintien de position peut dériver.",

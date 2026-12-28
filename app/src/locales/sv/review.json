@@ -203,6 +203,7 @@
     "gps": {
       "title": "GPS",
       "noData": "Loggen har inga GPS-data.",
+      "noFix": "GPS:en hade inget 3D-fix när farkosten armerades. Lägen som håller positionen behöver det.",
       "ok": "3D-fix hela flygningen, HDOP upp till {{hdop}}, minst {{sats}} satelliter.",
       "okPx4": "3D-fix hela flygningen, noggrannhet {{eph}} m eller bättre, minst {{sats}} satelliter.",
       "weak": "Fixen höll, men HDOP nådde {{hdop}} eller satelliterna sjönk till {{sats}}. Positionshållningen kan vandra.",

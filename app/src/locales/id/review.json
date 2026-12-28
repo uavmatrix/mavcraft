@@ -203,6 +203,7 @@
     "gps": {
       "title": "GPS",
       "noData": "Log tidak memiliki data GPS.",
+      "noFix": "GPS tidak punya fix 3D saat kendaraan di-arm. Mode yang menahan posisi membutuhkannya.",
       "ok": "Fix 3D sepanjang penerbangan, HDOP hingga {{hdop}}, minimal {{sats}} satelit.",
       "okPx4": "Fix 3D sepanjang penerbangan, akurasi {{eph}} m atau lebih baik, minimal {{sats}} satelit.",
       "weak": "Fix bertahan, tetapi HDOP mencapai {{hdop}} atau satelit turun ke {{sats}}. Penahanan posisi mungkin melenceng.",

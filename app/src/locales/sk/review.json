@@ -205,6 +205,7 @@
     "gps": {
       "title": "GPS",
       "noData": "Záznam neobsahuje údaje GPS.",
+      "noFix": "GPS nemalo 3D signál, keď sa vozidlo armovalo. Režimy, ktoré držia polohu, ho potrebujú.",
       "ok": "Pevný 3D signál počas celého letu, HDOP do {{hdop}}, najmenej {{sats}} satelitov.",
       "okPx4": "Pevný 3D signál počas celého letu, presnosť {{eph}} m alebo lepšia, najmenej {{sats}} satelitov.",
       "weak": "Signál sa udržal, ale HDOP dosiahol {{hdop}} alebo počet satelitov klesol na {{sats}}. Udržiavanie polohy môže driftovať.",
