@@ -5199,6 +5199,11 @@
       "body": "Kulkuneuvo on lukitsematon. Tämä sulkee sen yhteyden, mikä voi laukaista sen GCS-failsafen (paluu tai lasku).",
       "ok": "Poistu yhteydestä"
     },
+    "satelliteLinkArmed": {
+      "title": "Merkitäänkö yhteys lukitsemattomaan kulkuneuvoon satelliittiyhteydeksi?",
+      "body": "Kulkuneuvo on lukitsematon. Satelliittiyhteydellä lähetetään vain komentoja, ei heartbeat-viestiä, mikä voi laukaista sen GCS-failsafen (paluu tai lasku).",
+      "ok": "Merkitse satelliittiyhteydeksi"
+    },
     "safetyOff": {
       "title": "Kytketäänkö turvakytkin pois päältä?",
       "body": "Lähdöt aktivoituvat: moottorit ja servot voivat liikkua, kun kulkuneuvo on lukitsematon.",

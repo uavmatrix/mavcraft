@@ -5199,6 +5199,11 @@
       "body": "Araç kilidi açık. Bu, bağlantısını kapatır ve aracın YKİ failsafe'ini (dönüş veya iniş) tetikleyebilir.",
       "ok": "Bağlantıdan ayrıl"
     },
+    "satelliteLinkArmed": {
+      "title": "Kilidi açık bir araca olan bağlantı uydu bağlantısı olarak işaretlensin mi?",
+      "body": "Araç kilidi açık. Uydu bağlantısında yalnızca komutlar gönderilir, heartbeat gönderilmez; bu, aracın YKİ failsafe'ini (dönüş veya iniş) tetikleyebilir.",
+      "ok": "Uydu bağlantısı olarak işaretle"
+    },
     "safetyOff": {
       "title": "Güvenlik anahtarı kapatılsın mı?",
       "body": "Çıkışlar canlı olur: araç kilidi açıkken motorlar ve servolar hareket edebilir.",

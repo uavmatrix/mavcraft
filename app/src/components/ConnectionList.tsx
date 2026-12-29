@@ -21,7 +21,7 @@ import { userDisconnected } from "../lib/demo";
 import { closeReplay, useLogs } from "../lib/logs";
 import { MAX_LINK_NAME, linkName, setLinkName } from "../lib/linkNames";
 import { linkAddress, linkText, linkTransport } from "../lib/linkLabel";
-import { formatBytes, hlLinkFor, hlState, isHighLatency, setHighLatency, totalBytes, useHighLatency } from "../lib/highLatency";
+import { formatBytes, hlLinkFor, hlState, isHighLatency, toggleHighLatency, totalBytes, useHighLatency } from "../lib/highLatency";
 import type { HighLatencyLink } from "../lib/core";
 import { firmwareKey } from "../lib/acfly";
 import { openClash } from "./LinkClashPrompt";
@@ -490,7 +490,7 @@ function RowMenu({ url, id, removable, armed, onRename }: { url: string; id: str
               title={t("highLatency.menuHint")}
               onClick={() => {
                 setOpen(false);
-                setHighLatency(url, !isHighLatency(url));
+                void toggleHighLatency(url);
               }}
             >
               <SatelliteDish size={12} className="text-dim" />

@@ -5198,6 +5198,11 @@
       "body": "The vehicle is armed. This closes its link, which can trigger its GCS failsafe (return or land).",
       "ok": "Leave the link"
     },
+    "satelliteLinkArmed": {
+      "title": "Mark the link to an armed vehicle as a satellite link?",
+      "body": "The vehicle is armed. On a satellite link only commands are sent, no heartbeat, which can trigger its GCS failsafe (return or land).",
+      "ok": "Mark as satellite link"
+    },
     "safetyOff": {
       "title": "Turn the safety switch off?",
       "body": "The outputs go live: motors and servos can move when the vehicle is armed.",

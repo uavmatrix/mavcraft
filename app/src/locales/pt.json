@@ -5254,6 +5254,11 @@
       "body": "O veículo está armado. Isso fecha o link dele, o que pode acionar o failsafe de GCS (retorno ou pouso).",
       "ok": "Deixar o link"
     },
+    "satelliteLinkArmed": {
+      "title": "Marcar o link de um veículo armado como enlace por satélite?",
+      "body": "O veículo está armado. Em um enlace por satélite só vão comandos, sem heartbeat, o que pode acionar o failsafe de GCS (retorno ou pouso).",
+      "ok": "Marcar como enlace por satélite"
+    },
     "safetyOff": {
       "title": "Desligar a chave de segurança?",
       "body": "As saídas ficam ativas: motores e servos podem se mover com o veículo armado.",

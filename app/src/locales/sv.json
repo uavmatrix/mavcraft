@@ -5197,6 +5197,11 @@
       "body": "Farkosten är armerad. Det här stänger dess länk, vilket kan utlösa dess GCS-failsafe (återvändning eller landning).",
       "ok": "Lämna länken"
     },
+    "satelliteLinkArmed": {
+      "title": "Markera länken till en armerad farkost som satellitlänk?",
+      "body": "Farkosten är armerad. Över en satellitlänk skickas bara kommandon, ingen heartbeat, vilket kan utlösa dess GCS-failsafe (återvändning eller landning).",
+      "ok": "Markera som satellitlänk"
+    },
     "safetyOff": {
       "title": "Stäng av säkerhetsbrytaren?",
       "body": "Utgångarna blir aktiva: motorer och servon kan röra sig när farkosten är armerad.",

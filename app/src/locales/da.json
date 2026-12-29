@@ -5197,6 +5197,11 @@
       "body": "Køretøjet er armeret. Dette lukker dets forbindelse, hvilket kan udløse dets GCS-failsafe (retur eller landing).",
       "ok": "Forlad forbindelsen"
     },
+    "satelliteLinkArmed": {
+      "title": "Markér forbindelsen til et armeret køretøj som satellitforbindelse?",
+      "body": "Køretøjet er armeret. Over en satellitforbindelse sendes kun kommandoer, ingen heartbeat, hvilket kan udløse dets GCS-failsafe (retur eller landing).",
+      "ok": "Markér som satellitforbindelse"
+    },
     "safetyOff": {
       "title": "Slå sikkerhedskontakten fra?",
       "body": "Udgangene bliver aktive: motorer og servoer kan bevæge sig, når køretøjet er armeret.",

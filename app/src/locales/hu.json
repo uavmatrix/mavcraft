@@ -5198,6 +5198,11 @@
       "body": "A jármű élesítve van. Ez bezárja a kapcsolatát, ami kiválthatja a GCS failsafe-jét (visszatérés vagy leszállás).",
       "ok": "Kapcsolat elhagyása"
     },
+    "satelliteLinkArmed": {
+      "title": "Műholdas kapcsolatnak jelöli az élesített jármű kapcsolatát?",
+      "body": "A jármű élesítve van. Műholdas kapcsolaton csak parancsok mennek ki, heartbeat nem, ami kiválthatja a GCS failsafe-jét (visszatérés vagy leszállás).",
+      "ok": "Megjelölés műholdasként"
+    },
     "safetyOff": {
       "title": "Kikapcsolja a biztonsági kapcsolót?",
       "body": "A kimenetek élesek lesznek: a motorok és szervók mozoghatnak, ha a jármű élesítve van.",

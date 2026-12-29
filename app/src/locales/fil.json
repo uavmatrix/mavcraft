@@ -5199,6 +5199,11 @@
       "body": "Naka-arm ang sasakyan. Isasara nito ang link nito, na maaaring mag-trigger ng GCS failsafe nito (bumalik o lumapag).",
       "ok": "Iwan ang link"
     },
+    "satelliteLinkArmed": {
+      "title": "Markahan bilang satellite link ang link sa sasakyang naka-arm?",
+      "body": "Naka-arm ang sasakyan. Sa satellite link, mga command lang ang ipinapadala, walang heartbeat, na maaaring mag-trigger ng GCS failsafe nito (bumalik o lumapag).",
+      "ok": "Markahan bilang satellite link"
+    },
     "safetyOff": {
       "title": "I-off ang safety switch?",
       "body": "Magiging live ang mga output: maaaring gumalaw ang mga motor at servo kapag naka-arm ang sasakyan.",

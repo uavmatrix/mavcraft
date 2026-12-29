@@ -5253,6 +5253,11 @@
       "body": "Vehiculul este armat. Aceasta închide legătura lui, ceea ce poate declanșa failsafe-ul GCS (revenire sau aterizare).",
       "ok": "Părăsește legătura"
     },
+    "satelliteLinkArmed": {
+      "title": "Marcați legătura cu un vehicul armat ca legătură prin satelit?",
+      "body": "Vehiculul este armat. Pe o legătură prin satelit se trimit doar comenzi, fără heartbeat, ceea ce poate declanșa failsafe-ul GCS (revenire sau aterizare).",
+      "ok": "Marchează ca legătură prin satelit"
+    },
     "safetyOff": {
       "title": "Opriți comutatorul de siguranță?",
       "body": "Ieșirile devin active: motoarele și servo-urile se pot mișca cât timp vehiculul este armat.",
