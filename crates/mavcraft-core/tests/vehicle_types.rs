@@ -229,14 +229,21 @@ impl Fake {
                                 }
                             }
                             // Stream-rate housekeeping is the same on every vehicle; record the rest.
-                            if !matches!(
+                            let housekeeping = matches!(
                                 c.command,
                                 MavCmd::MAV_CMD_SET_MESSAGE_INTERVAL
                                     | MavCmd::MAV_CMD_REQUEST_MESSAGE
-                            ) {
+                            );
+                            if !housekeeping {
                                 got.lock().unwrap().push(Got { cmd: c.command, p });
                             }
-                            let refuse = st.lock().unwrap().refuse.clone();
+                            // Only what a test sends is refused. The core asks for its
+                            // streams in the background all along, and a reason given
+                            // for one of those was said before the test's command.
+                            let refuse = match housekeeping {
+                                true => None,
+                                false => st.lock().unwrap().refuse.clone(),
+                            };
                             if let Some(why) = &refuse {
                                 let _ = conn.send(
                                     &hdr(1),
@@ -694,6 +701,8 @@ fn a_refused_test_or_calibration_says_why() {
         r => panic!("not refused: {r:?}"),
     };
     refuse("Motor Test: Safety switch");
+    // The core's stream requests go on meanwhile: they must not be answered with it.
+    std::thread::sleep(Duration::from_millis(400));
     // The second time too: said a moment ago, but as the answer to this command.
     for _ in 0..2 {
         assert_eq!(
