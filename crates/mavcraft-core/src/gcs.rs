@@ -3199,6 +3199,13 @@ impl Gcs {
         self.inner.params.lock().unwrap().list()
     }
 
+    /// The parameters as the pages show them: the whole list, also while it
+    /// is read again and [`Self::params`] only has what has arrived so far.
+    /// A parameter file is saved from this.
+    pub fn params_held(&self) -> Vec<Param> {
+        self.inner.params.lock().unwrap().held()
+    }
+
     /// The vehicle whose whole parameter list is held now (none while it
     /// downloads, or before any vehicle): what a window opened later shows.
     pub fn params_owner(&self) -> Option<u8> {

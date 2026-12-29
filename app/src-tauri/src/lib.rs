@@ -941,7 +941,9 @@ async fn set_param(
 async fn save_params(state: State<'_, AppState>, names: Option<Vec<String>>) -> CmdResult<bool> {
     let only: Option<std::collections::HashSet<String>> = names.map(|n| n.into_iter().collect());
     let mut text = String::new();
-    for p in state.gcs.params() {
+    // The list on the page, not only what a new read has brought in so far:
+    // saved during a refresh the file was empty or half.
+    for p in state.gcs.params_held() {
         if only.as_ref().is_some_and(|o| !o.contains(&p.name)) {
             continue;
         }
