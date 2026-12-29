@@ -2831,6 +2831,13 @@ impl Gcs {
                 if (have - alt).abs() >= 0.5 {
                     self.set_param(PLANE_TAKEOFF_ALT, alt)?;
                 }
+                // Still in TAKEOFF from its last flight: leave the mode, so
+                // that the takeoff below enters it again with this height.
+                let t = self.telemetry();
+                if let Some(m) = autopilot::mode_before_plane_takeoff(t.armed, &t.mode) {
+                    still()?;
+                    self.set_mode_on(kind, m)?;
+                }
             }
             Takeoff::GuidedNavTakeoff => {
                 if !self.telemetry().mode.eq_ignore_ascii_case("GUIDED") {

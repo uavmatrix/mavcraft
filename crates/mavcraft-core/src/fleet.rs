@@ -4080,6 +4080,11 @@ impl Gcs {
             if !self.write_param_on(job, v, crate::gcs::PLANE_TAKEOFF_ALT, 1.0, m)? {
                 return Err(Error::UnknownParam(crate::gcs::PLANE_TAKEOFF_ALT.into()));
             }
+            // Still in TAKEOFF from its last flight: leave the mode, so that
+            // it is entered again below with this height.
+            if let Some(m) = autopilot::mode_before_plane_takeoff(tel.armed, &tel.mode) {
+                self.mode_to(job, v, m)?;
+            }
             if !tel.armed {
                 self.arm_to(job, v, true)?;
             }
