@@ -1,9 +1,10 @@
 // Arm/disarm, takeoff, return, land, mission start and flight modes.
 import { changeMode, missionOrArm, takeoffOrArm } from "../lib/armFirst";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { core } from "../lib/core";
 import { run } from "../lib/actions";
+import { CONFIRM_WINDOW_MS, confirmPress } from "../lib/confirmTwice";
 import { useApp } from "../lib/store";
 import { setTakeoffHeight, useTakeoffHeight } from "../lib/takeoffHeight";
 import { fmtAlt, fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
@@ -21,24 +22,36 @@ import { modeLabelOf } from "../lib/modeLabel";
 import { flightButtons } from "../lib/vehicleButtons";
 import { armsAndTakesOffInOneStep, interlock } from "../lib/heli";
 
-/** A button that needs a second click within 3 s, for actions that move the vehicle. */
+/**
+ * A button that needs a second press within 3 s, for actions that move the
+ * vehicle. A double click or double tap is one press: the second one counts
+ * only once the new label could be read (lib/confirmTwice.ts).
+ */
 export function ConfirmButton({ className = "", onConfirm, children, confirmText, disabled }: { className?: string; onConfirm: () => void; children: React.ReactNode; confirmText: string; disabled?: boolean }) {
-  const [armed, setArmed] = useState(false);
+  // When it started asking for the second press; null while it shows its own label.
+  const [askedAt, setAskedAt] = useState<number | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const asking = askedAt !== null;
   return (
     <button
       disabled={disabled}
-      className={`${className} ${armed ? "ring-2 ring-warn" : ""}`}
+      className={`${className} ${asking ? "ring-2 ring-warn" : ""}`}
       onClick={() => {
-        if (armed) {
-          setArmed(false);
+        const now = performance.now();
+        const press = confirmPress(askedAt, now);
+        if (press === "ignore") return;
+        clearTimeout(timer.current);
+        if (press === "confirm") {
+          setAskedAt(null);
           onConfirm();
         } else {
-          setArmed(true);
-          setTimeout(() => setArmed(false), 3000);
+          setAskedAt(now);
+          timer.current = setTimeout(() => setAskedAt(null), CONFIRM_WINDOW_MS);
         }
       }}
     >
-      {armed ? confirmText : children}
+      {asking ? confirmText : children}
     </button>
   );
 }
