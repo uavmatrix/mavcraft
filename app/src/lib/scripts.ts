@@ -75,8 +75,11 @@ export function parseLuaError(text: string): LuaError | null {
   const at = rest.indexOf(".lua");
   if (at < 0) return { script: null, line: null, message: rest.trim() };
   const head = rest.slice(0, at);
-  const start = Math.max(head.lastIndexOf("/"), head.lastIndexOf(" ")) + 1;
-  const token = head.lastIndexOf(" ") + 1;
+  // The path starts after the last space before its first '/': folder and file
+  // names can have spaces ("my script (1).lua"). A bare name runs back to a space.
+  const slash = head.indexOf("/");
+  const token = (slash < 0 ? head : head.slice(0, slash)).lastIndexOf(" ") + 1;
+  const start = slash < 0 ? token : head.lastIndexOf("/") + 1;
   const prefix = rest.slice(0, token).trim();
   let tail = rest.slice(at + 4);
   let line: number | null = null;

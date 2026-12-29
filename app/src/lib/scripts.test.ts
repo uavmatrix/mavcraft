@@ -17,6 +17,17 @@ describe("Lua errors", () => {
     expect(parseLuaError("Lua: Unable to allocate a heap")).toEqual({ script: null, line: null, message: "Unable to allocate a heap" });
   });
 
+  it("keeps the spaces of a file or folder name", () => {
+    // A file downloaded twice is "name (1).lua"; the name came out as "(1).lua" and its error under no script.
+    expect(parseLuaError("Lua: Error: ./scripts/bad script.lua:1: unexpected symbol near '='")).toEqual({ script: "bad script.lua", line: 1, message: "unexpected symbol near '='" });
+    expect(parseLuaError("Lua: /APM/scripts/my scripts/terrain brake (1).lua:12: boom")).toEqual({ script: "terrain brake (1).lua", line: 12, message: "boom" });
+    expect(parseLuaError("Lua: ./scripts/my slow.lua exceeded time limit")).toEqual({ script: "my slow.lua", line: null, message: "exceeded time limit" });
+    expect(parseLuaError("Lua: Insufficent memory loading ./scripts/my big.lua")).toEqual({ script: "my big.lua", line: null, message: "Insufficent memory loading" });
+    const lines = [line("Lua: Error: ./scripts/bad script.lua:1: unexpected symbol near '='", 2)];
+    expect(scriptStatus("bad script.lua", lines, new Set(), true)).toBe("error");
+    expect(scriptStatus("script.lua", lines, new Set(), true)).toBe("ok");
+  });
+
   it("ignores engine info and script output", () => {
     expect(parseLuaError("Lua: State memory usage: 4824")).toBeNull();
     expect(parseLuaError("Lua: Running ./scripts/a.lua")).toBeNull();
