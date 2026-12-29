@@ -5,7 +5,7 @@ import type { MissionItem } from "./core";
 import { useApp, live } from "./store";
 import { vehicleHomeKey, withVehicleHome } from "./homeItem";
 import { missionProgress, type MissionProgress } from "./missionProgress";
-import { syncView, usePlanOnVehicle } from "./planOnVehicle";
+import { syncView, usePlanOnVehicle, vehiclePlan } from "./planOnVehicle";
 import { routeVertices, type Vertex } from "./terrainProfile";
 
 export const useMissionProgress = create<{ p: MissionProgress | null; route: Vertex[] }>(() => ({ p: null, route: [] }));
@@ -25,7 +25,7 @@ export function refreshMissionProgress(now: number) {
   const t = live.t;
   const cur = useMissionProgress.getState();
   // Only for the mission the vehicle holds: an edited or another plan on screen isn't what it flies.
-  const held = !!t?.armed && syncView(mission, t.sysid, { missionId: t.mission_id ?? 0, total: t.mission_total ?? null }, usePlanOnVehicle.getState()).kind === "onVehicle";
+  const held = !!t?.armed && syncView(mission, t.sysid, vehiclePlan(t), usePlanOnVehicle.getState()).kind === "onVehicle";
   if (!held) {
     if (cur.p) useMissionProgress.setState({ p: null });
     return;

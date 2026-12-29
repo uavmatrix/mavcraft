@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import i18n from "../i18n";
-import type { MissionItem } from "./core";
+import type { MissionItem, Telemetry } from "./core";
 
 const t = i18n.t.bind(i18n);
 
@@ -84,7 +84,19 @@ export interface VehiclePlan {
   missionId: number;
   /** Items without home (total), null when not sent. */
   total: number | null;
+  /** The vehicle says it holds no mission (mission_state 1). ArduPilot sends no total then. */
+  empty?: boolean;
 }
+
+/** MISSION_CURRENT.mission_state: the vehicle holds no mission. */
+const NO_MISSION = 1;
+
+/** What `t` says about the plan its vehicle holds. */
+export const vehiclePlan = (t: Pick<Telemetry, "mission_id" | "mission_total" | "mission_state"> | null | undefined): VehiclePlan => ({
+  missionId: t?.mission_id ?? 0,
+  total: t?.mission_total ?? null,
+  empty: t?.mission_state === NO_MISSION,
+});
 
 /**
  * What the chip shows for `items` against vehicle `sysid`. A plan replaced
@@ -104,6 +116,8 @@ export function syncView(items: MissionItem[], sysid: number | null | undefined,
   if (settled && !s.count && vp.total) return { kind: "changedOnVehicle" };
   // Without an id, the count: the plan PX4 holds can differ in count from the one on screen, but PX4 sends ids.
   if (settled && !vp.missionId && vp.total != null && vp.total !== s.count) return { kind: "changedOnVehicle" };
+  // It says it holds no mission: erased from elsewhere, or another aircraft now answers on this id.
+  if (settled && s.count && vp.empty) return { kind: "changedOnVehicle" };
   // Nothing on the vehicle (erased) and nothing on screen: nothing to say.
   if (!s.count && items.length < 2) return { kind: "unknown" };
   if (planSignature(items) !== s.sig) return { kind: "edited" };
@@ -119,6 +133,15 @@ export function startWrite(sysid: number): number {
 /** Links closed: forget what each vehicle held (a new link may bring another aircraft on the same id). */
 export function forgetVehicles() {
   usePlanOnVehicle.setState((st) => ({ synced: {}, writing: null, failed: null, epoch: st.epoch + 1 }));
+}
+
+/** Another aircraft answers on `sysid` now (a copter swapped for a plane on the same id): what the old one held says nothing about it. */
+export function forgetVehicle(sysid: number) {
+  const st = usePlanOnVehicle.getState();
+  if (!(sysid in st.synced) && st.failed?.sysid !== sysid) return;
+  const synced = { ...st.synced };
+  delete synced[sysid];
+  usePlanOnVehicle.setState({ synced, failed: st.failed?.sysid === sysid ? null : st.failed });
 }
 
 /** The vehicle accepted `items`; `missionId` is its id for them (0 = none sent). */
