@@ -8,7 +8,7 @@ import { core } from "./core";
 import { openPreview, runPlan, useFleet, vehicleName } from "./fleet";
 import { formationWingmen } from "./formation";
 import { MAX_ORBIT_RADIUS, MIN_ORBIT_RADIUS, planAction, type ActionKind, type PlanOptions } from "./fleetPlan";
-import { holdsPlan, usePlanOnVehicle } from "./planOnVehicle";
+import { holdsPlan, saysNoMission, usePlanOnVehicle } from "./planOnVehicle";
 import { guarded } from "./safety";
 import { live, useApp } from "./store";
 
@@ -340,7 +340,9 @@ export function jumpToRow(seq: number) {
   const to = mapTargets();
   const { synced } = usePlanOnVehicle.getState();
   const { mission, toast } = useApp.getState();
-  if (!to.every((s) => holdsPlan(synced, s, mission))) return toast("info", t("wpMenu.writeFirst"));
+  const vehicles = useFleet.getState().vehicles;
+  const holds = (s: number) => holdsPlan(synced, s, mission, saysNoMission(vehicles.find((v) => v.sysid === s)));
+  if (!to.every(holds)) return toast("info", t("wpMenu.writeFirst"));
   mapCommand("missionCurrent", { seq }, false, to);
 }
 

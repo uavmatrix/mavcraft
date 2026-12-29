@@ -60,8 +60,26 @@ export function planSignature(items: MissionItem[]): string {
   return items.slice(1).map(itemKey).join(";");
 }
 
-/** Whether `sysid` holds exactly this plan, so that a row number here means the same item there. */
-export const holdsPlan = (synced: PlanOnVehicleState["synced"], sysid: number | undefined, items: MissionItem[]) => sysid !== undefined && synced[sysid]?.sig === planSignature(items);
+/** MISSION_CURRENT.mission_state: the vehicle holds no mission. */
+const NO_MISSION = 1;
+
+/**
+ * Whether the vehicle itself says it holds no mission. ArduPilot sends no
+ * item count then, so this is the only sign of an erased plan. Not taken
+ * from PX4, which is told apart by its plan id.
+ */
+export const saysNoMission = (v: { firmware?: string | null; mission_state?: number } | null | undefined): boolean => !!v && v.firmware !== "px4" && v.mission_state === NO_MISSION;
+
+/**
+ * Whether `sysid` holds exactly this plan, so that a row number here means
+ * the same item there. `empty`: the vehicle says it holds no mission
+ * ([`saysNoMission`]), so the plan written to it is gone.
+ */
+export function holdsPlan(synced: PlanOnVehicleState["synced"], sysid: number | undefined, items: MissionItem[], empty = false, now = Date.now()): boolean {
+  const s = sysid === undefined ? undefined : synced[sysid];
+  if (!s || s.sig !== planSignature(items)) return false;
+  return !(empty && s.count > 0 && now - s.at > SETTLE_MS);
+}
 
 export type SyncView =
   | { kind: "writing" }
@@ -84,18 +102,15 @@ export interface VehiclePlan {
   missionId: number;
   /** Items without home (total), null when not sent. */
   total: number | null;
-  /** The vehicle says it holds no mission (mission_state 1). ArduPilot sends no total then. */
+  /** The vehicle says it holds no mission ([`saysNoMission`]). */
   empty?: boolean;
 }
 
-/** MISSION_CURRENT.mission_state: the vehicle holds no mission. */
-const NO_MISSION = 1;
-
 /** What `t` says about the plan its vehicle holds. */
-export const vehiclePlan = (t: Pick<Telemetry, "mission_id" | "mission_total" | "mission_state"> | null | undefined): VehiclePlan => ({
+export const vehiclePlan = (t: Pick<Telemetry, "firmware" | "mission_id" | "mission_total" | "mission_state"> | null | undefined): VehiclePlan => ({
   missionId: t?.mission_id ?? 0,
   total: t?.mission_total ?? null,
-  empty: t?.mission_state === NO_MISSION,
+  empty: saysNoMission(t),
 });
 
 /**

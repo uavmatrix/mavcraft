@@ -66,7 +66,7 @@ import {
 } from "../lib/mapTools";
 import type { FleetVehicle } from "../lib/core";
 import { fmtDist, MAX_ORBIT_RADIUS, MIN_ORBIT_RADIUS } from "../lib/fleetPlan";
-import { holdsPlan, usePlanOnVehicle } from "../lib/planOnVehicle";
+import { holdsPlan, saysNoMission, usePlanOnVehicle } from "../lib/planOnVehicle";
 import { live, useApp } from "../lib/store";
 import { fmtNum, unitOf } from "../lib/units";
 import { isolate } from "../lib/bidi";
@@ -159,7 +159,7 @@ function MapMenu({ x, y, lat, lon, amsl, video }: MapMenuAt) {
 
   // Mission items to jump to: everything after home, and JUMP_TAG items by tag.
   const jumpItems = mission.map((it, i) => ({ it, i })).filter(({ it, i }) => i > 0 && (isNavWithPosition(it) || it.command === JUMP_TAG));
-  const sameOnVehicle = tv.length === 1 && holdsPlan(synced, tv[0].sysid, mission);
+  const sameOnVehicle = tv.length === 1 && holdsPlan(synced, tv[0].sysid, mission, saysNoMission(tv[0]));
   const jumpHint = noVehicle ?? (tv.length > 1 ? t("mapMenu.jumpOne") : !jumpItems.length ? t("mapMenu.noMission") : sameOnVehicle ? t("mapMenu.jumpHint") : t("wpMenu.writeFirst"));
   const itemName = (cmd: number) => {
     const def = commandDef(cmd);
