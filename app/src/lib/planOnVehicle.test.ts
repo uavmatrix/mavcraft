@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { MissionItem } from "./core";
-import { forgetVehicles, holdsPlan, missionRefusalText, planSignature, readFrom, startWrite, syncView, usePlanOnVehicle, writeFailed, wrote } from "./planOnVehicle";
+import { forgetVehicle, forgetVehicles, holdsPlan, missionRefusalText, planSignature, readFrom, saysNoMission, startWrite, syncView, usePlanOnVehicle, vehiclePlan, writeFailed, wrote } from "./planOnVehicle";
 
 const wp = (seq: number, x: number, y: number, z = 20): MissionItem => ({ seq, frame: 3, command: 16, param1: 0, param2: 0, param3: 0, param4: 0, x, y, z });
 const home = { ...wp(0, 59.9, 10.7, 0), frame: 0 };
@@ -85,6 +85,49 @@ describe("plan on the vehicle", () => {
     // Just after the write the vehicle may still report the old plan's count.
     expect(view(plan, 1, 0, 7, 2000).kind).toBe("onVehicle");
     expect(view(plan, 1, 0, 7, 5000).kind).toBe("changedOnVehicle");
+  });
+
+  it("sees that the vehicle holds no mission any more, once settled", () => {
+    wrote(1, plan, 0, 1000);
+    const st = () => usePlanOnVehicle.getState();
+    // ArduPilot with an empty mission: no total (the core gives null), mission_state 1.
+    const empty = vehiclePlan({ firmware: "ardupilot", mission_id: 0, mission_total: null, mission_state: 1 });
+    expect(empty).toEqual({ missionId: 0, total: null, empty: true });
+    // Just after the write the vehicle may still say what it said before it.
+    expect(syncView(plan, 1, empty, st(), 2000).kind).toBe("onVehicle");
+    expect(syncView(plan, 1, empty, st(), 5000).kind).toBe("changedOnVehicle");
+    // Holding one, or not saying: as before.
+    for (const mission_state of [0, 2, 3, 4, 5, undefined]) {
+      expect(syncView(plan, 1, vehiclePlan({ firmware: "ardupilot", mission_id: 0, mission_total: 2, mission_state }), st(), 5000).kind, String(mission_state)).toBe("onVehicle");
+    }
+    expect(syncView(plan, 1, vehiclePlan(null), st(), 5000).kind).toBe("onVehicle");
+    // PX4 is told apart by its plan id: it can say "no mission" of a plan it holds but won't fly.
+    expect(vehiclePlan({ firmware: "px4", mission_id: 7, mission_total: null, mission_state: 1 }).empty).toBe(false);
+    // A row number means nothing on a vehicle that lost the plan ("fly to this waypoint" in the map menus).
+    const holds = (empty: boolean, now: number) => holdsPlan(st().synced, 1, plan, empty, now);
+    expect(holds(false, 5000)).toBe(true);
+    expect(holds(true, 2000)).toBe(true);
+    expect(holds(true, 5000)).toBe(false);
+    expect(saysNoMission({ firmware: "ardupilot", mission_state: 1 })).toBe(true);
+    expect(saysNoMission({ firmware: "ardupilot", mission_state: 2 })).toBe(false);
+    expect(saysNoMission({ firmware: "px4", mission_state: 1 })).toBe(false);
+    expect(saysNoMission(undefined)).toBe(false);
+    // Erased from here: an empty vehicle is what was asked for.
+    wrote(1, [home], 0, 1000);
+    expect(syncView([home], 1, empty, st(), 5000).kind).toBe("unknown");
+  });
+
+  it("forgets the plan of a vehicle that was swapped for another on the same id", () => {
+    wrote(1, plan, 0, 1000);
+    wrote(2, plan, 0, 1000);
+    startWrite(1);
+    writeFailed({ sysid: 1, text: "Not written", item: 2 });
+    forgetVehicle(1);
+    expect(view(plan, 1).kind).toBe("unknown");
+    expect(holdsPlan(usePlanOnVehicle.getState().synced, 1, plan)).toBe(false);
+    // The other vehicle keeps its own.
+    expect(view(plan, 2).kind).toBe("onVehicle");
+    expect(holdsPlan(usePlanOnVehicle.getState().synced, 2, plan)).toBe(true);
   });
 
   it("keeps a refusal up until the next write or a read", () => {

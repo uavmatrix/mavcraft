@@ -17,6 +17,7 @@ import {
 import { errorText, loadProfile, popAutopilot, run } from "./actions";
 import { dropVehicleTexts, endLinkLoss } from "./messageLog";
 import { live, useApp, vehicleSwitches } from "./store";
+import { forgetVehicle } from "./planOnVehicle";
 import { keepSquawksOf } from "./transponder";
 import type { TrailPoint } from "./trailLine";
 import type { IconSize } from "./iconSize";
@@ -1020,6 +1021,8 @@ function onFleet(list: FleetVehicle[]) {
         const messages = dropVehicleTexts(s.messages, v.sysid, active);
         if (messages !== s.messages) s.set({ messages });
       }
+      // ...and the plan written to the old one is not on the new one, active or not.
+      if (was !== undefined && was !== kind) forgetVehicle(v.sysid);
       modesKind[v.sysid] = kind;
       useFleet.getState().set({ modes: { ...useFleet.getState().modes, [v.sysid]: [] } });
       void core

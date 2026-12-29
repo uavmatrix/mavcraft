@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { CircleAlert, CircleCheck, Loader2, TriangleAlert, X } from "lucide-react";
 import { useApp } from "../../lib/store";
 import { vehicleName } from "../../lib/fleet";
-import { dismissFailure, syncView, usePlanOnVehicle } from "../../lib/planOnVehicle";
+import { dismissFailure, syncView, usePlanOnVehicle, vehiclePlan } from "../../lib/planOnVehicle";
 import { locale } from "../../lib/locale";
 
 /** How long a fresh "Written" stays highlighted, ms. */
@@ -20,11 +20,13 @@ export function PlanSyncChip() {
   const sysid = useApp((s) => (s.vehicleSeen ? s.t?.sysid : null));
   const missionId = useApp((s) => s.t?.mission_id ?? 0);
   const total = useApp((s) => s.t?.mission_total ?? null);
+  const missionState = useApp((s) => s.t?.mission_state);
+  const firmware = useApp((s) => s.t?.firmware ?? null);
   const progress = useApp((s) => (s.missionProgress?.op === "upload" ? s.missionProgress : null));
   // Names follow "Name and colour" and link names; read when the chip draws.
   useApp((s) => s.settings.vehicleMeta);
   const st = usePlanOnVehicle();
-  const view = syncView(items, sysid, { missionId, total }, st);
+  const view = syncView(items, sysid, vehiclePlan({ firmware, mission_id: missionId, mission_total: total, mission_state: missionState }), st);
   const at = view.kind === "onVehicle" && view.how === "written" ? view.at : 0;
   const [fresh, setFresh] = useState(false);
   useEffect(() => {

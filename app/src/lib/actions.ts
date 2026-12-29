@@ -4,7 +4,7 @@ import { core, isCoreError, onCoreEvent, subscribeTelemetry, type CoreEvent, typ
 import { clearCompassCal, resetCompassCal, watchCompassReboots } from "./compassReboot";
 import { noteParamChanged, onlyFrameParams, noteParamsLoaded, noteRestarted, noteVehicleKind, resetFrameBoot, trackReboot } from "./frameReboot";
 import { onRebootSent } from "./rebootWatch";
-import { forgetVehicles, missionRefusalText } from "./planOnVehicle";
+import { forgetVehicle, forgetVehicles, missionRefusalText } from "./planOnVehicle";
 import { carryLogItem, dropVehicleTexts, endLinkLoss, isMuted, logItemFor, useMessagePrefs } from "./messageLog";
 import { clearLiveVehicle, live, useApp, vehicleSwitches } from "./store";
 import { allowRemoved, closeIfRemoved, holdOpenLinks, restoreOtherLinks, useSavedFleets } from "./savedFleets";
@@ -199,7 +199,11 @@ export async function loadProfile() {
   if (turn !== profileTurn) return;
   const sysid = useApp.getState().t?.sysid;
   // Another kind of vehicle: parameter replies still on their way are the old one's.
-  if (p?.kind && sysid && noteVehicleKind(sysid, `${p.kind.firmware}:${p.kind.class}`)) vehicleSwitches.n++;
+  if (p?.kind && sysid && noteVehicleKind(sysid, `${p.kind.firmware}:${p.kind.class}`)) {
+    vehicleSwitches.n++;
+    // ...and the plan written to the old one is not on this one.
+    forgetVehicle(sysid);
+  }
   useApp.getState().set({ profile: p, modes: p?.kind && p.commands.supported ? p.modes : [] });
 }
 
@@ -386,6 +390,8 @@ async function handleEvent(e: CoreEvent) {
       const swapped = noteVehicleKind(e.sysid, `${e.firmware}:${e.class}`);
       if (swapped) {
         vehicleSwitches.n++;
+        // ...the plan written to the old one is not on this one...
+        forgetVehicle(e.sysid);
         // ...and the old one's messages and checks aren't the new one's
         // (the core forgets them too).
         s.set({ messages: dropVehicleTexts(s.messages, e.sysid, e.sysid) });

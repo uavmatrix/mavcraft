@@ -12,7 +12,7 @@ import { goView } from "../lib/calCancel";
 import { copyText, fmtDms, fmtLatLon, mapCommand, mapTargets, useMapTools, type MapMenuAt } from "../lib/mapTools";
 import { commandDef } from "../lib/missionCommands";
 import { deleteItem, insertNear, moveItem, setItemAlt, setItemCommand, typeChoices } from "../lib/missionEdit";
-import { holdsPlan, usePlanOnVehicle } from "../lib/planOnVehicle";
+import { holdsPlan, saysNoMission, usePlanOnVehicle } from "../lib/planOnVehicle";
 import { POPOUT } from "../lib/popout";
 import { useApp } from "../lib/store";
 import { fmtNum, fromDisplay, toDisplay, unitOf } from "../lib/units";
@@ -63,7 +63,7 @@ export function WaypointMenu({ x, y, wp }: MapMenuAt & { wp: number }) {
   const tv = vehicles.filter((v) => targets.includes(v.sysid));
   const noVehicle = tv.length === 0 ? t("mapMenu.noVehicle") : undefined;
   const point = { lat: it.x, lon: it.y };
-  const sameOnVehicle = tv.length === 1 && holdsPlan(synced, tv[0].sysid, mission);
+  const sameOnVehicle = tv.length === 1 && holdsPlan(synced, tv[0].sysid, mission, saysNoMission(tv[0]));
   const a = Number(alt);
   const altOk = alt.trim() !== "" && Number.isFinite(a);
   const applyAlt = () => {
