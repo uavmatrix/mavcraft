@@ -198,6 +198,33 @@ describe("takeoff height", () => {
     expect(climbedTo()).toEqual([50]);
   });
 
+  it("another vehicle is made active while the height is read: nothing is sent to it", async () => {
+    planeWithoutParameters(120);
+    const base = invoke.getMockImplementation()!;
+    invoke.mockImplementation(async (cmd, ...rest) => {
+      if (cmd !== "read_params") return base(cmd, ...rest);
+      // Another window switched back to the copter; the core gives the read up.
+      active("copter", null, id);
+      throw "Cancelled";
+    });
+    expect(await armFirstGo()).toBe(false);
+    expect(climbedTo()).toEqual([]);
+    expect(useArmFirst.getState()).toMatchObject({ busy: false, error: expect.stringContaining("nothing was sent") });
+  });
+
+  it("the height can't be read: the core refuses before it arms, and the dialog says why", async () => {
+    planeWithoutParameters(120);
+    const base = invoke.getMockImplementation()!;
+    invoke.mockImplementation(async (cmd, ...rest) => {
+      if (cmd === "read_params") throw "No reply";
+      return base(cmd, ...rest);
+    });
+    expect(await armFirstGo()).toBe(false);
+    expect(invoke.mock.calls.filter((c) => c[0] === "arm")).toEqual([]);
+    expect(useArmFirst.getState()).toMatchObject({ busy: false, error: expect.stringContaining("TKOFF_ALT") });
+    expect(useArmFirst.getState().ask).not.toBeNull();
+  });
+
   it("a copter, or a plane whose parameters are loaded, is asked nothing", async () => {
     active("copter", null, id);
     await takeoffOrArm();
