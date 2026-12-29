@@ -334,6 +334,25 @@ describe("a mixed fleet: every vehicle gets its own meaning", () => {
     expect(unknown.rows[0].impact?.key).toBe("fleet.impact.landPlaneCheck");
   });
 
+  it("does not send Land to a fixed-wing plane that holds no mission", () => {
+    const plane = (p: Partial<FleetVehicle> = {}) => veh(2, { class: "plane", vtol: "no", armed: true, airborne: true, alt_rel: 80, mode: "TAKEOFF", dist_to_home: 900, ...p });
+    // It lands by its mission's landing sequence: without a mission it can only refuse.
+    const none = planAction("land", [plane({ mission_state: 1 })]);
+    expect(none.sends).toBe(0);
+    expect(none.rows[0].impact).toBe(null);
+    expect(none.rows[0].skip?.key).toBe("fleet.skip.noLanding");
+    // With a mission, or when it doesn't say (0): sent, and the vehicle answers.
+    for (const mission_state of [0, 2, 3, 4, 5]) {
+      const p = planAction("land", [plane({ mission_state })]);
+      expect(p.rows[0].impact?.key, String(mission_state)).toBe("fleet.impact.landStart");
+      // The landing sequence ends at its own landing point: no "lands 900 m from home".
+      expect(p.rows[0].warnings, String(mission_state)).toEqual([]);
+    }
+    // A copter or a QuadPlane lands where it is, mission or not.
+    expect(planAction("land", [veh(1, { armed: true, airborne: true, alt_rel: 20, mission_state: 1, dist_to_home: 900 })]).rows[0].warnings[0].key).toBe("fleet.warn.landAway");
+    expect(planAction("land", [veh(3, { class: "plane", vtol: "yes", armed: true, airborne: true, alt_rel: 40, mission_state: 1 })]).rows[0].impact?.key).toBe("fleet.impact.land");
+  });
+
   it("takes a fixed-wing ArduPlane off in TAKEOFF mode", () => {
     const p = planAction("takeoff", [veh(4, { class: "plane", vtol: "no" })]);
     expect(p.sends).toBe(1);

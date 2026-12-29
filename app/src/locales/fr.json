@@ -4607,6 +4607,7 @@
       "notPaused": "Non mis en pause par Pause",
       "badSpeed": "Vitesse hors plage",
       "noMission": "Pas de mission pour ce véhicule",
+      "noLanding": "Aucune mission à bord, donc aucun atterrissage à voler. Envoyez d’abord un plan avec un atterrissage.",
       "followsLeader": "Suit {{leader}} en formation"
     },
     "warn": {

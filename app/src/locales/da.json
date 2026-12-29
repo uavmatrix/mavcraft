@@ -4562,6 +4562,7 @@
       "notPaused": "Ikke pauset af Pause",
       "badSpeed": "Hastighed uden for område",
       "noMission": "Ingen mission til dette køretøj",
+      "noLanding": "Ingen mission om bord, så der er ingen landing at flyve. Skriv først en plan med en landing.",
       "followsLeader": "Følger {{leader}} i formation"
     },
     "warn": {

@@ -4563,6 +4563,7 @@
       "notPaused": "Ei Tauko-komennon pysäyttämä",
       "badSpeed": "Nopeus alueen ulkopuolella",
       "noMission": "Tälle kulkuneuvolle ei ole tehtävää",
+      "noLanding": "Aluksessa ei ole tehtävää, joten laskeutumista ei ole lennettäväksi. Kirjoita ensin suunnitelma, jossa on laskeutuminen.",
       "followsLeader": "Seuraa johtajaa {{leader}} muodostelmassa"
     },
     "warn": {

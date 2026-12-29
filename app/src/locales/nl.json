@@ -4563,6 +4563,7 @@
       "notPaused": "Niet gepauzeerd door Pauze",
       "badSpeed": "Snelheid buiten bereik",
       "noMission": "Geen missie voor dit voertuig",
+      "noLanding": "Geen missie aan boord, dus geen landing om te vliegen. Schrijf eerst een plan met een landing.",
       "followsLeader": "Volgt {{leader}} in formatie"
     },
     "warn": {

@@ -4542,6 +4542,7 @@
       "notPaused": "Không được tạm dừng bởi Tạm dừng",
       "badSpeed": "Tốc độ ngoài dải",
       "noMission": "Không có nhiệm vụ cho phương tiện này",
+      "noLanding": "Không có nhiệm vụ trên phương tiện nên không có hạ cánh nào để bay. Hãy ghi một kế hoạch có hạ cánh trước.",
       "followsLeader": "Bám theo {{leader}} trong đội hình"
     },
     "warn": {

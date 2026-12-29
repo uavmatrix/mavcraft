@@ -4563,6 +4563,7 @@
       "notPaused": "Nem a Szünet szüneteltette",
       "badSpeed": "A sebesség tartományon kívül",
       "noMission": "Ennek a járműnek nincs missziója",
+      "noLanding": "Nincs misszió a járművön, így nincs repülendő leszállás. Előbb írj rá egy tervet leszállással.",
       "followsLeader": "Formációban követi: {{leader}}"
     },
     "warn": {

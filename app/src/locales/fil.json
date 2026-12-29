@@ -4563,6 +4563,7 @@
       "notPaused": "Hindi naka-pause ng Pause",
       "badSpeed": "Wala sa saklaw ang bilis",
       "noMission": "Walang misyon para sa sasakyang ito",
+      "noLanding": "Walang mission sa sasakyan, kaya walang landing na lilipadin. Magsulat muna ng planong may landing.",
       "followsLeader": "Sumusunod kay {{leader}} sa formation"
     },
     "warn": {

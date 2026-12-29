@@ -4607,6 +4607,7 @@
       "notPaused": "Nije pauzirano komandom Pauziraj",
       "badSpeed": "Brzina van opsega",
       "noMission": "Nema misije za ovo vozilo",
+      "noLanding": "Nema misije u vozilu, pa nema ni sletanja za let. Najpre upišite plan sa sletanjem.",
       "followsLeader": "Prati {{leader}} u formaciji"
     },
     "warn": {

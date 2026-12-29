@@ -4607,6 +4607,7 @@
       "notPaused": "No pausado por Pausa",
       "badSpeed": "Velocidad fuera de rango",
       "noMission": "Sin misión para este vehículo",
+      "noLanding": "No hay misión a bordo, así que no hay aterrizaje que volar. Escribe primero un plan con un aterrizaje.",
       "followsLeader": "Sigue a {{leader}} en formación"
     },
     "warn": {

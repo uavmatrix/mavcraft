@@ -153,6 +153,8 @@ export const MAX_GAP = 120;
 export const MOVES: ActionKind[] = ["arm", "disarm", "takeoff", "flyMission", "mode", "rtl", "land", "startMission", "continue", "changeAlt", "flyTo", "orbit", "vtolTransition", "setHome", "setHomeCurrent", "missionCurrent", "jumpTag", "roi"];
 
 /** `FleetVehicle.vtol_state` (MAV_VTOL_STATE). */
+/** MISSION_CURRENT.mission_state: the vehicle holds no mission. */
+const NO_MISSION = 1;
 const VTOL_TO_FORWARD = 1;
 const VTOL_TO_HOVER = 2;
 export const VTOL_HOVER = 3;
@@ -328,6 +330,9 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
         if (!land && !(v.class === "plane" && v.vtol === "unknown")) skip("fleet.skip.notForVehicle");
         else if (mode && v.mode === mode) skip("fleet.skip.alreadyInMode", { mode });
         else if (!v.airborne) skip("fleet.skip.notFlying");
+        // A fixed-wing plane lands by its mission's landing sequence: with no
+        // mission on board it can only refuse, so say so before it is sent.
+        else if (land?.type === "land_start" && v.mission_state === NO_MISSION) skip("fleet.skip.noLanding");
         else {
           row.impact =
             land?.type === "land_start"
@@ -335,7 +340,8 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
               : !land
                 ? m("fleet.impact.landPlaneCheck")
                 : m("fleet.impact.land", { alt: Math.round(v.alt_rel) });
-          if (v.dist_to_home > 300) warnings.push(m("fleet.warn.landAway", { dist: fmtDist(v.dist_to_home) }));
+          // A landing sequence ends at its own landing point, not under the vehicle.
+          if (land?.type !== "land_start" && v.dist_to_home > 300) warnings.push(m("fleet.warn.landAway", { dist: fmtDist(v.dist_to_home) }));
         }
         break;
       }

@@ -4651,6 +4651,7 @@
       "notPaused": "Nepozastavilo tlačidlo Pozastaviť",
       "badSpeed": "Rýchlosť mimo rozsahu",
       "noMission": "Pre toto vozidlo nie je misia",
+      "noLanding": "Na palube nie je misia, takže nie je pristátie na let. Najprv nahrajte plán s pristátím.",
       "followsLeader": "Sleduje {{leader}} vo formácii"
     },
     "warn": {

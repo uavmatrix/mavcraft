@@ -4563,6 +4563,7 @@
       "notPaused": "Ikke pauset av Pause",
       "badSpeed": "Fart utenfor området",
       "noMission": "Ingen oppdrag for dette fartøyet",
+      "noLanding": "Ingen oppdrag om bord, så det er ingen landing å fly. Skriv først en plan med en landing.",
       "followsLeader": "Følger {{leader}} i formasjon"
     },
     "warn": {

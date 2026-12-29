@@ -4607,6 +4607,7 @@
       "notPaused": "Nu a fost pusă în pauză de Pauză",
       "badSpeed": "Viteza este în afara intervalului",
       "noMission": "Nu există misiune pentru acest vehicul",
+      "noLanding": "Nicio misiune la bord, deci nicio aterizare de zburat. Scrie mai întâi un plan cu o aterizare.",
       "followsLeader": "Urmează {{leader}} în formație"
     },
     "warn": {

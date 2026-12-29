@@ -4563,6 +4563,7 @@
       "notPaused": "Not paused by Pause",
       "badSpeed": "Speed out of range",
       "noMission": "No mission for this vehicle",
+      "noLanding": "No mission on board, so no landing to fly. Write a plan with a landing first.",
       "followsLeader": "Follows {{leader}} in formation"
     },
     "warn": {

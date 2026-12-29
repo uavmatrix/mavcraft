@@ -4563,6 +4563,7 @@
       "notPaused": "Duraklat ile duraklatılmadı",
       "badSpeed": "Hız aralık dışında",
       "noMission": "Bu araç için görev yok",
+      "noLanding": "Araçta görev yok, bu yüzden uçulacak bir iniş de yok. Önce inişli bir plan yazın.",
       "followsLeader": "Formasyonda {{leader}} aracını takip ediyor"
     },
     "warn": {
