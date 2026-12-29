@@ -132,11 +132,19 @@ export function LogGraph() {
   }, []);
 
   // Fetch the visible range, one request at a time; the latest view wins.
+  // A request that was running when the view changed again is followed by
+  // one for the newest view, so the graph never stays on an older range.
   const inflight = useRef(false);
   const pending = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   useEffect(() => {
     if (!plotted.length || !size.w) return;
-    let dead = false;
     const go = async () => {
       if (inflight.current) {
         pending.current = true;
@@ -158,22 +166,19 @@ export function LogGraph() {
           else turns.current.delete(sid(p));
           data.current.set(sid(p), turn ? { ...s, v: wrapCompassSeries(s.v, turn) } : s);
         });
-        if (!dead) setRev((r) => r + 1);
+        if (mounted.current) setRev((r) => r + 1);
       } catch {
         /* the log was closed */
       } finally {
         inflight.current = false;
-        if (pending.current && !dead) {
+        if (pending.current && mounted.current) {
           pending.current = false;
           void go();
         }
       }
     };
     const id = requestAnimationFrame(() => void go());
-    return () => {
-      dead = true;
-      cancelAnimationFrame(id);
-    };
+    return () => cancelAnimationFrame(id);
   }, [plotted, view, size.w]);
 
   // Events and parameter changes in view, and the one under the pointer.
