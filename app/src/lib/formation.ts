@@ -164,16 +164,21 @@ export function removeWingman(leader: number, sysid: number) {
 
 /** A wingman this close to its slot on the map is in place (m). */
 export const IN_PLACE_M = 5;
+/**
+ * The same for a plane: it can't stop on its slot. It steers at a point ahead
+ * of it and keeps station by its speed, a few dozen metres around the slot.
+ */
+export const PLANE_IN_PLACE_M = 40;
 
 /**
  * Where a wingman is on its way into the shape. The core calls it in its slot
  * as soon as it flies there, so "in place" also needs it to have arrived:
  * until its distance is known it is still joining.
  */
-export function wingPlace(w: FormationWing): "joining" | "moving" | "inPlace" | "dropped" {
+export function wingPlace(w: FormationWing, plane = false): "joining" | "moving" | "inPlace" | "dropped" {
   if (w.state === "dropped") return "dropped";
   if (w.state === "joining" || w.offBy === null) return "joining";
-  return w.offBy > IN_PLACE_M ? "moving" : "inPlace";
+  return w.offBy > (plane ? PLANE_IN_PLACE_M : IN_PLACE_M) ? "moving" : "inPlace";
 }
 
 /** i18n key and values for why a wingman left. */

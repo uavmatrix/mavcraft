@@ -51,6 +51,12 @@ describe("a wingman's place", () => {
     expect(wingPlace(w("inSlot", 0.2))).toBe("inPlace");
   });
 
+  it("gives a plane the room it needs to keep station", () => {
+    expect(wingPlace(w("inSlot", 34), true)).toBe("inPlace");
+    expect(wingPlace(w("inSlot", 34), false)).toBe("moving");
+    expect(wingPlace(w("inSlot", 41), true)).toBe("moving");
+  });
+
   it("is joining until its distance is known", () => {
     expect(wingPlace(w("inSlot", null))).toBe("joining");
     expect(wingPlace(w("joining", 0.2))).toBe("joining");
