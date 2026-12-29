@@ -11,15 +11,18 @@
 //! so are RTK corrections (they carry the base station's position). The
 //! frames are written unsigned.
 //!
-//! `.bin` (DataFlash): every Lat/Lng (or Lat/Lon) column pair is moved, found
-//! by name from the log's own FMT messages, and raw GNSS messages (GRAW,
-//! GRXH, GRXS: pseudoranges give the position away) are dropped.
+//! `.bin` (DataFlash): every latitude/longitude column pair is moved, found
+//! by name from the log's own FMT messages and by the units its FMTU messages
+//! give the columns. So are the positions of logged commands (MAVC) and of
+//! guided targets (GUIP), which have plain X/Y columns. Raw GNSS messages
+//! (GRAW, GRXH, GRXS: pseudoranges give the position away) are dropped.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use mavlink::dialects::ardupilotmega::*;
 use mavlink::{MavHeader, MavlinkVersion};
+use num_traits::FromPrimitive;
 use serde::Serialize;
 
 use super::tlog::{encode, Tlog};
@@ -449,16 +452,63 @@ fn size_of(c: u8) -> Option<usize> {
     })
 }
 
-/// One message type: its length, and the byte offset and type of each
-/// position column pair (offsets within the whole message, header included).
 /// PARM's Name column (offset, length) and its value columns (offset, type).
 type ParamCols = (usize, usize, Vec<(usize, u8)>);
 
+/// How a column pair holds a position.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum PairKind {
+    /// Latitude and longitude columns, by their names or their units.
+    Named,
+    /// MAVC's X and Y: a position for some commands. Holds the offsets of
+    /// the Cmd and Fr (frame) columns.
+    Command(usize, Option<usize>),
+    /// GUIP's pX and pY. ArduPilot logs a guided target that came as a
+    /// location as lat/lng × 1e7 in these floats, and every other target as
+    /// centimetres from the EKF origin, with nothing to tell the two apart.
+    Target,
+}
+
+/// A position column pair: (offset, type) of the latitude and of the
+/// longitude, offsets within the whole message, header included.
+#[derive(Debug, Clone, Copy)]
+struct Pair {
+    lat: (usize, u8),
+    lon: (usize, u8),
+    kind: PairKind,
+}
+
+/// A guided target or a command's X/Y this close (degrees, each way) to
+/// where the log starts is a position. Centimetre offsets and plain numbers
+/// only get there within two degrees of 0° N 0° E, which is open sea.
+const NEAR_DEG: f64 = 2.0;
+
+/// How a column holds its latitude or longitude.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Scale {
+    /// As its type says: degrees × 1e7 in integers, degrees in floats.
+    Typed,
+    /// Degrees × 1e7 in a float.
+    FloatE7,
+    /// Whole degrees in an integer.
+    Whole,
+}
+
+/// The column types a latitude or longitude is logged in.
+fn pos_type(t: u8) -> bool {
+    matches!(t, b'L' | b'i' | b'I' | b'f' | b'd')
+}
+
+/// One message type: its length and its position column pairs.
 #[derive(Debug, Clone, Default)]
 struct BinType {
     len: usize,
     drop: bool,
-    pairs: Vec<(usize, u8, usize, u8)>,
+    pairs: Vec<Pair>,
+    /// (offset, type) of every column, to pair them by unit later.
+    cols: Vec<(usize, u8)>,
+    /// FMTU: the offsets of its FmtType and UnitIds columns.
+    units: Option<(usize, usize)>,
     /// PARM: where its Name is, and its value columns (Value, Default), so
     /// a saved origin can be cleared.
     param: Option<ParamCols>,
@@ -499,20 +549,50 @@ fn parse_fmt(p: &[u8]) -> Option<(u8, BinType)> {
         offsets.push(o);
         o += size_of(c)?;
     }
+    // By name, in any case: Lat/Lng, HLat/HLon, AIS's lon/lat.
+    let lower: Vec<String> = columns.iter().map(|c| c.to_ascii_lowercase()).collect();
     let mut pairs = Vec::new();
-    for (i, c) in columns.iter().enumerate() {
-        if !c.contains("Lat") {
+    for (i, c) in lower.iter().enumerate() {
+        if !c.contains("lat") {
             continue;
         }
-        let other = [c.replace("Lat", "Lng"), c.replace("Lat", "Lon")];
-        if let Some(j) = columns.iter().position(|x| other.contains(x)) {
-            let ok = |t: u8| matches!(t, b'L' | b'i' | b'f' | b'd');
-            if ok(format[i]) && ok(format[j]) {
-                pairs.push((offsets[i], format[i], offsets[j], format[j]));
+        let other = [c.replace("lat", "lng"), c.replace("lat", "lon")];
+        if let Some(j) = lower.iter().position(|x| other.contains(x)) {
+            if pos_type(format[i]) && pos_type(format[j]) {
+                pairs.push(Pair {
+                    lat: (offsets[i], format[i]),
+                    lon: (offsets[j], format[j]),
+                    kind: PairKind::Named,
+                });
             }
         }
     }
     let col = |n: &str| columns.iter().position(|c| c == n);
+    let xy = |x: &str, y: &str, types: &[u8], kind: PairKind| {
+        let (i, j) = (col(x)?, col(y)?);
+        (types.contains(&format[i]) && types.contains(&format[j])).then_some(Pair {
+            lat: (offsets[i], format[i]),
+            lon: (offsets[j], format[j]),
+            kind,
+        })
+    };
+    match name.as_str() {
+        "MAVC" => {
+            let cmd = col("Cmd").filter(|&i| format[i] == b'H');
+            let frame = col("Fr").filter(|&i| format[i] == b'B').map(|i| offsets[i]);
+            pairs.extend(
+                cmd.and_then(|i| xy("X", "Y", b"iL", PairKind::Command(offsets[i], frame))),
+            );
+        }
+        "GUIP" => pairs.extend(xy("pX", "pY", b"f", PairKind::Target)),
+        _ => {}
+    }
+    let units = (name == "FMTU")
+        .then(|| {
+            let (t, u) = (col("FmtType")?, col("UnitIds")?);
+            (format[t] == b'B' && format[u] == b'N').then_some((offsets[t], offsets[u]))
+        })
+        .flatten();
     let param = (name == "PARM")
         .then(|| {
             let ni = col("Name")?;
@@ -538,31 +618,108 @@ fn parse_fmt(p: &[u8]) -> Option<(u8, BinType)> {
             len,
             drop: DROP_BIN.contains(&name.as_str()),
             pairs,
+            cols: offsets.into_iter().zip(format).collect(),
+            units,
             param,
             texts,
         },
     ))
 }
 
-fn read_pos(b: &[u8], o: usize, t: u8) -> Option<f64> {
+/// Pair the columns an FMTU message marks as latitude (unit `D`) and
+/// longitude (`U`), for the pairs their names didn't give away (OABR's
+/// DLt/DLg and OLt/OLg).
+fn unit_pairs(t: &mut BinType, units: &[u8]) {
+    let of = |unit: u8| -> Vec<(usize, u8)> {
+        units
+            .iter()
+            .zip(&t.cols)
+            .filter(|(u, c)| **u == unit && pos_type(c.1))
+            .map(|(_, c)| *c)
+            .collect()
+    };
+    for (lat, lon) in of(b'D').into_iter().zip(of(b'U')) {
+        let known = |p: &Pair| {
+            [p.lat.0, p.lon.0]
+                .iter()
+                .any(|o| *o == lat.0 || *o == lon.0)
+        };
+        if !t.pairs.iter().any(known) {
+            t.pairs.push(Pair {
+                lat,
+                lon,
+                kind: PairKind::Named,
+            });
+        }
+    }
+}
+
+/// A column's value in degrees.
+fn read_pos(b: &[u8], (o, t): (usize, u8), scale: Scale) -> Option<f64> {
     let s = b.get(o..o + size_of(t)?)?;
-    Some(match t {
-        b'L' | b'i' => i32::from_le_bytes(s.try_into().ok()?) as f64 / E7,
-        b'f' => f32::from_le_bytes(s.try_into().ok()?) as f64,
-        b'd' => f64::from_le_bytes(s.try_into().ok()?),
+    Some(match (t, scale) {
+        (b'L' | b'i' | b'I', Scale::Whole) => i32::from_le_bytes(s.try_into().ok()?) as f64,
+        (b'L' | b'i' | b'I', _) => i32::from_le_bytes(s.try_into().ok()?) as f64 / E7,
+        (b'f', Scale::FloatE7) => f32::from_le_bytes(s.try_into().ok()?) as f64 / E7,
+        (b'f', _) => f32::from_le_bytes(s.try_into().ok()?) as f64,
+        (b'd', _) => f64::from_le_bytes(s.try_into().ok()?),
         _ => return None,
     })
 }
 
-fn write_pos(b: &mut [u8], o: usize, t: u8, v: f64) {
+fn write_pos(b: &mut [u8], (o, t): (usize, u8), scale: Scale, v: f64) {
     let Some(s) = size_of(t).and_then(|n| b.get_mut(o..o + n)) else {
         return;
     };
-    match t {
-        b'L' | b'i' => s.copy_from_slice(&((v * E7).round() as i32).to_le_bytes()),
-        b'f' => s.copy_from_slice(&(v as f32).to_le_bytes()),
-        b'd' => s.copy_from_slice(&v.to_le_bytes()),
+    match (t, scale) {
+        (b'L' | b'i' | b'I', Scale::Whole) => s.copy_from_slice(&(v as i32).to_le_bytes()),
+        (b'L' | b'i' | b'I', _) => s.copy_from_slice(&((v * E7).round() as i32).to_le_bytes()),
+        (b'f', Scale::FloatE7) => s.copy_from_slice(&((v * E7) as f32).to_le_bytes()),
+        (b'f', _) => s.copy_from_slice(&(v as f32).to_le_bytes()),
+        (b'd', _) => s.copy_from_slice(&v.to_le_bytes()),
         _ => {}
+    }
+}
+
+/// How the pair holds a position in this message, if it holds one. `from`
+/// is where the log starts.
+fn scale_of(p: &Pair, m: &[u8], from: (f64, f64)) -> Option<Scale> {
+    let near = |scale: Scale| {
+        let (Some(a), Some(b)) = (read_pos(m, p.lat, scale), read_pos(m, p.lon, scale)) else {
+            return false;
+        };
+        let dlon = (b - from.1).abs();
+        (a - from.0).abs() <= NEAR_DEG && dlon.min(360.0 - dlon) <= NEAR_DEG
+    };
+    match p.kind {
+        PairKind::Named => Some(Scale::Typed),
+        PairKind::Target => near(Scale::FloatE7).then_some(Scale::FloatE7),
+        PairKind::Command(cmd, frame) => {
+            // At the site: a position, whatever the command.
+            if near(Scale::Typed) {
+                return Some(Scale::Typed);
+            }
+            let cmd = m.get(cmd..cmd + 2)?;
+            if !MavCmd::from_u16(u16::from_le_bytes([cmd[0], cmd[1]])).is_some_and(positional) {
+                return None;
+            }
+            // A target far from the flight. Only in a global frame, and not
+            // the small numbers of whole degrees or of a command without a
+            // position: moved as degrees × 1e7, those would point back at
+            // the site.
+            let global = frame
+                .and_then(|o| m.get(o))
+                .and_then(|f| MavFrame::from_u8(*f))
+                .is_some_and(global_frame);
+            let raw = |c| read_pos(m, c, Scale::Whole).unwrap_or(0.0).abs();
+            if global && (raw(p.lat) > 1000.0 || raw(p.lon) > 1000.0) {
+                return Some(Scale::Typed);
+            }
+            // ArduPilot logs a COMMAND_LONG it doesn't take a location from
+            // (takeoff, land) with its latitude and longitude cut to whole
+            // degrees.
+            near(Scale::Whole).then_some(Scale::Whole)
+        }
     }
 }
 
@@ -597,6 +754,13 @@ fn bin_walk(
             if let Some((t, bt)) = parse_fmt(&data[i + 3..i + len]) {
                 types.insert(t, bt);
             }
+        } else if let Some((to, uo)) = types.get(&typ).and_then(|t| t.units) {
+            let m = &data[i..i + len];
+            if let (Some(of), Some(units)) = (m.get(to), m.get(uo..uo + 16)) {
+                if let Some(t) = types.get_mut(of) {
+                    unit_pairs(t, units);
+                }
+            }
         }
         if !f(i, typ, len, &mut types) {
             break;
@@ -614,9 +778,10 @@ fn bin_bytes(data: &[u8]) -> Result<(Vec<u8>, AnonReport), Error> {
     let mut from = None;
     bin_walk(data, |i, typ, len, types| {
         if let Some(t) = types.get(&typ) {
-            for &(lo, lt, go, gt) in &t.pairs {
+            for p in t.pairs.iter().filter(|p| p.kind == PairKind::Named) {
                 let m = &data[i..i + len];
-                if let (Some(a), Some(b)) = (read_pos(m, lo, lt), read_pos(m, go, gt)) {
+                let typed = Scale::Typed;
+                if let (Some(a), Some(b)) = (read_pos(m, p.lat, typed), read_pos(m, p.lon, typed)) {
                     if (a != 0.0 || b != 0.0) && a.abs() <= 90.0 && b.abs() <= 180.0 {
                         from = Some((a, b));
                         return false;
@@ -657,12 +822,16 @@ fn bin_bytes(data: &[u8]) -> Result<(Vec<u8>, AnonReport), Error> {
                     }
                 }
             }
-            for &(lo, lt, go, gt) in &t.pairs {
-                if let (Some(a), Some(b)) = (read_pos(&m, lo, lt), read_pos(&m, go, gt)) {
+            for p in &t.pairs {
+                let Some(scale) = scale_of(p, &m, from) else {
+                    continue;
+                };
+                if let (Some(a), Some(b)) = (read_pos(&m, p.lat, scale), read_pos(&m, p.lon, scale))
+                {
                     let (x, y) = shift.f64(a, b);
                     if (x, y) != (a, b) {
-                        write_pos(&mut m, lo, lt, x);
-                        write_pos(&mut m, go, gt, y);
+                        write_pos(&mut m, p.lat, scale, x);
+                        write_pos(&mut m, p.lon, scale, y);
                         report.moved += 1;
                     }
                 }
@@ -895,5 +1064,154 @@ mod tests {
             (lat - 10_010_000).abs() <= 1 && lng == 10_000_000 && alt == 55.5,
             "{lat} {lng} {alt}"
         );
+    }
+
+    /// A message of type `typ` from its columns' bytes.
+    fn row(typ: u8, cols: &[&[u8]]) -> Vec<u8> {
+        let mut m = vec![0xA3, 0x95, typ];
+        for c in cols {
+            m.extend_from_slice(c);
+        }
+        m
+    }
+
+    fn i32_at(b: &[u8], o: usize) -> i32 {
+        i32::from_le_bytes(b[o..o + 4].try_into().unwrap())
+    }
+
+    fn f32_at(b: &[u8], o: usize) -> f32 {
+        f32::from_le_bytes(b[o..o + 4].try_into().unwrap())
+    }
+
+    /// What ArduCopter logs for a "fly here": the command with its target in
+    /// X/Y, the guided target as lat/lng × 1e7 in floats, and, with replay
+    /// logging on, home in unsigned columns. All of it is the flying site.
+    #[test]
+    fn bin_commands_targets_and_replay_home_move() {
+        let (lat, lng) = (-353_632_610i32, 1_491_652_300i32);
+        let (tlat, tlng) = (-353_625_000i32, 1_491_661_000i32);
+        let t = 7u64.to_le_bytes();
+        let mut data = fmt(FMT_TYPE, "FMT", "BBnNZ", "Type,Length,Name,Format,Columns");
+        data.extend(fmt(130, "GPS", "QLLf", "TimeUS,Lat,Lng,Alt"));
+        data.extend(fmt(131, "MAVC", "QBHiif", "TimeUS,Fr,Cmd,X,Y,Z"));
+        data.extend(fmt(132, "GUIP", "QBfff", "TimeUS,Type,pX,pY,pZ"));
+        data.extend(fmt(133, "RFRN", "IIIf", "HLat,HLon,HAlt,E2T"));
+        data.extend(fmt(134, "AIS1", "QLLH", "US,lon,lat,cog"));
+        data.extend(fmt(135, "OABR", "QLLi", "TimeUS,DLt,DLg,DAlt"));
+        data.extend(fmt(136, "FMTU", "QBNN", "TimeUS,FmtType,UnitIds,MultIds"));
+        let start = data.len();
+        let pad = |s: &str| {
+            let mut v = s.as_bytes().to_vec();
+            v.resize(16, 0);
+            v
+        };
+        let cmd = |frame: u8, id: u16, x: i32, y: i32| {
+            let (id, x, y) = (id.to_le_bytes(), x.to_le_bytes(), y.to_le_bytes());
+            row(131, &[&t, &[frame], &id, &x, &y, &[0; 4]])
+        };
+        let rows = [
+            row(136, &[&t, &[135], &pad("sDUm"), &pad("FGGB")]),
+            row(130, &[&t, &lat.to_le_bytes(), &lng.to_le_bytes(), &[0; 4]]),
+            // DO_REPOSITION (192) to the target, in a global frame.
+            cmd(6, 192, tlat, tlng),
+            // SET_MESSAGE_INTERVAL (511): X and Y are plain numbers.
+            cmd(0, 511, 33, 1_000_000),
+            // EXTERNAL_POSITION_ESTIMATE (43003): not in the list, but at the site.
+            cmd(6, 43003, tlat, tlng),
+            row(
+                132,
+                &[
+                    &t,
+                    &[1],
+                    &(tlat as f32).to_le_bytes(),
+                    &(tlng as f32).to_le_bytes(),
+                    &1200f32.to_le_bytes(),
+                ],
+            ),
+            // A guided target as centimetres from the origin stays.
+            row(
+                132,
+                &[
+                    &t,
+                    &[1],
+                    &2500f32.to_le_bytes(),
+                    &(-4000f32).to_le_bytes(),
+                    &1200f32.to_le_bytes(),
+                ],
+            ),
+            row(
+                133,
+                &[
+                    &lat.to_le_bytes(),
+                    &lng.to_le_bytes(),
+                    &58_400u32.to_le_bytes(),
+                    &[0; 4],
+                ],
+            ),
+            row(
+                134,
+                &[&t, &tlng.to_le_bytes(), &tlat.to_le_bytes(), &[0; 2]],
+            ),
+            row(
+                135,
+                &[&t, &tlat.to_le_bytes(), &tlng.to_le_bytes(), &[0; 4]],
+            ),
+            // LAND (21) as a COMMAND_LONG: ArduPilot logs whole degrees.
+            cmd(3, 21, -35, 149),
+            // A waypoint in a local frame (1): metres, not a position.
+            cmd(1, 16, 3000, -4000),
+            // A region of interest 300 km away, in a global frame.
+            cmd(6, 195, -330_000_000, 1_512_000_000),
+            // SET_ROI (201) with small numbers in X and Y.
+            cmd(6, 201, 0, 5),
+        ];
+        let mut at = vec![start];
+        for r in &rows {
+            data.extend(r);
+            at.push(at[at.len() - 1] + r.len());
+        }
+        let (out, report) = bin_bytes(&data).unwrap();
+        assert_eq!(out.len(), data.len());
+        assert_eq!((report.moved, report.dropped), (9, 0));
+        // The start lands on the neutral spot; the target keeps its place
+        // beside it: 84.6 m north and 78.9 m east.
+        let target = |la: i32, lo: i32, what: &str| {
+            assert!(
+                (la - 10_007_610).abs() <= 2 && (lo - 10_007_096).abs() <= 2,
+                "{what}: {la} {lo}"
+            );
+        };
+        let m = |n: usize| &out[at[n]..at[n + 1]];
+        assert_eq!(
+            (i32_at(m(1), 11), i32_at(m(1), 15)),
+            (10_000_000, 10_000_000)
+        );
+        target(i32_at(m(2), 14), i32_at(m(2), 18), "MAVC");
+        assert_eq!(m(3), &rows[3][..], "a command without a position");
+        target(i32_at(m(4), 14), i32_at(m(4), 18), "MAVC near the site");
+        // A float keeps a longitude × 1e7 to the nearest 128 (about a metre).
+        let (px, py) = (f32_at(m(5), 12), f32_at(m(5), 16));
+        assert!(
+            (px - 10_007_610.0).abs() <= 16.0 && (py - 10_007_096.0).abs() <= 64.0,
+            "GUIP {px} {py}"
+        );
+        assert_eq!(f32_at(m(5), 20), 1200.0);
+        assert_eq!(m(6), &rows[6][..], "a target in centimetres");
+        assert_eq!((i32_at(m(7), 3), i32_at(m(7), 7)), (10_000_000, 10_000_000));
+        assert_eq!(i32_at(m(7), 11), 58_400);
+        target(i32_at(m(8), 15), i32_at(m(8), 11), "AIS1");
+        target(i32_at(m(9), 11), i32_at(m(9), 15), "OABR");
+        // Whole degrees stay whole degrees, beside the neutral spot.
+        assert_eq!((i32_at(m(10), 14), i32_at(m(10), 18)), (1, 0));
+        assert_eq!(m(11), &rows[11][..], "metres in a local frame");
+        let site = (lat as f64 / E7, lng as f64 / E7);
+        let far = Shift::new(site, NEUTRAL).e7(-330_000_000, 1_512_000_000);
+        assert_eq!((i32_at(m(12), 14), i32_at(m(12), 18)), far);
+        assert_eq!(m(13), &rows[13][..], "small numbers are not a position");
+        // Nothing of the real site is left in any column.
+        for v in [lat, lng, tlat, tlng] {
+            let b = v.to_le_bytes();
+            assert!(!out[start..].windows(4).any(|w| w == b), "{v} left");
+        }
     }
 }
