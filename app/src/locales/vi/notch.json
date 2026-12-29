@@ -82,6 +82,7 @@
   "write_one": "Xem lại và ghi {{count}} thay đổi",
   "write_other": "Xem lại và ghi {{count}} thay đổi",
   "onVehicle": "Phương tiện đang có các thiết lập này.",
+  "harmonicsReboot": "Sóng hài mới đã được lưu. Phương tiện dùng chúng sau khi khởi động lại.",
   "after": "Bay lại và mở nhật ký mới để kiểm tra kết quả.",
   "err": {
     "notch_not_ardu_pilot": "Thiết lập notch đọc nhật ký .bin của ArduPilot.",

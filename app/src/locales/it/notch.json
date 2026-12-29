@@ -85,6 +85,7 @@
   "write_many": "Controlla e scrivi {{count}} modifiche",
   "write_other": "Controlla e scrivi {{count}} modifiche",
   "onVehicle": "Il veicolo ha queste impostazioni.",
+  "harmonicsReboot": "Le nuove armoniche sono salvate. Il veicolo le usa dopo un riavvio.",
   "after": "Vola di nuovo e apri il nuovo log per verificare il risultato.",
   "err": {
     "notch_not_ardu_pilot": "La configurazione del notch legge i log .bin di ArduPilot.",

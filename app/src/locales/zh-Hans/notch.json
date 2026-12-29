@@ -82,6 +82,7 @@
   "write_one": "检查并写入 {{count}} 项更改",
   "write_other": "检查并写入 {{count}} 项更改",
   "onVehicle": "飞行器当前具有这些设置。",
+  "harmonicsReboot": "新的谐波已保存。飞行器重启后才会使用。",
   "after": "再次飞行并打开新日志以检查结果。",
   "err": {
     "notch_not_ardu_pilot": "陷波设置读取的是 ArduPilot .bin 日志。",

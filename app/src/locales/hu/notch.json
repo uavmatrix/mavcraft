@@ -82,6 +82,7 @@
   "write_one": "{{count}} változtatás átnézése és írása",
   "write_other": "{{count}} változtatás átnézése és írása",
   "onVehicle": "A járművön ezek a beállítások vannak.",
+  "harmonicsReboot": "Az új felharmonikusok el vannak mentve. A jármű újraindítás után használja őket.",
   "after": "Repüljön újra, és nyissa meg az új naplót az eredmény ellenőrzéséhez.",
   "err": {
     "notch_not_ardu_pilot": "A notch beállítása ArduPilot .bin naplókat olvas.",

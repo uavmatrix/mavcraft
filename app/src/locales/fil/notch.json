@@ -82,6 +82,7 @@
   "write_one": "Suriin at isulat ang {{count}} pagbabago",
   "write_other": "Suriin at isulat ang {{count}} na pagbabago",
   "onVehicle": "Ito ang mga setting ng sasakyan.",
+  "harmonicsReboot": "Naka-save na ang mga bagong harmonic. Gagamitin ito ng sasakyan pagkatapos ng reboot.",
   "after": "Lumipad muli at buksan ang bagong log para suriin ang resulta.",
   "err": {
     "notch_not_ardu_pilot": "Ang notch setup ay nagbabasa ng ArduPilot .bin log.",

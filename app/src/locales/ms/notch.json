@@ -82,6 +82,7 @@
   "write_one": "Semak dan tulis {{count}} perubahan",
   "write_other": "Semak dan tulis {{count}} perubahan",
   "onVehicle": "Kenderaan mempunyai tetapan ini.",
+  "harmonicsReboot": "Harmonik baharu telah disimpan. Kenderaan menggunakannya selepas but semula.",
   "after": "Terbang semula dan buka log baharu untuk menyemak keputusan.",
   "err": {
     "notch_not_ardu_pilot": "Persediaan notch membaca log .bin ArduPilot.",

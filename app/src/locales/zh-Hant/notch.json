@@ -82,6 +82,7 @@
   "write_one": "檢查並寫入 {{count}} 項變更",
   "write_other": "檢查並寫入 {{count}} 項變更",
   "onVehicle": "飛行器目前具有這些設定。",
+  "harmonicsReboot": "新的諧波已儲存。飛行器重新開機後才會使用。",
   "after": "再次飛行並開啟新紀錄以檢查結果。",
   "err": {
     "notch_not_ardu_pilot": "陷波設定讀取的是 ArduPilot .bin 紀錄。",

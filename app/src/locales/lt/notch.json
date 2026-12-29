@@ -88,6 +88,7 @@
   "write_many": "Peržiūrėti ir įrašyti {{count}} pakeitimo",
   "write_other": "Peržiūrėti ir įrašyti {{count}} pakeitimų",
   "onVehicle": "Aparate yra šie nustatymai.",
+  "harmonicsReboot": "Naujos harmonikos išsaugotos. Aparatas jas naudos po perkrovimo.",
   "after": "Skraidykite dar kartą ir atidarykite naują žurnalą, kad patikrintumėte rezultatą.",
   "err": {
     "notch_not_ardu_pilot": "Notch nustatymas skaito tik ArduPilot .bin žurnalus.",

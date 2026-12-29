@@ -88,6 +88,7 @@
   "write_many": "Sprawdź i zapisz {{count}} zmian",
   "write_other": "Sprawdź i zapisz {{count}} zmiany",
   "onVehicle": "Pojazd ma te ustawienia.",
+  "harmonicsReboot": "Nowe harmoniczne są zapisane. Pojazd użyje ich po restarcie.",
   "after": "Poleć ponownie i otwórz nowy log, aby sprawdzić wynik.",
   "err": {
     "notch_not_ardu_pilot": "Konfiguracja notcha odczytuje logi .bin ArduPilota.",

@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   loggingNeedsReboot,
   markLoggingReboot,
+  forgetRunningHarmonics,
+  harmonicsNeedReboot,
+  noteRunningHarmonics,
   axisOf,
   harmonicsOf,
   loggingPlan,
@@ -154,5 +157,32 @@ describe("markLoggingReboot", () => {
     const l = [1];
     expect(markLoggingReboot(l, undefined, true)).toBe(l);
     expect(markLoggingReboot(l, 3, false)).toBe(l);
+  });
+});
+
+describe("harmonics need a reboot", () => {
+  it("asks for one while the vehicle stores other harmonics than it booted with", () => {
+    // Staged with harmonic 1 on the vehicle: nothing to ask until the write has changed it.
+    const running = noteRunningHarmonics({}, 1, 1);
+    expect(harmonicsNeedReboot(running, 1, 1)).toBe(false);
+    expect(harmonicsNeedReboot(running, 1, 3)).toBe(true);
+    // A second change before the reboot: it still runs the first value.
+    expect(noteRunningHarmonics(running, 1, 3)).toBe(running);
+    expect(harmonicsNeedReboot(running, 1, 7)).toBe(true);
+    // Undone: it stores what it runs.
+    expect(harmonicsNeedReboot(running, 1, 1)).toBe(false);
+  });
+  it("not for another drone, an unknown value or after the reboot", () => {
+    const running = noteRunningHarmonics(noteRunningHarmonics({}, 1, 1), 2, 3);
+    expect(harmonicsNeedReboot(running, 2, 3)).toBe(false);
+    expect(harmonicsNeedReboot(running, 3, 7)).toBe(false);
+    expect(harmonicsNeedReboot(running, undefined, 7)).toBe(false);
+    expect(harmonicsNeedReboot(running, 1, undefined)).toBe(false);
+    const after = forgetRunningHarmonics(running, 1);
+    expect(after).toEqual({ 2: 3 });
+    expect(harmonicsNeedReboot(after, 1, 3)).toBe(false);
+    expect(forgetRunningHarmonics(after, 1)).toBe(after);
+    expect(noteRunningHarmonics(after, undefined, 3)).toBe(after);
+    expect(noteRunningHarmonics(after, 1, undefined)).toBe(after);
   });
 });

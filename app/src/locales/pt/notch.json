@@ -85,6 +85,7 @@
   "write_many": "Revise e grave {{count}} alterações",
   "write_other": "Revisar e gravar {{count}} alterações",
   "onVehicle": "O veículo tem estes ajustes.",
+  "harmonicsReboot": "Os novos harmônicos estão salvos. O veículo os usa após reiniciar.",
   "after": "Voe novamente e abra o novo log para verificar o resultado.",
   "err": {
     "notch_not_ardu_pilot": "A configuração do notch lê logs .bin do ArduPilot.",

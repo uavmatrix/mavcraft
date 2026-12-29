@@ -13,6 +13,8 @@ import { core, isCoreError } from "../../../lib/core";
 import {
   axisOf,
   fieldValue,
+  forgetRunningHarmonics,
+  harmonicsNeedReboot,
   harmonicsOf,
   loggingNeedsReboot,
   markLoggingReboot,
@@ -20,6 +22,7 @@ import {
   MODE,
   notchApi,
   notchMarks,
+  noteRunningHarmonics,
   PREFIX,
   toDb,
   useNotch,
@@ -127,7 +130,8 @@ function useNotchReboot(reread: boolean) {
 }
 
 // A reboot sent to a drone from anywhere in this window (this page, Tools,
-// the Vehicle drawer) starts its batch logging: stop asking for one.
+// the Vehicle drawer) starts its batch logging and its new harmonics: stop
+// asking for one.
 onRebootSent((sent) => {
   const sysid = useApp.getState().t?.sysid;
   sent.then(
@@ -135,6 +139,8 @@ onRebootSent((sent) => {
       const st = useNotch.getState();
       const next = markLoggingReboot(st.loggingRebootFor, sysid, false);
       if (next !== st.loggingRebootFor) st.set({ loggingRebootFor: next });
+      const running = forgetRunningHarmonics(st.runningHarmonics, sysid);
+      if (running !== st.runningHarmonics) st.set({ runningHarmonics: running });
     },
     () => {},
   );
@@ -772,13 +778,27 @@ function Settings({ a, draft }: { a: Analysis; draft: NotchParams }) {
   const params = useApp((s) => s.params);
   const fw = useApp((s) => s.t?.firmware);
   const armed = !!useApp((s) => s.t?.armed);
-  const connected = !!useApp((s) => s.t?.sysid);
+  const sysid = useApp((s) => s.t?.sysid);
+  const connected = !!sysid;
   const writing = useTune((s) => s.writing);
   const veh = vehicleNotch(params, fw);
   const plan = writePlan(draft, params, fw);
   const { rebooting, reboot } = useNotchReboot(true);
   const sugg = a.suggestion?.notch;
   const setField = (f: NotchField, v: number) => set({ draft: withField(draft, f, v) });
+  // The harmonics are set up at boot: after they change (written here, undone,
+  // or changed on another page meanwhile), the vehicle runs the old ones until it reboots.
+  const running = useNotch((s) => s.runningHarmonics);
+  const stored = veh?.enable ? veh.hmncs : undefined;
+  const needsReboot = harmonicsNeedReboot(running, sysid, stored);
+  const seen = useRef<{ sysid: number | undefined; stored: number | undefined }>({ sysid, stored });
+  useEffect(() => {
+    const was = seen.current;
+    seen.current = { sysid, stored };
+    if (was.sysid === sysid && was.stored !== undefined && stored !== undefined && was.stored !== stored) {
+      set({ runningHarmonics: noteRunningHarmonics(useNotch.getState().runningHarmonics, sysid, was.stored) });
+    }
+  }, [sysid, stored, set]);
 
   const stage = () => {
     for (const [n, v] of plan.values) edit(n, v);
@@ -849,10 +869,23 @@ function Settings({ a, draft }: { a: Analysis; draft: NotchParams }) {
           <button className="btn btn-primary w-full" disabled={writing} onClick={stage}>
             {t("notch.write", { count: plan.values.length })}
           </button>
-        ) : (
+        ) : needsReboot ? null : (
           <div className="text-[12px] text-ok inline-flex items-center gap-1.5">
             <Check size={13} aria-hidden /> {t("notch.onVehicle")}
           </div>
+        )}
+        {connected && needsReboot && (plan.step === "values" || plan.step === "done") && (
+          <>
+            <div className="text-[12px] text-muted">{t("notch.harmonicsReboot")}</div>
+            <ConfirmButton
+              className={`btn w-full ${plan.step === "done" ? "btn-primary" : ""}`}
+              disabled={armed || rebooting}
+              confirmText={t("notch.rebootConfirm")}
+              onConfirm={reboot}
+            >
+              {rebooting ? t("notch.rebooting") : t("actions.reboot")}
+            </ConfirmButton>
+          </>
         )}
         <div className="text-[11px] text-dim">{t("notch.after")}</div>
       </div>

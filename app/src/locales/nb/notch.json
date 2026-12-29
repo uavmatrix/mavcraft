@@ -82,6 +82,7 @@
   "write_one": "Gjennomgå og skriv {{count}} endring",
   "write_other": "Gjennomgå og skriv {{count}} endringer",
   "onVehicle": "Fartøyet har disse innstillingene.",
+  "harmonicsReboot": "De nye harmoniske er lagret. Fartøyet bruker dem etter en omstart.",
   "after": "Flyv på nytt og åpne den nye loggen for å sjekke resultatet.",
   "err": {
     "notch_not_ardu_pilot": "Notch-oppsett leser ArduPilot .bin-logger.",

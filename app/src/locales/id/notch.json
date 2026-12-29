@@ -82,6 +82,7 @@
   "write_one": "Tinjau dan tulis {{count}} perubahan",
   "write_other": "Tinjau dan tulis {{count}} perubahan",
   "onVehicle": "Kendaraan memiliki pengaturan ini.",
+  "harmonicsReboot": "Harmonik baru sudah tersimpan. Kendaraan memakainya setelah restart.",
   "after": "Terbang lagi dan buka log baru untuk memeriksa hasilnya.",
   "err": {
     "notch_not_ardu_pilot": "Pengaturan notch membaca log .bin ArduPilot.",

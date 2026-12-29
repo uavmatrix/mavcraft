@@ -82,6 +82,7 @@
   "write_one": "{{count}} 件の変更を確認して書き込む",
   "write_other": "{{count}} 件の変更を確認して書き込む",
   "onVehicle": "機体にはこれらの設定があります。",
+  "harmonicsReboot": "新しい高調波は保存されました。機体は再起動後に使用します。",
   "after": "もう一度飛行し、新しいログを開いて結果を確認してください。",
   "err": {
     "notch_not_ardu_pilot": "ノッチの設定は ArduPilot の .bin ログを読み取ります。",
