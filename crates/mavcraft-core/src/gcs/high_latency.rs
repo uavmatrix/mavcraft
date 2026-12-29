@@ -44,6 +44,19 @@ struct Mode {
     asked_off: Option<Instant>,
 }
 
+impl Mode {
+    /// The vehicle may be in high latency mode because of this link: it
+    /// sends there, or it was asked to and not told to stop since. (A
+    /// vehicle that was asked may never send here: the link was marked by
+    /// mistake, or the mark is taken off before the first HIGH_LATENCY2.)
+    fn may_be_on(&self) -> bool {
+        self.last_hl2.is_some_and(|t| t.elapsed() < hl::LOST_AFTER)
+            || self
+                .asked_on
+                .is_some_and(|on| self.asked_off.is_none_or(|off| off < on))
+    }
+}
+
 #[derive(Default, Clone)]
 struct Counters {
     rx_bytes: u64,
@@ -88,8 +101,13 @@ impl Gcs {
     /// link only commands go out, and the vehicle is switched to high
     /// latency mode while its other link is lost.
     pub fn set_high_latency(&self, url: &str, on: bool) {
+        // Lock order: the link list first, the high latency list after.
+        let link = (!on)
+            .then(|| self.open_links().into_iter().find(|l| l.url == url))
+            .flatten()
+            .map(|l| l.conn);
         let mut l = self.inner.hl.lock().unwrap();
-        let sending: Vec<u8> = if on {
+        let mut told: Vec<u8> = if on {
             l.urls.insert(url.to_string());
             l.stats.entry(url.to_string()).or_default();
             Vec::new()
@@ -98,35 +116,49 @@ impl Gcs {
             let s = l
                 .modes
                 .iter()
-                .filter(|((u, _), m)| {
-                    u == url && m.last_hl2.is_some_and(|t| t.elapsed() < hl::LOST_AFTER)
-                })
+                .filter(|((u, _), m)| u == url && m.may_be_on())
                 .map(|((_, s), _)| *s)
                 .collect();
             l.modes.retain(|(u, _), _| u != url);
             s
         };
         drop(l);
-        // Vehicles still sending over it are told to stop: over their own
-        // link while that works, else over this one.
+        // Vehicles sending over it, or asked to, are told to stop: over
+        // their own link while that works, else over this one.
         let mut off = Vec::new();
         {
             let mut f = self.inner.fleet.lock().unwrap();
             for (sys, e) in f.vehicles.iter_mut() {
                 let own_ok = e.last_seen.elapsed() < crate::fleet::LOST_AFTER;
+                let mut over = None;
                 if e.link_url == url {
                     e.hl_primary = on;
-                    if sending.contains(sys) {
-                        off.push((*sys, e.conn.clone()));
-                    }
+                    over = Some(e.conn.clone());
                 }
                 if !on && e.hl.as_ref().is_some_and(|r| r.url == url) {
                     let r = e.hl.take().unwrap();
-                    if sending.contains(sys) {
-                        off.push((*sys, if own_ok { e.conn.clone() } else { r.conn }));
-                    }
+                    over = Some(if own_ok { e.conn.clone() } else { r.conn });
+                }
+                // Asked while its own link was lost, never heard here.
+                if over.is_none() && own_ok {
+                    over = Some(e.conn.clone());
+                }
+                if let (Some(conn), Some(i)) = (over, told.iter().position(|s| s == sys)) {
+                    told.swap_remove(i);
+                    off.push((*sys, conn));
                 }
             }
+        }
+        // The rest were asked over this link only: a vehicle that is still
+        // lost, or whatever vehicle was there before any was known (system
+        // 0, which the vehicles told above have covered).
+        if let Some(conn) = link {
+            let known = !off.is_empty();
+            off.extend(
+                told.into_iter()
+                    .filter(|sys| *sys != 0 || !known)
+                    .map(|sys| (sys, conn.clone())),
+            );
         }
         for (sys, conn) in off {
             log::info!(target: "mavcraft::link", "ending high latency mode (system {sys}): {url} is no longer a high latency link");
