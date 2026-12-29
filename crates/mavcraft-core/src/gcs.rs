@@ -1580,7 +1580,10 @@ impl Gcs {
                         class,
                     });
                     if !self.is_replaying() {
-                        let me = self.clone();
+                        // Bound to this vehicle: after a switch to another one
+                        // its setup must not run on that one (a second full
+                        // parameter download right after the first).
+                        let me = self.for_vehicle(Some(sysid));
                         thread::spawn(move || me.on_vehicle_found());
                     }
                 }
@@ -1661,7 +1664,7 @@ impl Gcs {
                     firmware: fw,
                     class,
                 });
-                let me = self.clone();
+                let me = self.for_vehicle(Some(sysid));
                 thread::spawn(move || me.on_vehicle_found());
             }
         }
