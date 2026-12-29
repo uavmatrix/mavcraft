@@ -65,22 +65,30 @@ export interface Vertex {
   holds?: boolean;
 }
 
+/** Q_OPTIONS bit 2: a QuadPlane lands a Land row as a plane. */
+const Q_ALLOW_FW_LAND = 4;
+
 /**
  * Whether the vehicle flies to a Land row with a place at the height it has
  * and only comes down over it, as copters do (ArduCopter: "fly to that
  * location at current altitude"; PX4: "ignoring waypoint altitude"), where a
- * plane glides down to it. With no vehicle connected: the one Plan is set to
- * plan for.
+ * plane glides down to it. An ArduPilot QuadPlane does too: it takes a Land
+ * row as a VTOL landing, unless Q_OPTIONS allows fixed-wing landings (bit 2).
+ * With no vehicle connected: the one Plan is set to plan for.
  */
 export function landsLevel(): boolean {
   const { v, connected } = currentVehicle();
-  return v ? v.family === "multirotor" : connected && useApp.getState().t?.class === "copter";
+  const s = useApp.getState();
+  if (!v) return connected && s.t?.class === "copter";
+  if (v.family === "multirotor") return true;
+  if (v.family !== "plane" || !v.vtol || v.firmware !== "ardupilot") return false;
+  const options = connected ? (paramValue(s.params, "Q_OPTIONS", v.firmware) ?? 0) : 0;
+  return !(options & Q_ALLOW_FW_LAND);
 }
-
 /**
  * A landing flown to level: a VTOL landing (ArduPlane and PX4 aim for the
- * height they have), and a copter's Land (`copter`: landsLevel). Not a
- * copter's in a terrain frame, where ArduCopter keeps the height over the
+ * height they have), and the Land row of a copter or an ArduPilot QuadPlane
+ * (`copter`: landsLevel). Not one in a terrain frame, where ArduCopter keeps the height over the
  * ground it has.
  */
 export function levelLanding(it: MissionItem, copter: boolean): boolean {

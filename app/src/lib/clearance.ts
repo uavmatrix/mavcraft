@@ -109,8 +109,9 @@ export function legClearance(p: Profile, buildings: (number | null)[] | null, mi
     let needStart = 0;
     // The flight home ends at the vehicle's return height, not at one a row gives. And a landing stays where it is.
     let endOk = !p.ret && !p.vertices[to].land;
-    // On the descent into a landing: up to where it is no longer under the ground.
-    const min = legFloor(p.vertices[to], minClearance) ?? minClearance;
+    // The descent into a landing counts from UNDER_M under the ground (legFloor), and the fix brings it up to the ground.
+    const floor = legFloor(p.vertices[to], minClearance) ?? minClearance;
+    const aim = Math.max(floor, 0);
     // Home stays where it is, and so does a landing: a plane flares at the altitude of its land item.
     let startOk = p.vertices[to - 1].seq !== 0 && !p.vertices[to - 1].land;
     // This leg's samples, plus its starting waypoint: that one is sampled as
@@ -122,8 +123,9 @@ export function legClearance(p: Profile, buildings: (number | null)[] | null, mi
     const len = p.vertices[to].d - a.d;
     for (const i of legIdx) {
       if (p.planned[i] === null || h[i] === null) continue;
-      const need = min - (p.planned[i]! - h[i]!);
-      if (!(need > 0)) continue;
+      const c = p.planned[i]! - h[i]!;
+      if (!(c < floor)) continue;
+      const need = aim - c;
       const f = len > 0 ? Math.min(1, Math.max(0, (p.samples[i].d - a.d) / len)) : 1;
       if (f < 0.02) endOk = false;
       else needEnd = Math.max(needEnd, need / f);
@@ -136,7 +138,7 @@ export function legClearance(p: Profile, buildings: (number | null)[] | null, mi
     if (p.vertices[to].holds) {
       endOk = false;
       startOk = a.seq !== 0 && !a.holds && !a.land;
-      needStart = legIdx.reduce((m, i) => (p.planned[i] === null || h[i] === null ? m : Math.max(m, min - (p.planned[i]! - h[i]!))), 0);
+      needStart = legIdx.reduce((m, i) => (p.planned[i] === null || h[i] === null ? m : Math.max(m, aim - (p.planned[i]! - h[i]!))), 0);
     }
     const endSeq = p.vertices[to].seq;
     const startSeq = p.vertices[to - 1].seq;

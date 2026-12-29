@@ -335,6 +335,11 @@ describe("the flight to a landing", () => {
     const fixed = plan.map((x, i) => (i === 2 ? { ...x, z: leg.fix!.z } : x));
     expect(await low(fixed, 20, false, ridge2)).toEqual([]);
     expect(leg.fix!.z).toBeLessThan(50 + 20 + 45);
+    // Out of it, not only less than 3 m inside it.
+    const pf = (await computeProfile(fixed, 20, ridge2, null, false))!;
+    const glide = pf.samples.flatMap((x, i) => (x.to === pf.vertices.length - 1 ? [pf.planned[i]! - pf.ground[i]!] : []));
+    expect(Math.min(...glide)).toBeGreaterThanOrEqual(0);
+    expect(Math.min(...glide)).toBeLessThan(2);
     // A landing place on higher ground than the Land row says: the glide ends inside it, and no waypoint can mend that.
     const [end] = await low(plan, 20, false, hill);
     expect(end).toMatchObject({ seq: 3, fromSeq: 2, fix: null });
@@ -374,8 +379,23 @@ describe("the flight to a landing", () => {
       expect(landsLevel()).toBe(false);
       useApp.setState({ profile: kind("copter") });
       expect(landsLevel()).toBe(true);
+      // An ArduPilot QuadPlane takes a Land row as a VTOL landing, unless Q_OPTIONS lets it land as a plane (bit 2).
+      const quad = (firmware: string) => ({ kind: { firmware, class: "plane", vtol: "yes" } }) as never;
+      useApp.setState({ profile: quad("ardupilot"), params: {} });
+      expect(landsLevel()).toBe(true);
+      useApp.setState({ params: { Q_OPTIONS: { value: 1 } } as never });
+      expect(landsLevel()).toBe(true);
+      useApp.setState({ params: { Q_OPTIONS: { value: 5 } } as never });
+      expect(landsLevel()).toBe(false);
+      useApp.setState({ profile: quad("px4"), params: {} });
+      expect(landsLevel()).toBe(false);
+      useApp.setState({ vehicleSeen: false });
+      useSurveyPrefs.getState().set({ planFor: "ap-quadplane" });
+      expect(landsLevel()).toBe(true);
+      useSurveyPrefs.getState().set({ planFor: "px4-vtol" });
+      expect(landsLevel()).toBe(false);
     } finally {
-      useApp.setState({ vehicleSeen: before.vehicleSeen, profile: before.profile });
+      useApp.setState({ vehicleSeen: before.vehicleSeen, profile: before.profile, params: before.params });
       useSurveyPrefs.getState().set({ planFor: "ap-copter" });
     }
   });
