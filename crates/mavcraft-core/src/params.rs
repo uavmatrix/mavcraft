@@ -233,6 +233,15 @@ impl ParamStore {
         self.by_name.values().cloned().collect()
     }
 
+    /// Every parameter the pages show, by name. While the list is read again
+    /// (and after a read that was cut short) the ones that have not arrived
+    /// yet come with the value they had before, so the list is never half.
+    pub fn held(&self) -> Vec<Param> {
+        let mut all = self.previous.clone();
+        all.extend(self.by_name.iter().map(|(n, p)| (n.clone(), p.clone())));
+        all.into_values().collect()
+    }
+
     /// Up to `max` indices we have not received yet.
     pub fn missing(&self, max: usize) -> Vec<u16> {
         (0..self.total as u16)
@@ -360,6 +369,52 @@ mod tests {
         s.end_download(true);
         assert_eq!(s.value("GONE"), None);
         assert_eq!(s.value("RTL_ALT_M"), Some(20.0));
+    }
+
+    #[test]
+    fn the_held_list_is_whole_while_it_is_read_again() {
+        let val = |name: &str, value: f32, index: u16| PARAM_VALUE_DATA {
+            param_value: value,
+            param_count: 3,
+            param_index: index,
+            param_id: name.into(),
+            param_type:
+                crate::mavlink::dialects::ardupilotmega::MavParamType::MAV_PARAM_TYPE_REAL32,
+        };
+        let names = |list: Vec<Param>| -> Vec<(String, f64)> {
+            list.into_iter().map(|p| (p.name, p.value)).collect()
+        };
+        let mut s = ParamStore::default();
+        s.apply(&val("ANGLE_MAX", 3000.0, 0));
+        s.apply(&val("BATT_CAPACITY", 3300.0, 1));
+        s.apply(&val("GONE", 1.0, 2));
+        let whole = names(s.held());
+        assert_eq!(whole.len(), 3);
+        // Read again: nothing has arrived yet, and a file saved now holds all of it.
+        s.begin_download();
+        assert!(s.list().is_empty());
+        assert_eq!(names(s.held()), whole);
+        // What has arrived comes with its new value, the rest as before.
+        s.apply(&val("BATT_CAPACITY", 5000.0, 1));
+        assert_eq!(s.list().len(), 1);
+        assert_eq!(
+            names(s.held()),
+            vec![
+                ("ANGLE_MAX".to_string(), 3000.0),
+                ("BATT_CAPACITY".to_string(), 5000.0),
+                ("GONE".to_string(), 1.0),
+            ]
+        );
+        // Cut short: still whole.
+        s.end_download(false);
+        assert_eq!(s.held().len(), 3);
+        // Complete: what the vehicle no longer has is gone.
+        s.begin_download();
+        s.apply(&val("ANGLE_MAX", 3000.0, 0));
+        s.apply(&val("BATT_CAPACITY", 5000.0, 1));
+        s.end_download(true);
+        assert_eq!(names(s.held()), names(s.list()));
+        assert_eq!(s.held().len(), 2);
     }
 
     #[test]
