@@ -12,7 +12,7 @@ import { Crosshair, Gamepad2, KeyRound, Maximize, Maximize2, Minimize } from "lu
 import { useMap3d, view3d } from "../lib/map3d";
 import { inTauri, type MissionItem } from "../lib/core";
 import { resolveMap, type ResolvedLayer } from "../lib/maps";
-import { isNavWithPosition, isRoutePoint, jumpLegs, loiterRadius } from "../lib/mission";
+import { isNavWithPosition, isRoutePoint, jumpLegs, loiterRadius, returnLeg } from "../lib/mission";
 import { addWaypointAt } from "../lib/planClick";
 import { groundElevation, importedSets, mapView, tileBase, tiles as tilesApi, useOffline } from "../lib/offline";
 import { trailLayer } from "./trailLayer";
@@ -863,8 +863,10 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     // In a pane over the route: that is drawn anew when a point is picked, and would else cover the red.
     if (!map.getPane(LOW_PANE)) map.createPane(LOW_PANE).style.cssText = "z-index:410;pointer-events:none";
     const g = L.layerGroup().addTo(map);
+    // Home as the check took it: the vehicle's, when the plan has none of its own.
+    const rows = withVehicleHome(mission);
     const at = (seq: number): [number, number] | null => {
-      const it = mission[seq];
+      const it = rows[seq];
       return it && (it.x !== 0 || it.y !== 0) ? [it.x, it.y] : null;
     };
     // Only the stretch that is too low, when the profile it was found on is at hand.
@@ -899,7 +901,8 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       if (low && profile) line = runs((i) => low[i] && hits.get(profile.vertices[profile.samples[i].to].seq) === hit);
       for (const l of lowLegs) {
         if (low && !l.jump) continue;
-        const [a, b] = [at(l.fromSeq), at(l.seq)];
+        // The flight home after a Return row ends over home.
+        const [a, b] = [at(l.fromSeq), at(l.ret ? 0 : l.seq)];
         if (a && b && l.clearance < 0 === hit) line.push([a, b]);
       }
       if (line.length) g.addLayer(L.polyline(line, { color: hit ? "#ef4444" : "#facc15", weight: 5, interactive: false, pane: LOW_PANE }));
@@ -1007,7 +1010,10 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const offPins = showPins(mapRef.current!, layer, pins, selected);
     const legs = routeVertices(route);
     // The way back a jump flies: broken, since the route goes on to the next point after it.
-    for (const j of jumpLegs(route, legs.map((v) => v.seq))) {
+    // So is the flight home after a Return row, which the ground check follows too.
+    const seqs = legs.map((v) => v.seq);
+    const back = legs[0]?.seq === 0 ? returnLeg(route, seqs) : null;
+    for (const j of [...jumpLegs(route, seqs), ...(back ? [{ from: back.from, to: 0 }] : [])]) {
       const line = [j.from, j.to].map((seq) => legs.find((v) => v.seq === seq)!).map((v): [number, number] => [v.lat, v.lon]);
       if (editable) layer.addLayer(L.polyline(line, { color: "#0a0a0a", weight: 6, opacity: 0.45, interactive: false }));
       layer.addLayer(L.polyline(line, { color: ROUTE_COLOR, weight: editable ? 3.5 : 2.5, dashArray: editable ? "9 8" : "1 7", interactive: false }));

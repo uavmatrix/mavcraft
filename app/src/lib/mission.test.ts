@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { distanceM } from "./geo";
-import { CMD, isNavWithPosition, jumpLegs, missingTakeoff, newWaypoint, pathLength, px4MissionNeeds, renumber, spliceRows, withCommand, withTakeoff } from "./mission";
+import { CMD, isNavWithPosition, jumpLegs, returnLeg, missingTakeoff, newWaypoint, pathLength, px4MissionNeeds, renumber, spliceRows, withCommand, withTakeoff } from "./mission";
 import type { MissionItem } from "./core";
 
 describe("mission helpers", () => {
@@ -20,6 +20,23 @@ describe("mission helpers", () => {
 });
 
 import { bulkValues, fmtDuration, heightRow, ignoresAltitude, legs, loiterRadius, missingPosition, movedTo, moveRows, newWaypointAlt, surfaceAlt, waypointAfter } from "./mission";
+
+describe("the flight home a Return row adds", () => {
+  const row = (command: number, x = 0, y = 0): MissionItem => ({ ...newWaypoint(0, x, y, 30), command });
+  const home = newWaypoint(0, 59.9, 10.7, 0, 0);
+  const wp = row(16, 59.9, 10.71);
+  it("starts at the last place before the row", () => {
+    expect(returnLeg([home, row(22), wp, wp, row(178), row(20)], [0, 1, 2, 3])).toEqual({ row: 5, from: 3 });
+    // Rows after the Return are never flown.
+    expect(returnLeg([home, row(22), wp, row(20), wp], [0, 1, 2, 4])).toEqual({ row: 3, from: 2 });
+  });
+  it("is none without a Return, with nothing flown before it, or after a landing", () => {
+    expect(returnLeg([home, row(22), wp], [0, 1, 2])).toBeNull();
+    expect(returnLeg([home, row(20)], [0])).toBeNull();
+    expect(returnLeg([home, row(22), wp, row(21, 59.9, 10.72), row(20)], [0, 1, 2, 3])).toBeNull();
+    expect(returnLeg([home, row(22), wp, row(21), row(20)], [0, 1, 2])).toBeNull();
+  });
+});
 
 describe("waypoint grid", () => {
   const home = newWaypoint(0, 59.9, 10.7, 0, 0);

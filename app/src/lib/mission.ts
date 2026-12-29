@@ -246,6 +246,18 @@ export function jumpLegs(items: MissionItem[], seqs: number[]): JumpLeg[] {
   return out;
 }
 
+/**
+ * The flight home a Return row adds to a route: from the last place before the
+ * row. `seqs` as for jumpLegs. None when nothing is flown before the Return, or
+ * the vehicle is on the ground by then (a landing ends the flight).
+ */
+export function returnLeg(items: MissionItem[], seqs: number[]): { row: number; from: number } | null {
+  const row = items.findIndex((it, i) => i > 0 && it.command === CMD.NAV_RETURN_TO_LAUNCH);
+  if (row < 0 || items.slice(1, row).some(isLanding)) return null;
+  const from = seqs.filter((s) => s < row).at(-1);
+  return from === undefined || from === 0 ? null : { row, from };
+}
+
 /** Move rows `from` (indexes, home excluded) so they land before row `to`. DO_JUMP targets follow their rows. */
 export function moveRows(items: MissionItem[], from: number[], to: number): MissionItem[] {
   const set = new Set(from.filter((i) => i > 0 && i < items.length));

@@ -25,8 +25,10 @@ export interface LegClearance {
   lat: number;
   lon: number;
   by: Obstacle;
-  /** Flown by a jump: not a leg between two rows that follow each other. */
+  /** Flown by a jump or on the way home after a Return row: not a leg between two rows that follow each other. */
   jump?: boolean;
+  /** The flight home after a Return row: it ends over home, and `seq` is the Return row. */
+  ret?: boolean;
   /** Raise this row to this altitude (in the row's own frame) to clear the minimum; null if no end can be raised. */
   fix: { seq: number; z: number } | null;
 }
@@ -104,7 +106,8 @@ export function legClearance(p: Profile, buildings: (number | null)[] | null, mi
     // blended linearly along a leg, in every frame); the start lifts it by (1−f)·D.
     let needEnd = 0;
     let needStart = 0;
-    let endOk = true;
+    // The flight home ends at the vehicle's return height, not at one a row gives.
+    let endOk = !p.ret;
     // Home stays where it is, and so does a landing: a plane flares at the altitude of its land item.
     let startOk = p.vertices[to - 1].seq !== 0 && !p.vertices[to - 1].land;
     // This leg's samples, plus its starting waypoint: that one is sampled as
@@ -137,12 +140,13 @@ export function legClearance(p: Profile, buildings: (number | null)[] | null, mi
     let fix: LegClearance["fix"] = null;
     const pick = (seq: number, need: number) => ({ seq, z: Math.ceil(zOf(seq) + need) });
     if (endOk && (!startOk || needEnd <= needStart)) fix = pick(endSeq, needEnd);
-    else if (startOk) fix = pick(startSeq, needStart);
+    // On the flight home the row it starts from must first come up to the height the vehicle climbs to anyway.
+    else if (startOk) fix = pick(startSeq, needStart + (p.ret?.lift ?? 0));
     const s = p.samples[worst];
     out.push({ seq: endSeq, fromSeq: startSeq, clearance: p.planned[worst]! - h[worst]!, d: s.d, lat: s.lat, lon: s.lon, by: by[worst], fix });
   }
-  // The legs jumps fly, against the ground (buildings are measured along the route only).
-  for (const j of p.jumps ?? []) out.push(...legClearance(j, null, minClearance, zOf).map((l) => ({ ...l, jump: true })));
+  // The legs jumps fly and the flight home, against the ground (buildings are measured along the route only).
+  for (const j of p.jumps ?? []) out.push(...legClearance(j, null, minClearance, zOf).map((l) => ({ ...l, jump: true, ...(j.ret ? { ret: true } : {}) })));
   return out;
 }
 
@@ -172,10 +176,17 @@ export function topsFor(p: Profile | null, st: BuildingTops, buildings: string):
 }
 
 /** The legs that are too low, for the Plan table's badges, the toolbar chip
- *  and the 2D Plan map's red legs, with the mission and the vehicle's home (vehicleHomeKey) they were checked for.
+ *  and the 2D Plan map's red legs, with the mission, the vehicle's home (vehicleHomeKey) and its way home (returnFlightKey) they were checked for.
  *  With the profile and building tops they came from, for the height profile and the map.
  *  Set by the Plan toolbar's TerrainCheck. */
-export const useLowLegs = create<{ legs: LegClearance[]; mission: MissionItem[] | null; home: string; profile: Profile | null; tops: (number | null)[] | null }>(() => ({ legs: [], mission: null, home: "", profile: null, tops: null }));
+export const useLowLegs = create<{ legs: LegClearance[]; mission: MissionItem[] | null; home: string; ret: string; profile: Profile | null; tops: (number | null)[] | null }>(() => ({
+  legs: [],
+  mission: null,
+  home: "",
+  ret: "",
+  profile: null,
+  tops: null,
+}));
 
 const bySeq = new WeakMap<LegClearance[], Map<number, LegClearance>>();
 /** The low leg into row `seq`, if any: looked up by every row of the Plan table. */

@@ -22,7 +22,7 @@ import { useApp } from "./store";
 import { groundElevation } from "./offline";
 import { paramValue } from "./paramNames";
 import { missingTakeoff, px4MissionNeeds, withTakeoff } from "./mission";
-import { firstGroundHit } from "./terrainProfile";
+import { firstGroundHit, returnFlight } from "./terrainProfile";
 import { goView } from "./calCancel";
 import { forgetResume } from "./missionResume";
 import { chooseSimHome, validPos, wrapLon, type SimHome, type SimHomeFrom } from "./simHome";
@@ -670,7 +670,16 @@ export function prepareSimPlan(plan: MissionItem[], cls: SimClass | null, autopi
     const key = cls === "vtol" && autopilot !== "px4" ? "sim.addedTakeoffVtol" : cls === "plane" || cls === "vtol" ? "sim.addedTakeoffPlane" : "sim.addedTakeoff";
     app.toast("info", i18n.t(key, { alt: out[1].z }));
   }
-  void firstGroundHit(out, groundElevation).then((hit) => {
+  // The flight home after a Return row as the simulated vehicle flies it, with its autopilot's defaults
+  // (ArduPlane's RTL altitude is 100 m): not as one that happens to be connected.
+  const plane = cls === "plane" || cls === "vtol";
+  const ret = returnFlight({
+    vehicleSeen: true,
+    params: plane && autopilot === "ardupilot" ? { RTL_ALTITUDE: { value: 100 } } : {},
+    t: { firmware: autopilot, class: plane ? "plane" : "copter" },
+    profile: null,
+  });
+  void firstGroundHit(out, groundElevation, ret).then((hit) => {
     if (hit) useApp.getState().toast("warn", i18n.t("sim.intoTerrain", { n: hit.seq, m: Math.max(1, Math.round(-hit.clearance)) }));
   });
   return out;
