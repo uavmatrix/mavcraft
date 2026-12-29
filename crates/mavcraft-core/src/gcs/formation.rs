@@ -8,7 +8,11 @@
 //! - Commands come from each vehicle's `Kind` (`Commands::follow`), never a
 //!   guess. Vehicles that can't take position targets are left out.
 //! - Wingmen must be armed and flying to join; nothing here arms or takes off.
-//! - Each wingman flies its own altitude layer above the leader.
+//! - Each wingman flies its own altitude layer above the leader. Joining
+//!   wingmen that can stop in the air (not planes) first climb or descend to
+//!   their layer where they are and fly to their slots only when all of them
+//!   are on it (`formation::Layering`): started from one height, as after a
+//!   group takeoff, two of them would otherwise cross at the same height.
 //! - A wingman leaves the formation, and is never pulled back, when its mode
 //!   changes, a command of its own that steers it is sent to it (Fly to,
 //!   RTL, Land...; `FleetAction::steers`), it disarms or goes quiet. It then
@@ -122,6 +126,18 @@ struct Live {
     last_sent: Option<(Instant, follow::Target)>,
     seen_mode: bool,
     joined: Instant,
+    /// Until every joining wingman is on its height layer: how far this one
+    /// is, and where it climbs (its place when the formation began to fly).
+    layering: formation::Layering,
+    held: Option<(f64, f64)>,
+}
+
+impl Live {
+    /// Goes to its height layer before its slot: it can stop in the air.
+    /// A plane can't, and a ground vehicle has no height.
+    fn layers(&self) -> bool {
+        self.plane.is_none() && !self.how.circles && !ground_vehicle(self.v.class)
+    }
 }
 
 fn pose(t: &Telemetry) -> Pose {
@@ -333,6 +349,8 @@ impl Gcs {
                         last_sent: None,
                         seen_mode: false,
                         joined: Instant::now(),
+                        layering: formation::Layering::new(Instant::now()),
+                        held: None,
                     },
                     tel,
                 ))
@@ -649,7 +667,12 @@ impl Gcs {
                     }
                     l.seen_mode = l.v.fw == autopilot::Firmware::ArduPilot;
                     l.joined = Instant::now();
-                    Self::formation_wing(sh, sys, |w| w.state = WingState::InSlot);
+                    l.layering = formation::Layering::new(l.joined);
+                    // One that goes to its layer first stays "joining" until
+                    // all of them fly to their slots.
+                    if !l.layers() {
+                        Self::formation_wing(sh, sys, |w| w.state = WingState::InSlot);
+                    }
                 }
                 Err(e) => self.formation_drop(
                     sh,
@@ -661,6 +684,8 @@ impl Gcs {
                 ),
             }
         }
+        // The joining wingmen are still on their way to their height layers.
+        let mut layering = true;
         while !stop.load(Ordering::SeqCst) {
             thread::sleep(TICK);
             if stop.load(Ordering::SeqCst) {
@@ -702,6 +727,8 @@ impl Gcs {
             }
             let mut removed: HashMap<u8, Leave> = std::mem::take(&mut *sh.remove.lock().unwrap());
             let lp = pose(&ltel);
+            // Someone is not on its layer yet.
+            let mut climbing = false;
             for l in live.iter_mut() {
                 let Some(w) = l.as_mut() else { continue };
                 let i = w.slot;
@@ -751,10 +778,17 @@ impl Gcs {
                 if waiting {
                     continue;
                 }
-                // A plane flies at a point ahead of its slot, at the speed
-                // that closes the gap; with a slow leader it circles the slot.
                 let slot_t = t;
                 let mut t = t;
+                // First to its own height layer, straight up or down from
+                // where it is, until every joining wingman is on its layer.
+                if layering && w.layers() {
+                    let held = *w.held.get_or_insert((tel.lat, tel.lon));
+                    climbing |= !w.layering.done(tel.alt_rel - t.height, Instant::now());
+                    t = formation::layer_point(held, &slot_t);
+                }
+                // A plane flies at a point ahead of its slot, at the speed
+                // that closes the gap; with a slow leader it circles the slot.
                 if let Some(p) = w.plane {
                     let lspeed = if ltel.airspeed > 1.0 {
                         ltel.airspeed
@@ -818,6 +852,18 @@ impl Gcs {
                 w.last_sent = Some((Instant::now(), t));
                 Self::formation_wing(sh, sys, |wg| wg.target = Some(slot_t));
                 sh.status.lock().unwrap().sent += 1;
+            }
+            // All on their layers: from the next tick they fly to their slots.
+            if layering && !waiting && !climbing {
+                layering = false;
+                let mut st = sh.status.lock().unwrap();
+                for (wg, l) in st.wingmen.iter_mut().zip(&live) {
+                    if l.is_some() && wg.state == WingState::Joining {
+                        wg.state = WingState::InSlot;
+                    }
+                }
+                drop(st);
+                self.emit(super::CoreEvent::FormationChanged);
             }
         }
         // Stopped: planes get their own cruise speed back.
