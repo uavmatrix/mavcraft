@@ -92,13 +92,6 @@ impl End {
     }
 }
 
-fn age_ms(gcs: &Gcs) -> u64 {
-    gcs.fleet()
-        .iter()
-        .find(|v| v.sysid == 1)
-        .map_or(0, |v| v.age_ms)
-}
-
 /// The vehicle's only link is marked and unmarked: it never sends a
 /// HIGH_LATENCY2 there (its satellite modem is on another port).
 #[test]
@@ -127,8 +120,8 @@ fn unmarking_the_vehicles_own_link_ends_high_latency_mode() {
 
 /// The vehicle's own link is lost and it is asked over the satellite link,
 /// but nothing comes back there. Unmarking the satellite link tells it to
-/// stop: over the satellite link while its own link is still lost, over its
-/// own link once that is back.
+/// stop while its own link is still lost. Once its own link is back it is
+/// told over that one, without waiting for the mark to come off.
 #[test]
 fn unmarking_a_silent_satellite_link_ends_high_latency_mode() {
     let main = LinkConfig::Udp {
@@ -161,7 +154,9 @@ fn unmarking_a_silent_satellite_link_ends_high_latency_mode() {
         || modem.asked() == [(1, true), (1, false)],
     );
 
-    // Marked again and asked again; then the main link is back.
+    // Marked again and asked again; then the main link is back. The
+    // vehicle is told to stop over it while the mark stays, although no
+    // report came through, and not a second time when the mark comes off.
     gcs.set_high_latency(&satellite.to_url(), true);
     wait_until(
         "high latency mode on again",
@@ -169,14 +164,12 @@ fn unmarking_a_silent_satellite_link_ends_high_latency_mode() {
         || modem.asked().len() == 3,
     );
     own.beating.store(true, Ordering::SeqCst);
-    wait_until("the main link back", Duration::from_secs(10), || {
-        age_ms(&gcs) < 1000
-    });
-    gcs.set_high_latency(&satellite.to_url(), false);
-    wait_until("off over the main link", Duration::from_secs(5), || {
+    wait_until("off over the main link", Duration::from_secs(10), || {
         own.asked() == [(1, false)]
     });
-    sleep(Duration::from_secs(1));
+    gcs.set_high_latency(&satellite.to_url(), false);
+    sleep(Duration::from_secs(2));
+    assert_eq!(own.asked(), [(1, false)]);
     assert_eq!(
         modem.asked(),
         [(1, true), (1, false), (1, true)],

@@ -17,9 +17,8 @@ use crate::high_latency as hl;
 use crate::link::Connection;
 use crate::Error;
 
-/// A vehicle known on a high latency link: system id, whether it needs the
-/// link now, and its own link's connection.
-type OnLink = (u8, bool, Arc<Connection>);
+/// A vehicle (system id) and its own link's connection.
+type OwnLink = (u8, Arc<Connection>);
 
 /// How often to ask again for high latency mode while nothing arrives.
 const ASK_EVERY: Duration = Duration::from_secs(30);
@@ -417,39 +416,36 @@ impl Gcs {
                 .collect()
         };
         for (url, conn) in links {
-            // Vehicles known on this link: (sysid, needs it, own link's
-            // connection). Besides those, any vehicle whose own link is lost
-            // and has no high latency route yet may be reachable here; with
-            // an empty fleet, whatever vehicle is there (system 0).
-            let (vehicles, unrouted): (Vec<OnLink>, Vec<u8>) = {
+            // The vehicles that need this link now: it is their own link, or
+            // their own link is lost and they report here or have no high
+            // latency route yet; with an empty fleet, whatever vehicle is
+            // there (system 0). And the vehicles whose own, normal link
+            // works, with that link's connection.
+            let (wanted, back): (BTreeSet<u8>, Vec<OwnLink>) = {
                 let f = self.inner.fleet.lock().unwrap();
                 let lost =
                     |e: &crate::fleet::Entry| e.last_seen.elapsed() > crate::fleet::LOST_AFTER;
-                let known: Vec<_> = f
-                    .vehicles
-                    .iter()
-                    .filter(|(_, e)| {
-                        e.link_url == url || e.hl.as_ref().is_some_and(|r| r.url == url)
-                    })
-                    .map(|(s, e)| (*s, e.link_url == url || lost(e), e.conn.clone()))
-                    .collect();
-                let unrouted = if f.vehicles.is_empty() {
-                    vec![0]
+                let wanted = if f.vehicles.is_empty() {
+                    BTreeSet::from([0])
                 } else {
                     f.vehicles
                         .iter()
-                        .filter(|(_, e)| !e.hl_primary && e.hl.is_none() && lost(e))
+                        .filter(|(_, e)| {
+                            let here = e.hl.as_ref().is_some_and(|r| r.url == url);
+                            let unrouted = !e.hl_primary && e.hl.is_none();
+                            e.link_url == url || (lost(e) && (here || unrouted))
+                        })
                         .map(|(s, _)| *s)
                         .collect()
                 };
-                (known, unrouted)
+                let back = f
+                    .vehicles
+                    .iter()
+                    .filter(|(_, e)| e.link_url != url && !e.hl_primary && !lost(e))
+                    .map(|(s, e)| (*s, e.conn.clone()))
+                    .collect();
+                (wanted, back)
             };
-            let wanted: BTreeSet<u8> = vehicles
-                .iter()
-                .filter(|v| v.1)
-                .map(|v| v.0)
-                .chain(unrouted)
-                .collect();
             let (on, off): (Vec<u8>, Vec<(u8, Arc<Connection>)>) = {
                 let mut l = self.inner.hl.lock().unwrap();
                 // The mark was taken off since the links were listed: asking
@@ -467,14 +463,14 @@ impl Gcs {
                         on.push(*sys);
                     }
                 }
+                // Its own link is back: told to stop, also when it was asked
+                // here and no report came through.
                 let mut off = Vec::new();
-                for (sys, need, own) in &vehicles {
-                    if *need {
+                for (sys, own) in &back {
+                    let Some(m) = l.modes.get_mut(&(url.clone(), *sys)) else {
                         continue;
-                    }
-                    let m = l.modes.entry((url.clone(), *sys)).or_default();
-                    if m.last_hl2.is_some_and(|t| t.elapsed() < hl::LOST_AFTER) && due(m.asked_off)
-                    {
+                    };
+                    if m.may_be_on() && due(m.asked_off) {
                         m.asked_off = Some(Instant::now());
                         off.push((*sys, own.clone()));
                     }
