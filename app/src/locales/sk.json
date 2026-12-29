@@ -5463,6 +5463,14 @@
       "body_many": "{{count}} telemetrického záznamu ({{size}}) prekračuje tento limit a okamžite sa odstráni. Nedá sa to vrátiť späť.",
       "body_other": "{{count}} telemetrických záznamov ({{size}}) prekračuje tento limit a okamžite sa odstráni. Nedá sa to vrátiť späť.",
       "ok": "Odstrániť a nastaviť limit"
+    },
+    "logFolder": {
+      "title": "Odstrániť staré záznamy v tomto priečinku?",
+      "body_one": "{{count}} telemetrický záznam ({{size}}) prekračuje nastavený limit a okamžite sa odstráni. Nedá sa to vrátiť späť.",
+      "body_few": "{{count}} telemetrické záznamy ({{size}}) prekračujú nastavený limit a okamžite sa odstránia. Nedá sa to vrátiť späť.",
+      "body_many": "{{count}} telemetrického záznamu ({{size}}) prekračuje nastavený limit a okamžite sa odstráni. Nedá sa to vrátiť späť.",
+      "body_other": "{{count}} telemetrických záznamov ({{size}}) prekračuje nastavený limit a okamžite sa odstráni. Nedá sa to vrátiť späť.",
+      "ok": "Odstrániť a použiť priečinok"
     }
   },
   "licences": {

@@ -5408,6 +5408,13 @@
       "body_many": "{{count}} journaux de télémétrie ({{size}}) dépassent cette limite et seront supprimés immédiatement. Cette action est irréversible.",
       "body_other": "{{count}} journaux de télémétrie ({{size}}) dépassent cette limite et seront supprimés immédiatement. Cette action est irréversible.",
       "ok": "Supprimer et définir la limite"
+    },
+    "logFolder": {
+      "title": "Supprimer les anciens journaux de ce dossier ?",
+      "body_one": "{{count}} journal de télémétrie ({{size}}) dépasse la limite définie et sera supprimé immédiatement. Cette action est irréversible.",
+      "body_many": "{{count}} journaux de télémétrie ({{size}}) dépassent la limite définie et seront supprimés immédiatement. Cette action est irréversible.",
+      "body_other": "{{count}} journaux de télémétrie ({{size}}) dépassent la limite définie et seront supprimés immédiatement. Cette action est irréversible.",
+      "ok": "Supprimer et utiliser le dossier"
     }
   },
   "licences": {

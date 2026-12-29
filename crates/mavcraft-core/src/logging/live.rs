@@ -483,38 +483,67 @@ pub(crate) fn is_banner(text: &str) -> bool {
     (t.starts_with("Ardu") || t.starts_with("PX4")) && (t.contains(" v") || t.contains(" V"))
 }
 
-/// Delete the `.tlog`s in `dir` last written more than `days` days ago, with
-/// their operator log and CSV. Logs marked to keep stay. Returns how many went.
-pub fn prune_old(dir: &Path, days: u32, keep: Option<&Path>) -> usize {
+/// The `.tlog`s in `dir` last written more than `days` days ago, except
+/// `keep` and the logs marked to keep.
+fn old_logs(dir: &Path, days: u32, keep: Option<&Path>) -> Vec<PathBuf> {
     if days == 0 {
-        return 0;
+        return Vec::new();
     }
     let (Ok(rd), Ok(kept)) = (std::fs::read_dir(dir), storage::kept(dir)) else {
-        return 0;
+        return Vec::new();
     };
     let max = std::time::Duration::from_secs(u64::from(days) * 86_400);
     let now = std::time::SystemTime::now();
-    let mut n = 0;
-    for p in rd.filter_map(Result::ok).map(|e| e.path()) {
-        if !p
-            .extension()
-            .is_some_and(|x| x.eq_ignore_ascii_case("tlog"))
-            || Some(p.as_path()) == keep
-            || p.file_name()
-                .is_some_and(|n| kept.contains(n.to_string_lossy().as_ref()))
-        {
-            continue;
-        }
-        let old = std::fs::metadata(&p)
-            .and_then(|m| m.modified())
-            .ok()
-            .and_then(|t| now.duration_since(t).ok())
-            .is_some_and(|age| age > max);
-        if old && storage::remove(&p).is_ok() {
+    rd.filter_map(Result::ok)
+        .map(|e| e.path())
+        .filter(|p| {
+            p.extension()
+                .is_some_and(|x| x.eq_ignore_ascii_case("tlog"))
+                && Some(p.as_path()) != keep
+                && !p
+                    .file_name()
+                    .is_some_and(|n| kept.contains(n.to_string_lossy().as_ref()))
+        })
+        .filter(|p| {
+            std::fs::metadata(p)
+                .and_then(|m| m.modified())
+                .ok()
+                .and_then(|t| now.duration_since(t).ok())
+                .is_some_and(|age| age > max)
+        })
+        .collect()
+}
+
+/// Delete the `.tlog`s in `dir` last written more than `days` days ago, with
+/// their operator log and CSV. Logs marked to keep stay. Returns how many went.
+pub fn prune_old(dir: &Path, days: u32, keep: Option<&Path>) -> usize {
+    old_logs(dir, days, keep)
+        .iter()
+        .filter(|p| storage::remove(p).is_ok())
+        .count()
+}
+
+/// What recording to `dir` with these limits deletes at once (`configure`
+/// prunes the folder it is given): how many logs, and their bytes with side
+/// files. For asking before the app is pointed at a folder that has logs.
+pub fn limits_would_delete(dir: &Path, opts: &LogOptions, current: Option<&Path>) -> (usize, u64) {
+    let old = old_logs(dir, opts.max_age_days, current);
+    let size =
+        |p: &PathBuf| std::fs::metadata(p).map(|m| m.len()).unwrap_or(0) + storage::side_bytes(p);
+    let (mut n, mut bytes) = (old.len(), old.iter().map(size).sum::<u64>());
+    if opts.max_total_mb > 0 {
+        let max = u64::from(opts.max_total_mb) * 1024 * 1024;
+        let (mut total, logs) = storage::size_candidates(dir, current, &old);
+        for (len, _) in logs {
+            if total <= max {
+                break;
+            }
+            total -= len;
             n += 1;
+            bytes += len;
         }
     }
-    n
+    (n, bytes)
 }
 
 /// A SETUP_SIGNING frame. MAVLink's signing guide keeps it out of logs. Its id
@@ -583,6 +612,60 @@ mod tests {
         // Onboard logs are the user's to manage.
         assert!(bin.exists());
         assert_eq!(prune_old(&dir, 0, None), 0);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Changing the log folder prunes the new folder at once, so the question
+    /// asked before it has to count exactly what then goes.
+    #[test]
+    fn the_preview_counts_what_a_folder_change_deletes() {
+        let dir = tmp("preview");
+        let file = |name: &str, len: usize, days: u64| {
+            let p = dir.join(name);
+            std::fs::write(&p, vec![b'x'; len]).unwrap();
+            let t = std::time::SystemTime::now() - std::time::Duration::from_secs(days * 86_400);
+            let f = std::fs::File::options().write(true).open(&p).unwrap();
+            f.set_modified(t).unwrap();
+            p
+        };
+        const K: usize = 1024;
+        let a = file("a.tlog", 600 * K, 100);
+        std::fs::write(ops_path(&a), [b'x'; 10]).unwrap();
+        let b = file("b.tlog", 600 * K, 50);
+        let c = file("c.tlog", 600 * K, 5);
+        let d = file("d.tlog", 600 * K, 1);
+        let bin = file("00000001.BIN", 600 * K, 200);
+        let k = 600 * K as u64;
+        let limits = |max_age_days, max_total_mb| LogOptions {
+            keep_unarmed: true,
+            max_age_days,
+            max_total_mb,
+            ..Default::default()
+        };
+        assert_eq!(limits_would_delete(&dir, &limits(0, 0), None), (0, 0));
+        assert_eq!(
+            limits_would_delete(&dir, &limits(30, 0), None),
+            (2, 2 * k + 10)
+        );
+        // The oldest go until 1 MB is left; the newest always stays.
+        assert_eq!(
+            limits_would_delete(&dir, &limits(0, 1), None),
+            (3, 3 * k + 10)
+        );
+        // By age first, then what is still too much.
+        let both = limits(30, 1);
+        assert_eq!(limits_would_delete(&dir, &both, None), (3, 3 * k + 10));
+        // A log marked to keep stays and doesn't count.
+        storage::set_kept(std::slice::from_ref(&a), true).unwrap();
+        assert_eq!(limits_would_delete(&dir, &both, None), (2, 2 * k));
+        storage::set_kept(std::slice::from_ref(&a), false).unwrap();
+        // Asking deletes nothing.
+        assert!([&a, &b, &c, &d, &bin].iter().all(|p| p.exists()));
+        let mut live = LiveLog::default();
+        live.configure(true, Some(dir.clone()), both);
+        assert!(!a.exists() && !ops_path(&a).exists() && !b.exists() && !c.exists());
+        assert!(d.exists() && bin.exists());
+        assert_eq!(limits_would_delete(&dir, &both, None), (0, 0));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

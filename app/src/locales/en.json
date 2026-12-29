@@ -5351,6 +5351,12 @@
       "body_one": "{{count}} telemetry log ({{size}}) is over this limit and will be deleted right away. This can't be undone.",
       "body_other": "{{count}} telemetry logs ({{size}}) are over this limit and will be deleted right away. This can't be undone.",
       "ok": "Delete and set limit"
+    },
+    "logFolder": {
+      "title": "Delete old logs in this folder?",
+      "body_one": "{{count}} telemetry log ({{size}}) is over the limit you set and will be deleted right away. This can't be undone.",
+      "body_other": "{{count}} telemetry logs ({{size}}) are over the limit you set and will be deleted right away. This can't be undone.",
+      "ok": "Delete and use folder"
     }
   },
   "licences": {

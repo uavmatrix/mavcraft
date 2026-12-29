@@ -5408,6 +5408,13 @@
       "body_many": "{{count}} registros de telemetría ({{size}}) superan este límite y se borrarán de inmediato. No se puede deshacer.",
       "body_other": "{{count}} registros de telemetría ({{size}}) superan este límite y se borrarán de inmediato. No se puede deshacer.",
       "ok": "Borrar y fijar límite"
+    },
+    "logFolder": {
+      "title": "¿Borrar los registros antiguos de esta carpeta?",
+      "body_one": "{{count}} registro de telemetría ({{size}}) supera el límite fijado y se borrará de inmediato. No se puede deshacer.",
+      "body_many": "{{count}} registros de telemetría ({{size}}) superan el límite fijado y se borrarán de inmediato. No se puede deshacer.",
+      "body_other": "{{count}} registros de telemetría ({{size}}) superan el límite fijado y se borrarán de inmediato. No se puede deshacer.",
+      "ok": "Borrar y usar la carpeta"
     }
   },
   "licences": {

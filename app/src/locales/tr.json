@@ -5352,6 +5352,12 @@
       "body_one": "{{count}} telemetri günlüğü ({{size}}) bu sınırın üzerinde ve hemen silinecek. Bu geri alınamaz.",
       "body_other": "{{count}} telemetri günlüğü ({{size}}) bu sınırın üzerinde ve hemen silinecek. Bu geri alınamaz.",
       "ok": "Sil ve sınırı ayarla"
+    },
+    "logFolder": {
+      "title": "Bu klasördeki eski günlükler silinsin mi?",
+      "body_one": "{{count}} telemetri günlüğü ({{size}}) ayarladığınız sınırın üzerinde ve hemen silinecek. Bu geri alınamaz.",
+      "body_other": "{{count}} telemetri günlüğü ({{size}}) ayarladığınız sınırın üzerinde ve hemen silinecek. Bu geri alınamaz.",
+      "ok": "Sil ve klasörü kullan"
     }
   },
   "licences": {

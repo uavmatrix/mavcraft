@@ -5326,6 +5326,11 @@
       "title": "Xóa nhật ký cũ ngay bây giờ?",
       "body_other": "{{count}} nhật ký telemetry ({{size}}) vượt quá giới hạn này và sẽ bị xóa ngay. Không thể hoàn tác.",
       "ok": "Xóa và đặt giới hạn"
+    },
+    "logFolder": {
+      "title": "Xóa nhật ký cũ trong thư mục này?",
+      "body_other": "{{count}} nhật ký telemetry ({{size}}) vượt quá giới hạn đã đặt và sẽ bị xóa ngay. Không thể hoàn tác.",
+      "ok": "Xóa và dùng thư mục"
     }
   },
   "licences": {

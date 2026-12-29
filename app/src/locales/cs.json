@@ -5462,6 +5462,14 @@
       "body_many": "{{count}} telemetrických logů ({{size}}) překračuje tento limit a bude hned smazáno. Nelze to vrátit zpět.",
       "body_other": "{{count}} telemetrických logů ({{size}}) překračuje tento limit a bude hned smazáno. Nelze to vrátit zpět.",
       "ok": "Smazat a nastavit limit"
+    },
+    "logFolder": {
+      "title": "Smazat staré logy v této složce?",
+      "body_one": "{{count}} telemetrický log ({{size}}) překračuje nastavený limit a bude hned smazán. Nelze to vrátit zpět.",
+      "body_few": "{{count}} telemetrické logy ({{size}}) překračují nastavený limit a budou hned smazány. Nelze to vrátit zpět.",
+      "body_many": "{{count}} telemetrických logů ({{size}}) překračuje nastavený limit a bude hned smazáno. Nelze to vrátit zpět.",
+      "body_other": "{{count}} telemetrických logů ({{size}}) překračuje nastavený limit a bude hned smazáno. Nelze to vrátit zpět.",
+      "ok": "Smazat a použít složku"
     }
   },
   "licences": {

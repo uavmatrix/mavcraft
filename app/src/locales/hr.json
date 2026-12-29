@@ -5407,6 +5407,13 @@
       "body_few": "{{count}} telemetrijska zapisa ({{size}}) prelaze ovo ograničenje i bit će odmah obrisana. Ovo se ne može poništiti.",
       "body_other": "{{count}} telemetrijskih zapisa ({{size}}) prelazi ovo ograničenje i bit će odmah obrisano. Ovo se ne može poništiti.",
       "ok": "Obriši i postavi ograničenje"
+    },
+    "logFolder": {
+      "title": "Obrisati stare zapise u ovoj mapi?",
+      "body_one": "{{count}} telemetrijski zapis ({{size}}) prelazi postavljeno ograničenje i bit će odmah obrisan. Ovo se ne može poništiti.",
+      "body_few": "{{count}} telemetrijska zapisa ({{size}}) prelaze postavljeno ograničenje i bit će odmah obrisana. Ovo se ne može poništiti.",
+      "body_other": "{{count}} telemetrijskih zapisa ({{size}}) prelazi postavljeno ograničenje i bit će odmah obrisano. Ovo se ne može poništiti.",
+      "ok": "Obriši i koristi mapu"
     }
   },
   "licences": {

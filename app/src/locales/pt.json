@@ -5408,6 +5408,13 @@
       "body_many": "{{count}} de logs de telemetria ({{size}}) estão acima deste limite e serão excluídos imediatamente. Isso não pode ser desfeito.",
       "body_other": "{{count}} logs de telemetria ({{size}}) estão acima deste limite e serão excluídos imediatamente. Isso não pode ser desfeito.",
       "ok": "Excluir e definir limite"
+    },
+    "logFolder": {
+      "title": "Excluir logs antigos nesta pasta?",
+      "body_one": "{{count}} log de telemetria ({{size}}) está acima do limite definido e será excluído imediatamente. Isso não pode ser desfeito.",
+      "body_many": "{{count}} de logs de telemetria ({{size}}) estão acima do limite definido e serão excluídos imediatamente. Isso não pode ser desfeito.",
+      "body_other": "{{count}} logs de telemetria ({{size}}) estão acima do limite definido e serão excluídos imediatamente. Isso não pode ser desfeito.",
+      "ok": "Excluir e usar a pasta"
     }
   },
   "licences": {

@@ -5351,6 +5351,12 @@
       "body_one": "{{count}} telemetriai napló ({{size}}) meghaladja ezt a korlátot, és azonnal törlődik. Ez nem vonható vissza.",
       "body_other": "{{count}} telemetriai napló ({{size}}) meghaladja ezt a korlátot, és azonnal törlődik. Ez nem vonható vissza.",
       "ok": "Törlés és korlát beállítása"
+    },
+    "logFolder": {
+      "title": "Törli a régi naplókat ebben a mappában?",
+      "body_one": "{{count}} telemetriai napló ({{size}}) meghaladja a beállított korlátot, és azonnal törlődik. Ez nem vonható vissza.",
+      "body_other": "{{count}} telemetriai napló ({{size}}) meghaladja a beállított korlátot, és azonnal törlődik. Ez nem vonható vissza.",
+      "ok": "Törlés és a mappa használata"
     }
   },
   "licences": {

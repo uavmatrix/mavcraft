@@ -5352,6 +5352,12 @@
       "body_one": "{{count}} Telemetrie-Log ({{size}}) liegt über dieser Grenze und wird sofort gelöscht. Das kann nicht rückgängig gemacht werden.",
       "body_other": "{{count}} Telemetrie-Logs ({{size}}) liegen über dieser Grenze und werden sofort gelöscht. Das kann nicht rückgängig gemacht werden.",
       "ok": "Löschen und Grenze setzen"
+    },
+    "logFolder": {
+      "title": "Alte Logs in diesem Ordner löschen?",
+      "body_one": "{{count}} Telemetrie-Log ({{size}}) liegt über der eingestellten Grenze und wird sofort gelöscht. Das kann nicht rückgängig gemacht werden.",
+      "body_other": "{{count}} Telemetrie-Logs ({{size}}) liegen über der eingestellten Grenze und werden sofort gelöscht. Das kann nicht rückgängig gemacht werden.",
+      "ok": "Löschen und Ordner verwenden"
     }
   },
   "licences": {

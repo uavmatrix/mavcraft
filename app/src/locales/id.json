@@ -5326,6 +5326,11 @@
       "title": "Hapus log lama sekarang?",
       "body_other": "{{count}} log telemetri ({{size}}) melebihi batas ini dan akan langsung dihapus. Ini tidak dapat dibatalkan.",
       "ok": "Hapus dan atur batas"
+    },
+    "logFolder": {
+      "title": "Hapus log lama di folder ini?",
+      "body_other": "{{count}} log telemetri ({{size}}) melebihi batas yang Anda atur dan akan langsung dihapus. Ini tidak dapat dibatalkan.",
+      "ok": "Hapus dan gunakan folder"
     }
   },
   "licences": {

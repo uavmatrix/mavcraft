@@ -265,30 +265,48 @@ pub fn purge_leftovers(dir: &Path, started_us: u64) {
 
 // ---------------------------------------------------------------- size limit
 
-/// Delete the oldest `.tlog`s in `dir` until the recorded logs take at most
-/// `max_bytes`, with their side files. Kept logs and logs downloaded from a
-/// vehicle don't count and stay; so do `current` (being written) and the
-/// newest finished log. Returns how many logs went.
-pub fn prune_size(dir: &Path, max_bytes: u64, current: Option<&Path>) -> usize {
+/// The recorded logs a size limit counts in `dir`: their total bytes with
+/// side files, and the ones that may go, oldest first, as (bytes, path). Kept
+/// logs and logs downloaded from a vehicle don't count and stay; so do
+/// `current` (being written) and the newest finished log. `gone` are logs
+/// already on their way out, which no longer count.
+pub(super) fn size_candidates(
+    dir: &Path,
+    current: Option<&Path>,
+    gone: &[PathBuf],
+) -> (u64, Vec<(u64, PathBuf)>) {
     let (Ok(rd), Ok(kept)) = (std::fs::read_dir(dir), kept(dir)) else {
-        return 0;
+        return (0, Vec::new());
     };
     let mut logs: Vec<(std::time::SystemTime, u64, PathBuf)> = rd
         .filter_map(Result::ok)
         .map(|e| e.path())
         .filter(|p| LogKind::of(p) == Some(LogKind::Tlog))
         .filter(|p| file_name(p).is_some_and(|n| !kept.contains(&n)))
+        .filter(|p| !gone.contains(p))
         .filter_map(|p| {
             let m = std::fs::metadata(&p).ok()?;
             Some((m.modified().ok()?, m.len() + side_bytes(&p), p))
         })
         .collect();
     logs.sort();
-    let mut total: u64 = logs.iter().map(|l| l.1).sum();
+    let total = logs.iter().map(|l| l.1).sum();
     logs.retain(|l| Some(l.2.as_path()) != current);
     logs.pop();
+    (
+        total,
+        logs.into_iter().map(|(_, len, p)| (len, p)).collect(),
+    )
+}
+
+/// Delete the oldest `.tlog`s in `dir` until the recorded logs take at most
+/// `max_bytes`, with their side files. Kept logs and logs downloaded from a
+/// vehicle don't count and stay; so do `current` (being written) and the
+/// newest finished log. Returns how many logs went.
+pub fn prune_size(dir: &Path, max_bytes: u64, current: Option<&Path>) -> usize {
+    let (mut total, logs) = size_candidates(dir, current, &[]);
     let mut n = 0;
-    for (_, len, p) in logs {
+    for (len, p) in logs {
         if total <= max_bytes {
             break;
         }

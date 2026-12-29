@@ -5352,6 +5352,12 @@
       "body_one": "{{count}} telemetry log ({{size}}) ang lampas sa limit na ito at agad na mabubura. Hindi ito mababawi.",
       "body_other": "{{count}} telemetry log ({{size}}) ang lampas sa limit na ito at agad na mabubura. Hindi ito mababawi.",
       "ok": "Burahin at itakda ang limit"
+    },
+    "logFolder": {
+      "title": "Burahin ang mga lumang log sa folder na ito?",
+      "body_one": "{{count}} telemetry log ({{size}}) ang lampas sa itinakda mong limit at agad na mabubura. Hindi ito mababawi.",
+      "body_other": "{{count}} telemetry log ({{size}}) ang lampas sa itinakda mong limit at agad na mabubura. Hindi ito mababawi.",
+      "ok": "Burahin at gamitin ang folder"
     }
   },
   "licences": {
