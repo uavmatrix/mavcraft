@@ -2,6 +2,15 @@ import { describe, expect, it } from "vitest";
 import { countDiff, defaultPicks, diffParams, formatParamFile, holdFor, idLast, nowThere, parseParamFile } from "./paramFile";
 
 describe("parseParamFile", () => {
+  it("skips PX4's list checksum that older files have, without calling the line unreadable", () => {
+    const f = parseParamFile("MPC_XY_VEL_MAX,12\n_HASH_CHECK,3553646610\n1\t1\t_HASH_CHECK\t3553646610\t6\nMPC_Z_VEL_MAX_UP,3\n_OTHER,1\n");
+    expect([...f.values]).toEqual([
+      ["MPC_XY_VEL_MAX", 12],
+      ["MPC_Z_VEL_MAX_UP", 3],
+    ]);
+    expect(f.bad).toEqual([5]);
+  });
+
   it("reads Mission Planner, ArduPilot and QGroundControl lines", () => {
     const f = parseParamFile(
       [

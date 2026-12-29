@@ -130,6 +130,10 @@ pub struct ParamStore {
     pub defaults: BTreeMap<String, f64>,
 }
 
+/// The name PX4 sends its parameter list's checksum under (MAVLink parameter
+/// protocol, "_HASH_CHECK"): not a parameter.
+pub const HASH_CHECK: &str = "_HASH_CHECK";
+
 impl ParamStore {
     pub fn clear(&mut self) {
         self.total = 0;
@@ -174,6 +178,12 @@ impl ParamStore {
         let value = decode(self.firmware, ptype, p.param_value);
         if p.param_count != u16::MAX && p.param_count > 0 {
             self.total = p.param_count as usize;
+        }
+        // PX4 ends its list with a checksum of it, for ground stations that
+        // keep the list between connections. It is no setting: listed, it was
+        // saved to parameter files and offered for editing.
+        if name == HASH_CHECK {
+            return None;
         }
         if p.param_index != u16::MAX {
             self.seen_index.insert(p.param_index);
@@ -415,6 +425,26 @@ mod tests {
         s.end_download(true);
         assert_eq!(names(s.held()), names(s.list()));
         assert_eq!(s.held().len(), 2);
+    }
+
+    #[test]
+    fn px4s_list_checksum_is_not_a_parameter() {
+        let val = |name: &str, index: u16| PARAM_VALUE_DATA {
+            param_value: 1.0,
+            param_count: 2,
+            param_index: index,
+            param_id: name.into(),
+            param_type:
+                crate::mavlink::dialects::ardupilotmega::MavParamType::MAV_PARAM_TYPE_REAL32,
+        };
+        let mut s = ParamStore::default();
+        assert!(s.apply(&val("MPC_XY_VEL_MAX", 0)).is_some());
+        assert!(s.apply(&val("MPC_Z_VEL_MAX_UP", 1)).is_some());
+        assert_eq!(s.apply(&val("_HASH_CHECK", u16::MAX)), None);
+        let names: Vec<String> = s.list().into_iter().map(|p| p.name).collect();
+        assert_eq!(names, ["MPC_XY_VEL_MAX", "MPC_Z_VEL_MAX_UP"]);
+        assert_eq!(s.held().len(), 2);
+        assert!(s.missing(10).is_empty());
     }
 
     #[test]
