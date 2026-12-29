@@ -14,7 +14,7 @@ use std::thread::{self, sleep};
 use std::time::{Duration, Instant};
 
 use mavcraft_core::autopilot::{Firmware, VehicleClass, Vtol};
-use mavcraft_core::fleet::{FleetAction, FleetStep};
+use mavcraft_core::fleet::{FleetAction, FleetStep, LinkHealth};
 use mavcraft_core::mavlink::dialects::ardupilotmega::*;
 use mavcraft_core::mavlink::{self, MavConnection, MavHeader};
 use mavcraft_core::{CoreEvent, Error, Gcs, LinkConfig};
@@ -893,6 +893,80 @@ fn the_fleet_list_has_a_planes_own_takeoff_height() {
         assert_eq!(height(1), Some(50.0));
     }
     read.join().unwrap().unwrap();
+}
+
+/// A plane that joins next to the active vehicle and has never been active
+/// itself: the fleet list still has its own takeoff height and knows whether
+/// it is a QuadPlane. Without that the app offers ArduPlane's default, 50 m,
+/// and a takeoff of the group writes it over the plane's own TKOFF_ALT.
+#[test]
+fn a_plane_that_was_never_active_tells_its_own_takeoff_height() {
+    use mavcraft_core::autopilot::Takeoff;
+    let base = 15170;
+    let (gcs, _events) = gcs();
+    gcs.pair_trusted(&[1, 2, 3]);
+    gcs.connect(&udp(base)).unwrap();
+    let _copter = Fake::start(base, 1, AP, MavType::MAV_TYPE_QUADROTOR, None);
+    wait_until("the copter", Duration::from_secs(5), || gcs.target().0 == 1);
+    gcs.add_link(&udp(base + 1)).unwrap();
+    gcs.add_link(&udp(base + 2)).unwrap();
+    let plane = Fake::start(base + 1, 2, AP, MavType::MAV_TYPE_FIXED_WING, Some(0.0));
+    // Set by its owner: it climbs out over trees.
+    let own = |f: &Fake, alt: f32| {
+        let mut st = f.st.lock().unwrap();
+        st.params.insert("TKOFF_ALT".into(), alt);
+    };
+    own(&plane, 100.0);
+    let quadplane = Fake::start(base + 2, 3, AP, MavType::MAV_TYPE_FIXED_WING, Some(1.0));
+    own(&quadplane, 80.0);
+    let by = |s: u8| {
+        let f = gcs.fleet();
+        f.iter().find(|v| v.sysid == s).cloned()
+    };
+    wait_until("what the planes are", Duration::from_secs(8), || {
+        let known =
+            |s: u8| by(s).is_some_and(|v| v.vtol != Vtol::Unknown && v.takeoff_alt.is_some());
+        known(2) && known(3)
+    });
+    let (p, q) = (by(2).unwrap(), by(3).unwrap());
+    assert_eq!((p.vtol, p.takeoff_alt), (Vtol::No, Some(100.0)));
+    assert_eq!(p.commands.takeoff, Some(Takeoff::PlaneTakeoffMode));
+    assert_eq!((q.vtol, q.takeoff_alt), (Vtol::Yes, Some(80.0)));
+    assert_eq!(q.commands.takeoff, Some(Takeoff::GuidedNavTakeoff));
+    // The copter was never asked, and has no such height.
+    assert_eq!(by(1).unwrap().takeoff_alt, None);
+    assert_eq!(gcs.target().0, 1, "nothing was made active for it");
+
+    // A takeoff with a typed height sets it on the plane: the list follows.
+    gcs.fleet_run(
+        FleetAction::Takeoff {
+            alt: 120.0,
+            alts: vec![],
+        },
+        vec![2],
+    )
+    .unwrap();
+    wait_until("the new height", Duration::from_secs(5), || {
+        by(2).unwrap().takeoff_alt == Some(120.0)
+    });
+
+    // Made active: known from the first moment, before its parameters are read.
+    gcs.set_active(2).unwrap();
+    let p = by(2).unwrap();
+    assert_eq!((p.vtol, p.takeoff_alt), (Vtol::No, Some(120.0)));
+
+    // Switched off, set up differently and switched on again while the app
+    // ran: it is asked again.
+    gcs.set_active(1).unwrap();
+    drop(plane);
+    wait_until("the plane is lost", Duration::from_secs(10), || {
+        by(2).is_some_and(|v| v.health == LinkHealth::Lost)
+    });
+    let plane = Fake::start(base + 1, 2, AP, MavType::MAV_TYPE_FIXED_WING, Some(0.0));
+    own(&plane, 70.0);
+    wait_until("its height now", Duration::from_secs(8), || {
+        by(2).unwrap().takeoff_alt == Some(70.0)
+    });
 }
 
 #[test]
