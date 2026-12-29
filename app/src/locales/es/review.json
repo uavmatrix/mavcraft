@@ -37,7 +37,10 @@
       "pan": "Arrastrar con botón derecho o central, Ctrl+arrastrar o Espacio+arrastrar: mover",
       "back": "Clic derecho o Retroceso: atrás · doble clic: todo el vuelo",
       "keys": "← → mover · + − zoom · Inicio: todo el vuelo",
-      "page": "F: pantalla completa · G: solo gráfica · M: medir"
+      "page": "F: pantalla completa · G: solo gráfica · M: medir",
+      "stack": "Botón Stack: una gráfica por mensaje en un mismo eje de tiempo · ↓ en una línea: la baja una gráfica",
+      "formula": "Fórmula: grafica un cálculo, como ATT.DesRoll - ATT.Roll",
+      "params": "Rombos morados: un parámetro cambió. Señálalo para leerlo"
     }
   },
   "presets": {
@@ -264,6 +267,30 @@
     "search": "Buscar parámetros",
     "count_one": "{{count}} parámetro",
     "count_other": "{{count}} parámetros",
+    "all": "Todos",
+    "changed": "Cambiados en este registro",
+    "counters": "Mostrar los valores propios del autopiloto",
+    "countersTip": "Tiempo de funcionamiento, tiempo de vuelo, contadores de arranque y la presión de suelo que mide al arrancar, que el autopiloto actualiza por sí solo",
+    "changedTimes": "Cambios en este registro: {{n}}. Haz clic para verlos",
+    "noChanges": "Ningún parámetro cambió mientras se grabó este registro.",
+    "noMatch": "Ningún cambio coincide con la búsqueda.",
+    "onlyCounters": "Solo cambian los valores que el autopiloto mantiene por sí solo. Marca «Mostrar los valores propios del autopiloto» para verlos.",
+    "time": "Hora",
+    "name": "Parámetro",
+    "from": "Desde",
+    "to": "Hasta",
+    "by": "Cambiado por",
+    "byGcs": "Estación terrena",
+    "byVehicle": "Autopiloto",
+    "byCounter": "Autopiloto, su propio valor",
+    "showTip": "Mostrar este momento en la gráfica",
+    "graph": "Gráfica",
+    "graphTip": "Gráfica de {{name}} durante el vuelo",
+    "note": {
+      "bin": "ArduPilot registra cada parámetro al iniciar el registro y otra vez cada vez que se modifica uno, así que aquí aparece cada cambio hecho mientras se grababa.",
+      "tlog": "A partir de los valores que el vehículo envió por telemetría. Un cambio aparece como Estación terrena cuando una estación lo pidió justo antes.",
+      "ulog": "A partir de los mensajes de parámetros de PX4. Sus tiempos son los de los datos registrados a su alrededor."
+    },
     "count_many": "{{count}} parámetros"
   },
   "geo": {
@@ -322,6 +349,7 @@
     },
     "below": "Mapa debajo de la gráfica",
     "marks": "Eventos en la gráfica",
+    "paramMarks": "Cambios de parámetros en la gráfica",
     "reset": "Restablecer diseño"
   },
   "full": {
@@ -339,7 +367,9 @@
     "csv": "Valores a la vista (CSV)",
     "csvMeasured": "Valores de A a B (CSV)",
     "kml": "Trayectoria para Google Earth (KML)",
-    "gpx": "Trayectoria para herramientas de mapas (GPX)"
+    "gpx": "Trayectoria para herramientas de mapas (GPX)",
+    "cut": "Recortar parte del registro…",
+    "cutNoUlog": "Todavía no para registros PX4 .ulg"
   },
   "measure": {
     "tip": "Medir entre dos momentos (M)",
@@ -351,5 +381,81 @@
   },
   "map": {
     "fit": "Mostrar toda la trayectoria"
+  },
+  "stack": {
+    "splitTip": "Stack: una gráfica por mensaje, hasta {{max}}, en un mismo eje de tiempo",
+    "joinTip": "Una gráfica: vuelve a poner cada línea en una sola gráfica",
+    "move": "En la gráfica {{n}}. La baja una gráfica (se abre una nueva debajo de la última)"
+  },
+  "changes": {
+    "many": "Parámetros cambiados: {{n}} ({{names}}, …)"
+  },
+  "formula": {
+    "button": "Fórmula",
+    "tip": "Grafica un cálculo sobre los campos del registro",
+    "hint": "Escribe una fórmula o haz clic en los campos de la lista para añadirlos. Ejemplo: {{example}}",
+    "pick": "Haz clic en un campo para añadirlo a la fórmula",
+    "reads": "Lee {{what}}",
+    "add": "Añadir gráfica",
+    "update": "Actualizar",
+    "own": "Gráfica propia",
+    "ownTip": "En una gráfica propia debajo de las demás, con su propia escala de valores",
+    "keep": "Guardar esta fórmula para otros registros",
+    "forget": "Quitar esta fórmula de las guardadas",
+    "change": "Cambiar esta fórmula: {{formula}}",
+    "list": "Fórmulas guardadas y predefinidas, y cómo escribir una",
+    "kept": "Fórmulas guardadas",
+    "ready": "Predefinidas",
+    "notHere": "Este registro no tiene lo que lee la fórmula",
+    "how": "Cómo escribir una",
+    "example": {
+      "rollError": "Error de roll",
+      "pitchError": "Error de pitch",
+      "power": "Potencia (W)",
+      "climb": "Velocidad de ascenso",
+      "vibration": "Vibración, todos los ejes"
+    },
+    "help": {
+      "fields": "Un campo es MESSAGE.Field, como en la lista: ATT.Roll, GPS[1].Spd",
+      "maths": "+ - * / y ^ para potencias, paréntesis y comparaciones (> < >= <= == !=) que dan 1 o 0",
+      "funcs": "abs, sqrt, min, max, hypot, clamp(x, low, high), round, floor, ceil, sign, exp, ln, log10, if(test, then, else)",
+      "angles": "sin, cos, tan, asin, acos, atan y atan2 trabajan en radianes; deg y rad convierten; wrap180 y wrap360 mantienen un ángulo en rango",
+      "time": "rate(x): cambio por segundo · delta(x): cambio desde la muestra anterior · integ(x): total acumulado en el tiempo · t: segundos desde el inicio del registro",
+      "smooth": "avg(x, seconds): media de los últimos segundos · lowpass(x, hz): filtro paso bajo",
+      "param": "$NAME es el valor de un parámetro tal como estaba en cada momento: BAT.Volt - $BATT_LOW_VOLT",
+      "pick": "El resultado tiene los tiempos del campo que más se registra; los demás se leen en esos tiempos."
+    },
+    "err": {
+      "empty": "Escribe una fórmula.",
+      "too_long": "La fórmula es demasiado larga.",
+      "no_field": "Una fórmula necesita al menos un campo o parámetro del registro.",
+      "unexpected": "«{{found}}» no encaja en el carácter {{at}}.",
+      "ended": "La fórmula termina demasiado pronto: falta algo al final.",
+      "unclosed": "El paréntesis del carácter {{at}} nunca se cierra.",
+      "unknown_function": "No existe la función «{{name}}» (carácter {{at}}).",
+      "unknown_field": "Este registro no tiene el campo «{{name}}» (carácter {{at}}).",
+      "unknown_param": "Este registro no tiene el parámetro «{{name}}» (carácter {{at}}).",
+      "args": "«{{name}}» admite {{want}} valores (carácter {{at}})."
+    }
+  },
+  "cut": {
+    "title": "Recortar parte del registro",
+    "body": "Guarda la parte que elijas como un registro más pequeño del mismo tipo. Los parámetros, la misión, el punto de inicio y el modo de vuelo con el que empieza se incluyen, así que se abre como un registro completo.",
+    "from": "Desde",
+    "to": "Hasta",
+    "length": "{{part}} de {{whole}}",
+    "badTime": "Escribe un tiempo como minutos:segundos, como 4:07.5",
+    "tooShort": "Elige un final posterior al inicio.",
+    "pick": {
+      "measured": "A a B",
+      "view": "Lo que muestra la gráfica",
+      "armed": "Tramo armado {{n}}",
+      "whole": "Registro completo"
+    },
+    "hide": "Ocultar la ubicación",
+    "hideTip": "Cada posición se mueve a mar abierto, manteniendo formas, distancias y rumbos, y se eliminan los datos RTK y el GPS sin procesar.",
+    "save": "Guardar parte…",
+    "done": "Guardado {{name}} ({{size}})",
+    "doneHidden": "Guardado {{name}} ({{size}}, {{moved}} posiciones movidas)"
   }
 }

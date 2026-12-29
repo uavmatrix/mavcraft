@@ -37,7 +37,10 @@
       "pan": "Dešinysis ar vidurinis vilkimas, Ctrl + vilkimas ar Space + vilkimas: perslinkti",
       "back": "Dešinysis pelės klavišas arba Backspace: atgal · dukart spustelėkite: visas skrydis",
       "keys": "← → perkelti · + − priartinti · Home: visas skrydis",
-      "page": "F: visas ekranas · G: tik grafikas · M: matuoti"
+      "page": "F: visas ekranas · G: tik grafikas · M: matuoti",
+      "stack": "Sukrovimas: vienas grafikas kiekvienam pranešimui tame pačiame laiko ašyje · ↓ ant linijos: perkelti ją vienu grafiku žemyn",
+      "formula": "Formulė: nubraižyti skaičiavimą, pvz., ATT.DesRoll - ATT.Roll",
+      "params": "Violetiniai rombai: parametras pakeistas. Užveskite pelę, kad perskaitytumėte"
     }
   },
   "presets": {
@@ -266,7 +269,31 @@
     "count_one": "{{count}} parametras",
     "count_few": "{{count}} parametrai",
     "count_many": "{{count}} parametro",
-    "count_other": "{{count}} parametrų"
+    "count_other": "{{count}} parametrų",
+    "all": "Visi",
+    "changed": "Pakeista šiame žurnale",
+    "counters": "Rodyti autopilotui priklausančias reikšmes",
+    "countersTip": "Veikimo laikas, skrydžio laikas, paleidimų skaičiai ir žemės slėgis paleidimo metu, kuriuos autopilotas atnaujina pats",
+    "changedTimes": "Pakeitimai šiame žurnale: {{n}}. Spustelėkite, kad pamatytumėte",
+    "noChanges": "Šiam žurnalui veikiant nebuvo pakeistas nė vienas parametras.",
+    "noMatch": "Paieškai neatitinka nė vienas pakeitimas.",
+    "onlyCounters": "Pakeistos tik tos reikšmės, kurias autopilotas tvarko pats. Pažymėkite Rodyti autopilotui priklausančias reikšmes, kad jas pamatytumėte.",
+    "time": "Laikas",
+    "name": "Parametras",
+    "from": "Nuo",
+    "to": "Iki",
+    "by": "Pakeitė",
+    "byGcs": "Antžeminė stotis",
+    "byVehicle": "Autopilotas",
+    "byCounter": "Autopilotas, pats savo reikšmė",
+    "showTip": "Rodyti šį momentą grafike",
+    "graph": "Grafikas",
+    "graphTip": "Nubraižyti {{name}} per visą skrydį",
+    "note": {
+      "bin": "ArduPilot įrašo kiekvieną parametrą žurnalui prasidėjus ir vėl kiekvieną kartą, kai koks nors parametras nustatomas, todėl čia rodomi visi pakeitimai, padaryti įrašymo metu.",
+      "tlog": "Pagal reikšmes, kurias aparatas siuntė telemetrija. Pakeitimas rodomas kaip Antžeminė stotis, jei prieš tai ją paprašė antžeminė stotis.",
+      "ulog": "Pagal PX4 parametrų pranešimus. Jų laikas – apie juos įrašytų duomenų laikas."
+    }
   },
   "geo": {
     "intro": "Suteikite savo nuotraukoms poziciją, kurioje aparatas buvo kiekvienos nufotografavimo metu. Pasirinkite aplanką su šio skrydžio nuotraukomis.",
@@ -328,6 +355,7 @@
     },
     "below": "Žemėlapis po grafiku",
     "marks": "Įvykiai grafike",
+    "paramMarks": "Parametrų pakeitimai grafike",
     "reset": "Atstatyti išdėstymą"
   },
   "full": {
@@ -345,7 +373,9 @@
     "csv": "Rodinio reikšmės (CSV)",
     "csvMeasured": "Reikšmės nuo A iki B (CSV)",
     "kml": "Skrydžio kelias Google Earth (KML)",
-    "gpx": "Skrydžio kelias kartografijos įrankiams (GPX)"
+    "gpx": "Skrydžio kelias kartografijos įrankiams (GPX)",
+    "cut": "Iškirpti dalį žurnalo…",
+    "cutNoUlog": "PX4 .ulg žurnalams dar nepalaikoma"
   },
   "measure": {
     "tip": "Matuoti tarp dviejų momentų (M)",
@@ -357,5 +387,81 @@
   },
   "map": {
     "fit": "Rodyti visą kelią"
+  },
+  "stack": {
+    "splitTip": "Sukrovimas: vienas grafikas kiekvienam pranešimui, iki {{max}}, tame pačiame laiko ašyje",
+    "joinTip": "Vienas grafikas: vėl sudėti visas linijas į vieną grafiką",
+    "move": "Grafike {{n}}. Perkelti vienu grafiku žemyn (naujas grafikas atsidarys po paskutiniuoju)"
+  },
+  "changes": {
+    "many": "Pakeisti parametrai: {{n}} ({{names}}, …)"
+  },
+  "formula": {
+    "button": "Formulė",
+    "tip": "Nubraižyti žurnalo laukų skaičiavimą",
+    "hint": "Įveskite formulę arba spustelėkite laukus sąraše, kad jie būtų įdėti. Pavyzdys: {{example}}",
+    "pick": "Spustelėkite lauką, kad jis būtų įdėtas į formulę",
+    "reads": "Skaito {{what}}",
+    "add": "Pridėti grafiką",
+    "update": "Atnaujinti",
+    "own": "Atskiras grafikas",
+    "ownTip": "Atskirame grafike, po kitais, su savo reikšmių skale",
+    "keep": "Išsaugoti šią formulę kitiems žurnalams",
+    "forget": "Pamiršti šią formulę",
+    "change": "Keisti šią formulę: {{formula}}",
+    "list": "Išsaugotos ir paruoštos formulės bei kaip parašyti formulę",
+    "kept": "Išsaugotos formulės",
+    "ready": "Paruoštos",
+    "notHere": "Šiame žurnale nėra to, ką skaito formulė",
+    "how": "Kaip parašyti",
+    "example": {
+      "rollError": "Rolio paklaida",
+      "pitchError": "Tangažo paklaida",
+      "power": "Galia (W)",
+      "climb": "Kilimo greitis",
+      "vibration": "Vibracija, visos ašys"
+    },
+    "help": {
+      "fields": "Laukas – tai MESSAGE.Field, kaip sąraše: ATT.Roll, GPS[1].Spd",
+      "maths": "+ - * / ir ^ laipsniams, skliaustai bei palyginimai (> < >= <= == !=), duodantys 1 arba 0",
+      "funcs": "abs, sqrt, min, max, hypot, clamp(x, low, high), round, floor, ceil, sign, exp, ln, log10, if(test, then, else)",
+      "angles": "sin, cos, tan, asin, acos, atan, atan2 veikia radianais; deg ir rad konvertuoja; wrap180 ir wrap360 laiko kampą intervale",
+      "time": "rate(x): pokytis per sekundę · delta(x): pokytis nuo ankstesnio įrašo · integ(x): bendra suma laike · t: sekundės nuo žurnalo pradžios",
+      "smooth": "avg(x, seconds): vidurkis per paskutines sekundes · lowpass(x, hz): žemųjų dažnių filtras",
+      "param": "$NAME – parametro reikšmė kiekviename momente: BAT.Volt - $BATT_LOW_VOLT",
+      "pick": "Rezultatas turi to lauko, kuris įrašomas dažniausiai, laikus; kiti nuskaitomi tais laikais."
+    },
+    "err": {
+      "empty": "Įveskite formulę.",
+      "too_long": "Formulė per ilga.",
+      "no_field": "Formulei reikia bent vieno žurnalo lauko ar parametro.",
+      "unexpected": "„{{found}}“ netinka simbolio {{at}} vietoje.",
+      "ended": "Formulė baigiasi per anksti: pabaigoje ko nors trūksta.",
+      "unclosed": "Skliausto simbolio {{at}} vietoje niekada neuždaromas.",
+      "unknown_function": "Nėra funkcijos „{{name}}“ (simbolis {{at}}).",
+      "unknown_field": "Šiame žurnale nėra lauko „{{name}}“ (simbolis {{at}}).",
+      "unknown_param": "Šiame žurnale nėra parametro „{{name}}“ (simbolis {{at}}).",
+      "args": "„{{name}}“ priima {{want}} reikšmes (simbolis {{at}})."
+    }
+  },
+  "cut": {
+    "title": "Iškirpti dalį žurnalo",
+    "body": "Pasirinkta dalis išsaugoma kaip mažesnis to paties tipo žurnalas. Parametrai, misija, namų padėtis ir pradinis skrydžio režimas išsaugomi, todėl jis atsidaro kaip visas žurnalas.",
+    "from": "Nuo",
+    "to": "Iki",
+    "length": "{{part}} iš {{whole}}",
+    "badTime": "Laiką rašykite kaip minutes:sekundes, pavyzdžiui, 4:07.5",
+    "tooShort": "Pasirinkite pabaigą, vėlesnę už pradžią.",
+    "pick": {
+      "measured": "A iki B",
+      "view": "Ką rodo grafikas",
+      "armed": "Armuoto ruožas {{n}}",
+      "whole": "Visas žurnalas"
+    },
+    "hide": "Paslėpti vietą",
+    "hideTip": "Kiekviena pozicija perkeliama į atvirą jūrą, išlaikant formas, atstumus ir kryptis; RTK ir neapdoroti GPS duomenys išbraukiami.",
+    "save": "Įrašyti dalį…",
+    "done": "Įrašyta {{name}} ({{size}})",
+    "doneHidden": "Įrašyta {{name}} ({{size}}, perkelta pozicijų: {{moved}})"
   }
 }

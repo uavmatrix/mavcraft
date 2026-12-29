@@ -37,7 +37,10 @@
       "pan": "Pravé alebo stredné ťahanie, Ctrl+ťahanie alebo medzerník+ťahanie: posun",
       "back": "Pravé kliknutie alebo Backspace: späť · dvojité kliknutie: celý let",
       "keys": "← → posun · + − priblíženie · Home: celý let",
-      "page": "F: celá obrazovka · G: iba graf · M: meranie"
+      "page": "F: celá obrazovka · G: iba graf · M: meranie",
+      "stack": "Tlačidlo Rozdeliť: jeden graf na každú správu na jednej časovej osi · ↓ pri línii: posunúť ju o jeden graf nižšie",
+      "formula": "Vzorec: vykresliť výpočet, napríklad ATT.DesRoll - ATT.Roll",
+      "params": "Fialové kosoštvorce: parameter sa zmenil. Ukážte na ne a prečítajte si ho"
     }
   },
   "presets": {
@@ -266,7 +269,31 @@
     "count_one": "{{count}} parameter",
     "count_few": "{{count}} parametre",
     "count_many": "{{count}} parametra",
-    "count_other": "{{count}} parametrov"
+    "count_other": "{{count}} parametrov",
+    "all": "Všetky",
+    "changed": "Zmenené v tomto zázname",
+    "counters": "Zobraziť vlastné hodnoty autopilota",
+    "countersTip": "Čas behu, čas letu, počty štartov a pozemný tlak, ktorý meria pri štarte. Autopilot ich aktualizuje sám",
+    "changedTimes": "Zmeny v tomto zázname: {{n}}. Kliknutím ich zobrazíte",
+    "noChanges": "Počas zaznamenávania tohto záznamu sa nezmenil žiadny parameter.",
+    "noMatch": "Žiadna zmena nezodpovedá hľadaniu.",
+    "onlyCounters": "Zmenili sa iba hodnoty, ktoré autopilot vedie sám. Zaškrtnite Zobraziť vlastné hodnoty autopilota, aby ste ich videli.",
+    "time": "Čas",
+    "name": "Parameter",
+    "from": "Z",
+    "to": "Na",
+    "by": "Zmenil",
+    "byGcs": "Pozemná stanica",
+    "byVehicle": "Autopilot",
+    "byCounter": "Autopilot, vlastná hodnota",
+    "showTip": "Zobraziť tento okamih v grafe",
+    "graph": "Graf",
+    "graphTip": "Vykresliť {{name}} počas celého letu",
+    "note": {
+      "bin": "ArduPilot zapisuje každý parameter pri štarte záznamu a znova vždy, keď sa nastaví, takže ide o každú zmenu urobenú počas zaznamenávania.",
+      "tlog": "Z hodnôt, ktoré vozidlo odoslalo cez telemetriu. Zmena má označenie Pozemná stanica, keď ju tesne predtým vyžiadala pozemná stanica.",
+      "ulog": "Zo správ parametrov PX4. Ich čas je časom údajov zaznamenaných okolo nich."
+    }
   },
   "geo": {
     "intro": "Nastavte svojim fotkám polohu, v ktorej bolo vozidlo pri každej z nich. Vyberte priečinok s fotkami z tohto letu.",
@@ -328,6 +355,7 @@
     },
     "below": "Mapa pod grafom",
     "marks": "Udalosti v grafe",
+    "paramMarks": "Zmeny parametrov v grafe",
     "reset": "Obnoviť rozloženie"
   },
   "full": {
@@ -345,7 +373,9 @@
     "csv": "Hodnoty v zobrazení (CSV)",
     "csvMeasured": "Hodnoty od A po B (CSV)",
     "kml": "Trasa letu pre Google Earth (KML)",
-    "gpx": "Trasa letu pre mapové nástroje (GPX)"
+    "gpx": "Trasa letu pre mapové nástroje (GPX)",
+    "cut": "Vystrihnúť časť záznamu…",
+    "cutNoUlog": "Zatiaľ nie pre logy PX4 .ulg"
   },
   "measure": {
     "tip": "Zmerať medzi dvoma okamihmi (M)",
@@ -357,5 +387,81 @@
   },
   "map": {
     "fit": "Zobraziť celú trasu"
+  },
+  "stack": {
+    "splitTip": "Rozdeliť: jeden graf na každú správu, najviac {{max}}, na jednej časovej osi",
+    "joinTip": "Jeden graf: znova zlúčiť všetky línie do jedného grafu",
+    "move": "V grafe {{n}}. Posunúť ho o jeden graf nižšie (nový graf sa otvorí pod posledným)"
+  },
+  "changes": {
+    "many": "Zmenené parametre: {{n}} ({{names}}, …)"
+  },
+  "formula": {
+    "button": "Vzorec",
+    "tip": "Vykresliť výpočet z polí záznamu",
+    "hint": "Napíšte vzorec, alebo kliknite na polia v zozname a vložte ich. Príklad: {{example}}",
+    "pick": "Kliknutím na pole ho vložíte do vzorca",
+    "reads": "Číta {{what}}",
+    "add": "Pridať graf",
+    "update": "Aktualizovať",
+    "own": "Vlastný graf",
+    "ownTip": "V samostatnom grafe pod ostatnými, s vlastnou mierkou hodnôt",
+    "keep": "Uložiť tento vzorec pre ďalšie záznamy",
+    "forget": "Zabudnúť tento vzorec",
+    "change": "Zmeniť tento vzorec: {{formula}}",
+    "list": "Uložené a hotové vzorce a ako napísať vzorec",
+    "kept": "Uložené vzorce",
+    "ready": "Hotové",
+    "notHere": "Tento záznam nemá to, čo vzorec číta",
+    "how": "Ako napísať vzorec",
+    "example": {
+      "rollError": "Chyba náklonu",
+      "pitchError": "Chyba sklonu",
+      "power": "Výkon (W)",
+      "climb": "Rýchlosť stúpania",
+      "vibration": "Vibrácie, všetky osi"
+    },
+    "help": {
+      "fields": "Pole sa zapisuje ako MESSAGE.Field, ako v zozname: ATT.Roll, GPS[1].Spd",
+      "maths": "+ - * / a ^ pre mocniny, zátvorky a porovnania (> < >= <= == !=), ktoré dávajú 1 alebo 0",
+      "funcs": "abs, sqrt, min, max, hypot, clamp(x, low, high), round, floor, ceil, sign, exp, ln, log10, if(test, then, else)",
+      "angles": "sin, cos, tan, asin, acos, atan, atan2 pracujú v radiánoch; deg a rad prevádzajú jednotky; wrap180 a wrap360 udržia uhol v rozsahu",
+      "time": "rate(x): zmena za sekundu · delta(x): zmena od predchádzajúcej vzorky · integ(x): bežiaci súčet v čase · t: sekundy od začiatku záznamu",
+      "smooth": "avg(x, seconds): priemer za posledné sekundy · lowpass(x, hz): dolnopriepustný filter",
+      "param": "$NAME je hodnota parametra v každom okamihu: BAT.Volt - $BATT_LOW_VOLT",
+      "pick": "Výsledok má časy poľa, ktoré sa zapisuje najčastejšie; ostatné sa čítajú v týchto časoch."
+    },
+    "err": {
+      "empty": "Napíšte vzorec.",
+      "too_long": "Vzorec je príliš dlhý.",
+      "no_field": "Vzorec potrebuje aspoň jedno pole alebo parameter záznamu.",
+      "unexpected": "„{{found}}“ nezapadá na znaku {{at}}.",
+      "ended": "Vzorec končí príliš skoro: na konci niečo chýba.",
+      "unclosed": "Zátvorka na znaku {{at}} sa nikdy nezatvorí.",
+      "unknown_function": "Neexistuje funkcia „{{name}}“ (znak {{at}}).",
+      "unknown_field": "Tento záznam nemá pole „{{name}}“ (znak {{at}}).",
+      "unknown_param": "Tento záznam nemá parameter „{{name}}“ (znak {{at}}).",
+      "args": "„{{name}}“ potrebuje argumenty: {{want}} (znak {{at}})."
+    }
+  },
+  "cut": {
+    "title": "Vystrihnúť časť záznamu",
+    "body": "Uloží vybranú časť ako menší záznam rovnakého druhu. Parametre, misia, domov a režim letu, v ktorom sa začína, zostanú zachované, takže sa záznam otvorí ako celý.",
+    "from": "Od",
+    "to": "Do",
+    "length": "{{part}} z {{whole}}",
+    "badTime": "Čas zapíšte ako minúty:sekundy, napríklad 4:07.5",
+    "tooShort": "Vyberte koniec neskôr ako začiatok.",
+    "pick": {
+      "measured": "A po B",
+      "view": "Čo ukazuje graf",
+      "armed": "Úsek armovania {{n}}",
+      "whole": "Celý záznam"
+    },
+    "hide": "Skryť polohu",
+    "hideTip": "Každá poloha sa presunie na otvorené more so zachovaním tvarov, vzdialeností a smerov; údaje RTK a surové údaje GPS sa vynechajú.",
+    "save": "Uložiť časť…",
+    "done": "Uložené: {{name}} ({{size}})",
+    "doneHidden": "Uložené: {{name}} ({{size}}, presunutých polôh: {{moved}})"
   }
 }

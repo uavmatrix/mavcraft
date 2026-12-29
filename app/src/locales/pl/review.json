@@ -37,7 +37,10 @@
       "pan": "Przeciągnij prawym lub środkowym, Ctrl+przeciągnij lub Spacja+przeciągnij: przesuń",
       "back": "Prawy klik lub Backspace: wstecz · dwuklik: cały lot",
       "keys": "← → przesuń · + − powiększ · Home: cały lot",
-      "page": "F: pełny ekran · G: tylko wykres · M: pomiar"
+      "page": "F: pełny ekran · G: tylko wykres · M: pomiar",
+      "stack": "Przycisk Układaj: jeden wykres na każdą wiadomość na jednej osi czasu · ↓ przy linii: przenieś ją o jeden wykres niżej",
+      "formula": "Formuła: wykreśl obliczenie, na przykład ATT.DesRoll - ATT.Roll",
+      "params": "Fioletowe rombiki: parametr się zmienił. Wskaż go, aby odczytać"
     }
   },
   "presets": {
@@ -265,6 +268,30 @@
     "search": "Szukaj parametrów",
     "count_one": "{{count}} parametr",
     "count_other": "{{count}} parametra",
+    "all": "Wszystkie",
+    "changed": "Zmienione w tym logu",
+    "counters": "Pokaż wartości własne autopilota",
+    "countersTip": "Czas pracy, czas lotu, liczniki startów i ciśnienie gruntowe, które mierzy przy uruchomieniu; autopilot aktualizuje je sam",
+    "changedTimes": "Zmiany w tym logu: {{n}}. Kliknij, aby je zobaczyć",
+    "noChanges": "Żaden parametr nie zmienił się, gdy ten log był zapisywany.",
+    "noMatch": "Żadna zmiana nie pasuje do wyszukiwania.",
+    "onlyCounters": "Zmienione są tylko wartości, które autopilot utrzymuje sam. Zaznacz Pokaż wartości własne autopilota, aby je zobaczyć.",
+    "time": "Czas",
+    "name": "Parametr",
+    "from": "Z",
+    "to": "Na",
+    "by": "Zmienione przez",
+    "byGcs": "Stacja naziemna",
+    "byVehicle": "Autopilot",
+    "byCounter": "Autopilot, jego własna wartość",
+    "showTip": "Pokaż ten moment na wykresie",
+    "graph": "Wykres",
+    "graphTip": "Wykreśl {{name}} przez cały lot",
+    "note": {
+      "bin": "ArduPilot zapisuje każdy parametr na początku logu i ponownie za każdym razem, gdy jakiś zostanie ustawiony. To wszystkie zmiany dokonane podczas zapisu.",
+      "tlog": "Z wartości wysłanych przez pojazd w telemetrii. Zmiana jest oznaczona jako Stacja naziemna, gdy tuż przed nią stacja o nią poprosiła.",
+      "ulog": "Z komunikatów parametrów PX4. Ich czasy są czasami danych zapisanych wokół nich."
+    },
     "count_few": "{{count}} parametry",
     "count_many": "{{count}} parametrów"
   },
@@ -328,6 +355,7 @@
     },
     "below": "Mapa pod wykresem",
     "marks": "Zdarzenia na wykresie",
+    "paramMarks": "Zmiany parametrów na wykresie",
     "reset": "Przywróć układ"
   },
   "full": {
@@ -345,7 +373,9 @@
     "csv": "Widoczne wartości (CSV)",
     "csvMeasured": "Wartości od A do B (CSV)",
     "kml": "Trasa lotu do Google Earth (KML)",
-    "gpx": "Trasa lotu do narzędzi mapowych (GPX)"
+    "gpx": "Trasa lotu do narzędzi mapowych (GPX)",
+    "cut": "Wytnij część logu…",
+    "cutNoUlog": "Na razie nie dla logów PX4 .ulg"
   },
   "measure": {
     "tip": "Zmierz między dwoma momentami (M)",
@@ -357,5 +387,81 @@
   },
   "map": {
     "fit": "Pokaż całą trasę"
+  },
+  "stack": {
+    "splitTip": "Układaj: jeden wykres na wiadomość, do {{max}}, na jednej osi czasu",
+    "joinTip": "Jeden wykres: połącz ponownie wszystkie linie w jednym wykresie",
+    "move": "W wykresie {{n}}. Przenieś o jeden wykres niżej (nowy wykres otworzy się pod ostatnim)"
+  },
+  "changes": {
+    "many": "Zmienione parametry: {{n}} ({{names}}, …)"
+  },
+  "formula": {
+    "button": "Formuła",
+    "tip": "Wykreśl obliczenie z pól logu",
+    "hint": "Wpisz formułę albo kliknij pola na liście, aby je wstawić. Przykład: {{example}}",
+    "pick": "Kliknij pole, aby wstawić je do formuły",
+    "reads": "Odczytuje {{what}}",
+    "add": "Dodaj wykres",
+    "update": "Aktualizuj",
+    "own": "Osobny wykres",
+    "ownTip": "We własnym wykresie pod innymi, z własną skalą wartości",
+    "keep": "Zachowaj tę formułę dla innych logów",
+    "forget": "Zapomnij tę formułę",
+    "change": "Zmień tę formułę: {{formula}}",
+    "list": "Zachowane i gotowe formuły oraz sposób pisania",
+    "kept": "Zachowane formuły",
+    "ready": "Gotowe",
+    "notHere": "Ten log nie ma tego, co czyta formuła",
+    "how": "Jak napisać",
+    "example": {
+      "rollError": "Błąd roll",
+      "pitchError": "Błąd pitch",
+      "power": "Moc (W)",
+      "climb": "Prędkość wznoszenia",
+      "vibration": "Wibracje, wszystkie osie"
+    },
+    "help": {
+      "fields": "Pole to MESSAGE.Field, jak na liście: ATT.Roll, GPS[1].Spd",
+      "maths": "+ - * / oraz ^ do potęg, nawiasy i porównania (> < >= <= == !=), które dają 1 lub 0",
+      "funcs": "abs, sqrt, min, max, hypot, clamp(x, low, high), round, floor, ceil, sign, exp, ln, log10, if(test, then, else)",
+      "angles": "sin, cos, tan, asin, acos, atan, atan2 działają w radianach; deg i rad przeliczają; wrap180 i wrap360 utrzymują kąt w zakresie",
+      "time": "rate(x): zmiana na sekundę · delta(x): zmiana od poprzedniej próbki · integ(x): suma narastająca w czasie · t: sekundy od początku logu",
+      "smooth": "avg(x, seconds): średnia z ostatnich sekund · lowpass(x, hz): filtr dolnoprzepustowy",
+      "param": "$NAME to wartość parametru w każdej chwili: BAT.Volt - $BATT_LOW_VOLT",
+      "pick": "Wynik ma czasy pola logowanego najczęściej; pozostałe są odczytywane w tych czasach."
+    },
+    "err": {
+      "empty": "Wpisz formułę.",
+      "too_long": "Formuła jest za długa.",
+      "no_field": "Formuła potrzebuje co najmniej jednego pola lub parametru z logu.",
+      "unexpected": "„{{found}}” nie pasuje na znaku {{at}}.",
+      "ended": "Formuła kończy się za wcześnie: na końcu czegoś brakuje.",
+      "unclosed": "Nawias na znaku {{at}} nigdy nie jest zamknięty.",
+      "unknown_function": "Nie ma funkcji „{{name}}” (znak {{at}}).",
+      "unknown_field": "Ten log nie ma pola „{{name}}” (znak {{at}}).",
+      "unknown_param": "Ten log nie ma parametru „{{name}}” (znak {{at}}).",
+      "args": "„{{name}}” przyjmuje {{want}} wartości (znak {{at}})."
+    }
+  },
+  "cut": {
+    "title": "Wytnij część logu",
+    "body": "Zapisuje wybraną część jako mniejszy log tego samego rodzaju. Parametry, misja, punkt domowy i tryb lotu, w którym się zaczyna, zostają zachowane, więc log otwiera się jak cały.",
+    "from": "Od",
+    "to": "Do",
+    "length": "{{part}} z {{whole}}",
+    "badTime": "Podaj czas jako minuty:sekundy, np. 4:07.5",
+    "tooShort": "Wybierz koniec po początku.",
+    "pick": {
+      "measured": "A do B",
+      "view": "To, co pokazuje wykres",
+      "armed": "Uzbrojony odcinek {{n}}",
+      "whole": "Cały log"
+    },
+    "hide": "Ukryj położenie",
+    "hideTip": "Każda pozycja zostaje przesunięta na otwarte morze, z zachowanymi kształtami, odległościami i kursami; dane RTK i surowe dane GPS są pominięte.",
+    "save": "Zapisz część…",
+    "done": "Zapisano {{name}} ({{size}})",
+    "doneHidden": "Zapisano {{name}} ({{size}}, przesunięte pozycje: {{moved}})"
   }
 }

@@ -37,7 +37,10 @@
       "pan": "右键或中键拖动、Ctrl+拖动或空格+拖动：平移",
       "back": "右键或退格键：返回 · 双击：整个飞行",
       "keys": "← → 平移 · + − 缩放 · Home：整个飞行",
-      "page": "F：全屏 · G：仅图表 · M：测量"
+      "page": "F：全屏 · G：仅图表 · M：测量",
+      "stack": "堆叠按钮：每条消息一个图表，共用一个时间轴 · 线条上的 ↓：将其下移一个图表",
+      "formula": "公式：绘制计算结果，例如 ATT.DesRoll - ATT.Roll",
+      "params": "紫色菱形：参数已更改。指向它即可读取"
     }
   },
   "presets": {
@@ -260,7 +263,31 @@
   },
   "params": {
     "search": "搜索参数",
-    "count_other": "{{count}} 个参数"
+    "count_other": "{{count}} 个参数",
+    "all": "全部",
+    "changed": "本日志中已更改",
+    "counters": "显示自动驾驶仪自身的值",
+    "countersTip": "运行时间、飞行时间、启动次数，以及启动时测得的地面气压；这些由自动驾驶仪自行更新",
+    "changedTimes": "本日志中的更改：{{n}}。点击查看",
+    "noChanges": "本日志运行期间没有参数更改。",
+    "noMatch": "没有与搜索匹配的更改。",
+    "onlyCounters": "仅显示由自动驾驶仪自行维护的值。勾选“显示自动驾驶仪自身的值”即可查看。",
+    "time": "时间",
+    "name": "参数",
+    "from": "原值",
+    "to": "新值",
+    "by": "更改者",
+    "byGcs": "地面站",
+    "byVehicle": "自动驾驶仪",
+    "byCounter": "自动驾驶仪，自身值",
+    "showTip": "在图表中显示此时刻",
+    "graph": "图表",
+    "graphTip": "绘制整个飞行中的 {{name}}",
+    "note": {
+      "bin": "ArduPilot 在日志开始时记录每个参数，并在每次设置参数时再次记录，因此这里显示的是日志记录期间的所有更改。",
+      "tlog": "根据飞行器通过遥测发送的值。如果地面站在此前不久请求了更改，则该更改显示为“地面站”。",
+      "ulog": "来自 PX4 的参数消息。其时间与其周围记录的数据时间一致。"
+    }
   },
   "geo": {
     "intro": "为照片标注每张拍摄时飞行器所在的位置。请选择包含本次飞行照片的文件夹。",
@@ -310,6 +337,7 @@
     },
     "below": "地图在图表下方",
     "marks": "在图表上显示事件",
+    "paramMarks": "图表上的参数更改",
     "reset": "重置布局"
   },
   "full": {
@@ -327,7 +355,9 @@
     "csv": "当前显示的数值 (CSV)",
     "csvMeasured": "从 A 到 B 的数值 (CSV)",
     "kml": "用于 Google Earth 的飞行路径 (KML)",
-    "gpx": "用于地图工具的飞行路径 (GPX)"
+    "gpx": "用于地图工具的飞行路径 (GPX)",
+    "cut": "剪切日志的一部分…",
+    "cutNoUlog": "暂不支持 PX4 .ulg 日志"
   },
   "measure": {
     "tip": "测量两个时刻之间 (M)",
@@ -339,5 +369,81 @@
   },
   "map": {
     "fit": "显示整条路径"
+  },
+  "stack": {
+    "splitTip": "堆叠：每条消息一个图表，最多 {{max}} 个，共用一个时间轴",
+    "joinTip": "合并为一个图表：将所有线条重新放入同一图表",
+    "move": "位于图表 {{n}}。下移一个图表（新图表会在最后一个图表下方打开）"
+  },
+  "changes": {
+    "many": "已更改参数：{{n}}（{{names}}，…）"
+  },
+  "formula": {
+    "button": "公式",
+    "tip": "对日志字段进行计算并绘图",
+    "hint": "输入公式，或点击列表中的字段将其加入。示例：{{example}}",
+    "pick": "点击字段将其放入公式",
+    "reads": "读取{{what}}",
+    "add": "添加图表",
+    "update": "更新",
+    "own": "独立图表",
+    "ownTip": "在其他图表下方单独绘制，使用自己的数值刻度",
+    "keep": "为其他日志保留此公式",
+    "forget": "忘记此公式",
+    "change": "修改此公式：{{formula}}",
+    "list": "已保存和预设的公式，以及公式写法",
+    "kept": "已保存的公式",
+    "ready": "预设",
+    "notHere": "本日志没有此公式所读取的内容",
+    "how": "写法说明",
+    "example": {
+      "rollError": "Roll 误差",
+      "pitchError": "Pitch 误差",
+      "power": "功率 (W)",
+      "climb": "爬升率",
+      "vibration": "振动，所有轴"
+    },
+    "help": {
+      "fields": "字段写作 MESSAGE.Field，如列表中所示：ATT.Roll、GPS[1].Spd",
+      "maths": "+ - * / 以及用于乘方的 ^、括号，以及得到 1 或 0 的比较（> < >= <= == !=）",
+      "funcs": "abs, sqrt, min, max, hypot, clamp(x, low, high), round, floor, ceil, sign, exp, ln, log10, if(test, then, else)",
+      "angles": "sin、cos、tan、asin、acos、atan、atan2 使用弧度；deg 和 rad 进行换算；wrap180 和 wrap360 将角度保持在范围内",
+      "time": "rate(x)：每秒变化量 · delta(x)：相对前一个采样的变化 · integ(x)：随时间的累计总和 · t：自日志开始的秒数",
+      "smooth": "avg(x, seconds)：最近若干秒的平均值 · lowpass(x, hz)：低通滤波器",
+      "param": "$NAME 是参数在每个时刻的值：BAT.Volt - $BATT_LOW_VOLT",
+      "pick": "结果采用记录次数最多的字段的时间；其他字段在这些时间点读取。"
+    },
+    "err": {
+      "empty": "请输入公式。",
+      "too_long": "公式太长。",
+      "no_field": "公式至少需要日志中的一个字段或参数。",
+      "unexpected": "“{{found}}”在第 {{at}} 个字符处不合法。",
+      "ended": "公式过早结束：末尾缺少内容。",
+      "unclosed": "第 {{at}} 个字符处的括号没有闭合。",
+      "unknown_function": "没有名为“{{name}}”的函数（第 {{at}} 个字符）。",
+      "unknown_field": "本日志没有字段“{{name}}”（第 {{at}} 个字符）。",
+      "unknown_param": "本日志没有参数“{{name}}”（第 {{at}} 个字符）。",
+      "args": "“{{name}}”需要 {{want}} 个值（第 {{at}} 个字符）。"
+    }
+  },
+  "cut": {
+    "title": "剪切日志的一部分",
+    "body": "将所选部分保存为同类型的较小日志。参数、任务、Home 点以及起始飞行模式都会保留，因此它的打开方式与完整日志相同。",
+    "from": "起点",
+    "to": "终点",
+    "length": "{{whole}} 中的 {{part}}",
+    "badTime": "请以 分:秒 格式输入时间，例如 4:07.5",
+    "tooShort": "终点必须晚于起点。",
+    "pick": {
+      "measured": "A 到 B",
+      "view": "图表当前显示的范围",
+      "armed": "解锁段 {{n}}",
+      "whole": "整个日志"
+    },
+    "hide": "隐藏位置",
+    "hideTip": "所有位置都会移到开阔海面，保留形状、距离和航向，并去除 RTK 和原始 GPS 数据。",
+    "save": "保存部分…",
+    "done": "已保存 {{name}}（{{size}}）",
+    "doneHidden": "已保存 {{name}}（{{size}}，已移动 {{moved}} 个位置）"
   }
 }

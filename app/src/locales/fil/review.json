@@ -37,7 +37,10 @@
       "pan": "Right- o middle-drag, Ctrl-drag o Space-drag: ilipat",
       "back": "Right-click o Backspace: bumalik · double-click: buong lipad",
       "keys": "← → ilipat · + − zoom · Home: buong lipad",
-      "page": "F: buong screen · G: graph lang · M: sukatin"
+      "page": "F: buong screen · G: graph lang · M: sukatin",
+      "stack": "Stack button: isang graph bawat mensahe sa iisang time axis · ↓ sa isang line: ibaba ito ng isang graph",
+      "formula": "Formula: i-graph ang isang kalkulasyon gaya ng ATT.DesRoll - ATT.Roll",
+      "params": "Violet na diamond: may nagbagong parameter. Ituro ang isa para mabasa ito"
     }
   },
   "presets": {
@@ -262,7 +265,31 @@
   "params": {
     "search": "Maghanap ng mga parameter",
     "count_one": "{{count}} parameter",
-    "count_other": "{{count}} na parameter"
+    "count_other": "{{count}} na parameter",
+    "all": "Lahat",
+    "changed": "Nagbago sa log na ito",
+    "counters": "Ipakita ang sariling value ng autopilot",
+    "countersTip": "Run time, flight time, boot count at ground pressure na sinusukat sa start-up, na kusang ina-update ng autopilot",
+    "changedTimes": "Mga pagbabago sa log na ito: {{n}}. I-click para makita ang mga ito",
+    "noChanges": "Walang parameter na nagbago habang tumatakbo ang log na ito.",
+    "noMatch": "Walang pagbabagong tumutugma sa search.",
+    "onlyCounters": "Mga value lang na kusang pinapanatili ng autopilot ang nagbabago. I-tick ang “Ipakita ang sariling value ng autopilot” para makita ang mga ito.",
+    "time": "Oras",
+    "name": "Parameter",
+    "from": "Mula",
+    "to": "Hanggang",
+    "by": "Binago ng",
+    "byGcs": "Ground station",
+    "byVehicle": "Autopilot",
+    "byCounter": "Autopilot, sariling value nito",
+    "showTip": "Ipakita ang sandaling ito sa graph",
+    "graph": "Graph",
+    "graphTip": "I-graph ang {{name}} sa buong lipad",
+    "note": {
+      "bin": "Inilalagay ng ArduPilot ang bawat parameter sa simula ng log at muli sa tuwing may itatakda, kaya lahat ng pagbabagong nangyari habang nagla-log ay makikita rito.",
+      "tlog": "Mula sa mga value na ipinadala ng sasakyan sa telemetry. Sinasabi ng pagbabago na Ground station kapag may humiling nito ilang sandali bago.",
+      "ulog": "Mula sa mga parameter message ng PX4. Ang oras nila ay ang oras ng datos na na-log sa paligid nila."
+    }
   },
   "geo": {
     "intro": "Bigyan ang iyong mga larawan ng posisyong kinaroroonan ng sasakyan noong kinunan ang bawat isa. Piliin ang folder na may mga larawan mula sa flight na ito.",
@@ -316,6 +343,7 @@
     },
     "below": "Mapa sa ilalim ng graph",
     "marks": "Mga event sa graph",
+    "paramMarks": "Mga pagbabago ng parameter sa graph",
     "reset": "I-reset ang layout"
   },
   "full": {
@@ -333,7 +361,9 @@
     "csv": "Mga halagang nakikita (CSV)",
     "csvMeasured": "Mga halaga mula A hanggang B (CSV)",
     "kml": "Ruta ng lipad para sa Google Earth (KML)",
-    "gpx": "Ruta ng lipad para sa mga tool sa mapa (GPX)"
+    "gpx": "Ruta ng lipad para sa mga tool sa mapa (GPX)",
+    "cut": "I-cut out ang bahagi ng log…",
+    "cutNoUlog": "Hindi pa para sa PX4 .ulg log"
   },
   "measure": {
     "tip": "Sukatin ang pagitan ng dalawang sandali (M)",
@@ -345,5 +375,81 @@
   },
   "map": {
     "fit": "Ipakita ang buong ruta"
+  },
+  "stack": {
+    "splitTip": "Stack: isang graph bawat mensahe, hanggang {{max}}, sa iisang time axis",
+    "joinTip": "Isang graph: ilagay muli ang bawat line sa iisang graph",
+    "move": "Nasa graph {{n}}. Ibaba ito ng isang graph (may bagong graph sa ilalim ng huli)"
+  },
+  "changes": {
+    "many": "Mga parameter na nagbago: {{n}} ({{names}}, …)"
+  },
+  "formula": {
+    "button": "Formula",
+    "tip": "I-graph ang isang kalkulasyon sa mga field ng log",
+    "hint": "Mag-type ng formula, o i-click ang mga field sa listahan para ilagay ang mga ito. Halimbawa: {{example}}",
+    "pick": "I-click ang isang field para ilagay ito sa formula",
+    "reads": "Binabasa ang {{what}}",
+    "add": "Add graph",
+    "update": "I-update",
+    "own": "Sariling graph",
+    "ownTip": "Sa sariling graph sa ilalim ng iba, may sariling value scale",
+    "keep": "I-keep ang formula na ito para sa ibang log",
+    "forget": "Kalimutan ang formula na ito",
+    "change": "Baguhin ang formula na ito: {{formula}}",
+    "list": "Mga naka-keep at ready-made na formula, at kung paano magsulat ng formula",
+    "kept": "Mga naka-keep na formula",
+    "ready": "Ready-made",
+    "notHere": "Walang nabasa ang formula sa log na ito",
+    "how": "Paano magsulat ng formula",
+    "example": {
+      "rollError": "Roll error",
+      "pitchError": "Pitch error",
+      "power": "Power (W)",
+      "climb": "Climb rate",
+      "vibration": "Vibration, lahat ng axis"
+    },
+    "help": {
+      "fields": "Ang field ay MESSAGE.Field, gaya sa listahan: ATT.Roll, GPS[1].Spd",
+      "maths": "+ - * / at ^ para sa power, bracket, at paghahambing (> < >= <= == !=) na nagbibigay ng 1 o 0",
+      "funcs": "abs, sqrt, min, max, hypot, clamp(x, low, high), round, floor, ceil, sign, exp, ln, log10, if(test, then, else)",
+      "angles": "Ang sin, cos, tan, asin, acos, atan, atan2 ay gumagana sa radian; nagko-convert ang deg at rad; pinananatili ng wrap180 at wrap360 ang anggulo sa saklaw",
+      "time": "rate(x): pagbabago bawat segundo · delta(x): pagbabago mula sa naunang sample · integ(x): tumatakbong kabuuan sa paglipas ng oras · t: mga segundo mula simula ng log",
+      "smooth": "avg(x, seconds): average sa huling mga segundo · lowpass(x, hz): low-pass filter",
+      "param": "Ang $NAME ay value ng parameter sa bawat sandali: BAT.Volt - $BATT_LOW_VOLT",
+      "pick": "Ang resulta ay may mga oras ng field na pinaka-madalas na nilo-log; ang iba ay binabasa sa mga oras na iyon."
+    },
+    "err": {
+      "empty": "Mag-type ng formula.",
+      "too_long": "Masyadong mahaba ang formula.",
+      "no_field": "Kailangan ng formula ng kahit isang field o parameter ng log.",
+      "unexpected": "Hindi bagay ang “{{found}}” sa character {{at}}.",
+      "ended": "Masyadong maagang humihinto ang formula: may kulang sa dulo.",
+      "unclosed": "Hindi nagsasara ang bracket sa character {{at}}.",
+      "unknown_function": "Walang function na “{{name}}” (character {{at}}).",
+      "unknown_field": "Walang field na “{{name}}” ang log na ito (character {{at}}).",
+      "unknown_param": "Walang parameter na “{{name}}” ang log na ito (character {{at}}).",
+      "args": "Ang “{{name}}” ay kumukuha ng {{want}} na value (character {{at}})."
+    }
+  },
+  "cut": {
+    "title": "I-cut out ang bahagi ng log",
+    "body": "Sine-save ang bahaging pipiliin mo bilang mas maliit na log ng parehong uri. Kasama ang mga parameter, mission, home, at flight mode na sisimulan nito, kaya bubukas ito na parang buong log.",
+    "from": "Mula",
+    "to": "Hanggang",
+    "length": "{{part}} ng {{whole}}",
+    "badTime": "Isulat ang oras bilang minuto:segundo, gaya ng 4:07.5",
+    "tooShort": "Pumili ng dulo na lampas sa simula.",
+    "pick": {
+      "measured": "A hanggang B",
+      "view": "Ang ipinapakita ng graph",
+      "armed": "Naka-arm na bahagi {{n}}",
+      "whole": "Buong log"
+    },
+    "hide": "Itago ang lokasyon",
+    "hideTip": "Ililipat ang bawat posisyon sa bukas na dagat, habang nananatili ang mga hugis, distansya at heading, at tinatanggal ang RTK at raw GPS data.",
+    "save": "I-save ang bahagi…",
+    "done": "Na-save ang {{name}} ({{size}})",
+    "doneHidden": "Na-save ang {{name}} ({{size}}, {{moved}} na posisyon ang nailipat)"
   }
 }

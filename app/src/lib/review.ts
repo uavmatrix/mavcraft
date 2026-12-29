@@ -1,6 +1,8 @@
 // Log review: open an onboard log (.bin or .ulg), graph its fields with the
 // map and timeline in step, the automatic report, KML/GPX export and photo
-// geotagging. The parsing and analysis are in the core (mavcraft_core::review);
+// geotagging. Graphs can be calculated from a formula and stacked on one time
+// axis, parameter changes show where they happened, and a part of the log can
+// be cut out. The parsing and analysis are in the core (mavcraft_core::review);
 // this module holds the open log, what is graphed and the shared cursor.
 import { invoke } from "./vehicleInvoke";
 import { create } from "zustand";
@@ -79,6 +81,39 @@ export interface Track {
   alt: number[];
 }
 
+/** A parameter that got a new value while the log ran. Values that aren't numbers arrive as null. */
+export interface ParamChange {
+  t: number;
+  name: string;
+  from: number | null;
+  to: number | null;
+  /** A ground station asked for it (telemetry logs only). */
+  asked?: boolean;
+  /** A counter the autopilot keeps itself (run time, boot count), not a setting. */
+  counter?: boolean;
+}
+
+/** What is wrong with a formula, and where (`at` counts characters from 0). */
+export type FormulaError =
+  | { code: "empty" | "too_long" | "no_field" }
+  | { code: "unexpected"; at: number; found: string }
+  | { code: "unclosed"; at: number }
+  | { code: "unknown_function" | "unknown_field" | "unknown_param"; at: number; name: string }
+  | { code: "args"; at: number; name: string; want: string };
+
+/** A formula checked against the open log: what it reads, or why it can't be worked out. */
+export type FormulaChecked = { ok: { fields: string[]; params: string[] } } | { err: FormulaError };
+
+/** A part of a log saved as its own log. */
+export interface CutReport {
+  path: string;
+  bytes: number;
+  /** Messages of the part itself, and those brought along from before it. */
+  kept: number;
+  carried: number;
+  anon: { moved: number } | null;
+}
+
 export type Status = "na" | "pass" | "warn" | "fail";
 
 export interface Check {
@@ -154,6 +189,12 @@ export const api = {
   track: (max = 8000) => invoke<Track>("review_track", { max, generation: gen() }),
   report: () => invoke<Report>("review_report", { generation: gen() }),
   params: () => invoke<[string, number][]>("review_params", { generation: gen() }),
+  paramChanges: () => invoke<ParamChange[]>("review_param_changes", { generation: gen() }),
+  /** Check formulas against the open log, one answer each. */
+  formula: (formulas: string[]) => invoke<FormulaChecked[]>("review_formula", { formulas, generation: gen() }),
+  /** Save [t0, t1] of the open log as a smaller log; what was written, or null when cancelled. */
+  cut: (name: string, t0: number, t1: number, hideLocation: boolean) =>
+    invoke<CutReport | null>("review_cut", { name, t0, t1, hideLocation, generation: gen() }),
   exportPath: (format: "kml" | "gpx") => invoke<boolean>("review_export", { format, generation: gen() }),
   pickPhotos: () => invoke<string | null>("geotag_pick_dir"),
   scan: (dir: string) => invoke<Photo[]>("geotag_scan", { dir }),
@@ -163,15 +204,34 @@ export const api = {
   thumb: (path: string) => invoke<string | null>("geotag_thumb", { path }),
 };
 
-/** A graphed field. */
+/** The message "key" of a calculated graph: its field is the formula. */
+export const CALC = "=";
+
+/** A graphed field, or a calculated graph (`key` is CALC and `field` the formula). */
 export interface Plotted {
   key: string;
   field: string;
   axis: "left" | "right";
   color: string;
+  /** Which of the stacked graphs it is in, from the top (0 when left out). */
+  pane?: number;
+}
+
+/** As many graphs as can be stacked on one time axis. */
+export const MAX_PANES = 4;
+
+/** What a graphed line is called: "ATT.Roll", or "= ATT.DesRoll - ATT.Roll". */
+export function plotName(p: Pick<Plotted, "key" | "field">): string {
+  return p.key === CALC ? `= ${p.field}` : `${p.key}.${p.field}`;
+}
+
+/** How a field is written in a formula. */
+export function formulaRef(key: string, field: string): string {
+  return `${key}.${field}`;
 }
 
 export type YRange = [number, number] | null;
+/** The value ranges of one graph's two axes when zoomed by hand; null = fit the data. */
 export interface YZoom {
   left: YRange;
   right: YRange;
@@ -179,10 +239,76 @@ export interface YZoom {
 /** One step of the graph's zoom history. */
 export interface ZoomState {
   view: [number, number];
-  yZoom: YZoom;
+  /** By graph, from the top; a graph left out fits its data. */
+  yZoom: YZoom[];
 }
-const NO_Y: YZoom = { left: null, right: null };
+const NO_Y: YZoom[] = [];
+const FIT: YZoom = { left: null, right: null };
 const NO_CURSOR = { cursor: null, pin: null, measure: null };
+
+/** The hand zoom of one of the stacked graphs. */
+export function paneZoom(z: readonly YZoom[], pane: number): YZoom {
+  return z[pane] ?? FIT;
+}
+
+/** `z` with one graph's axes changed. */
+export function withPaneZoom(z: readonly YZoom[], pane: number, patch: Partial<YZoom>): YZoom[] {
+  const out = Array.from({ length: Math.max(z.length, pane + 1) }, (_, i) => z[i] ?? FIT);
+  out[pane] = { ...out[pane], ...patch };
+  return out;
+}
+
+/** Whether any graph's values are zoomed by hand. */
+export function anyYZoom(z: readonly YZoom[]): boolean {
+  return z.some((p) => !!p && (p.left !== null || p.right !== null));
+}
+
+/** The stacked graphs in use, as `plotted` numbers them: 0, 1, 2 with none skipped. */
+export function paneCount(plotted: readonly Pick<Plotted, "pane">[]): number {
+  return plotted.reduce((n, p) => Math.max(n, (p.pane ?? 0) + 1), 1);
+}
+
+/** `plotted` with the graphs numbered from 0 without gaps, in the order they were. */
+export function packPanes<T extends Pick<Plotted, "pane">>(plotted: readonly T[]): T[] {
+  const used = [...new Set(plotted.map((p) => p.pane ?? 0))].sort((a, b) => a - b);
+  if (used.every((p, i) => p === i)) return plotted as T[];
+  return plotted.map((p) => ({ ...p, pane: used.indexOf(p.pane ?? 0) }));
+}
+
+/**
+ * Move a line one graph down. From the last graph it opens a new one under
+ * it; a line already alone in the last graph, or at the limit, goes back to
+ * the top.
+ */
+export function movePane(plotted: readonly Plotted[], p: Plotted): Plotted[] {
+  const n = paneCount(plotted);
+  const at = p.pane ?? 0;
+  const alone = !plotted.some((x) => x !== p && (x.pane ?? 0) === at);
+  const to = at + 1 < n ? at + 1 : alone || n >= MAX_PANES ? 0 : n;
+  return packPanes(plotted.map((x) => (x === p ? { ...x, pane: to } : x)));
+}
+
+/**
+ * Stack what is graphed: one graph per message, or per unit when it is all
+ * one message, or else per line, with a wanted value ("DesRoll") beside the
+ * one it is for ("Roll"). Never more than MAX_PANES: the rest share the last.
+ */
+export function splitPanes(plotted: readonly Plotted[], unitOf: (p: Plotted) => string | undefined): Plotted[] {
+  const groupBy = (f: (p: Plotted) => string) => {
+    const ids: string[] = [];
+    for (const p of plotted) if (!ids.includes(f(p))) ids.push(f(p));
+    return { ids, f };
+  };
+  const pair = (p: Plotted) => (p.key === CALC ? `=${p.field}` : `${p.key}|${p.field.replace(/^(Des|Tar|D(?=[A-Z]))/, "").toLowerCase()}`);
+  const tries = [groupBy((p) => p.key === CALC ? `=${p.field}` : p.key), groupBy((p) => unitOf(p) ?? ""), groupBy(pair)];
+  const g = tries.find((x) => x.ids.length > 1) ?? tries[0];
+  return plotted.map((p) => ({ ...p, pane: Math.min(g.ids.indexOf(g.f(p)), MAX_PANES - 1) }));
+}
+
+/** Everything in one graph again. */
+export function joinPanes(plotted: readonly Plotted[]): Plotted[] {
+  return plotted.map((p) => ({ ...p, pane: 0 }));
+}
 
 export const TABS = ["graph", "report", "photos", "params"] as const;
 export type Tab = (typeof TABS)[number];
@@ -199,13 +325,15 @@ interface ReviewStore {
   pin: number | null;
   /** The two moments being measured (A, B), or null when not measuring. */
   measure: [number | null, number | null] | null;
-  /** Value range of each graph axis when zoomed by hand; null = fit the data. */
-  yZoom: YZoom;
+  /** Value ranges of each stacked graph's axes when zoomed by hand; a graph left out fits its data. */
+  yZoom: YZoom[];
   /** Earlier zooms, newest last, for Back. */
   zoomBack: ZoomState[];
   plotted: Plotted[];
   track: Track | null;
   report: Report | null;
+  /** Parameters that changed while the log ran, oldest first. */
+  changes: ParamChange[];
   set: (p: Partial<ReviewStore>) => void;
 }
 
@@ -217,16 +345,73 @@ export const useReview = create<ReviewStore>((set) => ({
   cursor: null,
   pin: null,
   measure: null,
-  yZoom: { left: null, right: null },
+  yZoom: NO_Y,
   zoomBack: [],
   plotted: [],
   track: null,
   report: null,
+  changes: [],
   set: (p) => set(p),
 }));
 
-/** Remembered between runs: recently opened logs. */
-export const useReviewPrefs = definePrefs("review", { recent: [] as string[] });
+/** The formula being typed above the graph. */
+interface FormulaBar {
+  open: boolean;
+  text: string;
+  /** The graphed formula being changed, which the new text replaces. */
+  editing: string | null;
+  /** Where the next field goes in the text. */
+  caret: number;
+  /** Counts up when the text was changed from outside the box, so it takes the caret. */
+  placed: number;
+}
+const BAR_CLOSED: FormulaBar = { open: false, text: "", editing: null, caret: 0, placed: 0 };
+export const useFormulaBar = create<FormulaBar>(() => BAR_CLOSED);
+
+/** Open the formula box, empty or with a graphed formula to change. */
+export function openFormula(text = "", editing: string | null = null) {
+  useFormulaBar.setState({ open: true, text, editing, caret: text.length, placed: useFormulaBar.getState().placed + 1 });
+}
+
+export function closeFormula() {
+  useFormulaBar.setState(BAR_CLOSED);
+}
+
+/** Put `ref` in the formula where the caret is. False when no formula is being typed. */
+export function insertInFormula(ref: string): boolean {
+  const bar = useFormulaBar.getState();
+  if (!bar.open) return false;
+  const at = Math.min(bar.caret, bar.text.length);
+  const before = bar.text.slice(0, at);
+  // Two names side by side would read as one.
+  const lead = /[\w\]).]$/.test(before) ? " " : "";
+  const text = before + lead + ref + bar.text.slice(at);
+  useFormulaBar.setState({ text, caret: at + lead.length + ref.length, placed: bar.placed + 1 });
+  return true;
+}
+
+/** Remembered between runs: recently opened logs and the formulas kept for calculated graphs. */
+export const useReviewPrefs = definePrefs("review", { recent: [] as string[], formulas: [] as string[] });
+
+const MAX_FORMULAS = 40;
+
+/** Keep a formula for other logs, or forget it. */
+export function keepFormula(text: string, keep: boolean) {
+  const f = text.trim();
+  if (!f) return;
+  const prefs = useReviewPrefs.getState();
+  const rest = prefs.formulas.filter((x) => x !== f);
+  prefs.set({ formulas: keep ? [f, ...rest].slice(0, MAX_FORMULAS) : rest });
+}
+
+/** Formulas that come with the app, by what they show; only those the open log can work out are offered. */
+export const FORMULA_EXAMPLES: { id: string; formulas: string[] }[] = [
+  { id: "rollError", formulas: ["ATT.DesRoll - ATT.Roll", "vehicle_attitude_setpoint.roll - vehicle_attitude.roll", "NAV_CONTROLLER_OUTPUT.nav_roll - deg(ATTITUDE.roll)"] },
+  { id: "pitchError", formulas: ["ATT.DesPitch - ATT.Pitch", "vehicle_attitude_setpoint.pitch - vehicle_attitude.pitch", "NAV_CONTROLLER_OUTPUT.nav_pitch - deg(ATTITUDE.pitch)"] },
+  { id: "power", formulas: ["BAT.Volt * BAT.Curr", "battery_status.voltage_v * battery_status.current_a", "SYS_STATUS.voltage_battery/1000 * SYS_STATUS.current_battery/100"] },
+  { id: "climb", formulas: ["rate(lowpass(BARO.Alt, 1))", "rate(lowpass(vehicle_air_data.baro_alt_meter, 1))", "rate(lowpass(VFR_HUD.alt, 1))"] },
+  { id: "vibration", formulas: ["hypot(VIBE.VibeX, VIBE.VibeY, VIBE.VibeZ)", "hypot(VIBRATION.vibration_x, VIBRATION.vibration_y, VIBRATION.vibration_z)"] },
+];
 
 // Line colours: UAVmatrix orange first, then hues that stay apart on dark and light.
 export const COLORS = ["#f97316", "#38bdf8", "#a3e635", "#e879f9", "#facc15", "#2dd4bf", "#f87171", "#818cf8", "#fb923c", "#94a3b8"];
@@ -441,7 +626,12 @@ export function zoomRange([lo, hi]: [number, number], at: number, factor: number
 
 function sameZoom(a: ZoomState, b: ZoomState): boolean {
   const r = (x: YRange, y: YRange) => (x === null || y === null ? x === y : x[0] === y[0] && x[1] === y[1]);
-  return a.view[0] === b.view[0] && a.view[1] === b.view[1] && r(a.yZoom.left, b.yZoom.left) && r(a.yZoom.right, b.yZoom.right);
+  if (a.view[0] !== b.view[0] || a.view[1] !== b.view[1]) return false;
+  for (let i = 0; i < Math.max(a.yZoom.length, b.yZoom.length); i++) {
+    const [x, y] = [paneZoom(a.yZoom, i), paneZoom(b.yZoom, i)];
+    if (!r(x.left, y.left) || !r(x.right, y.right)) return false;
+  }
+  return true;
 }
 
 const MAX_BACK = 60;
@@ -578,7 +768,7 @@ async function guarded<T>(p: Promise<T>): Promise<T | undefined> {
     return await p;
   } catch (e) {
     // Another window opened a log in its place: show the list, not that log under this one's name.
-    if (isCoreError(e) && e.code === "review_stale") useReview.getState().set({ info: null, track: null, report: null, plotted: [], ...NO_CURSOR });
+    if (isCoreError(e) && e.code === "review_stale") useReview.getState().set({ info: null, track: null, report: null, changes: [], plotted: [], ...NO_CURSOR });
     useApp.getState().toast("error", reviewError(e));
     return undefined;
   }
@@ -610,7 +800,7 @@ export function otherWindowChanged(generation: number) {
   const st = useReview.getState();
   const mine = st.info?.generation;
   if (mine === undefined || mine >= generation) return;
-  st.set({ info: null, track: null, report: null, plotted: [], ...NO_CURSOR });
+  st.set({ info: null, track: null, report: null, changes: [], plotted: [], ...NO_CURSOR });
 }
 
 /** Listen once for other windows' logs; resolves to this window's label. */
@@ -646,19 +836,23 @@ export async function openLog(path?: string) {
     return;
   }
   announce(info.generation);
+  closeFormula();
   const recent = [p, ...useReviewPrefs.getState().recent.filter((r) => r !== p)].slice(0, 8);
   useReviewPrefs.getState().set({ recent });
   const presets = availablePresets(info);
   const first = presets.includes("attitude") ? "attitude" : presets[0];
   const plotted = first ? withColors(presetFields(info, first)) : [];
-  st.set({ info, loading: null, view: [0, Math.max(info.duration_s, 1)], yZoom: NO_Y, zoomBack: [], ...NO_CURSOR, plotted, track: null, report: null });
+  st.set({ info, loading: null, view: [0, Math.max(info.duration_s, 1)], yZoom: NO_Y, zoomBack: [], ...NO_CURSOR, plotted, track: null, report: null, changes: [] });
+  // A log without them is no error: the graph just has no parameter marks.
+  const changes = api.paramChanges().catch(() => [] as ParamChange[]);
   const [track, report] = await Promise.all([guarded(api.track()), guarded(api.report())]);
-  if (useReview.getState().info?.path === info.path) st.set({ track: track ?? null, report: report ?? null });
+  if (useReview.getState().info === info) st.set({ track: track ?? null, report: report ?? null, changes: await changes });
 }
 
 export async function closeLog() {
   announce(await guarded(api.close()));
-  useReview.getState().set({ info: null, track: null, report: null, plotted: [], ...NO_CURSOR });
+  closeFormula();
+  useReview.getState().set({ info: null, track: null, report: null, changes: [], plotted: [], ...NO_CURSOR });
 }
 
 export function withColors(fields: Omit<Plotted, "color">[], existing: Plotted[] = []): Plotted[] {
@@ -670,13 +864,89 @@ export function withColors(fields: Omit<Plotted, "color">[], existing: Plotted[]
   return out;
 }
 
-/** Add or remove a field on the graph. */
+/** Add or remove a field on the graph. A new one joins the graph the last line went to. */
 export function toggleField(key: string, field: string) {
   const st = useReview.getState();
   const has = st.plotted.some((p) => p.key === key && p.field === field);
+  const pane = st.plotted[st.plotted.length - 1]?.pane ?? 0;
   st.set({
-    plotted: has ? st.plotted.filter((p) => !(p.key === key && p.field === field)) : withColors([{ key, field, axis: "left" }], st.plotted),
+    plotted: has ? packPanes(st.plotted.filter((p) => !(p.key === key && p.field === field))) : withColors([{ key, field, axis: "left", pane }], st.plotted),
   });
+}
+
+/**
+ * Graph a formula, in place of `instead` (the formula being edited) when
+ * given. `own`: in a graph of its own under the others when there is room,
+ * as its values seldom share a scale with what is graphed.
+ */
+export function plotFormula(text: string, instead?: string | null, own = false) {
+  const f = text.trim();
+  if (!f) return;
+  const st = useReview.getState();
+  const old = instead ? st.plotted.find((p) => p.key === CALC && p.field === instead) : undefined;
+  if (old) {
+    // The same line, where it was; a formula already graphed isn't graphed twice.
+    const twice = st.plotted.some((p) => p !== old && p.key === CALC && p.field === f);
+    st.set({ plotted: twice ? packPanes(st.plotted.filter((p) => p !== old)) : st.plotted.map((p) => (p === old ? { ...p, field: f } : p)) });
+    return;
+  }
+  const n = paneCount(st.plotted);
+  const pane = !st.plotted.length ? 0 : own && n < MAX_PANES ? n : (st.plotted[st.plotted.length - 1].pane ?? 0);
+  st.set({ plotted: withColors([{ key: CALC, field: f, axis: "left", pane }], st.plotted) });
+}
+
+/** Go to a moment in the graph: the cursor kept there, with `around` seconds in view. */
+export function showMoment(t: number, around = 60) {
+  showGraph();
+  const st = useReview.getState();
+  const max = Math.max(st.info?.duration_s ?? 1, 1);
+  pushZoom();
+  const inView = t >= st.view[0] && t <= st.view[1] && st.view[1] - st.view[0] <= around * 2;
+  st.set({ tab: "graph", cursor: t, pin: t, ...(inView ? {} : { view: zoomView([0, max], t, Math.min(1, around / max), max) }) });
+}
+
+/** "1.5", "0.135", "1e-7": a parameter's value as short as it reads exactly; "–" when it is no number. */
+export function fmtParam(v: number | null | undefined): string {
+  if (v === null || v === undefined || !isFinite(v)) return "–";
+  return Number.isInteger(v) ? String(v) : String(Number(v.toPrecision(7)));
+}
+
+/** "ATC_RAT_RLL_P 0.135 → 0.15". */
+export function changeText(c: ParamChange): string {
+  return `${c.name} ${fmtParam(c.from)} → ${fmtParam(c.to)}`;
+}
+
+/** "1:05:03.5", "4:07" or "247.5" as seconds; null when it isn't a time. */
+export function parseLogTime(text: string): number | null {
+  const s = text.trim().replace(",", ".");
+  if (!/^\d+(:\d{1,2}){0,2}(\.\d*)?$/.test(s)) return null;
+  const parts = s.split(":").map(Number);
+  if (parts.slice(1).some((p) => p >= 60)) return null;
+  const v = parts.reduce((acc, p) => acc * 60 + p, 0);
+  return isFinite(v) ? v : null;
+}
+
+/** "flight_cut_2m10s-8m40s.bin" (+ "_anon" before the ending when the location is hidden). */
+export function cutName(log: string, [a, b]: [number, number], anon: boolean): string {
+  const dot = log.lastIndexOf(".");
+  const [stem, ext] = dot > 0 ? [log.slice(0, dot), log.slice(dot + 1)] : [log || "flight", "bin"];
+  const f = (s: number) => {
+    const n = Math.max(0, Math.round(s));
+    const h = Math.floor(n / 3600);
+    return `${h ? `${h}h` : ""}${String(Math.floor((n % 3600) / 60)).padStart(h ? 2 : 1, "0")}m${String(n % 60).padStart(2, "0")}s`;
+  };
+  return `${stem}_cut_${f(a)}-${f(b)}${anon ? "_anon" : ""}.${ext}`;
+}
+
+/** Plain words for a formula that can't be worked out. */
+export function formulaErrorText(e: FormulaError): string {
+  const vars: Record<string, string | number> = { at: "at" in e ? e.at + 1 : 0 };
+  if ("name" in e) vars.name = e.name;
+  if ("found" in e) vars.found = e.found;
+  if ("want" in e) vars.want = e.want;
+  // Nothing where something was expected: the formula stops short.
+  const key = `review.formula.err.${e.code === "unexpected" && !e.found ? "ended" : e.code}`;
+  return i18n.exists(key) ? i18n.t(key, vars) : e.code;
 }
 
 /** Keep the cursor at `t` (an event, a click on the graph or the map). */
@@ -704,7 +974,7 @@ export function showCheck(c: Check) {
   pushZoom();
   st.set({
     tab: "graph",
-    plotted: withColors(c.fields.map(([key, field]) => ({ key, field, axis: "left" }))),
+    plotted: withColors(c.fields.map(([key, field]) => ({ key, field, axis: "left" as const }))),
     view,
     yZoom: NO_Y,
     cursor: c.t ?? null,

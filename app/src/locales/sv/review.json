@@ -37,7 +37,10 @@
       "pan": "Högerdra eller mittendra, Ctrl-dra eller Mellanslag-dra: panorera",
       "back": "Högerklicka eller Backspace: tillbaka · dubbelklicka: hela flygningen",
       "keys": "← → flytta · + − zooma · Home: hela flygningen",
-      "page": "F: helskärm · G: endast graf · M: mät"
+      "page": "F: helskärm · G: endast graf · M: mät",
+      "stack": "Knappen Stapla: en graf per meddelande på en gemensam tidsaxel · ↓ på en linje: flytta den en graf neråt",
+      "formula": "Formel: rita upp en beräkning, till exempel ATT.DesRoll - ATT.Roll",
+      "params": "Lila romber: en parameter ändrades. Peka på en för att läsa av den"
     }
   },
   "presets": {
@@ -262,7 +265,31 @@
   "params": {
     "search": "Sök parametrar",
     "count_one": "{{count}} parameter",
-    "count_other": "{{count}} parametrar"
+    "count_other": "{{count}} parametrar",
+    "all": "Alla",
+    "changed": "Ändrade i den här loggen",
+    "counters": "Visa autopilotens egna värden",
+    "countersTip": "Drifttid, flygtid, starträknare och marktrycket som den mäter vid uppstart, vilka autopiloten uppdaterar själv",
+    "changedTimes": "Ändringar i den här loggen: {{n}}. Klicka för att se dem",
+    "noChanges": "Ingen parameter ändrades medan den här loggen spelades in.",
+    "noMatch": "Ingen ändring matchar sökningen.",
+    "onlyCounters": "Bara värden som autopiloten håller reda på själv har ändrats. Bocka i Visa autopilotens egna värden för att se dem.",
+    "time": "Tid",
+    "name": "Parameter",
+    "from": "Från",
+    "to": "Till",
+    "by": "Ändrad av",
+    "byGcs": "Markstation",
+    "byVehicle": "Autopilot",
+    "byCounter": "Autopilot, eget värde",
+    "showTip": "Visa det här ögonblicket i grafen",
+    "graph": "Graf",
+    "graphTip": "Rita {{name}} över hela flygningen",
+    "note": {
+      "bin": "ArduPilot loggar alla parametrar när loggen startar och igen varje gång en parameter sätts, så det här är varje ändring som gjordes medan loggen spelades in.",
+      "tlog": "Från de värden farkosten skickade via telemetrin. En ändring visar Markstation när en markstation bad om den strax innan.",
+      "ulog": "Från PX4:s parametermeddelanden. Deras tider är tiderna för datan som loggades runt dem."
+    }
   },
   "geo": {
     "intro": "Ge dina foton den position farkosten hade när varje togs. Välj mappen med fotona från den här flygningen.",
@@ -316,6 +343,7 @@
     },
     "below": "Karta under grafen",
     "marks": "Händelser i grafen",
+    "paramMarks": "Parameterändringar i grafen",
     "reset": "Återställ layout"
   },
   "full": {
@@ -333,7 +361,9 @@
     "csv": "Värden i vyn (CSV)",
     "csvMeasured": "Värden från A till B (CSV)",
     "kml": "Flygväg för Google Earth (KML)",
-    "gpx": "Flygväg för kartverktyg (GPX)"
+    "gpx": "Flygväg för kartverktyg (GPX)",
+    "cut": "Klipp ut en del av loggen…",
+    "cutNoUlog": "Inte för PX4 .ulg-loggar ännu"
   },
   "measure": {
     "tip": "Mät mellan två tidpunkter (M)",
@@ -345,5 +375,81 @@
   },
   "map": {
     "fit": "Visa hela flygvägen"
+  },
+  "stack": {
+    "splitTip": "Stapla: en graf per meddelande, upp till {{max}}, på en gemensam tidsaxel",
+    "joinTip": "En graf: samla alla linjer i en graf igen",
+    "move": "I graf {{n}}. Flytta den en graf neråt (en ny graf öppnas under den sista)"
+  },
+  "changes": {
+    "many": "Ändrade parametrar: {{n}} ({{names}}, …)"
+  },
+  "formula": {
+    "button": "Formel",
+    "tip": "Rita upp en beräkning på loggens fält",
+    "hint": "Skriv en formel, eller klicka på fälten i listan för att lägga in dem. Exempel: {{example}}",
+    "pick": "Klicka på ett fält för att lägga det i formeln",
+    "reads": "Läser {{what}}",
+    "add": "Lägg till graf",
+    "update": "Uppdatera",
+    "own": "Egen graf",
+    "ownTip": "I en egen graf under de andra, med egen värdeskala",
+    "keep": "Behåll den här formeln för andra loggar",
+    "forget": "Glöm den här formeln",
+    "change": "Ändra den här formeln: {{formula}}",
+    "list": "Sparade och färdiga formler, och hur man skriver en formel",
+    "kept": "Sparade formler",
+    "ready": "Färdiga",
+    "notHere": "Den här loggen har inte det som formeln läser",
+    "how": "Så skriver du en",
+    "example": {
+      "rollError": "Rullfel",
+      "pitchError": "Pitchfel",
+      "power": "Effekt (W)",
+      "climb": "Stigningshastighet",
+      "vibration": "Vibrationer, alla axlar"
+    },
+    "help": {
+      "fields": "Ett fält skrivs MESSAGE.Field, som i listan: ATT.Roll, GPS[1].Spd",
+      "maths": "+ - * / och ^ för potenser, parenteser och jämförelser (> < >= <= == !=) som ger 1 eller 0",
+      "funcs": "abs, sqrt, min, max, hypot, clamp(x, low, high), round, floor, ceil, sign, exp, ln, log10, if(test, then, else)",
+      "angles": "sin, cos, tan, asin, acos, atan, atan2 arbetar i radianer; deg och rad omvandlar; wrap180 och wrap360 håller en vinkel inom intervallet",
+      "time": "rate(x): förändring per sekund · delta(x): förändring sedan föregående prov · integ(x): löpande summa över tiden · t: sekunder från loggens start",
+      "smooth": "avg(x, seconds): medelvärde under de senaste sekunderna · lowpass(x, hz): lågpassfilter",
+      "param": "$NAME är en parameters värde vid varje ögonblick: BAT.Volt - $BATT_LOW_VOLT",
+      "pick": "Resultatet har tiderna för fältet som loggas oftast; de andra läses av vid de tiderna."
+    },
+    "err": {
+      "empty": "Skriv en formel.",
+      "too_long": "Formeln är för lång.",
+      "no_field": "En formel behöver minst ett fält eller en parameter från loggen.",
+      "unexpected": "”{{found}}” passar inte på tecken {{at}}.",
+      "ended": "Formeln slutar för tidigt: något saknas i slutet.",
+      "unclosed": "Parentesen på tecken {{at}} stängs aldrig.",
+      "unknown_function": "Det finns ingen funktion ”{{name}}” (tecken {{at}}).",
+      "unknown_field": "Den här loggen har inget fält ”{{name}}” (tecken {{at}}).",
+      "unknown_param": "Den här loggen har ingen parameter ”{{name}}” (tecken {{at}}).",
+      "args": "”{{name}}” kräver {{want}} värden (tecken {{at}})."
+    }
+  },
+  "cut": {
+    "title": "Klipp ut en del av loggen",
+    "body": "Sparar den del du väljer som en mindre logg av samma slag. Parametrarna, uppdraget, hemposition och flygläget den startar i följer med, så den öppnas som en hel logg.",
+    "from": "Från",
+    "to": "Till",
+    "length": "{{part}} av {{whole}}",
+    "badTime": "Skriv en tid som minuter:sekunder, till exempel 4:07.5",
+    "tooShort": "Välj ett slut som ligger efter starten.",
+    "pick": {
+      "measured": "A till B",
+      "view": "Det grafen visar",
+      "armed": "Armerad sträcka {{n}}",
+      "whole": "Hela loggen"
+    },
+    "hide": "Dölj platsen",
+    "hideTip": "Varje position flyttas till öppet hav, med form, avstånd och kurs kvar. RTK- och råa GPS-data utelämnas.",
+    "save": "Spara del…",
+    "done": "Sparade {{name}} ({{size}})",
+    "doneHidden": "Sparade {{name}} ({{size}}, {{moved}} positioner flyttade)"
   }
 }

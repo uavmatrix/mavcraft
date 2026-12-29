@@ -37,7 +37,10 @@
       "pan": "Høyre- eller midtknapp-dra, Ctrl-dra eller Mellomrom-dra: panorer",
       "back": "Høyreklikk eller Backspace: tilbake · dobbeltklikk: hele flyvningen",
       "keys": "← → flytt · + − zoom · Home: hele flyvningen",
-      "page": "F: fullskjerm · G: bare graf · M: mål"
+      "page": "F: fullskjerm · G: bare graf · M: mål",
+      "stack": "Stable-knapp: én graf per melding på én tidsakse · ↓ på en linje: flytt den én graf ned",
+      "formula": "Formel: tegn en beregning, for eksempel ATT.DesRoll - ATT.Roll",
+      "params": "Lilla diamanter: en parameter ble endret. Pek på en for å lese den"
     }
   },
   "presets": {
@@ -262,7 +265,31 @@
   "params": {
     "search": "Søk i parametere",
     "count_one": "{{count}} parameter",
-    "count_other": "{{count}} parametere"
+    "count_other": "{{count}} parametere",
+    "all": "Alle",
+    "changed": "Endret i denne loggen",
+    "counters": "Vis autopilotens egne verdier",
+    "countersTip": "Kjøretid, flytid, oppstartstellere og bakketrykket den måler ved oppstart, som autopiloten oppdaterer selv",
+    "changedTimes": "Endringer i denne loggen: {{n}}. Klikk for å se dem",
+    "noChanges": "Ingen parameter ble endret mens denne loggen kjørte.",
+    "noMatch": "Ingen endring passer til søket.",
+    "onlyCounters": "Bare verdier som autopiloten holder oppdatert selv er endret. Kryss av for Vis autopilotens egne verdier for å se dem.",
+    "time": "Tid",
+    "name": "Parameter",
+    "from": "Fra",
+    "to": "Til",
+    "by": "Endret av",
+    "byGcs": "Bakkestasjon",
+    "byVehicle": "Autopilot",
+    "byCounter": "Autopilot, dens egen verdi",
+    "showTip": "Vis dette øyeblikket i grafen",
+    "graph": "Graf",
+    "graphTip": "Tegn {{name}} over flyvningen",
+    "note": {
+      "bin": "ArduPilot logger alle parametere når loggen starter, og igjen hver gang en settes. Dette er derfor alle endringer gjort mens den ble logget.",
+      "tlog": "Fra verdiene fartøyet sendte over telemetri. En endring står som Bakkestasjon når en bakkestasjon ba om den like før.",
+      "ulog": "Fra PX4s parametermeldinger. Tidspunktene er de til dataene som ble logget rundt dem."
+    }
   },
   "geo": {
     "intro": "Gi bildene dine posisjonen fartøyet hadde da hvert ble tatt. Velg mappen med bildene fra denne flyvningen.",
@@ -316,6 +343,7 @@
     },
     "below": "Kart under grafen",
     "marks": "Hendelser på grafen",
+    "paramMarks": "Parameterendringer i grafen",
     "reset": "Tilbakestill oppsett"
   },
   "full": {
@@ -333,7 +361,9 @@
     "csv": "Verdier i visningen (CSV)",
     "csvMeasured": "Verdier fra A til B (CSV)",
     "kml": "Flyrute for Google Earth (KML)",
-    "gpx": "Flyrute for kartverktøy (GPX)"
+    "gpx": "Flyrute for kartverktøy (GPX)",
+    "cut": "Klipp ut del av loggen…",
+    "cutNoUlog": "Ikke for PX4 .ulg-logger ennå"
   },
   "measure": {
     "tip": "Mål mellom to tidspunkter (M)",
@@ -345,5 +375,81 @@
   },
   "map": {
     "fit": "Vis hele ruten"
+  },
+  "stack": {
+    "splitTip": "Stable: én graf per melding, opptil {{max}}, på én tidsakse",
+    "joinTip": "Én graf: legg alle linjer i én graf igjen",
+    "move": "I graf {{n}}. Flytt den én graf ned (en ny graf åpnes under den siste)"
+  },
+  "changes": {
+    "many": "Parametere endret: {{n}} ({{names}}, …)"
+  },
+  "formula": {
+    "button": "Formel",
+    "tip": "Tegn en beregning med loggens felt",
+    "hint": "Skriv en formel, eller klikk på felt i listen for å sette dem inn. Eksempel: {{example}}",
+    "pick": "Klikk på et felt for å sette det inn i formelen",
+    "reads": "Leser {{what}}",
+    "add": "Legg til graf",
+    "update": "Oppdater",
+    "own": "Egen graf",
+    "ownTip": "I en egen graf under de andre, med sin egen verdiskala",
+    "keep": "Behold denne formelen for andre logger",
+    "forget": "Glem denne formelen",
+    "change": "Endre denne formelen: {{formula}}",
+    "list": "Lagrede og ferdige formler, og hvordan man skriver en",
+    "kept": "Lagrede formler",
+    "ready": "Ferdige",
+    "notHere": "Denne loggen har ikke det formelen leser",
+    "how": "Slik skriver du en",
+    "example": {
+      "rollError": "Rulling-feil",
+      "pitchError": "Pitch-feil",
+      "power": "Effekt (W)",
+      "climb": "Stigehastighet",
+      "vibration": "Vibrasjon, alle akser"
+    },
+    "help": {
+      "fields": "Et felt er MESSAGE.Field, som i listen: ATT.Roll, GPS[1].Spd",
+      "maths": "+ - * / og ^ for potenser, parenteser og sammenligninger (> < >= <= == !=) som gir 1 eller 0",
+      "funcs": "abs, sqrt, min, max, hypot, clamp(x, low, high), round, floor, ceil, sign, exp, ln, log10, if(test, then, else)",
+      "angles": "sin, cos, tan, asin, acos, atan, atan2 virker i radianer; deg og rad konverterer; wrap180 og wrap360 holder en vinkel innenfor området",
+      "time": "rate(x): endring per sekund · delta(x): endring siden forrige prøve · integ(x): løpende sum over tid · t: sekunder fra loggens start",
+      "smooth": "avg(x, seconds): gjennomsnitt over de siste sekundene · lowpass(x, hz): lavpassfilter",
+      "param": "$NAME er en parameters verdi slik den var i hvert øyeblikk: BAT.Volt - $BATT_LOW_VOLT",
+      "pick": "Resultatet har tidspunktene til feltet som er logget oftest; de andre leses på disse tidspunktene."
+    },
+    "err": {
+      "empty": "Skriv en formel.",
+      "too_long": "Formelen er for lang.",
+      "no_field": "En formel trenger minst ett felt eller én parameter fra loggen.",
+      "unexpected": "«{{found}}» passer ikke på tegn {{at}}.",
+      "ended": "Formelen stopper for tidlig: noe mangler på slutten.",
+      "unclosed": "Parentesen på tegn {{at}} blir aldri lukket.",
+      "unknown_function": "Det finnes ingen funksjon «{{name}}» (tegn {{at}}).",
+      "unknown_field": "Denne loggen har ikke feltet «{{name}}» (tegn {{at}}).",
+      "unknown_param": "Denne loggen har ikke parameteren «{{name}}» (tegn {{at}}).",
+      "args": "«{{name}}» tar {{want}} verdier (tegn {{at}})."
+    }
+  },
+  "cut": {
+    "title": "Klipp ut del av loggen",
+    "body": "Lagrer den delen du velger som en mindre logg av samme slag. Parametere, oppdraget, hjemposisjonen og flymodusen den starter i, følger med, så den åpnes som en hel logg.",
+    "from": "Fra",
+    "to": "Til",
+    "length": "{{part}} av {{whole}}",
+    "badTime": "Skriv et tidspunkt som minutter:sekunder, for eksempel 4:07.5",
+    "tooShort": "Velg en slutt etter starten.",
+    "pick": {
+      "measured": "A til B",
+      "view": "Det grafen viser",
+      "armed": "Armert periode {{n}}",
+      "whole": "Hele loggen"
+    },
+    "hide": "Skjul posisjonen",
+    "hideTip": "Hver posisjon flyttes ut på åpent hav, med former, avstander og retninger beholdt, og RTK- og rå GPS-data utelates.",
+    "save": "Lagre del…",
+    "done": "Lagret {{name}} ({{size}})",
+    "doneHidden": "Lagret {{name}} ({{size}}, {{moved}} posisjoner flyttet)"
   }
 }

@@ -37,7 +37,10 @@
       "pan": "Arrastar com botão direito ou do meio, Ctrl+arrastar ou Espaço+arrastar: mover",
       "back": "Clique direito ou Backspace: voltar · clique duplo: voo inteiro",
       "keys": "← → mover · + − zoom · Home: voo inteiro",
-      "page": "F: tela cheia · G: só o gráfico · M: medir"
+      "page": "F: tela cheia · G: só o gráfico · M: medir",
+      "stack": "Botão Empilhar: um gráfico por mensagem em um eixo de tempo · ↓ em uma linha: move-a um gráfico para baixo",
+      "formula": "Fórmula: grafique um cálculo como ATT.DesRoll - ATT.Roll",
+      "params": "Losangos roxos: um parâmetro foi alterado. Aponte para um para ler"
     }
   },
   "presets": {
@@ -264,6 +267,30 @@
     "search": "Buscar parâmetros",
     "count_one": "{{count}} parâmetro",
     "count_other": "{{count}} parâmetros",
+    "all": "Todos",
+    "changed": "Alterados neste log",
+    "counters": "Mostrar os valores próprios do autopiloto",
+    "countersTip": "Tempo de execução, tempo de voo, contadores de inicialização e a pressão do solo que ele mede na partida, que o autopiloto atualiza sozinho",
+    "changedTimes": "Alterações neste log: {{n}}. Clique para vê-las",
+    "noChanges": "Nenhum parâmetro foi alterado enquanto este log foi gravado.",
+    "noMatch": "Nenhuma alteração corresponde à busca.",
+    "onlyCounters": "Só valores que o autopiloto mantém sozinho foram alterados. Marque Mostrar os valores próprios do autopiloto para vê-los.",
+    "time": "Tempo",
+    "name": "Parâmetro",
+    "from": "De",
+    "to": "Para",
+    "by": "Alterado por",
+    "byGcs": "Estação de solo",
+    "byVehicle": "Autopiloto",
+    "byCounter": "Autopiloto, valor próprio",
+    "showTip": "Mostrar este momento no gráfico",
+    "graph": "Gráfico",
+    "graphTip": "Grafique {{name}} durante o voo",
+    "note": {
+      "bin": "O ArduPilot registra todos os parâmetros quando o log começa e de novo cada vez que um é definido. Por isso, estas são todas as alterações feitas durante a gravação.",
+      "tlog": "A partir dos valores que o veículo enviou pela telemetria. Uma alteração aparece como Estação de solo quando uma estação de solo a pediu logo antes.",
+      "ulog": "A partir das mensagens de parâmetros do PX4. Os horários são os dos dados registrados em volta delas."
+    },
     "count_many": "{{count}} parâmetros"
   },
   "geo": {
@@ -322,6 +349,7 @@
     },
     "below": "Mapa abaixo do gráfico",
     "marks": "Eventos no gráfico",
+    "paramMarks": "Alterações de parâmetros no gráfico",
     "reset": "Restaurar layout"
   },
   "full": {
@@ -339,7 +367,9 @@
     "csv": "Valores visíveis (CSV)",
     "csvMeasured": "Valores de A a B (CSV)",
     "kml": "Trajetória para o Google Earth (KML)",
-    "gpx": "Trajetória para ferramentas de mapas (GPX)"
+    "gpx": "Trajetória para ferramentas de mapas (GPX)",
+    "cut": "Recortar parte do log…",
+    "cutNoUlog": "Ainda não para logs PX4 .ulg"
   },
   "measure": {
     "tip": "Medir entre dois momentos (M)",
@@ -351,5 +381,81 @@
   },
   "map": {
     "fit": "Mostrar toda a trajetória"
+  },
+  "stack": {
+    "splitTip": "Empilhar: um gráfico por mensagem, até {{max}}, em um eixo de tempo",
+    "joinTip": "Um gráfico: volta a colocar todas as linhas em um só gráfico",
+    "move": "No gráfico {{n}}. Mover um gráfico para baixo (um novo gráfico abre abaixo do último)"
+  },
+  "changes": {
+    "many": "Parâmetros alterados: {{n}} ({{names}}, …)"
+  },
+  "formula": {
+    "button": "Fórmula",
+    "tip": "Grafique um cálculo com os campos do log",
+    "hint": "Digite uma fórmula ou clique nos campos da lista para inseri-los. Exemplo: {{example}}",
+    "pick": "Clique em um campo para inseri-lo na fórmula",
+    "reads": "Lê {{what}}",
+    "add": "Adicionar gráfico",
+    "update": "Atualizar",
+    "own": "Gráfico próprio",
+    "ownTip": "Em um gráfico próprio, abaixo dos outros, com escala de valores própria",
+    "keep": "Manter esta fórmula para outros logs",
+    "forget": "Esquecer esta fórmula",
+    "change": "Alterar esta fórmula: {{formula}}",
+    "list": "Fórmulas salvas e prontas, e como escrever uma",
+    "kept": "Fórmulas salvas",
+    "ready": "Prontas",
+    "notHere": "Este log não tem o que a fórmula lê",
+    "how": "Como escrever uma",
+    "example": {
+      "rollError": "Erro de roll",
+      "pitchError": "Erro de pitch",
+      "power": "Potência (W)",
+      "climb": "Velocidade de subida",
+      "vibration": "Vibração, todos os eixos"
+    },
+    "help": {
+      "fields": "Um campo é MESSAGE.Field, como na lista: ATT.Roll, GPS[1].Spd",
+      "maths": "+ - * / e ^ para potências, parênteses e comparações (> < >= <= == !=) que dão 1 ou 0",
+      "funcs": "abs, sqrt, min, max, hypot, clamp(x, low, high), round, floor, ceil, sign, exp, ln, log10, if(test, then, else)",
+      "angles": "sin, cos, tan, asin, acos, atan, atan2 funcionam em radianos; deg e rad convertem; wrap180 e wrap360 mantêm um ângulo dentro da faixa",
+      "time": "rate(x): variação por segundo · delta(x): variação desde a amostra anterior · integ(x): total acumulado no tempo · t: segundos desde o início do log",
+      "smooth": "avg(x, seconds): média dos últimos segundos · lowpass(x, hz): filtro passa-baixa",
+      "param": "$NAME é o valor de um parâmetro em cada momento: BAT.Volt - $BATT_LOW_VOLT",
+      "pick": "O resultado tem os tempos do campo registrado com mais frequência; os outros são lidos nesses tempos."
+    },
+    "err": {
+      "empty": "Digite uma fórmula.",
+      "too_long": "A fórmula é longa demais.",
+      "no_field": "Uma fórmula precisa de pelo menos um campo ou parâmetro do log.",
+      "unexpected": "“{{found}}” não cabe no caractere {{at}}.",
+      "ended": "A fórmula termina cedo demais: falta algo no final.",
+      "unclosed": "O parêntese no caractere {{at}} nunca é fechado.",
+      "unknown_function": "Não existe a função “{{name}}” (caractere {{at}}).",
+      "unknown_field": "Este log não tem o campo “{{name}}” (caractere {{at}}).",
+      "unknown_param": "Este log não tem o parâmetro “{{name}}” (caractere {{at}}).",
+      "args": "“{{name}}” recebe {{want}} valores (caractere {{at}})."
+    }
+  },
+  "cut": {
+    "title": "Recortar parte do log",
+    "body": "Salva a parte escolhida como um log menor do mesmo tipo. Os parâmetros, a missão, a casa e o modo de voo em que começa vêm junto, então ele abre como um log inteiro.",
+    "from": "De",
+    "to": "Até",
+    "length": "{{part}} de {{whole}}",
+    "badTime": "Escreva um horário como minutos:segundos, como 4:07.5",
+    "tooShort": "Escolha um fim depois do início.",
+    "pick": {
+      "measured": "A até B",
+      "view": "O que o gráfico mostra",
+      "armed": "Trecho armado {{n}}",
+      "whole": "Log inteiro"
+    },
+    "hide": "Ocultar a localização",
+    "hideTip": "Cada posição é movida para o mar aberto, mantendo formas, distâncias e rumos, e os dados brutos de RTK e GPS são deixados de fora.",
+    "save": "Salvar parte…",
+    "done": "{{name}} salvo ({{size}})",
+    "doneHidden": "{{name}} salvo ({{size}}, {{moved}} posições movidas)"
   }
 }

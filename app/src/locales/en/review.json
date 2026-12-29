@@ -37,7 +37,10 @@
       "pan": "Right- or middle-drag, Ctrl-drag or Space-drag: pan",
       "back": "Right-click or Backspace: back · double-click: whole flight",
       "keys": "← → move · + − zoom · Home: whole flight",
-      "page": "F: full screen · G: graph only · M: measure"
+      "page": "F: full screen · G: graph only · M: measure",
+      "stack": "Stack button: one graph per message on one time axis · ↓ on a line: move it one graph down",
+      "formula": "Formula: graph a calculation such as ATT.DesRoll - ATT.Roll",
+      "params": "Violet diamonds: a parameter changed. Point at one to read it"
     }
   },
   "presets": {
@@ -262,7 +265,31 @@
   "params": {
     "search": "Search parameters",
     "count_one": "{{count}} parameter",
-    "count_other": "{{count}} parameters"
+    "count_other": "{{count}} parameters",
+    "all": "All",
+    "changed": "Changed in this log",
+    "counters": "Show the autopilot's own values",
+    "countersTip": "Run time, flight time, boot counts and the ground pressure it measures at start-up, which the autopilot updates by itself",
+    "changedTimes": "Changes in this log: {{n}}. Click to see them",
+    "noChanges": "No parameter changed while this log ran.",
+    "noMatch": "No change matches the search.",
+    "onlyCounters": "Only values the autopilot keeps itself changed. Tick Show the autopilot's own values to see them.",
+    "time": "Time",
+    "name": "Parameter",
+    "from": "From",
+    "to": "To",
+    "by": "Changed by",
+    "byGcs": "Ground station",
+    "byVehicle": "Autopilot",
+    "byCounter": "Autopilot, its own value",
+    "showTip": "Show this moment in the graph",
+    "graph": "Graph",
+    "graphTip": "Graph {{name}} over the flight",
+    "note": {
+      "bin": "ArduPilot logs every parameter when the log starts and again each time one is set, so this is every change made while it was logging.",
+      "tlog": "From the values the vehicle sent over telemetry. A change says Ground station when a ground station asked for it just before.",
+      "ulog": "From PX4's parameter messages. Their times are those of the data logged around them."
+    }
   },
   "geo": {
     "intro": "Give your photos the position the vehicle was at when each was taken. Pick the folder with the photos from this flight.",
@@ -316,6 +343,7 @@
     },
     "below": "Map under the graph",
     "marks": "Events on the graph",
+    "paramMarks": "Parameter changes on the graph",
     "reset": "Reset layout"
   },
   "full": {
@@ -333,7 +361,9 @@
     "csv": "Values in view (CSV)",
     "csvMeasured": "Values from A to B (CSV)",
     "kml": "Flight path for Google Earth (KML)",
-    "gpx": "Flight path for mapping tools (GPX)"
+    "gpx": "Flight path for mapping tools (GPX)",
+    "cut": "Cut out part of the log…",
+    "cutNoUlog": "Not for PX4 .ulg logs yet"
   },
   "measure": {
     "tip": "Measure between two moments (M)",
@@ -345,5 +375,81 @@
   },
   "map": {
     "fit": "Show the whole path"
+  },
+  "stack": {
+    "splitTip": "Stack: one graph per message, up to {{max}}, on one time axis",
+    "joinTip": "One graph: put every line in one graph again",
+    "move": "In graph {{n}}. Move it one graph down (a new graph opens under the last)"
+  },
+  "changes": {
+    "many": "Parameters changed: {{n}} ({{names}}, …)"
+  },
+  "formula": {
+    "button": "Formula",
+    "tip": "Graph a calculation on the log's fields",
+    "hint": "Type a formula, or click fields in the list to put them in. Example: {{example}}",
+    "pick": "Click a field to put it in the formula",
+    "reads": "Reads {{what}}",
+    "add": "Add graph",
+    "update": "Update",
+    "own": "Own graph",
+    "ownTip": "In a graph of its own under the others, with its own value scale",
+    "keep": "Keep this formula for other logs",
+    "forget": "Forget this formula",
+    "change": "Change this formula: {{formula}}",
+    "list": "Kept and ready-made formulas, and how to write one",
+    "kept": "Kept formulas",
+    "ready": "Ready-made",
+    "notHere": "This log doesn't have what the formula reads",
+    "how": "How to write one",
+    "example": {
+      "rollError": "Roll error",
+      "pitchError": "Pitch error",
+      "power": "Power (W)",
+      "climb": "Climb rate",
+      "vibration": "Vibration, all axes"
+    },
+    "help": {
+      "fields": "A field is MESSAGE.Field, as in the list: ATT.Roll, GPS[1].Spd",
+      "maths": "+ - * / and ^ for powers, brackets, and comparisons (> < >= <= == !=) that give 1 or 0",
+      "funcs": "abs, sqrt, min, max, hypot, clamp(x, low, high), round, floor, ceil, sign, exp, ln, log10, if(test, then, else)",
+      "angles": "sin, cos, tan, asin, acos, atan, atan2 work in radians; deg and rad convert; wrap180 and wrap360 keep an angle in range",
+      "time": "rate(x): change per second · delta(x): change since the sample before · integ(x): running total over time · t: seconds from the log start",
+      "smooth": "avg(x, seconds): average over the last seconds · lowpass(x, hz): low-pass filter",
+      "param": "$NAME is a parameter's value as it was at each moment: BAT.Volt - $BATT_LOW_VOLT",
+      "pick": "The result has the times of the field that is logged most often; the others are read at those times."
+    },
+    "err": {
+      "empty": "Type a formula.",
+      "too_long": "The formula is too long.",
+      "no_field": "A formula needs at least one field or parameter of the log.",
+      "unexpected": "\"{{found}}\" doesn't fit at character {{at}}.",
+      "ended": "The formula stops too soon: something is missing at the end.",
+      "unclosed": "The bracket at character {{at}} is never closed.",
+      "unknown_function": "There is no function \"{{name}}\" (character {{at}}).",
+      "unknown_field": "This log has no field \"{{name}}\" (character {{at}}).",
+      "unknown_param": "This log has no parameter \"{{name}}\" (character {{at}}).",
+      "args": "\"{{name}}\" takes {{want}} values (character {{at}})."
+    }
+  },
+  "cut": {
+    "title": "Cut out part of the log",
+    "body": "Saves the part you choose as a smaller log of the same kind. The parameters, the mission, home and the flight mode it starts in come along, so it opens like a whole log.",
+    "from": "From",
+    "to": "To",
+    "length": "{{part}} of {{whole}}",
+    "badTime": "Write a time as minutes:seconds, such as 4:07.5",
+    "tooShort": "Choose an end after the start.",
+    "pick": {
+      "measured": "A to B",
+      "view": "What the graph shows",
+      "armed": "Armed stretch {{n}}",
+      "whole": "Whole log"
+    },
+    "hide": "Hide the location",
+    "hideTip": "Every position is moved to the open sea, with shapes, distances and headings kept, and RTK and raw GPS data left out.",
+    "save": "Save part…",
+    "done": "Saved {{name}} ({{size}})",
+    "doneHidden": "Saved {{name}} ({{size}}, {{moved}} positions moved)"
   }
 }

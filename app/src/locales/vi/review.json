@@ -37,7 +37,10 @@
       "pan": "Kéo chuột phải hoặc giữa, Ctrl+kéo hoặc Space+kéo: di chuyển",
       "back": "Nhấp phải hoặc Backspace: quay lại · nhấp đúp: cả chuyến bay",
       "keys": "← → di chuyển · + − thu phóng · Home: cả chuyến bay",
-      "page": "F: toàn màn hình · G: chỉ đồ thị · M: đo"
+      "page": "F: toàn màn hình · G: chỉ đồ thị · M: đo",
+      "stack": "Nút Xếp chồng: một đồ thị cho mỗi thông điệp trên một trục thời gian · ↓ trên một đường: chuyển nó xuống một đồ thị",
+      "formula": "Công thức: vẽ đồ thị một phép tính như ATT.DesRoll - ATT.Roll",
+      "params": "Kim cương tím: một tham số đã thay đổi. Trỏ vào để đọc"
     }
   },
   "presets": {
@@ -262,7 +265,31 @@
   "params": {
     "search": "Tìm tham số",
     "count_one": "{{count}} tham số",
-    "count_other": "{{count}} tham số"
+    "count_other": "{{count}} tham số",
+    "all": "Tất cả",
+    "changed": "Đã thay đổi trong nhật ký này",
+    "counters": "Hiện giá trị riêng của autopilot",
+    "countersTip": "Thời gian chạy, thời gian bay, số lần khởi động và áp suất mặt đất nó đo lúc khởi động, do autopilot tự cập nhật",
+    "changedTimes": "Thay đổi trong nhật ký này: {{n}}. Nhấp để xem",
+    "noChanges": "Không có tham số nào thay đổi khi nhật ký này chạy.",
+    "noMatch": "Không có thay đổi nào khớp với tìm kiếm.",
+    "onlyCounters": "Chỉ các giá trị do autopilot tự giữ mới thay đổi. Chọn “Hiện giá trị riêng của autopilot” để xem.",
+    "time": "Thời gian",
+    "name": "Tham số",
+    "from": "Từ",
+    "to": "Thành",
+    "by": "Thay đổi bởi",
+    "byGcs": "Trạm mặt đất",
+    "byVehicle": "Autopilot",
+    "byCounter": "Autopilot, giá trị riêng",
+    "showTip": "Hiện thời điểm này trên đồ thị",
+    "graph": "Đồ thị",
+    "graphTip": "Vẽ {{name}} suốt chuyến bay",
+    "note": {
+      "bin": "ArduPilot ghi mọi tham số khi nhật ký bắt đầu và lại ghi mỗi khi một tham số được đặt, nên đây là mọi thay đổi trong lúc ghi.",
+      "tlog": "Từ các giá trị phương tiện gửi qua telemetry. Thay đổi ghi “Trạm mặt đất” khi trạm mặt đất yêu cầu ngay trước đó.",
+      "ulog": "Từ các thông điệp tham số của PX4. Thời gian của chúng là thời gian của dữ liệu được ghi xung quanh."
+    }
   },
   "geo": {
     "intro": "Gắn cho ảnh vị trí mà phương tiện đang có khi mỗi ảnh được chụp. Chọn thư mục chứa ảnh của chuyến bay này.",
@@ -316,6 +343,7 @@
     },
     "below": "Bản đồ dưới đồ thị",
     "marks": "Sự kiện trên đồ thị",
+    "paramMarks": "Thay đổi tham số trên đồ thị",
     "reset": "Đặt lại bố cục"
   },
   "full": {
@@ -333,7 +361,9 @@
     "csv": "Giá trị đang hiển thị (CSV)",
     "csvMeasured": "Giá trị từ A đến B (CSV)",
     "kml": "Đường bay cho Google Earth (KML)",
-    "gpx": "Đường bay cho công cụ bản đồ (GPX)"
+    "gpx": "Đường bay cho công cụ bản đồ (GPX)",
+    "cut": "Cắt một phần nhật ký…",
+    "cutNoUlog": "Chưa hỗ trợ nhật ký PX4 .ulg"
   },
   "measure": {
     "tip": "Đo giữa hai thời điểm (M)",
@@ -345,5 +375,81 @@
   },
   "map": {
     "fit": "Hiện toàn bộ đường bay"
+  },
+  "stack": {
+    "splitTip": "Xếp chồng: một đồ thị cho mỗi thông điệp, tối đa {{max}}, trên một trục thời gian",
+    "joinTip": "Một đồ thị: đưa mọi đường trở lại một đồ thị",
+    "move": "Ở đồ thị {{n}}. Chuyển nó xuống một đồ thị (một đồ thị mới mở ra bên dưới đồ thị cuối)"
+  },
+  "changes": {
+    "many": "Tham số đã thay đổi: {{n}} ({{names}}, …)"
+  },
+  "formula": {
+    "button": "Công thức",
+    "tip": "Vẽ phép tính trên các trường của nhật ký",
+    "hint": "Nhập công thức, hoặc nhấp các trường trong danh sách để đưa vào. Ví dụ: {{example}}",
+    "pick": "Nhấp một trường để đưa vào công thức",
+    "reads": "Đọc {{what}}",
+    "add": "Thêm đồ thị",
+    "update": "Cập nhật",
+    "own": "Đồ thị riêng",
+    "ownTip": "Trong một đồ thị riêng bên dưới các đồ thị khác, với thang giá trị riêng",
+    "keep": "Giữ công thức này cho nhật ký khác",
+    "forget": "Bỏ công thức này",
+    "change": "Đổi công thức này: {{formula}}",
+    "list": "Công thức đã lưu và có sẵn, và cách viết một công thức",
+    "kept": "Công thức đã lưu",
+    "ready": "Có sẵn",
+    "notHere": "Nhật ký này không có thứ mà công thức đọc",
+    "how": "Cách viết",
+    "example": {
+      "rollError": "Sai số Roll",
+      "pitchError": "Sai số Pitch",
+      "power": "Công suất (W)",
+      "climb": "Tốc độ leo",
+      "vibration": "Rung động, tất cả trục"
+    },
+    "help": {
+      "fields": "Trường là MESSAGE.Field, như trong danh sách: ATT.Roll, GPS[1].Spd",
+      "maths": "+ - * / và ^ để lũy thừa, dấu ngoặc, và so sánh (> < >= <= == !=) cho ra 1 hoặc 0",
+      "funcs": "abs, sqrt, min, max, hypot, clamp(x, low, high), round, floor, ceil, sign, exp, ln, log10, if(test, then, else)",
+      "angles": "sin, cos, tan, asin, acos, atan, atan2 dùng radian; deg và rad đổi đơn vị; wrap180 và wrap360 giữ góc trong khoảng",
+      "time": "rate(x): thay đổi mỗi giây · delta(x): thay đổi kể từ mẫu trước · integ(x): tổng tích lũy theo thời gian · t: số giây kể từ đầu nhật ký",
+      "smooth": "avg(x, seconds): trung bình trong các giây gần nhất · lowpass(x, hz): bộ lọc thông thấp",
+      "param": "$NAME là giá trị của một tham số tại mỗi thời điểm: BAT.Volt - $BATT_LOW_VOLT",
+      "pick": "Kết quả có thời điểm của trường được ghi nhiều nhất; các trường khác được đọc tại các thời điểm đó."
+    },
+    "err": {
+      "empty": "Nhập một công thức.",
+      "too_long": "Công thức quá dài.",
+      "no_field": "Công thức cần ít nhất một trường hoặc tham số của nhật ký.",
+      "unexpected": "“{{found}}” không hợp lệ ở ký tự thứ {{at}}.",
+      "ended": "Công thức dừng quá sớm: thiếu gì đó ở cuối.",
+      "unclosed": "Dấu ngoặc ở ký tự thứ {{at}} không bao giờ đóng.",
+      "unknown_function": "Không có hàm “{{name}}” (ký tự thứ {{at}}).",
+      "unknown_field": "Nhật ký này không có trường “{{name}}” (ký tự thứ {{at}}).",
+      "unknown_param": "Nhật ký này không có tham số “{{name}}” (ký tự thứ {{at}}).",
+      "args": "“{{name}}” nhận {{want}} giá trị (ký tự thứ {{at}})."
+    }
+  },
+  "cut": {
+    "title": "Cắt một phần nhật ký",
+    "body": "Lưu phần bạn chọn thành một nhật ký nhỏ hơn cùng loại. Tham số, nhiệm vụ, home và chế độ bay lúc bắt đầu được giữ lại, nên nó mở ra như một nhật ký đầy đủ.",
+    "from": "Từ",
+    "to": "Đến",
+    "length": "{{part}} trên {{whole}}",
+    "badTime": "Nhập thời gian dạng phút:giây, như 4:07.5",
+    "tooShort": "Chọn điểm kết thúc sau điểm bắt đầu.",
+    "pick": {
+      "measured": "A đến B",
+      "view": "Những gì đồ thị hiển thị",
+      "armed": "Đoạn đã arm {{n}}",
+      "whole": "Toàn bộ nhật ký"
+    },
+    "hide": "Ẩn vị trí",
+    "hideTip": "Mọi vị trí được dời ra biển khơi, giữ nguyên hình dạng, khoảng cách và hướng; dữ liệu RTK và GPS thô bị bỏ.",
+    "save": "Lưu phần…",
+    "done": "Đã lưu {{name}} ({{size}})",
+    "doneHidden": "Đã lưu {{name}} ({{size}}, đã dời {{moved}} vị trí)"
   }
 }

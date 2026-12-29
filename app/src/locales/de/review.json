@@ -37,7 +37,10 @@
       "pan": "Rechts- oder Mittelziehen, Strg-Ziehen oder Leertaste-Ziehen: verschieben",
       "back": "Rechtsklick oder Rücktaste: zurück · Doppelklick: ganzer Flug",
       "keys": "← → verschieben · + − zoomen · Pos1: ganzer Flug",
-      "page": "F: Vollbild · G: nur Graph · M: messen"
+      "page": "F: Vollbild · G: nur Graph · M: messen",
+      "stack": "Schaltfläche Stapeln: ein Graph pro Meldung auf einer Zeitachse · ↓ an einer Linie: sie einen Graph nach unten verschieben",
+      "formula": "Formel: einen Rechenausdruck grafisch darstellen, z. B. ATT.DesRoll - ATT.Roll",
+      "params": "Violette Rauten: ein Parameter wurde geändert. Darauf zeigen, um ihn zu lesen"
     }
   },
   "presets": {
@@ -262,7 +265,31 @@
   "params": {
     "search": "Parameter suchen",
     "count_one": "{{count}} Parameter",
-    "count_other": "{{count}} Parameter"
+    "count_other": "{{count}} Parameter",
+    "all": "Alle",
+    "changed": "In diesem Protokoll geändert",
+    "counters": "Eigene Werte des Autopiloten anzeigen",
+    "countersTip": "Laufzeit, Flugzeit, Startzähler und der beim Hochfahren gemessene Bodendruck, die der Autopilot selbst aktualisiert",
+    "changedTimes": "Änderungen in diesem Protokoll: {{n}}. Klicken, um sie zu sehen",
+    "noChanges": "Während dieses Protokolls wurde kein Parameter geändert.",
+    "noMatch": "Keine Änderung passt zur Suche.",
+    "onlyCounters": "Nur Werte, die der Autopilot selbst verwaltet, haben sich geändert. Aktiviere Eigene Werte des Autopiloten anzeigen, um sie zu sehen.",
+    "time": "Zeit",
+    "name": "Parameter",
+    "from": "Von",
+    "to": "Auf",
+    "by": "Geändert durch",
+    "byGcs": "Bodenstation",
+    "byVehicle": "Autopilot",
+    "byCounter": "Autopilot, eigener Wert",
+    "showTip": "Diesen Zeitpunkt im Graphen zeigen",
+    "graph": "Graph",
+    "graphTip": "Graph {{name}} über den Flug",
+    "note": {
+      "bin": "ArduPilot protokolliert jeden Parameter beim Start des Protokolls und erneut bei jedem Setzen, also sind hier alle Änderungen während der Aufzeichnung.",
+      "tlog": "Aus den Werten, die das Fahrzeug per Telemetrie gesendet hat. Eine Änderung zeigt Bodenstation, wenn eine Bodenstation sie kurz zuvor angefordert hat.",
+      "ulog": "Aus PX4-Parameternachrichten. Ihre Zeiten sind die der Daten, die um sie herum protokolliert wurden."
+    }
   },
   "geo": {
     "intro": "Gib deinen Fotos die Position, an der sich das Fahrzeug bei jeder Aufnahme befand. Wähle den Ordner mit den Fotos dieses Flugs.",
@@ -316,6 +343,7 @@
     },
     "below": "Karte unter dem Graphen",
     "marks": "Ereignisse im Graphen",
+    "paramMarks": "Parameteränderungen im Graphen",
     "reset": "Layout zurücksetzen"
   },
   "full": {
@@ -333,7 +361,9 @@
     "csv": "Angezeigte Werte (CSV)",
     "csvMeasured": "Werte von A bis B (CSV)",
     "kml": "Flugbahn für Google Earth (KML)",
-    "gpx": "Flugbahn für Kartenprogramme (GPX)"
+    "gpx": "Flugbahn für Kartenprogramme (GPX)",
+    "cut": "Teil des Protokolls ausschneiden…",
+    "cutNoUlog": "Für PX4-.ulg-Protokolle noch nicht verfügbar"
   },
   "measure": {
     "tip": "Zwischen zwei Zeitpunkten messen (M)",
@@ -345,5 +375,81 @@
   },
   "map": {
     "fit": "Ganze Flugbahn zeigen"
+  },
+  "stack": {
+    "splitTip": "Stapeln: ein Graph pro Meldung, höchstens {{max}}, auf einer Zeitachse",
+    "joinTip": "Ein Graph: alle Linien wieder in einen Graphen legen",
+    "move": "In Graph {{n}}. Einen Graph nach unten verschieben (ein neuer Graph öffnet sich unter dem letzten)"
+  },
+  "changes": {
+    "many": "Geänderte Parameter: {{n}} ({{names}}, …)"
+  },
+  "formula": {
+    "button": "Formel",
+    "tip": "Eine Berechnung auf den Feldern des Protokolls grafisch darstellen",
+    "hint": "Formel eingeben oder Felder in der Liste anklicken, um sie einzufügen. Beispiel: {{example}}",
+    "pick": "Ein Feld anklicken, um es in die Formel einzufügen",
+    "reads": "Liest {{what}}",
+    "add": "Graph hinzufügen",
+    "update": "Aktualisieren",
+    "own": "Eigener Graph",
+    "ownTip": "In einem eigenen Graphen unter den anderen, mit eigener Wertskala",
+    "keep": "Diese Formel für andere Protokolle behalten",
+    "forget": "Diese Formel vergessen",
+    "change": "Diese Formel ändern: {{formula}}",
+    "list": "Gespeicherte und vorgefertigte Formeln und wie man eine schreibt",
+    "kept": "Gespeicherte Formeln",
+    "ready": "Vorgefertigt",
+    "notHere": "Dieses Protokoll hat nicht, was die Formel liest",
+    "how": "So schreibst du eine Formel",
+    "example": {
+      "rollError": "Roll-Fehler",
+      "pitchError": "Pitch-Fehler",
+      "power": "Leistung (W)",
+      "climb": "Steigrate",
+      "vibration": "Vibration, alle Achsen"
+    },
+    "help": {
+      "fields": "Ein Feld ist MESSAGE.Field, wie in der Liste: ATT.Roll, GPS[1].Spd",
+      "maths": "+ - * / und ^ für Potenzen, Klammern und Vergleiche (> < >= <= == !=), die 1 oder 0 ergeben",
+      "funcs": "abs, sqrt, min, max, hypot, clamp(x, low, high), round, floor, ceil, sign, exp, ln, log10, if(test, then, else)",
+      "angles": "sin, cos, tan, asin, acos, atan, atan2 arbeiten im Bogenmaß; deg und rad rechnen um; wrap180 und wrap360 halten einen Winkel im Bereich",
+      "time": "rate(x): Änderung pro Sekunde · delta(x): Änderung seit der vorherigen Probe · integ(x): laufende Summe über die Zeit · t: Sekunden seit Protokollbeginn",
+      "smooth": "avg(x, seconds): Mittelwert der letzten Sekunden · lowpass(x, hz): Tiefpassfilter",
+      "param": "$NAME ist der Wert eines Parameters zu jedem Zeitpunkt: BAT.Volt - $BATT_LOW_VOLT",
+      "pick": "Das Ergebnis hat die Zeitpunkte des Feldes, das am häufigsten protokolliert wird; die anderen werden zu diesen Zeitpunkten gelesen."
+    },
+    "err": {
+      "empty": "Formel eingeben.",
+      "too_long": "Die Formel ist zu lang.",
+      "no_field": "Eine Formel braucht mindestens ein Feld oder einen Parameter des Protokolls.",
+      "unexpected": "„{{found}}“ passt nicht an Zeichen {{at}}.",
+      "ended": "Die Formel endet zu früh: Am Ende fehlt etwas.",
+      "unclosed": "Die Klammer bei Zeichen {{at}} wird nie geschlossen.",
+      "unknown_function": "Es gibt keine Funktion „{{name}}“ (Zeichen {{at}}).",
+      "unknown_field": "Dieses Protokoll hat kein Feld „{{name}}“ (Zeichen {{at}}).",
+      "unknown_param": "Dieses Protokoll hat keinen Parameter „{{name}}“ (Zeichen {{at}}).",
+      "args": "„{{name}}“ braucht {{want}} Werte (Zeichen {{at}})."
+    }
+  },
+  "cut": {
+    "title": "Teil des Protokolls ausschneiden",
+    "body": "Speichert den gewählten Teil als kleineres Protokoll derselben Art. Parameter, Mission, Home und der Flugmodus, mit dem es startet, werden übernommen, damit es sich wie ein ganzes Protokoll öffnet.",
+    "from": "Von",
+    "to": "Bis",
+    "length": "{{part}} von {{whole}}",
+    "badTime": "Zeit als Minuten:Sekunden schreiben, z. B. 4:07.5",
+    "tooShort": "Ein Ende nach dem Anfang wählen.",
+    "pick": {
+      "measured": "A bis B",
+      "view": "Was der Graph zeigt",
+      "armed": "Scharfe Strecke {{n}}",
+      "whole": "Ganzes Protokoll"
+    },
+    "hide": "Position ausblenden",
+    "hideTip": "Jede Position wird auf das offene Meer verschoben; Formen, Entfernungen und Kurse bleiben erhalten, RTK- und Roh-GPS-Daten werden weggelassen.",
+    "save": "Teil speichern…",
+    "done": "{{name}} gespeichert ({{size}})",
+    "doneHidden": "{{name}} gespeichert ({{size}}, {{moved}} Positionen verschoben)"
   }
 }

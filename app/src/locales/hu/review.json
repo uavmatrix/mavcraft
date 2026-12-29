@@ -37,7 +37,10 @@
       "pan": "Jobb- vagy középső gombbal húzva, Ctrl-húzással vagy Space-húzással: mozgatás",
       "back": "Jobb klikk vagy Backspace: vissza · dupla kattintás: teljes repülés",
       "keys": "← → mozgatás · + − nagyítás · Home: teljes repülés",
-      "page": "F: teljes képernyő · G: csak grafikon · M: mérés"
+      "page": "F: teljes képernyő · G: csak grafikon · M: mérés",
+      "stack": "Egymás alá gomb: egy grafikon üzenetenként, közös időtengelyen · ↓ egy vonalon: egy grafikonnal lejjebb viszi",
+      "formula": "Képlet: egy számítás ábrázolása, például ATT.DesRoll - ATT.Roll",
+      "params": "Lila rombuszok: egy paraméter megváltozott. Mutasson rájuk az olvasáshoz"
     }
   },
   "presets": {
@@ -262,7 +265,31 @@
   "params": {
     "search": "Paraméterek keresése",
     "count_one": "{{count}} paraméter",
-    "count_other": "{{count}} paraméter"
+    "count_other": "{{count}} paraméter",
+    "all": "Mind",
+    "changed": "Ebben a naplóban változott",
+    "counters": "A repülésvezérlő saját értékeinek megjelenítése",
+    "countersTip": "Üzemidő, repülési idő, indítások száma és az indításkor mért talajnyomás, amelyeket a repülésvezérlő maga frissít",
+    "changedTimes": "Változások ebben a naplóban: {{n}}. Kattintson a megtekintéshez",
+    "noChanges": "Míg a napló futott, egyetlen paraméter sem változott.",
+    "noMatch": "Nincs a keresésnek megfelelő változás.",
+    "onlyCounters": "Csak olyan értékek változtak, amelyeket a repülésvezérlő maga tart karban. A megtekintéshez pipálja be a „A repülésvezérlő saját értékeinek megjelenítése” opciót.",
+    "time": "Idő",
+    "name": "Paraméter",
+    "from": "Ettől",
+    "to": "Eddig",
+    "by": "Módosította",
+    "byGcs": "Földi állomás",
+    "byVehicle": "Repülésvezérlő",
+    "byCounter": "Repülésvezérlő, saját érték",
+    "showTip": "Ennek a pillanatnak a megjelenítése a grafikonon",
+    "graph": "Grafikon",
+    "graphTip": "{{name}} grafikonja a repülés alatt",
+    "note": {
+      "bin": "Az ArduPilot a napló indulásakor, majd minden beállításkor rögzíti az összes paramétert, így itt minden olyan változás látszik, amely a rögzítés alatt történt.",
+      "tlog": "A jármű által telemetrián küldött értékekből. A változás „Földi állomás” jelölést kap, ha ezt egy földi állomás közvetlenül előtte kérte.",
+      "ulog": "A PX4 paraméterüzeneteiből. Az időpontjuk a körülöttük rögzített adatok időpontja."
+    }
   },
   "geo": {
     "intro": "Adja meg a fotóknak azt a pozíciót, ahol a jármű volt, amikor készültek. Válassza ki a repülés fotóit tartalmazó mappát.",
@@ -316,6 +343,7 @@
     },
     "below": "Térkép a grafikon alatt",
     "marks": "Események a grafikonon",
+    "paramMarks": "Paraméterváltozások a grafikonon",
     "reset": "Elrendezés visszaállítása"
   },
   "full": {
@@ -333,7 +361,9 @@
     "csv": "Látható értékek (CSV)",
     "csvMeasured": "Értékek A-tól B-ig (CSV)",
     "kml": "Repülési útvonal a Google Earthhöz (KML)",
-    "gpx": "Repülési útvonal térképes eszközökhöz (GPX)"
+    "gpx": "Repülési útvonal térképes eszközökhöz (GPX)",
+    "cut": "Napló egy részének kivágása…",
+    "cutNoUlog": "PX4 .ulg naplókhoz még nem"
   },
   "measure": {
     "tip": "Mérés két időpont között (M)",
@@ -345,5 +375,81 @@
   },
   "map": {
     "fit": "Teljes útvonal megjelenítése"
+  },
+  "stack": {
+    "splitTip": "Egymás alá: egy grafikon üzenetenként, legfeljebb {{max}}, közös időtengelyen",
+    "joinTip": "Egy grafikon: minden vonalat újra egy grafikonba tesz",
+    "move": "A(z) {{n}}. grafikonban. Egy grafikonnal lejjebb viszi (az utolsó alatt új grafikon nyílik)"
+  },
+  "changes": {
+    "many": "Megváltozott paraméterek: {{n}} ({{names}}, …)"
+  },
+  "formula": {
+    "button": "Képlet",
+    "tip": "Számítás ábrázolása a napló mezőin",
+    "hint": "Írjon be egy képletet, vagy kattintson a lista mezőire, hogy beillessze őket. Példa: {{example}}",
+    "pick": "Kattintson egy mezőre, hogy a képletbe kerüljön",
+    "reads": "Ezt olvassa: {{what}}",
+    "add": "Grafikon hozzáadása",
+    "update": "Frissítés",
+    "own": "Saját grafikon",
+    "ownTip": "A többi alatt, saját grafikonban, saját értéktengellyel",
+    "keep": "Ennek a képletnek a megtartása más naplókhoz",
+    "forget": "Ennek a képletnek az elfelejtése",
+    "change": "Ennek a képletnek a módosítása: {{formula}}",
+    "list": "Megtartott és előre elkészített képletek, és hogyan írjon egyet",
+    "kept": "Megtartott képletek",
+    "ready": "Előre elkészítettek",
+    "notHere": "Ez a napló nem tartalmazza azt, amit a képlet olvas",
+    "how": "Hogyan írjon képletet",
+    "example": {
+      "rollError": "Roll-hiba",
+      "pitchError": "Pitch-hiba",
+      "power": "Teljesítmény (W)",
+      "climb": "Emelkedési sebesség",
+      "vibration": "Rezgés, mind a három tengelyen"
+    },
+    "help": {
+      "fields": "A mező MESSAGE.Field alakú, ahogy a listában: ATT.Roll, GPS[1].Spd",
+      "maths": "+ - * / és ^ hatványokhoz, zárójelek, valamint az 1-et vagy 0-t adó összehasonlítások (> < >= <= == !=)",
+      "funcs": "abs, sqrt, min, max, hypot, clamp(x, low, high), round, floor, ceil, sign, exp, ln, log10, if(test, then, else)",
+      "angles": "A sin, cos, tan, asin, acos, atan, atan2 radiánban dolgoznak; a deg és rad átvált; a wrap180 és wrap360 tartományban tartja a szöget",
+      "time": "rate(x): változás másodpercenként · delta(x): változás az előző mintához képest · integ(x): futó összeg az időben · t: másodpercek a napló kezdete óta",
+      "smooth": "avg(x, seconds): átlag az elmúlt másodpercekre · lowpass(x, hz): aluláteresztő szűrő",
+      "param": "A $NAME egy paraméter értéke minden pillanatban: BAT.Volt - $BATT_LOW_VOLT",
+      "pick": "Az eredmény az időpontjait a leggyakrabban rögzített mezőtől kapja; a többit ezekben az időpontokban olvassa ki."
+    },
+    "err": {
+      "empty": "Írjon be egy képletet.",
+      "too_long": "A képlet túl hosszú.",
+      "no_field": "A képletnek legalább egy mezőre vagy paraméterre van szüksége a naplóból.",
+      "unexpected": "„{{found}}” nem illik a(z) {{at}}. karakterhez.",
+      "ended": "A képlet túl hamar véget ér: a végén valami hiányzik.",
+      "unclosed": "A(z) {{at}}. karakterben lévő zárójelet soha nem zárták be.",
+      "unknown_function": "Nincs „{{name}}” függvény ({{at}}. karakter).",
+      "unknown_field": "Ebben a naplóban nincs „{{name}}” mező ({{at}}. karakter).",
+      "unknown_param": "Ebben a naplóban nincs „{{name}}” paraméter ({{at}}. karakter).",
+      "args": "A(z) „{{name}}” {{want}} értéket vár ({{at}}. karakter)."
+    }
+  },
+  "cut": {
+    "title": "Napló egy részének kivágása",
+    "body": "A kiválasztott részt azonos típusú, kisebb naplóként menti. A paraméterek, a küldetés, a home pont és a kezdő repülési mód vele tart, így úgy nyílik meg, mint egy teljes napló.",
+    "from": "Ettől",
+    "to": "Eddig",
+    "length": "{{whole}} ebből: {{part}}",
+    "badTime": "Időt perc:másodperc formában írjon, például 4:07.5",
+    "tooShort": "A végpont a kezdőpont után legyen.",
+    "pick": {
+      "measured": "A-tól B-ig",
+      "view": "Amit a grafikon mutat",
+      "armed": "Élesített szakasz {{n}}",
+      "whole": "Teljes napló"
+    },
+    "hide": "A helyzet elrejtése",
+    "hideTip": "Minden pozíció a nyílt tengerre kerül, az alakzatok, távolságok és irányok megmaradnak, az RTK és a nyers GPS-adatok kimaradnak.",
+    "save": "Rész mentése…",
+    "done": "Mentve: {{name}} ({{size}})",
+    "doneHidden": "Mentve: {{name}} ({{size}}, {{moved}} pozíció áthelyezve)"
   }
 }

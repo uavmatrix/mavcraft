@@ -15,7 +15,7 @@ use crate::autopilot::{mode_name, Firmware, VehicleClass};
 
 const HEAD: [u8; 2] = [0xA3, 0x95];
 const FMT_TYPE: u8 = 128;
-const FMT_LEN: usize = 89;
+pub(crate) const FMT_LEN: usize = 89;
 
 /// Whether `data` starts like a DataFlash log.
 pub fn looks_like(data: &[u8]) -> bool {
@@ -164,12 +164,14 @@ pub(crate) struct ImuBatch {
 }
 
 pub struct DataFlash {
-    fmts: Vec<Option<Fmt>>,
+    pub(crate) fmts: Vec<Option<Fmt>>,
+    /// Where each FMT message that describes a type starts, in file order.
+    pub(crate) fmt_at: Vec<u32>,
     /// Payload offsets of every message, by type.
-    by_type: Vec<Vec<u32>>,
+    pub(crate) by_type: Vec<Vec<u32>>,
     groups: Vec<Group>,
     by_key: HashMap<String, usize>,
-    start_us: u64,
+    pub(crate) start_us: u64,
     end_us: u64,
 }
 
@@ -177,6 +179,7 @@ impl DataFlash {
     pub(crate) fn index(data: &[u8]) -> Result<Self, ReviewError> {
         let mut fmts: Vec<Option<Fmt>> = vec![None; 256];
         let mut by_type: Vec<Vec<u32>> = vec![Vec::new(); 256];
+        let mut fmt_at: Vec<u32> = Vec::new();
         let mut i = 0usize;
         let n = data.len();
         let mut start_us = u64::MAX;
@@ -195,6 +198,7 @@ impl DataFlash {
                     // A log restarted mid-file can repeat its FMTs; the first stays.
                     if fmts[t as usize].is_none() {
                         fmts[t as usize] = Some(f);
+                        fmt_at.push(i as u32);
                     }
                 }
                 i += FMT_LEN;
@@ -231,6 +235,7 @@ impl DataFlash {
         }
         let mut df = DataFlash {
             fmts,
+            fmt_at,
             by_type,
             groups: Vec::new(),
             by_key: HashMap::new(),
@@ -264,12 +269,12 @@ impl DataFlash {
         })
     }
 
-    fn get(f: &Fmt, p: &[u8], col: &str) -> Option<f64> {
+    pub(crate) fn get(f: &Fmt, p: &[u8], col: &str) -> Option<f64> {
         let i = f.columns.iter().position(|c| c == col)?;
         is_numeric(f.format[i]).then(|| num(&p[f.offsets[i]..], f.format[i]))
     }
 
-    fn get_text(f: &Fmt, p: &[u8], col: &str) -> Option<String> {
+    pub(crate) fn get_text(f: &Fmt, p: &[u8], col: &str) -> Option<String> {
         let i = f.columns.iter().position(|c| c == col)?;
         let sz = size_of(f.format[i])?;
         Some(text(&p[f.offsets[i]..f.offsets[i] + sz]))
@@ -572,6 +577,20 @@ impl DataFlash {
     pub(crate) fn params(&self, data: &[u8]) -> Vec<(String, f64)> {
         self.each(data, "PARM")
             .filter_map(|(f, p)| Some((Self::get_text(f, p, "Name")?, Self::get(f, p, "Value")?)))
+            .collect()
+    }
+
+    /// Every value logged for every parameter, in log order: (time, name,
+    /// value).
+    pub(crate) fn param_log(&self, data: &[u8]) -> Vec<(f64, String, f64)> {
+        self.each(data, "PARM")
+            .filter_map(|(f, p)| {
+                Some((
+                    self.time_s(f, p)?,
+                    Self::get_text(f, p, "Name")?,
+                    Self::get(f, p, "Value")?,
+                ))
+            })
             .collect()
     }
 

@@ -1,7 +1,7 @@
 // Log review: open an onboard log (.bin from ArduPilot, .ulg from PX4) and
 // graph it with the map and flight timeline in step, read the automatic
-// report, save pictures, values and the path, geotag photos and look up
-// parameters. The graph page's panels can be resized, hidden and shown full
+// report, save pictures, values, the path or a part of the log, geotag
+// photos and look up parameters and what changed them. The graph page's panels can be resized, hidden and shown full
 // screen (lib/reviewLayout.ts).
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -17,6 +17,7 @@ import { POPOUT } from "../../lib/popout";
 import { overlayOpen } from "../../lib/windowBridge";
 import { shortcutKey } from "../../lib/windowKeys";
 import { Header } from "./common";
+import { CutDialog } from "./review/CutDialog";
 import { FieldTree } from "./review/FieldTree";
 import { GeotagPanel } from "./review/GeotagPanel";
 import { LogGraph } from "./review/LogGraph";
@@ -107,6 +108,7 @@ export function ReviewPage() {
       ) : (
         <ParamsPanel />
       )}
+      <CutDialog />
     </div>
   );
 }

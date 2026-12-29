@@ -3,6 +3,7 @@
 //! source, and export to CSV, KML and GPX.
 
 pub mod anon;
+pub mod cut;
 pub mod export;
 pub mod live;
 pub mod media;

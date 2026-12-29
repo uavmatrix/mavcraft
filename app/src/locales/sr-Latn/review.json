@@ -37,7 +37,10 @@
       "pan": "Desno ili srednje prevlačenje, Ctrl-prevlačenje ili Space-prevlačenje: pomeranje",
       "back": "Desni klik ili Backspace: nazad · dvoklik: ceo let",
       "keys": "← → pomeranje · + − uvećanje · Home: ceo let",
-      "page": "F: ceo ekran · G: samo grafik · M: merenje"
+      "page": "F: ceo ekran · G: samo grafik · M: merenje",
+      "stack": "Dugme Razdvoji: jedan grafik za svaku poruku, na jednoj vremenskoj osi · ↓ kod linije: pomeri je jedan grafik niže",
+      "formula": "Formula: nacrtaj proračun, na primer ATT.DesRoll - ATT.Roll",
+      "params": "Ljubičasti romboidi: parametar je promenjen. Pokažite na njih da pročitate vrednost"
     }
   },
   "presets": {
@@ -264,7 +267,31 @@
     "search": "Pretraži parametre",
     "count_one": "{{count}} parametar",
     "count_few": "{{count}} parametra",
-    "count_other": "{{count}} parametara"
+    "count_other": "{{count}} parametara",
+    "all": "Sve",
+    "changed": "Promenjeno u ovom zapisu",
+    "counters": "Prikaži sopstvene vrednosti autopilota",
+    "countersTip": "Vreme rada, vreme leta, brojači pokretanja i pritisak na tlu koji meri pri pokretanju. Autopilot ih sam ažurira",
+    "changedTimes": "Promene u ovom zapisu: {{n}}. Kliknite da ih vidite",
+    "noChanges": "Nijedan parametar nije menjan dok je ovaj zapis radio.",
+    "noMatch": "Nijedna promena ne odgovara pretrazi.",
+    "onlyCounters": "Menjane su samo vrednosti koje autopilot sam vodi. Štiklirajte Prikaži sopstvene vrednosti autopilota da ih vidite.",
+    "time": "Vreme",
+    "name": "Parametar",
+    "from": "Sa",
+    "to": "Na",
+    "by": "Promenio",
+    "byGcs": "Zemaljska stanica",
+    "byVehicle": "Autopilot",
+    "byCounter": "Autopilot, sopstvena vrednost",
+    "showTip": "Prikaži ovaj trenutak na grafiku",
+    "graph": "Grafik",
+    "graphTip": "Nacrtaj {{name}} kroz ceo let",
+    "note": {
+      "bin": "ArduPilot beleži svaki parametar kad zapis počne i ponovo kad se neki postavi, pa je ovo svaka promena načinjena dok se beležilo.",
+      "tlog": "Iz vrednosti koje je vozilo poslalo telemetrijom. Promena kaže Zemaljska stanica kad ju je zemaljska stanica tražila neposredno pre toga.",
+      "ulog": "Iz PX4 poruka parametara. Njihova vremena su vremena podataka zabeleženih oko njih."
+    }
   },
   "geo": {
     "intro": "Dajte svojim fotografijama položaj na kom je vozilo bilo kad je svaka snimljena. Izaberite fasciklu sa fotografijama iz ovog leta.",
@@ -322,6 +349,7 @@
     },
     "below": "Mapa ispod grafika",
     "marks": "Događaji na grafiku",
+    "paramMarks": "Promene parametara na grafiku",
     "reset": "Vrati raspored"
   },
   "full": {
@@ -339,7 +367,9 @@
     "csv": "Vrednosti u prikazu (CSV)",
     "csvMeasured": "Vrednosti od A do B (CSV)",
     "kml": "Putanja leta za Google Earth (KML)",
-    "gpx": "Putanja leta za alate za mapiranje (GPX)"
+    "gpx": "Putanja leta za alate za mapiranje (GPX)",
+    "cut": "Izdvoji deo zapisa…",
+    "cutNoUlog": "Još nije za PX4 .ulg zapise"
   },
   "measure": {
     "tip": "Izmerite između dva trenutka (M)",
@@ -351,5 +381,81 @@
   },
   "map": {
     "fit": "Prikaži celu putanju"
+  },
+  "stack": {
+    "splitTip": "Razdvoji: jedan grafik za svaku poruku, najviše {{max}}, na jednoj vremenskoj osi",
+    "joinTip": "Jedan grafik: ponovo stavi sve linije u jedan grafik",
+    "move": "U grafiku {{n}}. Pomeri ga jedan grafik niže (novi grafik se otvara ispod poslednjeg)"
+  },
+  "changes": {
+    "many": "Promenjeni parametri: {{n}} ({{names}}, …)"
+  },
+  "formula": {
+    "button": "Formula",
+    "tip": "Nacrtaj proračun iz polja zapisa",
+    "hint": "Ukucajte formulu ili kliknite polja u listi da ih ubacite. Primer: {{example}}",
+    "pick": "Kliknite polje da ga ubacite u formulu",
+    "reads": "Čita {{what}}",
+    "add": "Dodaj grafik",
+    "update": "Ažuriraj",
+    "own": "Sopstveni grafik",
+    "ownTip": "U sopstvenom grafiku ispod ostalih, sa sopstvenom skalom vrednosti",
+    "keep": "Zadrži ovu formulu za druge zapise",
+    "forget": "Zaboravi ovu formulu",
+    "change": "Promeni ovu formulu: {{formula}}",
+    "list": "Sačuvane i gotove formule i kako se piše formula",
+    "kept": "Sačuvane formule",
+    "ready": "Gotove",
+    "notHere": "Ovaj zapis nema ono što formula čita",
+    "how": "Kako se piše",
+    "example": {
+      "rollError": "Greška nagiba (roll)",
+      "pitchError": "Greška pitch-a",
+      "power": "Snaga (W)",
+      "climb": "Brzina penjanja",
+      "vibration": "Vibracije, sve ose"
+    },
+    "help": {
+      "fields": "Polje je MESSAGE.Field, kao u listi: ATT.Roll, GPS[1].Spd",
+      "maths": "+ - * / i ^ za stepene, zagrade i poređenja (> < >= <= == !=) koja daju 1 ili 0",
+      "funcs": "abs, sqrt, min, max, hypot, clamp(x, low, high), round, floor, ceil, sign, exp, ln, log10, if(test, then, else)",
+      "angles": "sin, cos, tan, asin, acos, atan, atan2 rade u radijanima; deg i rad pretvaraju; wrap180 i wrap360 drže ugao u opsegu",
+      "time": "rate(x): promena u sekundi · delta(x): promena od prethodnog uzorka · integ(x): tekući zbir kroz vreme · t: sekunde od početka zapisa",
+      "smooth": "avg(x, seconds): prosek poslednjih sekundi · lowpass(x, hz): filter niskih frekvencija",
+      "param": "$NAME je vrednost parametra u svakom trenutku: BAT.Volt - $BATT_LOW_VOLT",
+      "pick": "Rezultat ima vremena polja koje se beleži najčešće; ostala se čitaju u tim trenucima."
+    },
+    "err": {
+      "empty": "Ukucajte formulu.",
+      "too_long": "Formula je predugačka.",
+      "no_field": "Formula treba najmanje jedno polje ili parametar zapisa.",
+      "unexpected": "„{{found}}“ ne odgovara na znaku {{at}}.",
+      "ended": "Formula staje prerano: na kraju nešto nedostaje.",
+      "unclosed": "Zagrada na znaku {{at}} se nikad ne zatvara.",
+      "unknown_function": "Nema funkcije „{{name}}“ (znak {{at}}).",
+      "unknown_field": "Ovaj zapis nema polje „{{name}}“ (znak {{at}}).",
+      "unknown_param": "Ovaj zapis nema parametar „{{name}}“ (znak {{at}}).",
+      "args": "„{{name}}“ traži argumente: {{want}} (znak {{at}})."
+    }
+  },
+  "cut": {
+    "title": "Izdvoji deo zapisa",
+    "body": "Čuva izabrani deo kao manji zapis iste vrste. Parametri, misija, dom i režim leta u kome počinje ostaju uz njega, pa se otvara kao ceo zapis.",
+    "from": "Od",
+    "to": "Do",
+    "length": "{{part}} od {{whole}}",
+    "badTime": "Upišite vreme kao minute:sekunde, na primer 4:07.5",
+    "tooShort": "Izaberite kraj posle početka.",
+    "pick": {
+      "measured": "A do B",
+      "view": "Šta grafik prikazuje",
+      "armed": "Armovani deo {{n}}",
+      "whole": "Ceo zapis"
+    },
+    "hide": "Sakrij lokaciju",
+    "hideTip": "Svaka pozicija se pomera na otvoreno more, uz zadržane oblike, razdaljine i pravce; RTK i sirovi GPS podaci se izostavljaju.",
+    "save": "Sačuvaj deo…",
+    "done": "Sačuvano: {{name}} ({{size}})",
+    "doneHidden": "Sačuvano: {{name}} ({{size}}, pomereno pozicija: {{moved}})"
   }
 }

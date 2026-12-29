@@ -1,4 +1,6 @@
-// The log graph: a canvas plot of the chosen fields on up to two value axes.
+// The log graph: a canvas plot of the chosen fields on up to two value axes,
+// in one graph or several stacked on the same time axis, with calculated
+// graphs (FormulaBar.tsx) beside the logged fields.
 // Drag to zoom to a time range, Shift-drag to zoom to a box (time and
 // values), scroll to zoom, right/middle/Ctrl/Space-drag to pan, scroll or
 // drag on an axis for its values, right-click or Backspace to go back and
@@ -9,17 +11,31 @@
 // as a small one.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Info, Maximize2, MoveVertical, Ruler, Undo2, X } from "lucide-react";
+import { Info, Maximize2, MoveVertical, Rows3, Ruler, Sigma, Square, Undo2, X } from "lucide-react";
 import {
+  anyYZoom,
   api,
+  CALC,
+  closeFormula,
   cursorHome,
   fmtLogTime,
+  joinPanes,
+  MAX_PANES,
+  movePane,
+  openFormula,
+  packPanes,
+  paneCount,
+  paneZoom,
   panView,
   pinAt,
   placeMeasure,
+  plotName,
   pushZoom,
+  splitPanes,
+  useFormulaBar,
   useReview,
   valueAt,
+  withPaneZoom,
   zoomBackStep,
   zoomGesture,
   zoomRange,
@@ -35,7 +51,8 @@ import {
 import { useReviewLayout } from "../../../lib/reviewLayout";
 import { deltaOf, onPage } from "./picture";
 import { compassTurn, wrapCompassSeries } from "../../../lib/angles";
-import { drawGraph, eventMarks, fmtDelta, fmtVal, M, markAt, paletteOf, plotBox, sid, type Axis, type EventMark } from "./graphDraw";
+import { drawGraph, eventMarks, fmtDelta, fmtVal, M, markAt, paletteOf, paneAt, paneBoxes, paramMarks, plotBox, sid, type Axis, type DrawnRanges, type EventMark, type PaneBox } from "./graphDraw";
+import { FormulaBar } from "./FormulaBar";
 
 /** A drag on the graph: what it does and where it started. */
 interface Drag {
@@ -43,11 +60,13 @@ interface Drag {
   /** Which measured moment is being moved. */
   mark?: 0 | 1;
   axis?: Axis;
+  /** The stacked graph it started in. */
+  pane: number;
   x0: number;
   y0: number;
   view0: [number, number];
-  y0Ranges: Record<Axis, [number, number] | null>;
-  yZoom0: YZoom;
+  y0Ranges: DrawnRanges;
+  yZoom0: YZoom[];
   /** Zoom history length before the drag, to undo a cancelled pan. */
   back0: number;
   moved: boolean;
@@ -72,6 +91,9 @@ export function LogGraph() {
   const pin = useReview((s) => s.pin);
   const measure = useReview((s) => s.measure);
   const showMarks = useReviewLayout((s) => s.marks);
+  const showParams = useReviewLayout((s) => s.paramMarks);
+  const changes = useReview((s) => s.changes);
+  const formulaOpen = useFormulaBar((s) => s.open);
   const set = useReview((s) => s.set);
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -81,10 +103,10 @@ export function LogGraph() {
   const yZoom = useReview((s) => s.yZoom);
   const backCount = useReview((s) => s.zoomBack.length);
   // The selection being dragged, in pixels; y only for a box.
-  const [sel, setSel] = useState<{ x0: number; x1: number; y0?: number; y1?: number } | null>(null);
+  const [sel, setSel] = useState<{ x0: number; x1: number; y0?: number; y1?: number; pane?: number } | null>(null);
   const [panning, setPanning] = useState(false);
-  // Value range each axis was drawn with, for turning pixels into values.
-  const drawn = useRef<Record<Axis, [number, number] | null>>({ left: null, right: null });
+  // Value range each axis of each stacked graph was drawn with, for turning pixels into values.
+  const drawn = useRef<DrawnRanges>([]);
   // Full turn of each compass field (360 or 36000), so headings show 0..360.
   const turns = useRef(new Map<string, number>());
   const duration = info?.duration_s ?? 1;
@@ -93,9 +115,12 @@ export function LogGraph() {
   const tx = (tt: number) => M.left + ((tt - view[0]) / (view[1] - view[0] || 1)) * plotW;
   const xt = (x: number) => view[0] + ((x - M.left) / plotW) * (view[1] - view[0]);
   const clampX = (x: number) => Math.min(M.left + plotW, Math.max(M.left, x));
-  const clampY = (y: number) => Math.min(M.top + plotH, Math.max(M.top, y));
-  /** The value at pixel row y on an axis drawn with range r. */
-  const yv = (r: [number, number], y: number) => r[0] + ((M.top + plotH - y) / plotH) * (r[1] - r[0]);
+  const panes = paneCount(plotted);
+  const boxes = paneBoxes(plotH, panes);
+  const boxOf = (pane: number): PaneBox => boxes[Math.min(pane, boxes.length - 1)];
+  const clampY = (y: number, b: PaneBox) => Math.min(b.top + b.h, Math.max(b.top, y));
+  /** The value at pixel row y on an axis of the stacked graph `b`, drawn with range r. */
+  const yv = (r: [number, number], y: number, b: PaneBox) => r[0] + ((b.top + b.h - y) / b.h) * (r[1] - r[0]);
   /** Which value axis a point is over, if it is beside the plot. */
   const axisAt = (x: number): Axis | null => (x < M.left ? "left" : hasRight && x > M.left + plotW ? "right" : null);
 
@@ -127,7 +152,8 @@ export function LogGraph() {
         list.forEach((p, i) => {
           const s = res[i];
           if (!s) return;
-          const turn = compassTurn(p.field, unitOf.get(sid(p)), s.v);
+          // A calculated graph is no heading, whatever its formula reads.
+          const turn = p.key === CALC ? null : compassTurn(p.field, unitOf.get(sid(p)), s.v);
           if (turn) turns.current.set(sid(p), turn);
           else turns.current.delete(sid(p));
           data.current.set(sid(p), turn ? { ...s, v: wrapCompassSeries(s.v, turn) } : s);
@@ -150,8 +176,12 @@ export function LogGraph() {
     };
   }, [plotted, view, size.w]);
 
-  // Events in view, and the one under the pointer.
-  const marks = useMemo(() => (showMarks && info ? eventMarks(info.events, view[0], view[1]) : NO_MARKS), [showMarks, info, view]);
+  // Events and parameter changes in view, and the one under the pointer.
+  const marks = useMemo(() => {
+    const ev = showMarks && info ? eventMarks(info.events, view[0], view[1]) : NO_MARKS;
+    const pm = showParams && changes.length ? paramMarks(changes, view[0], view[1]) : NO_MARKS;
+    return pm.length ? [...ev, ...pm] : ev;
+  }, [showMarks, showParams, info, changes, view]);
   const [hoverX, setHoverX] = useState<number | null>(null);
   const hover = hoverX === null ? null : markAt(marks, hoverX, tx);
 
@@ -225,15 +255,16 @@ export function LogGraph() {
     const k = c.clientWidth / (r.width || 1);
     return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k };
   };
-  /** Zoom the value axis (or both, with no axis) by `factor` around pixel row y. */
+  /** Zoom the value axis (or both, with no axis) of the stacked graph at pixel row y by `factor` around it. */
   const zoomY = (axis: Axis | null, y: number, factor: number) => {
     const st = useReview.getState();
-    const next: YZoom = { ...st.yZoom };
+    const pane = paneAt(boxes, y);
+    const patch: Partial<YZoom> = {};
     for (const a of axis ? [axis] : (["left", "right"] as const)) {
-      const r = drawn.current[a];
-      if (r) next[a] = zoomRange(r, yv(r, y), factor);
+      const r = drawn.current[pane]?.[a];
+      if (r) patch[a] = zoomRange(r, yv(r, y, boxOf(pane)), factor);
     }
-    st.set({ yZoom: next });
+    st.set({ yZoom: withPaneZoom(st.yZoom, pane, patch) });
   };
 
   // Wheel: zoom time at the pointer; Shift or sideways scrolls move along;
@@ -285,10 +316,11 @@ export function LogGraph() {
       kind: axis && e.button === 0 ? "panY" : panBtn ? "pan" : mark !== null ? "mark" : e.shiftKey ? "box" : "zoomX",
       mark: mark ?? undefined,
       axis: axis ?? undefined,
+      pane: paneAt(boxes, y),
       x0: x,
       y0: y,
       view0: st.view,
-      y0Ranges: { ...drawn.current },
+      y0Ranges: drawn.current,
       yZoom0: st.yZoom,
       back0: st.zoomBack.length,
       moved: false,
@@ -313,17 +345,19 @@ export function LogGraph() {
           next[d.mark!] = Math.min(duration, Math.max(0, xt(clampX(x))));
           set({ measure: next });
         } else if (d.kind === "zoomX") setSel({ x0: d.x0, x1: x });
-        else if (d.kind === "box") setSel({ x0: d.x0, x1: x, y0: d.y0, y1: y });
+        else if (d.kind === "box") setSel({ x0: d.x0, x1: x, y0: d.y0, y1: y, pane: d.pane });
         else {
-          const next: YZoom = { ...d.yZoom0 };
+          let next = d.yZoom0;
           // Values follow the pointer on an axis being dragged, and on axes already zoomed by hand.
-          for (const a of ["left", "right"] as const) {
-            const r = d.y0Ranges[a];
-            if (!r || (d.kind === "panY" ? d.axis !== a : !d.yZoom0[a])) continue;
-            const dv = ((y - d.y0) / plotH) * (r[1] - r[0]);
-            next[a] = [r[0] + dv, r[1] + dv];
-          }
-          const patch: { yZoom: YZoom; view?: [number, number] } = { yZoom: next };
+          d.y0Ranges.forEach((ranges, pane) => {
+            for (const a of ["left", "right"] as const) {
+              const r = ranges[a];
+              if (!r || (d.kind === "panY" ? d.axis !== a || d.pane !== pane : !paneZoom(d.yZoom0, pane)[a])) continue;
+              const dv = ((y - d.y0) / boxOf(pane).h) * (r[1] - r[0]);
+              next = withPaneZoom(next, pane, { [a]: [r[0] + dv, r[1] + dv] });
+            }
+          });
+          const patch: { yZoom: YZoom[]; view?: [number, number] } = { yZoom: next };
           if (d.kind === "pan") patch.view = panView(d.view0, ((d.x0 - x) / plotW) * (d.view0[1] - d.view0[0]), duration);
           set(patch);
         }
@@ -362,7 +396,7 @@ export function LogGraph() {
     const st = useReview.getState();
     const last = sel;
     if (!last) return;
-    const patch: { view?: [number, number]; yZoom?: YZoom } = {};
+    const patch: { view?: [number, number]; yZoom?: YZoom[] } = {};
     const xa = clampX(Math.min(last.x0, last.x1));
     const xb = clampX(Math.max(last.x0, last.x1));
     if (xb - xa > DRAG_MIN) {
@@ -371,15 +405,16 @@ export function LogGraph() {
       if (b - a < 0.05) [a, b] = [(a + b) / 2 - 0.025, (a + b) / 2 + 0.025];
       patch.view = [Math.max(0, a), Math.min(duration, b)];
     }
-    const ya = last.y0 === undefined ? 0 : clampY(Math.min(last.y0, last.y1!));
-    const yb = last.y0 === undefined ? 0 : clampY(Math.max(last.y0, last.y1!));
+    const box = boxOf(d.pane);
+    const ya = last.y0 === undefined ? 0 : clampY(Math.min(last.y0, last.y1!), box);
+    const yb = last.y0 === undefined ? 0 : clampY(Math.max(last.y0, last.y1!), box);
     if (d.kind === "box" && yb - ya > DRAG_MIN) {
-      const next: YZoom = { ...st.yZoom };
+      const zoomed: Partial<YZoom> = {};
       for (const a of ["left", "right"] as const) {
-        const r = drawn.current[a];
-        if (r) next[a] = [yv(r, yb), yv(r, ya)];
+        const r = drawn.current[d.pane]?.[a];
+        if (r) zoomed[a] = [yv(r, yb, box), yv(r, ya, box)];
       }
-      patch.yZoom = next;
+      patch.yZoom = withPaneZoom(st.yZoom, d.pane, zoomed);
     }
     if (patch.view || patch.yZoom) zoomTo(patch);
   };
@@ -412,8 +447,9 @@ export function LogGraph() {
   };
 
   const onDouble = (e: React.MouseEvent) => {
-    const axis = axisAt(pos(e).x);
-    if (axis) zoomTo({ yZoom: { ...useReview.getState().yZoom, [axis]: null } });
+    const { x, y } = pos(e);
+    const axis = axisAt(x);
+    if (axis) zoomTo({ yZoom: withPaneZoom(useReview.getState().yZoom, paneAt(boxes, y), { [axis]: null }) });
     // Two quick clicks while measuring are two moments, not "whole flight".
     else if (!measure) {
       pinAt(null);
@@ -421,10 +457,14 @@ export function LogGraph() {
     }
   };
 
-  const remove = (p: Plotted) => set({ plotted: plotted.filter((x) => x !== p) });
+  // Graphs move up when one empties, so their hand zooms would land on the wrong one.
+  const arrange = (next: Plotted[]) => set({ plotted: next, ...(paneCount(next) !== panes || next.some((p, i) => (p.pane ?? 0) !== (plotted[i]?.pane ?? 0)) ? { yZoom: [] } : {}) });
+  const remove = (p: Plotted) => arrange(packPanes(plotted.filter((x) => x !== p)));
   const flip = (p: Plotted) => set({ plotted: plotted.map((x) => (x === p ? { ...x, axis: x.axis === "left" ? "right" : "left" } : x)) });
   const units = unitsOf(info);
-  const yManual = !!(yZoom.left || yZoom.right);
+  const yManual = anyYZoom(yZoom);
+  // In the order the graphs are stacked, so a line's name sits with its graph's.
+  const legend = panes > 1 ? [...plotted].sort((a, b) => (a.pane ?? 0) - (b.pane ?? 0)) : plotted;
   const atStart = view[0] <= 0 && view[1] >= duration && !yManual;
   void rev;
 
@@ -436,59 +476,103 @@ export function LogGraph() {
       data-review-graph
     >
       {/* The fields and the graph's buttons sit above the plot, never over the curves. */}
-      {plotted.length > 0 && (
-        <div className="shrink-0 flex items-start gap-2 ps-2 pe-1.5 pt-1">
-          <div className="flex-1 min-w-0 flex flex-wrap gap-x-1 gap-y-0.5 max-h-[92px] overflow-y-auto py-[3px]" data-legend>
-            {plotted.map((p) => {
-              const v = cursor === null ? null : valueAt(data.current.get(sid(p)), cursor);
-              const unit = units.get(sid(p));
-              return (
-                <div key={sid(p)} className="group flex items-center gap-1.5 text-[11px] leading-4 rounded px-1.5 min-w-0 max-w-full hover:bg-raised">
-                  <i className="w-2.5 h-[3px] rounded-full shrink-0" style={{ background: p.color }} />
-                  <span className="text-muted truncate" title={`${p.key}.${p.field}`}>
-                    {p.key}.{p.field}
+      <div className="shrink-0 flex items-start gap-2 ps-2 pe-1.5 pt-1">
+        <div className="flex-1 min-w-0 flex flex-wrap gap-x-1 gap-y-0.5 max-h-[92px] overflow-y-auto py-[3px]" data-legend>
+          {legend.map((p) => {
+            const v = cursor === null ? null : valueAt(data.current.get(sid(p)), cursor);
+            const unit = p.key === CALC ? undefined : units.get(sid(p));
+            const pane = p.pane ?? 0;
+            const calc = p.key === CALC;
+            return (
+              <div
+                key={sid(p)}
+                className="group flex items-center gap-1.5 text-[11px] leading-4 rounded px-1.5 min-w-0 max-w-full hover:bg-raised"
+              >
+                <i className="w-2.5 h-[3px] rounded-full shrink-0" style={{ background: p.color }} />
+                {calc ? (
+                  <button className="text-muted hover:text-fg truncate max-w-[36ch] text-start num" title={t("review.formula.change", { formula: p.field })} onClick={() => openFormula(p.field, p.field)} data-formula-chip>
+                    {plotName(p)}
+                  </button>
+                ) : (
+                  <span className="text-muted truncate" title={plotName(p)}>
+                    {plotName(p)}
                   </span>
-                  {/* A steady width, so the row doesn't dance while the cursor moves. */}
-                  <span className="num text-fg min-w-[7ch] text-end">{fmtVal(v)}</span>
-                  {unit && <span className="text-dim">{unit}</span>}
-                  <button className="text-[10px] text-dim hover:text-fg px-0.5" title={t("review.graph.axisFlip")} aria-label={t("review.graph.axisFlip")} onClick={() => flip(p)}>
-                    {p.axis === "left" ? "L" : "R"}
-                  </button>
-                  <button className="text-dim hover:text-fg opacity-50 group-hover:opacity-100" title={t("review.graph.remove")} aria-label={t("review.graph.remove")} onClick={() => remove(p)}>
-                    <X size={11} />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-          <div className="shrink-0 flex items-center gap-0.5">
-            {yManual && (
-              <button className={btn} title={t("review.graph.fitYTip")} onClick={() => zoomTo({ yZoom: { left: null, right: null } })}>
-                <MoveVertical size={12} />
-                {t("review.graph.fitY")}
-              </button>
-            )}
-            <button className={btn} title={t("review.graph.backTip")} disabled={backCount === 0} onClick={() => zoomBackStep()}>
-              <Undo2 size={12} />
-              {t("review.graph.back")}
-            </button>
-            <button className="btn btn-ghost h-6 w-6 px-0" title={t("review.graph.resetTip")} aria-label={t("review.graph.resetTip")} disabled={atStart} onClick={() => zoomReset()}>
-              <Maximize2 size={12} />
-            </button>
-            <button
-              className={`btn btn-ghost h-6 w-6 px-0 ${measure ? "bg-primary/15 text-primary" : ""}`}
-              title={t("review.measure.tip")}
-              aria-label={t("review.measure.tip")}
-              aria-pressed={!!measure}
-              onClick={() => set({ measure: measure ? null : [null, null] })}
-              data-measure
-            >
-              <Ruler size={12} />
-            </button>
-            <GraphHelp />
-          </div>
+                )}
+                {/* A steady width, so the row doesn't dance while the cursor moves. */}
+                <span className="num text-fg min-w-[7ch] text-end">{fmtVal(v)}</span>
+                {unit && <span className="text-dim">{unit}</span>}
+                <button className="text-[10px] text-dim hover:text-fg px-0.5" title={t("review.graph.axisFlip")} aria-label={t("review.graph.axisFlip")} onClick={() => flip(p)}>
+                  {p.axis === "left" ? "L" : "R"}
+                </button>
+                <button
+                  className="text-[10px] text-dim hover:text-fg px-0.5 num"
+                  title={t("review.stack.move", { n: pane + 1 })}
+                  aria-label={t("review.stack.move", { n: pane + 1 })}
+                  onClick={() => arrange(movePane(plotted, p))}
+                  data-pane-move
+                >
+                  ↓{panes > 1 ? pane + 1 : ""}
+                </button>
+                <button className="text-dim hover:text-fg opacity-50 group-hover:opacity-100" title={t("review.graph.remove")} aria-label={t("review.graph.remove")} onClick={() => remove(p)}>
+                  <X size={11} />
+                </button>
+              </div>
+            );
+          })}
         </div>
-      )}
+        <div className="shrink-0 flex items-center gap-0.5">
+          {yManual && (
+            <button className={btn} title={t("review.graph.fitYTip")} onClick={() => zoomTo({ yZoom: [] })}>
+              <MoveVertical size={12} />
+              {t("review.graph.fitY")}
+            </button>
+          )}
+          <button
+            className={`${btn} ${formulaOpen ? "bg-primary/15 text-primary" : ""}`}
+            title={t("review.formula.tip")}
+            aria-pressed={formulaOpen}
+            onClick={() => (formulaOpen ? closeFormula() : openFormula())}
+            data-formula-button
+          >
+            <Sigma size={12} />
+            {t("review.formula.button")}
+          </button>
+          {plotted.length > 1 && (
+            <button
+              className={`btn btn-ghost h-6 w-6 px-0 ${panes > 1 ? "bg-primary/15 text-primary" : ""}`}
+              title={t(panes > 1 ? "review.stack.joinTip" : "review.stack.splitTip", { max: MAX_PANES })}
+              aria-label={t(panes > 1 ? "review.stack.joinTip" : "review.stack.splitTip", { max: MAX_PANES })}
+              aria-pressed={panes > 1}
+              onClick={() => arrange(panes > 1 ? joinPanes(plotted) : splitPanes(plotted, (p) => (p.key === CALC ? undefined : units.get(sid(p)))))}
+              data-stack-button
+            >
+              {panes > 1 ? <Square size={12} /> : <Rows3 size={12} />}
+            </button>
+          )}
+          {plotted.length > 0 && (
+            <>
+              <button className="btn btn-ghost h-6 w-6 px-0" title={t("review.graph.backTip")} aria-label={t("review.graph.back")} disabled={backCount === 0} onClick={() => zoomBackStep()}>
+                <Undo2 size={12} />
+              </button>
+              <button className="btn btn-ghost h-6 w-6 px-0" title={t("review.graph.resetTip")} aria-label={t("review.graph.resetTip")} disabled={atStart} onClick={() => zoomReset()}>
+                <Maximize2 size={12} />
+              </button>
+              <button
+                className={`btn btn-ghost h-6 w-6 px-0 ${measure ? "bg-primary/15 text-primary" : ""}`}
+                title={t("review.measure.tip")}
+                aria-label={t("review.measure.tip")}
+                aria-pressed={!!measure}
+                onClick={() => set({ measure: measure ? null : [null, null] })}
+                data-measure
+              >
+                <Ruler size={12} />
+              </button>
+            </>
+          )}
+          <GraphHelp />
+        </div>
+      </div>
+      {formulaOpen && <FormulaBar />}
       {measure && plotted.length > 0 && <MeasureTable measure={measure} plotted={plotted} measured={measured} turns={turns.current} />}
       <div
         ref={wrap}
@@ -552,7 +636,7 @@ function GraphHelp() {
       {open && (
         <div className="absolute end-0 top-7 z-20 w-[min(310px,80vw)] rounded-md border border-line bg-panel shadow-lg p-2.5 text-[11px] leading-[17px]">
           <div className="font-medium mb-1">{t("review.graph.help.title")}</div>
-          {(["pin", "drag", "box", "wheel", "values", "pan", "back", "keys", "page"] as const).map((k) => (
+          {(["pin", "drag", "box", "wheel", "values", "pan", "back", "keys", "page", "stack", "formula", "params"] as const).map((k) => (
             <div key={k} className="text-muted">
               {t(`review.graph.help.${k}`)}
             </div>
@@ -597,9 +681,9 @@ function MeasureTable({ measure, plotted, measured, turns }: { measure: [number 
             const m = measured[i];
             return (
               <tr key={sid(p)}>
-                <td className="px-2 text-muted whitespace-nowrap">
+                <td className="px-2 text-muted whitespace-nowrap max-w-[40ch] truncate">
                   <i className="inline-block w-2.5 h-[3px] rounded-full align-middle me-1.5" style={{ background: p.color }} />
-                  {p.key}.{p.field}
+                  {plotName(p)}
                 </td>
                 <td className={td}>{fmtVal(m?.a)}</td>
                 <td className={td}>{fmtVal(m?.b)}</td>

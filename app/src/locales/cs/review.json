@@ -37,7 +37,10 @@
       "pan": "Pravé nebo prostřední tažení, Ctrl + tažení nebo Mezerník + tažení: posun",
       "back": "Pravý klik nebo Backspace: zpět · dvojklik: celý let",
       "keys": "← → posun · + − přiblížení · Home: celý let",
-      "page": "F: celá obrazovka · G: jen graf · M: měření"
+      "page": "F: celá obrazovka · G: jen graf · M: měření",
+      "stack": "Tlačítko Řazení: jeden graf na každou zprávu na společné časové ose · ↓ u čáry: posunout o jeden graf dolů",
+      "formula": "Vzorec: graf výpočtu, například ATT.DesRoll - ATT.Roll",
+      "params": "Fialové kosočtverce: parametr se změnil. Ukažte na některý a přečtěte si ho"
     }
   },
   "presets": {
@@ -265,6 +268,30 @@
     "search": "Hledat parametry",
     "count_one": "{{count}} parametr",
     "count_other": "{{count}} parametrů",
+    "all": "Vše",
+    "changed": "Změněno v tomto logu",
+    "counters": "Zobrazit vlastní hodnoty autopilota",
+    "countersTip": "Doba běhu, doba letu, počty startů a pozemní tlak naměřený při spuštění, které autopilot aktualizuje sám",
+    "changedTimes": "Změny v tomto logu: {{n}}. Klikněte pro zobrazení",
+    "noChanges": "Během záznamu tohoto logu se nezměnil žádný parametr.",
+    "noMatch": "Hledání neodpovídá žádné změně.",
+    "onlyCounters": "Jen hodnoty, které si autopilot sám udržuje, se změnily. Zaškrtněte Zobrazit vlastní hodnoty autopilota a uvidíte je.",
+    "time": "Čas",
+    "name": "Parametr",
+    "from": "Od",
+    "to": "Do",
+    "by": "Změnil",
+    "byGcs": "Pozemní stanice",
+    "byVehicle": "Autopilot",
+    "byCounter": "Autopilot, vlastní hodnota",
+    "showTip": "Zobrazit tento okamžik v grafu",
+    "graph": "Graf",
+    "graphTip": "Graf {{name}} během letu",
+    "note": {
+      "bin": "ArduPilot zapisuje každý parametr při startu logu a znovu pokaždé, když se nějaký nastaví, takže jde o všechny změny provedené během záznamu.",
+      "tlog": "Z hodnot, které vozidlo odeslalo telemetrií. Změna je označena jako „Pozemní stanice“, pokud ji těsně předtím vyžádala pozemní stanice.",
+      "ulog": "Z parametrických zpráv PX4. Jejich časy jsou časy dat zapsaných kolem nich."
+    },
     "count_few": "{{count}} parametry",
     "count_many": "{{count}} parametrů"
   },
@@ -328,6 +355,7 @@
     },
     "below": "Mapa pod grafem",
     "marks": "Události v grafu",
+    "paramMarks": "Změny parametrů v grafu",
     "reset": "Obnovit rozložení"
   },
   "full": {
@@ -345,7 +373,9 @@
     "csv": "Zobrazené hodnoty (CSV)",
     "csvMeasured": "Hodnoty od A do B (CSV)",
     "kml": "Dráha letu pro Google Earth (KML)",
-    "gpx": "Dráha letu pro mapové nástroje (GPX)"
+    "gpx": "Dráha letu pro mapové nástroje (GPX)",
+    "cut": "Vyjmout část logu…",
+    "cutNoUlog": "Zatím ne pro logy PX4 .ulg"
   },
   "measure": {
     "tip": "Měřit mezi dvěma okamžiky (M)",
@@ -357,5 +387,81 @@
   },
   "map": {
     "fit": "Zobrazit celou dráhu"
+  },
+  "stack": {
+    "splitTip": "Řazení: jeden graf na zprávu, nejvýš {{max}}, na společné časové ose",
+    "joinTip": "Jeden graf: vrátit všechny čáry zpět do jednoho grafu",
+    "move": "V grafu {{n}}. Posunout o jeden graf níž (pod poslední se otevře nový)"
+  },
+  "changes": {
+    "many": "Změněné parametry: {{n}} ({{names}}, …)"
+  },
+  "formula": {
+    "button": "Vzorec",
+    "tip": "Vykreslit výpočet z polí logu",
+    "hint": "Napište vzorec, nebo klikněte na pole v seznamu a vložte je. Příklad: {{example}}",
+    "pick": "Kliknutím na pole ho vložíte do vzorce",
+    "reads": "Čte {{what}}",
+    "add": "Přidat graf",
+    "update": "Aktualizovat",
+    "own": "Vlastní graf",
+    "ownTip": "V grafu pod ostatními, s vlastním měřítkem hodnot",
+    "keep": "Uložit tento vzorec pro další logy",
+    "forget": "Zapomenout tento vzorec",
+    "change": "Změnit tento vzorec: {{formula}}",
+    "list": "Uložené a hotové vzorce a jak napsat vzorec",
+    "kept": "Uložené vzorce",
+    "ready": "Hotové",
+    "notHere": "Tento log nemá to, co vzorec čte",
+    "how": "Jak napsat vzorec",
+    "example": {
+      "rollError": "Chyba roll",
+      "pitchError": "Chyba pitch",
+      "power": "Výkon (W)",
+      "climb": "Rychlost stoupání",
+      "vibration": "Vibrace, všechny osy"
+    },
+    "help": {
+      "fields": "Pole je MESSAGE.Field, jako v seznamu: ATT.Roll, GPS[1].Spd",
+      "maths": "+ - * / a ^ pro mocniny, závorky a porovnání (> < >= <= == !=), která dávají 1 nebo 0",
+      "funcs": "abs, sqrt, min, max, hypot, clamp(x, low, high), round, floor, ceil, sign, exp, ln, log10, if(test, then, else)",
+      "angles": "sin, cos, tan, asin, acos, atan, atan2 pracují v radiánech; deg a rad převádějí; wrap180 a wrap360 udrží úhel v rozsahu",
+      "time": "rate(x): změna za sekundu · delta(x): změna od předchozího vzorku · integ(x): průběžný součet v čase · t: sekundy od začátku logu",
+      "smooth": "avg(x, seconds): průměr za posledních několik sekund · lowpass(x, hz): dolní propust",
+      "param": "$NAME je hodnota parametru tak, jak byla v každém okamžiku: BAT.Volt - $BATT_LOW_VOLT",
+      "pick": "Výsledek má časy pole zapisovaného nejčastěji; ostatní se čtou v těchto časech."
+    },
+    "err": {
+      "empty": "Napište vzorec.",
+      "too_long": "Vzorec je příliš dlouhý.",
+      "no_field": "Vzorec potřebuje alespoň jedno pole nebo parametr logu.",
+      "unexpected": "„{{found}}“ nesedí na znaku {{at}}.",
+      "ended": "Vzorec končí příliš brzy: na konci něco chybí.",
+      "unclosed": "Závorka na znaku {{at}} není nikdy uzavřena.",
+      "unknown_function": "Není funkce „{{name}}“ (znak {{at}}).",
+      "unknown_field": "Tento log nemá pole „{{name}}“ (znak {{at}}).",
+      "unknown_param": "Tento log nemá parametr „{{name}}“ (znak {{at}}).",
+      "args": "„{{name}}“ bere {{want}} hodnot (znak {{at}})."
+    }
+  },
+  "cut": {
+    "title": "Vyjmout část logu",
+    "body": "Uloží zvolenou část jako menší log téhož druhu. Parametry, mise, domov a režim letu, ve kterém začíná, se přenesou, takže se otevře jako celý log.",
+    "from": "Od",
+    "to": "Do",
+    "length": "{{part}} z {{whole}}",
+    "badTime": "Čas zapište jako minuty:sekundy, například 4:07.5",
+    "tooShort": "Konec vyberte až po začátku.",
+    "pick": {
+      "measured": "Od A do B",
+      "view": "Co ukazuje graf",
+      "armed": "Zapnutý úsek {{n}}",
+      "whole": "Celý log"
+    },
+    "hide": "Skrýt polohu",
+    "hideTip": "Každá poloha se přesune na otevřené moře; tvary, vzdálenosti a směry se zachovají, data RTK a surové GPS se vynechají.",
+    "save": "Uložit část…",
+    "done": "Uloženo {{name}} ({{size}})",
+    "doneHidden": "Uloženo {{name}} ({{size}}, přesunuto pozic: {{moved}})"
   }
 }
