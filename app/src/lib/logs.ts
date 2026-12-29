@@ -110,6 +110,9 @@ export const logsApi = {
     }),
   list: () => invoke<LogFile[]>("logs_list"),
   pickDir: () => invoke<string | null>("logs_pick_dir"),
+  /** What the age and size limits would delete at once in `dir`. */
+  limitPreview: (dir: string, s: Pick<LogSettings, "maxAgeDays" | "maxTotalGB">) =>
+    invoke<{ count: number; bytes: number }>("logs_limit_preview", { dir, maxAgeDays: s.maxAgeDays, maxTotalMb: s.maxTotalGB * 1024 }),
   openFolder: (path?: string) => invoke<void>("logs_open_folder", { path }),
   opLog: () => invoke<OpEntry[]>("op_log"),
   bookmark: (label?: string) => invoke<OpEntry>("log_bookmark", { label }),
@@ -234,6 +237,30 @@ export async function setLogLimit(p: { maxAgeDays: number } | { maxTotalGB: numb
     if (gone.length && !(await ask({ key: "logLimit", vars: { count: gone.length, size: formatBytes(totalBytes(gone)) }, danger: true }))) return;
   }
   await configureLogging(p);
+}
+
+/**
+ * Record to another folder. The core clears the folder it records to, so with
+ * an age or size limit set this asks first when logs already in the new
+ * folder would go. False when the folder was not changed.
+ */
+export async function changeLogFolder(dir: string): Promise<boolean> {
+  const s = logSettings();
+  if (s.maxAgeDays || s.maxTotalGB) {
+    let gone: { count: number; bytes: number };
+    try {
+      gone = await logsApi.limitPreview(dir, s);
+    } catch (e) {
+      // The check itself failed: without knowing what would go, the folder stays.
+      useApp.getState().toast("error", errorText(e as CoreError));
+      return false;
+    }
+    if (gone.count && !(await ask({ key: "logFolder", vars: { count: gone.count, size: formatBytes(gone.bytes) }, danger: true }))) return false;
+  }
+  await configureLogging({ dir });
+  // Logs over a limit went with the change: the list is the new folder's now.
+  void refreshLibrary();
+  return true;
 }
 
 export async function configureLogging(p: Partial<LogSettings>) {

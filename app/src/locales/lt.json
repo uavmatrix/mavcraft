@@ -5463,6 +5463,14 @@
       "body_many": "{{count}} telemetrijos žurnalo ({{size}}) viršija šią ribą ir bus iš karto ištrintas. Šio veiksmo negalima atšaukti.",
       "body_other": "{{count}} telemetrijos žurnalų ({{size}}) viršija šią ribą ir bus iš karto ištrinti. Šio veiksmo negalima atšaukti.",
       "ok": "Ištrinti ir nustatyti ribą"
+    },
+    "logFolder": {
+      "title": "Ištrinti senus žurnalus šiame aplanke?",
+      "body_one": "{{count}} telemetrijos žurnalas ({{size}}) viršija nustatytą ribą ir bus iš karto ištrintas. Šio veiksmo negalima atšaukti.",
+      "body_few": "{{count}} telemetrijos žurnalai ({{size}}) viršija nustatytą ribą ir bus iš karto ištrinti. Šio veiksmo negalima atšaukti.",
+      "body_many": "{{count}} telemetrijos žurnalo ({{size}}) viršija nustatytą ribą ir bus iš karto ištrintas. Šio veiksmo negalima atšaukti.",
+      "body_other": "{{count}} telemetrijos žurnalų ({{size}}) viršija nustatytą ribą ir bus iš karto ištrinti. Šio veiksmo negalima atšaukti.",
+      "ok": "Ištrinti ir naudoti aplanką"
     }
   },
   "licences": {

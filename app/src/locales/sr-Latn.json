@@ -5407,6 +5407,13 @@
       "body_few": "{{count}} telemetrijska zapisa ({{size}}) su preko ovog ograničenja i biće odmah obrisana. Ovo ne može da se poništi.",
       "body_other": "{{count}} telemetrijskih zapisa ({{size}}) je preko ovog ograničenja i biće odmah obrisano. Ovo ne može da se poništi.",
       "ok": "Obriši i postavi ograničenje"
+    },
+    "logFolder": {
+      "title": "Obrisati stare zapise u ovoj fascikli?",
+      "body_one": "{{count}} telemetrijski zapis ({{size}}) je preko postavljenog ograničenja i biće odmah obrisan. Ovo ne može da se poništi.",
+      "body_few": "{{count}} telemetrijska zapisa ({{size}}) su preko postavljenog ograničenja i biće odmah obrisana. Ovo ne može da se poništi.",
+      "body_other": "{{count}} telemetrijskih zapisa ({{size}}) je preko postavljenog ograničenja i biće odmah obrisano. Ovo ne može da se poništi.",
+      "ok": "Obriši i koristi fasciklu"
     }
   },
   "licences": {

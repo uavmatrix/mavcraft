@@ -11,6 +11,7 @@ import {
   configureLogging,
   LOG_CHOICES,
   logSettings,
+  changeLogFolder,
   forRecordMode,
   MAX_AGE_CHOICES,
   recordMode,
@@ -99,7 +100,7 @@ export function LogsDrawer() {
           className="btn h-6"
           onClick={async () => {
             const d = await logsApi.pickDir();
-            if (d) await configureLogging({ dir: d });
+            if (d) await changeLogFolder(d);
           }}
         >
           {t("logs.change")}

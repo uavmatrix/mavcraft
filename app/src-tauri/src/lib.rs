@@ -3051,6 +3051,7 @@ pub fn run() {
             logs::logs_undelete,
             logs::logs_keep,
             logs::logs_pick_dir,
+            logs::logs_limit_preview,
             logs::logs_open_folder,
             logs::op_log,
             logs::log_bookmark,

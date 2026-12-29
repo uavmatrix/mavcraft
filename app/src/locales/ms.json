@@ -5326,6 +5326,11 @@
       "title": "Padam log lama sekarang?",
       "body_other": "{{count}} log telemetri ({{size}}) melebihi had ini dan akan dipadam serta-merta. Ini tidak boleh dibatalkan.",
       "ok": "Padam dan tetapkan had"
+    },
+    "logFolder": {
+      "title": "Padam log lama dalam folder ini?",
+      "body_other": "{{count}} log telemetri ({{size}}) melebihi had yang anda tetapkan dan akan dipadam serta-merta. Ini tidak boleh dibatalkan.",
+      "ok": "Padam dan guna folder"
     }
   },
   "licences": {

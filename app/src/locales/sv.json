@@ -5350,6 +5350,12 @@
       "body_one": "{{count}} telemetrilogg ({{size}}) överskrider gränsen och raderas direkt. Detta kan inte ångras.",
       "body_other": "{{count}} telemetriloggar ({{size}}) överskrider gränsen och raderas direkt. Detta kan inte ångras.",
       "ok": "Radera och ange gräns"
+    },
+    "logFolder": {
+      "title": "Radera gamla loggar i den här mappen?",
+      "body_one": "{{count}} telemetrilogg ({{size}}) överskrider din gräns och raderas direkt. Detta kan inte ångras.",
+      "body_other": "{{count}} telemetriloggar ({{size}}) överskrider din gräns och raderas direkt. Detta kan inte ångras.",
+      "ok": "Radera och använd mappen"
     }
   },
   "licences": {

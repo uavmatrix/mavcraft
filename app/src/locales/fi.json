@@ -5352,6 +5352,12 @@
       "body_one": "{{count}} telemetrialoki ({{size}}) ylittää tämän rajan ja poistetaan heti. Tätä ei voi perua.",
       "body_other": "{{count}} telemetrialokia ({{size}}) ylittää tämän rajan ja poistetaan heti. Tätä ei voi perua.",
       "ok": "Poista ja aseta raja"
+    },
+    "logFolder": {
+      "title": "Poistetaanko tämän kansion vanhat lokit?",
+      "body_one": "{{count}} telemetrialoki ({{size}}) ylittää asettamasi rajan ja poistetaan heti. Tätä ei voi perua.",
+      "body_other": "{{count}} telemetrialokia ({{size}}) ylittää asettamasi rajan ja poistetaan heti. Tätä ei voi perua.",
+      "ok": "Poista ja käytä kansiota"
     }
   },
   "licences": {

@@ -47,7 +47,7 @@ import {
   type LibraryFilter,
   type LogSummary,
 } from "../../lib/logLibrary";
-import { configureLogging, fmtSize, forRecordMode, logSettings, logsApi, MAX_AGE_CHOICES, openReplay, recordMode, setLogLimit, SIZE_CHOICES, useLogs } from "../../lib/logs";
+import { changeLogFolder, configureLogging, fmtSize, forRecordMode, logSettings, logsApi, MAX_AGE_CHOICES, openReplay, recordMode, setLogLimit, SIZE_CHOICES, useLogs } from "../../lib/logs";
 import { clearTicks, GB, keepLogs, tick, tickClick, totalBytes, useLogSelection } from "../../lib/logSelection";
 import { DISK_ERROR, DISK_WARN, formatBytes } from "../../lib/tabState";
 import { DeleteDialog, GroupTick, PickMenu, SelectButton, SelectionStrip, Tick, useQuickPick } from "./LogSelection";
@@ -789,7 +789,7 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
               const d = await logsApi.pickDir().catch(() => null);
               if (!d) return;
               // Recorded and downloaded logs go to the same folder.
-              await configureLogging({ dir: d });
+              if (!(await changeLogFolder(d))) return;
               if (inTauri) await setLogDir(d).catch(() => {});
               void refreshLibrary();
             }}

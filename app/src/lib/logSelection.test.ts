@@ -6,7 +6,7 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) })
 
 import type { LibraryFile, LogSummary } from "./logLibrary";
 import { clearTicks, deleteLogs, flightsIn, GB, limitWouldDelete, logBytes, matchesPick, needsSummary, pathRange, tick, tickClick, undoDelete, useLogSelection } from "./logSelection";
-import { setLogLimit, useLogs } from "./logs";
+import { changeLogFolder, configureLogging, setLogLimit, useLogs } from "./logs";
 import { answer, useConfirm } from "./safety";
 import { useApp } from "./store";
 
@@ -137,5 +137,54 @@ describe("actions", () => {
     files = [];
     await setLogLimit({ maxTotalGB: 5 });
     expect(configured).toEqual([10 * 1024, 5 * 1024]);
+  });
+
+  it("asks before a folder change deletes the logs already in the new folder", async () => {
+    let over = { count: 3, bytes: 3 * GB };
+    let fail = false;
+    const dirs: unknown[] = [];
+    invoke.mockImplementation(async (cmd: string, args: { dir?: string }) => {
+      if (cmd === "logs_limit_preview") {
+        if (fail) throw { kind: "io", message: "task failed" };
+        return over;
+      }
+      if (cmd === "logs_configure") dirs.push(args.dir);
+      if (cmd === "logs_library") return [];
+      return { enabled: true, path: null };
+    });
+    useApp.setState({ toasts: [] });
+    const mem = new Map<string, string>();
+    vi.stubGlobal("localStorage", { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) });
+    await configureLogging({ dir: "/logs", maxAgeDays: 30, maxTotalGB: 0 });
+    dirs.length = 0;
+    // No: the folder stays and nothing is deleted.
+    const no = changeLogFolder("/archive");
+    await vi.waitFor(() => expect(useConfirm.getState().pending?.key).toBe("logFolder"));
+    expect(useConfirm.getState().pending?.vars).toEqual({ count: 3, size: expect.stringContaining("3") });
+    expect(invoke).toHaveBeenCalledWith("logs_limit_preview", { dir: "/archive", maxAgeDays: 30, maxTotalMb: 0 });
+    answer(false);
+    expect(await no).toBe(false);
+    expect(dirs).toEqual([]);
+    // Yes: the folder changes.
+    const yes = changeLogFolder("/archive");
+    await vi.waitFor(() => expect(useConfirm.getState().pending?.key).toBe("logFolder"));
+    answer(true);
+    expect(await yes).toBe(true);
+    expect(dirs).toEqual(["/archive"]);
+    // Nothing over the limit there: no question.
+    over = { count: 0, bytes: 0 };
+    expect(await changeLogFolder("/new")).toBe(true);
+    expect(useConfirm.getState().pending).toBeNull();
+    // The check itself fails: the folder stays, with the reason.
+    fail = true;
+    expect(await changeLogFolder("/gone")).toBe(false);
+    expect(useApp.getState().toasts.at(-1)?.kind).toBe("error");
+    expect(dirs).toEqual(["/archive", "/new"]);
+    // Without a limit nothing is deleted, so nothing is looked up.
+    await configureLogging({ maxAgeDays: 0 });
+    invoke.mockClear();
+    expect(await changeLogFolder("/other")).toBe(true);
+    expect(invoke).not.toHaveBeenCalledWith("logs_limit_preview", expect.anything());
+    vi.unstubAllGlobals();
   });
 });

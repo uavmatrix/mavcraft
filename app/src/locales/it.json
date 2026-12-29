@@ -5408,6 +5408,13 @@
       "body_many": "{{count}} log di telemetria ({{size}}) superano questo limite e verranno eliminati subito. Non si può annullare.",
       "body_other": "{{count}} log di telemetria ({{size}}) superano questo limite e verranno eliminati subito. Non si può annullare.",
       "ok": "Elimina e imposta limite"
+    },
+    "logFolder": {
+      "title": "Eliminare i vecchi log in questa cartella?",
+      "body_one": "{{count}} log di telemetria ({{size}}) supera il limite impostato e verrà eliminato subito. Non si può annullare.",
+      "body_many": "{{count}} log di telemetria ({{size}}) superano il limite impostato e verranno eliminati subito. Non si può annullare.",
+      "body_other": "{{count}} log di telemetria ({{size}}) superano il limite impostato e verranno eliminati subito. Non si può annullare.",
+      "ok": "Elimina e usa la cartella"
     }
   },
   "licences": {

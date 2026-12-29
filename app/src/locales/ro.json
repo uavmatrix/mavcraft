@@ -5407,6 +5407,13 @@
       "body_few": "{{count}} jurnale de telemetrie ({{size}}) depășesc această limită și vor fi șterse imediat. Nu pot fi anulate.",
       "body_other": "{{count}} de jurnale de telemetrie ({{size}}) depășesc această limită și vor fi șterse imediat. Nu pot fi anulate.",
       "ok": "Șterge și setează limita"
+    },
+    "logFolder": {
+      "title": "Ștergi jurnalele vechi din acest dosar?",
+      "body_one": "{{count}} jurnal de telemetrie ({{size}}) depășește limita setată și va fi șters imediat. Nu poate fi anulat.",
+      "body_few": "{{count}} jurnale de telemetrie ({{size}}) depășesc limita setată și vor fi șterse imediat. Nu pot fi anulate.",
+      "body_other": "{{count}} de jurnale de telemetrie ({{size}}) depășesc limita setată și vor fi șterse imediat. Nu pot fi anulate.",
+      "ok": "Șterge și folosește dosarul"
     }
   },
   "licences": {

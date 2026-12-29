@@ -10,8 +10,8 @@ use std::time::Duration;
 use mavcraft_core::logging::export::{self, Format};
 use mavcraft_core::logging::media::{find_recordings, Recording};
 use mavcraft_core::logging::{
-    library, list_logs, storage, LibraryFile, LogFile, LogOptions, LogStatus, OpEntry, ReplayInfo,
-    ReplayState, Tlog,
+    library, list_logs, live, storage, LibraryFile, LogFile, LogOptions, LogStatus, OpEntry,
+    ReplayInfo, ReplayState, Tlog,
 };
 use mavcraft_core::Gcs;
 use mavcraft_video::playback::Mp4Source;
@@ -236,6 +236,36 @@ pub async fn logs_pick_dir() -> Option<String> {
         .pick_folder()
         .await
         .map(|f| f.path().display().to_string())
+}
+
+/// Logs the age and size limits would delete.
+#[derive(Serialize)]
+pub struct LimitPreview {
+    count: usize,
+    bytes: u64,
+}
+
+/// What recording to `dir` with these limits would delete there at once, so
+/// the UI can ask before the folder is changed to one that already has logs.
+#[tauri::command]
+pub async fn logs_limit_preview(
+    state: State<'_, AppState>,
+    dir: String,
+    max_age_days: Option<u32>,
+    max_total_mb: Option<u32>,
+) -> CmdResult<LimitPreview> {
+    let current = state.gcs.log_status().path.map(PathBuf::from);
+    let opts = LogOptions {
+        max_age_days: max_age_days.unwrap_or(0),
+        max_total_mb: max_total_mb.unwrap_or(0),
+        ..Default::default()
+    };
+    tauri::async_runtime::spawn_blocking(move || {
+        let (count, bytes) = live::limits_would_delete(Path::new(&dir), &opts, current.as_deref());
+        LimitPreview { count, bytes }
+    })
+    .await
+    .map_err(io_err)
 }
 
 /// Show the log folder (or a file's folder) in the system file manager.

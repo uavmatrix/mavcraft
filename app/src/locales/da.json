@@ -5350,6 +5350,12 @@
       "body_one": "{{count}} telemetrilog ({{size}}) er over grænsen og slettes med det samme. Det kan ikke fortrydes.",
       "body_other": "{{count}} telemetrilogs ({{size}}) er over grænsen og slettes med det samme. Det kan ikke fortrydes.",
       "ok": "Slet og sæt grænse"
+    },
+    "logFolder": {
+      "title": "Slet gamle logs i denne mappe?",
+      "body_one": "{{count}} telemetrilog ({{size}}) er over din grænse og slettes med det samme. Det kan ikke fortrydes.",
+      "body_other": "{{count}} telemetrilogs ({{size}}) er over din grænse og slettes med det samme. Det kan ikke fortrydes.",
+      "ok": "Slet og brug mappen"
     }
   },
   "licences": {

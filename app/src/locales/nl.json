@@ -5352,6 +5352,12 @@
       "body_one": "{{count}} telemetrielog ({{size}}) is boven deze limiet en wordt meteen verwijderd. Dit kan niet ongedaan worden gemaakt.",
       "body_other": "{{count}} telemetrielogs ({{size}}) zijn boven deze limiet en worden meteen verwijderd. Dit kan niet ongedaan worden gemaakt.",
       "ok": "Verwijderen en limiet instellen"
+    },
+    "logFolder": {
+      "title": "Oude logs in deze map verwijderen?",
+      "body_one": "{{count}} telemetrielog ({{size}}) is boven de ingestelde limiet en wordt meteen verwijderd. Dit kan niet ongedaan worden gemaakt.",
+      "body_other": "{{count}} telemetrielogs ({{size}}) zijn boven de ingestelde limiet en worden meteen verwijderd. Dit kan niet ongedaan worden gemaakt.",
+      "ok": "Verwijderen en map gebruiken"
     }
   },
   "licences": {

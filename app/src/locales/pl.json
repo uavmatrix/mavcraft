@@ -5464,6 +5464,14 @@
       "body_many": "{{count}} logów telemetrii ({{size}}) przekracza ten limit i zostanie od razu usuniętych. Nie można tego cofnąć.",
       "body_other": "{{count}} logu telemetrii ({{size}}) przekracza ten limit i zostanie od razu usunięty. Nie można tego cofnąć.",
       "ok": "Usuń i ustaw limit"
+    },
+    "logFolder": {
+      "title": "Usunąć stare logi w tym folderze?",
+      "body_one": "{{count}} log telemetrii ({{size}}) przekracza ustawiony limit i zostanie od razu usunięty. Nie można tego cofnąć.",
+      "body_few": "{{count}} logi telemetrii ({{size}}) przekraczają ustawiony limit i zostaną od razu usunięte. Nie można tego cofnąć.",
+      "body_many": "{{count}} logów telemetrii ({{size}}) przekracza ustawiony limit i zostanie od razu usuniętych. Nie można tego cofnąć.",
+      "body_other": "{{count}} logu telemetrii ({{size}}) przekracza ustawiony limit i zostanie od razu usunięty. Nie można tego cofnąć.",
+      "ok": "Usuń i użyj folderu"
     }
   },
   "licences": {
