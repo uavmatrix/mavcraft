@@ -188,6 +188,9 @@ pub struct Layering {
     /// The closest it got to its layer (m) and when it last got closer.
     best: f32,
     at: Instant,
+    /// It has been on its layer. That stays: one that overshoots or bobs a
+    /// little after arriving doesn't hold the others up again.
+    reached: bool,
 }
 
 impl Layering {
@@ -195,14 +198,18 @@ impl Layering {
         Layering {
             best: f32::INFINITY,
             at: now,
+            reached: false,
         }
     }
 
     /// Whether the wingman, `off` metres above or below its layer at `now`,
-    /// has finished: it is there, or it stopped getting closer.
+    /// has finished: it is or was there, or it stopped getting closer.
     pub fn done(&mut self, off: f32, now: Instant) -> bool {
         let off = off.abs();
         if off.is_nan() || off <= LAYER_REACHED {
+            self.reached = true;
+        }
+        if self.reached {
             return true;
         }
         if off < self.best - 0.5 {
@@ -553,6 +560,8 @@ mod tests {
         assert!(!l.done(1.1, t + s(8)));
         assert!(l.done(0.9, t + s(9)), "on its layer");
         assert!(l.done(-0.2, t + s(10)));
+        // Bobbing off it again doesn't hold the others up a second time.
+        assert!(l.done(1.3, t + s(11)), "was on its layer");
 
         // One that can't get there holds the others up for a while only.
         let mut l = Layering::new(t);
