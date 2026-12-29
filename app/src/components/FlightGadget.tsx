@@ -10,6 +10,7 @@
 import { Check, GripVertical, Lock, LockOpen, Palette, Pencil, Plus, RotateCcw, Trash2, Type, X, Plane } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { CONFIRM_WINDOW_MS, confirmPress } from "../lib/confirmTwice";
 import { createPortal } from "react-dom";
 import i18n from "../i18n";
 import { openPreview, useFleet } from "../lib/fleet";
@@ -186,6 +187,8 @@ export function FlightGadget({
   const [bHold, setBHold] = useState<string | null>(null);
   const [bSlide, setBSlide] = useState<string | null>(null);
   const bTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** When the button in `bPend` started asking for its second click. */
+  const bAsked = useRef(0);
   const clearB = () => {
     if (bTimer.current) clearTimeout(bTimer.current);
     bTimer.current = null;
@@ -352,12 +355,15 @@ export function FlightGadget({
     if (c === "hold") return; // sent by holding (see holdBuiltin)
     if (c === "slide") return setBSlide(bSlide === e.id ? null : e.id);
     if (bPend === e.id) {
+      // A double click or a double tap is one press, not the confirmation.
+      if (confirmPress(bAsked.current, performance.now()) === "ignore") return;
       clearB();
       return fire();
     }
     clearB();
     setBPend(e.id);
-    bTimer.current = setTimeout(() => setBPend(null), 3000);
+    bAsked.current = performance.now();
+    bTimer.current = setTimeout(() => setBPend(null), CONFIRM_WINDOW_MS);
   };
   const holdBuiltin = (e: BarEntry, item: StripItem, down: boolean) => {
     if (!down || edit) {

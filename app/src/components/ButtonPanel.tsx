@@ -96,6 +96,7 @@ import {
 } from "../lib/actionButtons";
 import { buttonCtx, buttonOn, condText, kindName, lastPress, onRunning, runningStep, sendButton, stopSequence, vehicleId, whyText } from "../lib/buttonSend";
 import { MAX_RULES, OP_SIGN, SOURCE_KINDS, fromSample, fromShown, newCond, opsFor, shownUnit, sourceIndex, sourceKind, toShown, type Cond, type SourceKind } from "../lib/buttonRules";
+import { CONFIRM_WINDOW_MS, confirmPress } from "../lib/confirmTwice";
 import { FieldPicker } from "./FieldPicker";
 import { closeFromOutside } from "../lib/closeFromOutside";
 import { renameTemplate } from "../lib/panelTemplates";
@@ -326,6 +327,8 @@ export function useButtonPresser(buttons: ActionButton[]) {
     openSlide(id);
   };
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** When the button in `pending` started asking for its second click. */
+  const askedAt = useRef(0);
 
   const clearPending = () => {
     if (timer.current) clearTimeout(timer.current);
@@ -420,13 +423,16 @@ export function useButtonPresser(buttons: ActionButton[]) {
       setSlide(b.id);
     } else if (need === "click") {
       if (pending === b.id) {
+        // A double click or a double tap is one press, not the confirmation.
+        if (confirmPress(askedAt.current, performance.now()) === "ignore") return;
         clearPending();
         void sendButton(b, "click", startedOn.current);
       } else {
         clearPending();
         setPending(b.id);
+        askedAt.current = performance.now();
         startedOn.current = vehicleId();
-        timer.current = setTimeout(() => setPending(null), 3000);
+        timer.current = setTimeout(() => setPending(null), CONFIRM_WINDOW_MS);
       }
     } else {
       clearPending();

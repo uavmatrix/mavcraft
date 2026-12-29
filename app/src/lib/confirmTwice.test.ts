@@ -1,7 +1,27 @@
 import { describe, expect, it } from "vitest";
 import { CONFIRM_MIN_MS, CONFIRM_WINDOW_MS, confirmPress } from "./confirmTwice";
 
+// Every control that arms itself on the first press and sends on the second
+// keeps that state until a timer clears it. Each must ask confirmPress(), so a
+// new one can't take a double click as the confirmation.
+const sources = import.meta.glob(["../**/*.ts", "../**/*.tsx", "!../**/*.test.ts", "!../**/*.test.tsx"], {
+  query: "?raw",
+  import: "default",
+  eager: true,
+}) as Record<string, string>;
+const SECOND_PRESS_TIMER = /setTimeout\(\(\) => set\w+\(null\), ?(CONFIRM_WINDOW_MS|3000)\)/;
+
 describe("a button that needs a second press", () => {
+  it("is the rule behind every second-press control", () => {
+    const files = Object.entries(sources).filter(([, text]) => SECOND_PRESS_TIMER.test(text));
+    expect(files.map(([f]) => f).sort()).toEqual([
+      "../components/ButtonPanel.tsx",
+      "../components/FlightGadget.tsx",
+      "../components/VehicleActions.tsx",
+    ]);
+    for (const [file, text] of files) expect(text, file).toMatch(/confirmPress\(/);
+  });
+
   it("asks on the first press", () => {
     expect(confirmPress(null, 1000)).toBe("ask");
   });
