@@ -107,6 +107,10 @@ describe("profile", () => {
     const s = sampleRoute(v, 20);
     const p = buildProfile(v, s, s.map(() => 100), v.map(() => 100), 20);
     expect(p.warnings).toEqual([]);
+    // But not where the descent is under the ground: a rise 20 m high in its second half.
+    const rise = buildProfile(v, s, s.map((x) => (x.to === 3 && x.d > (v[2].d + v[3].d) / 2 && x.d < v[3].d ? 120 : 100)), v.map(() => 100), 20);
+    expect(rise.warnings.map((w) => w.seq)).toEqual([3]);
+    expect(rise.warnings[0].clearance).toBeLessThan(-3);
     const none = buildProfile(v, s, s.map(() => null), v.map(() => null), 20);
     expect(none.planned.every((x) => x === null)).toBe(true);
     expect(none.warnings).toEqual([]);

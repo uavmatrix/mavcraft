@@ -31,6 +31,24 @@ export const useProfileCursor = create<{ at: { lat: number; lon: number } | null
 const TERRAIN_FRAMES = new Set([10, 11]);
 const ABSOLUTE_FRAMES = new Set([0, 5]);
 
+/**
+ * Deeper than this the route is under the ground, whatever leg it is on. The
+ * descent into a landing and the climb out end on the ground, and its heights
+ * are no finer than this, so they count as inside it only from here on.
+ */
+export const UNDER_M = 3;
+
+/**
+ * The least height over the ground to keep on the leg into vertex `v`: the
+ * minimum. The descent into a landing (not the level flight to one) comes down
+ * to the ground, so there it is only not to be under it. Null: not checked, a
+ * landing in a terrain frame, where the vehicle follows the ground down.
+ */
+export function legFloor(v: Pick<Vertex, "land" | "holds" | "frame"> | undefined, minClearance: number): number | null {
+  if (!v?.land || v.holds) return minClearance;
+  return TERRAIN_FRAMES.has(v.frame) ? null : -UNDER_M;
+}
+
 export interface Vertex {
   /** Mission row; 0 is home. */
   seq: number;
@@ -47,22 +65,30 @@ export interface Vertex {
   holds?: boolean;
 }
 
+/** Q_OPTIONS bit 2: a QuadPlane lands a Land row as a plane. */
+const Q_ALLOW_FW_LAND = 4;
+
 /**
  * Whether the vehicle flies to a Land row with a place at the height it has
  * and only comes down over it, as copters do (ArduCopter: "fly to that
  * location at current altitude"; PX4: "ignoring waypoint altitude"), where a
- * plane glides down to it. With no vehicle connected: the one Plan is set to
- * plan for.
+ * plane glides down to it. An ArduPilot QuadPlane does too: it takes a Land
+ * row as a VTOL landing, unless Q_OPTIONS allows fixed-wing landings (bit 2).
+ * With no vehicle connected: the one Plan is set to plan for.
  */
 export function landsLevel(): boolean {
   const { v, connected } = currentVehicle();
-  return v ? v.family === "multirotor" : connected && useApp.getState().t?.class === "copter";
+  const s = useApp.getState();
+  if (!v) return connected && s.t?.class === "copter";
+  if (v.family === "multirotor") return true;
+  if (v.family !== "plane" || !v.vtol || v.firmware !== "ardupilot") return false;
+  const options = connected ? (paramValue(s.params, "Q_OPTIONS", v.firmware) ?? 0) : 0;
+  return !(options & Q_ALLOW_FW_LAND);
 }
-
 /**
  * A landing flown to level: a VTOL landing (ArduPlane and PX4 aim for the
- * height they have), and a copter's Land (`copter`: landsLevel). Not a
- * copter's in a terrain frame, where ArduCopter keeps the height over the
+ * height they have), and the Land row of a copter or an ArduPilot QuadPlane
+ * (`copter`: landsLevel). Not one in a terrain frame, where ArduCopter keeps the height over the
  * ground it has.
  */
 export function levelLanding(it: MissionItem, copter: boolean): boolean {
@@ -241,16 +267,17 @@ export function buildProfile(
     if (a.amsl === null || b.amsl === null) return null;
     return a.amsl + (b.amsl - a.amsl) * f;
   });
-  // Warnings: skip the climb out of home and the descent into a landing (not the level flight to one).
+  // Warnings: skip the climb out of home. The descent into a landing counts only where it runs into the ground (legFloor).
   const warnings: Profile["warnings"] = [];
   const firstAir = vertices[0]?.seq === 0 ? 2 : 1;
   for (let i = 0; i < samples.length; i++) {
     const s = samples[i];
     const p = planned[i];
     const g = ground[i];
-    if (s.to < firstAir || (vx[s.to].land && !vx[s.to].holds) || p === null || g === null) continue;
+    const floor = legFloor(vx[s.to], minClearance);
+    if (s.to < firstAir || floor === null || p === null || g === null) continue;
     const c = p - g;
-    if (c >= minClearance) continue;
+    if (c >= floor) continue;
     const seq = vx[s.to].seq;
     const w = warnings[warnings.length - 1];
     if (w && w.seq === seq) {
@@ -369,8 +396,8 @@ export async function computeProfile(
 /**
  * The first leg that runs into the ground (planned altitude below the
  * terrain), from home on: its mission row, how far below, and where. Null
- * when none does, or when heights aren't known. The climb out of home and the
- * descent into a landing don't count (see buildProfile). `ret`, `copter`: as for computeProfile.
+ * when none does, or when heights aren't known. The climb out of home doesn't
+ * count, and the descent into a landing only where it is under the ground (see buildProfile). `ret`, `copter`: as for computeProfile.
  */
 export async function firstGroundHit(
   items: MissionItem[],

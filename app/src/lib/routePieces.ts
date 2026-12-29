@@ -2,7 +2,7 @@
 // components/map3d/route3d.ts.
 import { obstacles } from "./clearance";
 import { routeParts, type MissionProgress } from "./missionProgress";
-import type { Profile } from "./terrainProfile";
+import { UNDER_M, type Profile } from "./terrainProfile";
 
 /** The look of a piece: ahead, flown, skipped, low over the ground, into the ground. */
 export type PieceKind = "ahead" | "flown" | "skipped" | "low" | "hit";
@@ -21,8 +21,6 @@ export interface RoutePiece {
   points: RoutePoint[];
 }
 
-/** Deeper than this it is under the ground, whatever leg it is on: the climb out and the landing touch it. */
-const UNDER_M = 3;
 /** Whether the route is inside the ground (or a building) at sample `i`. `h`: what stands there; `low`: it counts as too low there. */
 export const isUnder = (p: Profile, h: (number | null)[], low: boolean[], i: number) => p.planned[i] !== null && h[i] !== null && p.planned[i]! < h[i]! - (low[i] ? 0 : UNDER_M);
 

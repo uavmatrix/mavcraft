@@ -306,12 +306,46 @@ describe("the flight to a landing", () => {
     expect(raiseRow(p, 2, 30).vertices.at(-1)!.amsl).toBe(180);
   });
 
-  it("a plane glides down to it, and that descent is not checked", async () => {
-    const p = (await computeProfile(plan, 20, hill, null, false))!;
+  it("a plane glides down to it, and that descent has no least height over the ground", async () => {
+    // Flat ground: the glide comes down to it, closer than any minimum, and that is no warning.
+    const p = (await computeProfile(plan, 20, flat, null, false))!;
     expect(p.vertices.at(-1)).toMatchObject({ seq: 3, land: true, amsl: 100 });
     expect(p.vertices.at(-1)!.holds).toBeUndefined();
     expect(legClearance(p, null, 20, (s) => plan[s].z)).toEqual([]);
     expect(p.warnings).toEqual([]);
+    expect(lowestClearance(p, null)).toBeGreaterThanOrEqual(20);
+    // Nor is ground a metre or two higher at the touchdown than the heights say.
+    const bump = async (_lat: number, lon: number) => 100 + (lon > 10.0039 ? 2 : 0);
+    expect(await low(plan, 20, false, bump)).toEqual([]);
+  });
+
+  it("a plane's glide that runs into the ground is found", async () => {
+    // A ridge 45 m high halfway down the glide from 50 m: 20 m inside it.
+    const ridge2 = async (_lat: number, lon: number) => 100 + (Math.abs(lon - 10.003) < 0.0003 ? 45 : 0);
+    const p = (await computeProfile(plan, 20, ridge2, null, false))!;
+    const [leg, ...more] = legClearance(p, null, 20, (s) => plan[s].z);
+    expect(more).toEqual([]);
+    expect(leg).toMatchObject({ seq: 3, fromSeq: 2, by: "terrain" });
+    expect(leg.clearance).toBeLessThan(-15);
+    expect(p.warnings.map((w) => w.seq)).toEqual([3]);
+    expect(lowestClearance(p, null)).toBeCloseTo(leg.clearance);
+    expect(await firstGroundHit(plan, ridge2, null, false)).toMatchObject({ seq: 3 });
+    // The landing stays where it is: the waypoint before it comes up, by enough to be out of the ground.
+    expect(leg.fix?.seq).toBe(2);
+    const fixed = plan.map((x, i) => (i === 2 ? { ...x, z: leg.fix!.z } : x));
+    expect(await low(fixed, 20, false, ridge2)).toEqual([]);
+    expect(leg.fix!.z).toBeLessThan(50 + 20 + 45);
+    // Out of it, not only less than 3 m inside it.
+    const pf = (await computeProfile(fixed, 20, ridge2, null, false))!;
+    const glide = pf.samples.flatMap((x, i) => (x.to === pf.vertices.length - 1 ? [pf.planned[i]! - pf.ground[i]!] : []));
+    expect(Math.min(...glide)).toBeGreaterThanOrEqual(0);
+    expect(Math.min(...glide)).toBeLessThan(2);
+    // A landing place on higher ground than the Land row says: the glide ends inside it, and no waypoint can mend that.
+    const [end] = await low(plan, 20, false, hill);
+    expect(end).toMatchObject({ seq: 3, fromSeq: 2, fix: null });
+    expect(end.clearance).toBeCloseTo(-60);
+    // A landing in a terrain frame follows the ground down: not checked.
+    expect(await low([...plan.slice(0, 3), land(10.004, 10)], 20, false, ridge2)).toEqual([]);
   });
 
   it("a VTOL landing is flown to level by every vehicle, a copter's landing in a terrain frame is not", async () => {
@@ -345,8 +379,23 @@ describe("the flight to a landing", () => {
       expect(landsLevel()).toBe(false);
       useApp.setState({ profile: kind("copter") });
       expect(landsLevel()).toBe(true);
+      // An ArduPilot QuadPlane takes a Land row as a VTOL landing, unless Q_OPTIONS lets it land as a plane (bit 2).
+      const quad = (firmware: string) => ({ kind: { firmware, class: "plane", vtol: "yes" } }) as never;
+      useApp.setState({ profile: quad("ardupilot"), params: {} });
+      expect(landsLevel()).toBe(true);
+      useApp.setState({ params: { Q_OPTIONS: { value: 1 } } as never });
+      expect(landsLevel()).toBe(true);
+      useApp.setState({ params: { Q_OPTIONS: { value: 5 } } as never });
+      expect(landsLevel()).toBe(false);
+      useApp.setState({ profile: quad("px4"), params: {} });
+      expect(landsLevel()).toBe(false);
+      useApp.setState({ vehicleSeen: false });
+      useSurveyPrefs.getState().set({ planFor: "ap-quadplane" });
+      expect(landsLevel()).toBe(true);
+      useSurveyPrefs.getState().set({ planFor: "px4-vtol" });
+      expect(landsLevel()).toBe(false);
     } finally {
-      useApp.setState({ vehicleSeen: before.vehicleSeen, profile: before.profile });
+      useApp.setState({ vehicleSeen: before.vehicleSeen, profile: before.profile, params: before.params });
       useSurveyPrefs.getState().set({ planFor: "ap-copter" });
     }
   });
