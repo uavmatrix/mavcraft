@@ -4563,6 +4563,7 @@
       "notPaused": "Nicht durch Pause angehalten",
       "badSpeed": "Geschwindigkeit außerhalb des Bereichs",
       "noMission": "Keine Mission für dieses Fahrzeug",
+      "noLanding": "Keine Mission an Bord, also keine Landung zum Fliegen. Schreiben Sie zuerst einen Plan mit einer Landung.",
       "followsLeader": "Folgt {{leader}} in der Formation"
     },
     "warn": {

@@ -4651,6 +4651,7 @@
       "notPaused": "Nepristabdyta mygtuku Pauzė",
       "badSpeed": "Greitis už ribų",
       "noMission": "Šiam aparatui nėra misijos",
+      "noLanding": "Aparate nėra misijos, todėl nėra ir nusileidimo, kurį galėtų skristi. Pirmiausia įrašykite planą su nusileidimu.",
       "followsLeader": "Seka {{leader}} rikiuotėje"
     },
     "warn": {

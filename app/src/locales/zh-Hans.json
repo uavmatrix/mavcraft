@@ -4539,6 +4539,7 @@
       "notPaused": "并非由“暂停”暂停",
       "badSpeed": "速度超出范围",
       "noMission": "此飞行器没有任务",
+      "noLanding": "飞行器上没有任务，因此没有可执行的降落。请先写入包含降落的航线。",
       "followsLeader": "编队中跟随 {{leader}}"
     },
     "warn": {

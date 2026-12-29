@@ -4542,6 +4542,7 @@
       "notPaused": "Tidak dijeda oleh Jeda",
       "badSpeed": "Kecepatan di luar rentang",
       "noMission": "Tidak ada misi untuk kendaraan ini",
+      "noLanding": "Tidak ada misi di wahana, jadi tidak ada pendaratan untuk diterbangkan. Tulis dahulu rencana dengan pendaratan.",
       "followsLeader": "Mengikuti {{leader}} dalam formasi"
     },
     "warn": {

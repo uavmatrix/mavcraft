@@ -4562,6 +4562,7 @@
       "notPaused": "Inte pausad av Pausa",
       "badSpeed": "Hastigheten är utanför intervallet",
       "noMission": "Inget uppdrag för den här farkosten",
+      "noLanding": "Inget uppdrag ombord, så det finns ingen landning att flyga. Skriv först en plan med en landning.",
       "followsLeader": "Följer {{leader}} i formation"
     },
     "warn": {

@@ -4650,6 +4650,7 @@
       "notPaused": "Nepozastaveno tlačítkem Pozastavit",
       "badSpeed": "Rychlost mimo rozsah",
       "noMission": "Toto vozidlo nemá misi",
+      "noLanding": "Na palubě není mise, takže není přistání k letu. Nejdřív nahrajte plán s přistáním.",
       "followsLeader": "Letí ve formaci za {{leader}}"
     },
     "warn": {

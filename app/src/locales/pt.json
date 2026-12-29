@@ -4607,6 +4607,7 @@
       "notPaused": "Não pausado por Pausar",
       "badSpeed": "Velocidade fora da faixa",
       "noMission": "Sem missão para este veículo",
+      "noLanding": "Não há missão a bordo, então não há pouso para voar. Envie primeiro um plano com um pouso.",
       "followsLeader": "Segue {{leader}} na formação"
     },
     "warn": {

@@ -4651,6 +4651,7 @@
       "notPaused": "Nie wstrzymany przez Wstrzymaj",
       "badSpeed": "Prędkość poza zakresem",
       "noMission": "Brak misji dla tego pojazdu",
+      "noLanding": "Brak misji na pokładzie, więc nie ma lądowania do wykonania. Najpierw zapisz plan z lądowaniem.",
       "followsLeader": "Podąża za {{leader}} w formacji"
     },
     "warn": {

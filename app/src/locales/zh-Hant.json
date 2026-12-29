@@ -4539,6 +4539,7 @@
       "notPaused": "並非由「暫停」所暫停",
       "badSpeed": "速度超出範圍",
       "noMission": "此載具沒有任務",
+      "noLanding": "飛行器上沒有任務，因此沒有可執行的降落。請先寫入包含降落的計畫。",
       "followsLeader": "編隊中跟隨 {{leader}}"
     },
     "warn": {

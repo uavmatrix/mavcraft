@@ -4542,6 +4542,7 @@
       "notPaused": "일시정지로 멈추지 않음",
       "badSpeed": "속도 범위를 벗어남",
       "noMission": "이 기체에는 미션이 없음",
+      "noLanding": "기체에 임무가 없어 비행할 착륙이 없습니다. 먼저 착륙이 포함된 계획을 쓰세요.",
       "followsLeader": "편대에서 {{leader}}을(를) 따라감"
     },
     "warn": {
