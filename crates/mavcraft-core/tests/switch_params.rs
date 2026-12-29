@@ -1,13 +1,18 @@
 //! Switching the active vehicle back to one whose parameters were loaded
 //! before shows them at once, and shows what that vehicle has now.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use std::thread::sleep;
+use std::thread::{self, sleep};
 use std::time::{Duration, Instant};
 
 use mavcraft_core::{CoreEvent, Gcs, LinkConfig};
 use mavcraft_sim::{fleet_home, Sim, SimOptions};
-use mavlink::dialects::ardupilotmega::{MavMessage, MavParamType, PARAM_SET_DATA};
+use mavlink::dialects::ardupilotmega::{
+    MavAutopilot, MavMessage, MavModeFlag, MavParamType, MavState, MavType, HEARTBEAT_DATA,
+    PARAM_SET_DATA,
+};
+use mavlink::{MavConnection, MavHeader};
 
 fn wait_until(what: &str, timeout: Duration, mut f: impl FnMut() -> bool) {
     let t = Instant::now();
@@ -109,6 +114,101 @@ fn switching_back_shows_kept_parameters_at_once_and_current() {
     );
     assert_eq!(gcs.param("SYSID_THISMAV"), Some(1.0));
     assert_eq!(gcs.param("RTL_ALT"), Some(new_rtl));
+}
+
+/// A vehicle that only says it is there: heartbeats, and no answer to anything.
+fn quiet_vehicle(port: u16, sysid: u8) -> Arc<AtomicBool> {
+    let stop = Arc::new(AtomicBool::new(false));
+    let stopped = stop.clone();
+    let conn = mavlink::connect::<MavMessage>(&format!("udpout:127.0.0.1:{port}")).unwrap();
+    thread::spawn(move || {
+        let hdr = |seq: u8| MavHeader {
+            system_id: sysid as u32,
+            component_id: 1,
+            sequence: seq,
+        };
+        let mut seq = 0u8;
+        while !stopped.load(Ordering::SeqCst) {
+            let hb = MavMessage::HEARTBEAT(HEARTBEAT_DATA {
+                custom_mode: 0,
+                mavtype: MavType::MAV_TYPE_QUADROTOR,
+                autopilot: MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+                base_mode: MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
+                system_status: MavState::MAV_STATE_STANDBY,
+                mavlink_version: 3,
+            });
+            let _ = conn.send(&hdr(seq), &hb);
+            seq = seq.wrapping_add(1);
+            sleep(Duration::from_millis(200));
+        }
+    });
+    stop
+}
+
+/// The vehicle heard first is set up in the background: streams, its home
+/// position, then its parameters. A switch to another vehicle before that
+/// setup reached the parameters used to send it on to the new active
+/// vehicle, whose list was then read a second time right after the first
+/// (and lost again by a switch during that second read).
+#[test]
+fn a_switch_right_after_connecting_reads_the_list_once() {
+    let base = 15030;
+    let events: Arc<Mutex<Vec<CoreEvent>>> = Arc::new(Mutex::new(Vec::new()));
+    let ev = events.clone();
+    let gcs = Gcs::new(Arc::new(move |e| ev.lock().unwrap().push(e)));
+    gcs.pair_trusted(&[1, 2]);
+    gcs.connect(&udp(base)).unwrap();
+    gcs.add_link(&udp(base + 1)).unwrap();
+    // 2 is heard first and answers nothing, so its setup is still waiting
+    // for an answer when the switch comes.
+    let quiet = quiet_vehicle(base + 1, 2);
+    wait_until("the quiet vehicle", Duration::from_secs(5), || {
+        gcs.target().0 == 2
+    });
+    let _sim = sim(base, 1, 0);
+    wait_until("two vehicles", Duration::from_secs(5), || {
+        gcs.fleet().len() == 2
+    });
+    gcs.set_active(1).unwrap();
+    wait_until("params of 1", Duration::from_secs(10), || {
+        loaded_for(&events, 1)
+    });
+    let whole = events
+        .lock()
+        .unwrap()
+        .iter()
+        .find_map(|e| match e {
+            CoreEvent::ParamsLoaded { sysid: 1, count } => Some(*count),
+            _ => None,
+        })
+        .unwrap();
+    assert!(whole > 100, "{whole} parameters");
+    events.lock().unwrap().clear();
+
+    // The list is loaded: it stays whole, and nothing reads it again.
+    let t = Instant::now();
+    while t.elapsed() < Duration::from_secs(3) {
+        assert_eq!(
+            gcs.params().len(),
+            whole,
+            "the list is read again {:?} after it was loaded",
+            t.elapsed()
+        );
+        sleep(Duration::from_millis(20));
+    }
+    let again = events
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|e| {
+            matches!(
+                e,
+                CoreEvent::ParamProgress { .. } | CoreEvent::ParamsLoaded { .. }
+            )
+        })
+        .count();
+    assert_eq!(again, 0, "a second parameter download");
+    quiet.store(true, Ordering::SeqCst);
 }
 
 #[test]

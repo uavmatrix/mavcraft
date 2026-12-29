@@ -1824,7 +1824,7 @@ impl Gcs {
             let n = self.inner.params.lock().unwrap().len();
             self.emit(CoreEvent::ParamsLoaded { sysid, count: n });
         }
-        let me = self.clone();
+        let me = self.for_vehicle(Some(sysid));
         thread::spawn(move || {
             if need_params {
                 me.on_vehicle_found();
