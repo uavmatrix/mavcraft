@@ -314,8 +314,12 @@ describe("heightOverGround", () => {
       return heightOverGround(buildProfile(v, s, s.map((x) => g(x.lat)), v.map((x) => g(x.lat)), 20))!;
     };
     expect(of(true).min).toBeCloseTo(-10);
-    // A plane's glide down to it is left out as before.
-    expect(of(false).min).toBeCloseTo(30);
+    // A plane's glide down to it counts where it is under the ground: it ends 40 m inside the rise.
+    expect(of(false).min).toBeCloseTo(-40);
+    // Down to level ground it is left out, however low it comes.
+    const flat = routeVertices(items);
+    const s = sampleRoute(flat, 20);
+    expect(heightOverGround(buildProfile(flat, s, s.map(() => 585), flat.map(() => 585), 20))!.min).toBeCloseTo(30);
   });
   it("is null without ground data", () => {
     expect(heightOverGround(null)).toBeNull();

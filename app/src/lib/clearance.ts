@@ -8,7 +8,7 @@
 // is known.
 import { create } from "zustand";
 import { hash } from "./maps";
-import type { Profile, Sample } from "./terrainProfile";
+import { legFloor, type Profile, type Sample } from "./terrainProfile";
 import type { MissionItem } from "./core";
 
 export type Obstacle = "terrain" | "building";
@@ -51,16 +51,16 @@ export function obstacles(p: Profile, buildings: (number | null)[] | null): { h:
 }
 
 /** Samples closer than the minimum, by the same rules as the terrain profile:
- *  not the climb out of home and not the descent into a landing (the level flight to one counts). */
+ *  not the climb out of home, and the descent into a landing only where it runs into the ground. */
 export function lowSamples(p: Profile, buildings: (number | null)[] | null, minClearance: number): boolean[] {
   const { h } = obstacles(p, buildings);
   const firstAir = p.vertices[0]?.seq === 0 ? 2 : 1;
   return p.samples.map((s, i) => {
     const pl = p.planned[i];
     const o = h[i];
-    const v = p.vertices[s.to];
-    if (s.to < firstAir || (v?.land && !v.holds) || pl === null || o === null) return false;
-    return pl - o < minClearance;
+    const floor = legFloor(p.vertices[s.to], minClearance);
+    if (s.to < firstAir || floor === null || pl === null || o === null) return false;
+    return pl - o < floor;
   });
 }
 
@@ -107,8 +107,10 @@ export function legClearance(p: Profile, buildings: (number | null)[] | null, mi
     // blended linearly along a leg, in every frame); the start lifts it by (1−f)·D.
     let needEnd = 0;
     let needStart = 0;
-    // The flight home ends at the vehicle's return height, not at one a row gives.
-    let endOk = !p.ret;
+    // The flight home ends at the vehicle's return height, not at one a row gives. And a landing stays where it is.
+    let endOk = !p.ret && !p.vertices[to].land;
+    // On the descent into a landing: up to where it is no longer under the ground.
+    const min = legFloor(p.vertices[to], minClearance) ?? minClearance;
     // Home stays where it is, and so does a landing: a plane flares at the altitude of its land item.
     let startOk = p.vertices[to - 1].seq !== 0 && !p.vertices[to - 1].land;
     // This leg's samples, plus its starting waypoint: that one is sampled as
@@ -120,7 +122,7 @@ export function legClearance(p: Profile, buildings: (number | null)[] | null, mi
     const len = p.vertices[to].d - a.d;
     for (const i of legIdx) {
       if (p.planned[i] === null || h[i] === null) continue;
-      const need = minClearance - (p.planned[i]! - h[i]!);
+      const need = min - (p.planned[i]! - h[i]!);
       if (!(need > 0)) continue;
       const f = len > 0 ? Math.min(1, Math.max(0, (p.samples[i].d - a.d) / len)) : 1;
       if (f < 0.02) endOk = false;
@@ -134,7 +136,7 @@ export function legClearance(p: Profile, buildings: (number | null)[] | null, mi
     if (p.vertices[to].holds) {
       endOk = false;
       startOk = a.seq !== 0 && !a.holds && !a.land;
-      needStart = legIdx.reduce((m, i) => (p.planned[i] === null || h[i] === null ? m : Math.max(m, minClearance - (p.planned[i]! - h[i]!))), 0);
+      needStart = legIdx.reduce((m, i) => (p.planned[i] === null || h[i] === null ? m : Math.max(m, min - (p.planned[i]! - h[i]!))), 0);
     }
     const endSeq = p.vertices[to].seq;
     const startSeq = p.vertices[to - 1].seq;

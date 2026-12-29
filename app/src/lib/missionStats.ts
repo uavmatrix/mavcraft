@@ -12,7 +12,7 @@ import { bearingDeg, destination, distanceM } from "./geo";
 import { CMD, isNavWithPosition, speedChange } from "./mission";
 import { commandDef } from "./missionCommands";
 import { paramValue, type Params } from "./paramNames";
-import type { Profile } from "./terrainProfile";
+import { legFloor, type Profile } from "./terrainProfile";
 
 const NAV_LOITER_UNLIM = 17;
 const NAV_LOITER_TURNS = 18;
@@ -702,9 +702,9 @@ export function batteryParams(params: Params, firmware: string | null | undefine
 
 /**
  * Lowest and highest height over the ground along the route, from the terrain
- * profile. The lowest skips the climb out of home and the descent into a
- * landing (not the level flight a copter makes to one), like the profile's
- * clearance warnings.
+ * profile. The lowest skips the climb out of home, and the descent into a
+ * landing (not the level flight a copter makes to one) but for where it is
+ * under the ground, like the profile's clearance warnings (legFloor).
  */
 export function heightOverGround(p: Profile | null): { min: number; max: number } | null {
   if (!p) return null;
@@ -717,8 +717,8 @@ export function heightOverGround(p: Profile | null): { min: number; max: number 
     if (a === null || g === null) return;
     const h = a - g;
     max = Math.max(max, h);
-    const v = p.vertices[s.to];
-    if (s.to >= firstAir && !(v?.land && !v.holds)) min = Math.min(min, h);
+    const floor = legFloor(p.vertices[s.to], Infinity);
+    if (s.to >= firstAir && floor !== null && h < floor) min = Math.min(min, h);
   });
   if (!isFinite(max)) return null;
   return { min: isFinite(min) ? min : max, max };

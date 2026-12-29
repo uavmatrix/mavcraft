@@ -31,6 +31,24 @@ export const useProfileCursor = create<{ at: { lat: number; lon: number } | null
 const TERRAIN_FRAMES = new Set([10, 11]);
 const ABSOLUTE_FRAMES = new Set([0, 5]);
 
+/**
+ * Deeper than this the route is under the ground, whatever leg it is on. The
+ * descent into a landing and the climb out end on the ground, and its heights
+ * are no finer than this, so they count as inside it only from here on.
+ */
+export const UNDER_M = 3;
+
+/**
+ * The least height over the ground to keep on the leg into vertex `v`: the
+ * minimum. The descent into a landing (not the level flight to one) comes down
+ * to the ground, so there it is only not to be under it. Null: not checked, a
+ * landing in a terrain frame, where the vehicle follows the ground down.
+ */
+export function legFloor(v: Pick<Vertex, "land" | "holds" | "frame"> | undefined, minClearance: number): number | null {
+  if (!v?.land || v.holds) return minClearance;
+  return TERRAIN_FRAMES.has(v.frame) ? null : -UNDER_M;
+}
+
 export interface Vertex {
   /** Mission row; 0 is home. */
   seq: number;
@@ -241,16 +259,17 @@ export function buildProfile(
     if (a.amsl === null || b.amsl === null) return null;
     return a.amsl + (b.amsl - a.amsl) * f;
   });
-  // Warnings: skip the climb out of home and the descent into a landing (not the level flight to one).
+  // Warnings: skip the climb out of home. The descent into a landing counts only where it runs into the ground (legFloor).
   const warnings: Profile["warnings"] = [];
   const firstAir = vertices[0]?.seq === 0 ? 2 : 1;
   for (let i = 0; i < samples.length; i++) {
     const s = samples[i];
     const p = planned[i];
     const g = ground[i];
-    if (s.to < firstAir || (vx[s.to].land && !vx[s.to].holds) || p === null || g === null) continue;
+    const floor = legFloor(vx[s.to], minClearance);
+    if (s.to < firstAir || floor === null || p === null || g === null) continue;
     const c = p - g;
-    if (c >= minClearance) continue;
+    if (c >= floor) continue;
     const seq = vx[s.to].seq;
     const w = warnings[warnings.length - 1];
     if (w && w.seq === seq) {
@@ -369,8 +388,8 @@ export async function computeProfile(
 /**
  * The first leg that runs into the ground (planned altitude below the
  * terrain), from home on: its mission row, how far below, and where. Null
- * when none does, or when heights aren't known. The climb out of home and the
- * descent into a landing don't count (see buildProfile). `ret`, `copter`: as for computeProfile.
+ * when none does, or when heights aren't known. The climb out of home doesn't
+ * count, and the descent into a landing only where it is under the ground (see buildProfile). `ret`, `copter`: as for computeProfile.
  */
 export async function firstGroundHit(
   items: MissionItem[],
