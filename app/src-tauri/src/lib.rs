@@ -947,17 +947,13 @@ async fn save_params(state: State<'_, AppState>, names: Option<Vec<String>>) -> 
         if only.as_ref().is_some_and(|o| !o.contains(&p.name)) {
             continue;
         }
-        text.push_str(&format!("{},{}\n", p.name, fmt_num(p.value)));
+        text.push_str(&format!(
+            "{},{}\n",
+            p.name,
+            mavcraft_core::params::file_value(p.value)
+        ));
     }
     save_text("vehicle.param", "Parameters", "param", text).await
-}
-
-fn fmt_num(v: f64) -> String {
-    if v.fract() == 0.0 && v.abs() < 1e12 {
-        format!("{}", v as i64)
-    } else {
-        format!("{v}")
-    }
 }
 
 /// Pick a parameter file (.param, .parm, .txt) and return its name and text, or None when cancelled.

@@ -130,6 +130,23 @@ pub struct ParamStore {
     pub defaults: BTreeMap<String, f64>,
 }
 
+/// A value as a parameter file has it. Values travel as 32-bit floats, and the
+/// same number read as a 64-bit one prints its rounding (0.2 becomes
+/// 0.20000000298023224): write the shortest text that gives the vehicle the
+/// same value back, which is what was typed and what the pages show.
+pub fn file_value(v: f64) -> String {
+    if v.fract() == 0.0 && v.abs() < 1e12 {
+        return format!("{}", v as i64);
+    }
+    let short = v as f32;
+    if f64::from(short) == v {
+        format!("{short}")
+    } else {
+        // Not a 32-bit float (a whole number beyond its precision): as it is.
+        format!("{v}")
+    }
+}
+
 /// The name PX4 sends its parameter list's checksum under (MAVLink parameter
 /// protocol, "_HASH_CHECK"): not a parameter.
 pub const HASH_CHECK: &str = "_HASH_CHECK";
@@ -425,6 +442,40 @@ mod tests {
         s.end_download(true);
         assert_eq!(names(s.held()), names(s.list()));
         assert_eq!(s.held().len(), 2);
+    }
+
+    #[test]
+    fn a_file_has_the_value_as_typed_not_its_float_rounding() {
+        // As they arrive: an f32 widened to f64.
+        let sent = |v: f32| f64::from(v);
+        assert_eq!(file_value(sent(0.2)), "0.2");
+        assert_eq!(file_value(sent(0.135)), "0.135");
+        assert_eq!(file_value(sent(-0.0036)), "-0.0036");
+        assert_eq!(file_value(sent(1.1920929e-7)), "0.00000011920929");
+        assert_eq!(file_value(sent(14.4)), "14.4");
+        assert_eq!(file_value(sent(1234567.9)), "1234567.9");
+        // Whole numbers have no decimals, however large the bitmask.
+        assert_eq!(file_value(3.0), "3");
+        assert_eq!(file_value(-1.0), "-1");
+        assert_eq!(file_value(3553646610.0), "3553646610");
+        // The text gives the vehicle the same 32-bit value back.
+        for v in [
+            0.2f32,
+            0.1,
+            0.3,
+            1.0 / 3.0,
+            9.80665,
+            0.017453292,
+            123.456,
+            1e-9,
+        ] {
+            let text = file_value(sent(v));
+            assert_eq!(text.parse::<f32>().unwrap(), v, "{text}");
+            assert!(!text.contains('e'), "{text}");
+        }
+        // A number no 32-bit float holds is written as it is.
+        assert_eq!(file_value(0.1), "0.1");
+        assert_eq!(file_value(1.0000000001), "1.0000000001");
     }
 
     #[test]
