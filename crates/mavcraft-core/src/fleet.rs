@@ -68,6 +68,9 @@ pub(crate) struct Entry {
     pub(crate) health: LinkHealth,
     /// Parameters downloaded while this vehicle was active, kept for the next switch.
     pub(crate) params: Option<ParamStore>,
+    /// What an ArduPilot plane said about itself, for while its parameters
+    /// aren't here: it has never been the active vehicle, or just became it.
+    pub(crate) plane: PlaneFacts,
     /// Latest warning or error text (severity <= 4) and when it came.
     pub(crate) warning: Option<(Instant, String)>,
     /// Paused by our Pause while flying a mission: how, and the mode it shows
@@ -92,7 +95,35 @@ pub(crate) struct Entry {
     pub(crate) simulated: bool,
 }
 
+/// The two parameters that decide how an ArduPilot plane takes off: whether
+/// it is a QuadPlane, and the height its TAKEOFF mode climbs to. A plane is
+/// asked for them when it joins, and every PARAM_VALUE it sends keeps them
+/// current, so the fleet list has them for a plane that isn't the active
+/// vehicle: without them the app could only offer ArduPlane's default height,
+/// and a takeoff would write that over the plane's own.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub(crate) struct PlaneFacts {
+    pub(crate) q_enable: Option<f64>,
+    pub(crate) takeoff_alt: Option<f64>,
+}
+
+impl PlaneFacts {
+    fn apply(&mut self, fw: Firmware, p: &PARAM_VALUE_DATA) {
+        let value = || params::decode(fw, p.param_type as u8, p.param_value);
+        match params::id_str(&p.param_id).as_str() {
+            "Q_ENABLE" => self.q_enable = Some(value()),
+            crate::gcs::PLANE_TAKEOFF_ALT => self.takeoff_alt = Some(value()),
+            _ => {}
+        }
+    }
+}
+
 impl Entry {
+    /// Whether [`PlaneFacts`] are kept for it.
+    fn is_ardupilot_plane(&self) -> bool {
+        self.firmware == Firmware::ArduPilot && self.class == VehicleClass::Plane
+    }
+
     /// How the vehicle was paused, while it is still paused: in the same
     /// mode as right after the pause, and armed. Anything else (the pilot or
     /// a failsafe changed mode) forgets it, so Continue never restarts a
@@ -1024,6 +1055,7 @@ impl Gcs {
         let mut joined = None;
         let mut text = None;
         let mut recovered = None;
+        let mut back_from_lost = false;
         let mut paired_now = false;
         let mut sim_joined = false;
         let mut new_candidate = false;
@@ -1198,6 +1230,7 @@ impl Gcs {
                                 last_seen: Instant::now(),
                                 health: LinkHealth::Ok,
                                 params: None,
+                                plane: PlaneFacts::default(),
                                 warning: None,
                                 paused: None,
                                 guided_radius: false,
@@ -1244,6 +1277,7 @@ impl Gcs {
                         // the old vehicle: never hand them to the new one.
                         if fw != e.firmware || class != e.class {
                             e.params = None;
+                            e.plane = PlaneFacts::default();
                             // Nor its messages, warning and telemetry.
                             e.state.forget_vehicle();
                             e.warning = None;
@@ -1260,6 +1294,7 @@ impl Gcs {
                         }
                     }
                     if e.health != LinkHealth::Ok {
+                        back_from_lost = e.health == LinkHealth::Lost;
                         e.health = LinkHealth::Ok;
                         recovered = Some(());
                     }
@@ -1268,6 +1303,12 @@ impl Gcs {
                     // so switching back shows what it has now.
                     if let (MavMessage::PARAM_VALUE(p), Some(ps)) = (msg, e.params.as_mut()) {
                         ps.apply(p);
+                    }
+                    // What a plane is without its parameters here: whoever asked.
+                    if let MavMessage::PARAM_VALUE(p) = msg {
+                        if e.is_ardupilot_plane() {
+                            e.plane.apply(e.firmware, p);
+                        }
                     }
                     if let MavMessage::AUTOPILOT_VERSION(v) = msg {
                         e.fc.on_version(v);
@@ -1358,6 +1399,7 @@ impl Gcs {
                 if let Ok(v) = me.fleet_target(sysid) {
                     me.request_message_from(&v, MSG_HOME_POSITION);
                     me.request_message_from(&v, MSG_GPS_GLOBAL_ORIGIN);
+                    me.ask_plane(&v);
                 }
             });
         }
@@ -1367,6 +1409,13 @@ impl Gcs {
                 health: LinkHealth::Ok,
                 age_ms: 0,
             });
+        }
+        // Lost and back: it may have been restarted with other settings.
+        if back_from_lost {
+            if let Ok(v) = self.fleet_target(sysid) {
+                let me = self.clone();
+                thread::spawn(move || me.ask_plane(&v));
+            }
         }
         if let Some(st) = text {
             if sysid != active {
@@ -1574,11 +1623,17 @@ impl Gcs {
                         orbit: autopilot::orbit_method_now(kind, t.vtol_state),
                         ..kind.commands()
                     },
+                    // What the plane said itself, until its parameters are here.
                     takeoff_alt: if *sys == active {
                         active_takeoff_alt
                     } else {
                         e.params.as_ref().and_then(takeoff_alt)
-                    },
+                    }
+                    .or(e
+                        .plane
+                        .takeoff_alt
+                        .filter(|_| e.is_ardupilot_plane())
+                        .map(|alt| alt as f32)),
                     active: *sys == active,
                     link: e.link_url.clone(),
                     sim: pinned.get(&e.link_url) == Some(sys),
@@ -2009,6 +2064,7 @@ impl Gcs {
                 last_seen: c.last_seen,
                 health: LinkHealth::Ok,
                 params: None,
+                plane: PlaneFacts::default(),
                 warning: None,
                 paused: None,
                 guided_radius: false,
@@ -2054,6 +2110,9 @@ impl Gcs {
         if let Ok(v) = self.fleet_target(sysid) {
             self.request_message_from(&v, MSG_HOME_POSITION);
             self.request_message_from(&v, MSG_GPS_GLOBAL_ORIGIN);
+            // Waits for the answers: not on the caller's thread.
+            let me = self.clone();
+            thread::spawn(move || me.ask_plane(&v));
         }
     }
 
@@ -4256,6 +4315,17 @@ impl Gcs {
     }
 
     /// Ask vehicle `sys` for Q_ENABLE (is this ArduPlane a QuadPlane?).
+    /// Ask an ArduPilot plane that joined for its [`PlaneFacts`]. The answers
+    /// are kept as they come in, like any PARAM_VALUE of its.
+    fn ask_plane(&self, v: &Target) {
+        if v.fw != Firmware::ArduPilot || v.class != VehicleClass::Plane {
+            return;
+        }
+        for name in ["Q_ENABLE", crate::gcs::PLANE_TAKEOFF_ALT] {
+            let _ = self.read_param_from(v, name);
+        }
+    }
+
     pub(crate) fn ask_q_enable(&self, sys: u8) -> Option<f64> {
         let v = self.fleet_target(sys).ok()?;
         self.read_param_from(&v, "Q_ENABLE").map(|(_, q)| q)
@@ -4674,13 +4744,14 @@ impl Gcs {
 }
 
 /// A fleet member's kind from its latest heartbeat (and `Q_ENABLE` when its
-/// parameters were loaded).
+/// parameters were loaded, or it said so itself: see [`PlaneFacts`]).
 fn entry_kind(e: &Entry, mav_type: u32) -> Kind {
     let q = e
         .params
         .as_ref()
         .and_then(|p| p.get("Q_ENABLE"))
-        .map(|p| p.value);
+        .map(|p| p.value)
+        .or(e.plane.q_enable.filter(|_| e.is_ardupilot_plane()));
     Kind::new(e.firmware, e.class, mav_type, q).with_flavor(e.state.telemetry.flavor)
 }
 
