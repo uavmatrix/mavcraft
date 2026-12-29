@@ -4298,6 +4298,17 @@ impl Gcs {
     }
 
     fn arm_to(&self, job: u64, v: &Target, arm: bool) -> Result<(), Error> {
+        // An ArduPlane still in TAKEOFF from its last flight enters the mode
+        // again first: the takeoff that starts with the arm is a new one.
+        if arm && v.fw == Firmware::ArduPilot && v.class == VehicleClass::Plane {
+            let stale = self
+                .fleet_tel(v.sys)
+                .and_then(|t| autopilot::mode_before_plane_takeoff(t.armed, &t.mode));
+            if let Some(m) = stale {
+                self.mode_to(job, v, m)?;
+                self.mode_to(job, v, "TAKEOFF")?;
+            }
+        }
         self.command_to(
             job,
             v,

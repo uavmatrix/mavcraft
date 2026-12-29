@@ -7,7 +7,8 @@
 //!   - Plane 2 (a second link): the fleet Takeoff action arms it and takes
 //!     it off at its own height.
 //!   - Both are then disarmed in TAKEOFF mode and taken off again, higher:
-//!     each must climb to the new height.
+//!     each must climb to the new height. Plane 2 once more with the plain
+//!     Arm, which starts a takeoff in that mode.
 //!
 //! Runs with `ARDUPILOT_SITL_PLANE` (an `arduplane` binary). Without it, skips.
 
@@ -270,5 +271,27 @@ fn ardupilot_plane_takeoff_sitl() {
         gcs.fleet()
             .iter()
             .any(|v| v.sysid == 2 && v.armed && v.alt_rel > 77.0 && v.mode == "TAKEOFF")
+    });
+
+    // The same with the plain Arm: a plane armed in TAKEOFF takes off at once,
+    // so the mode is entered again before the arm. Plane 2, the Arm button:
+    // 85 m before, 100 m now.
+    gcs.arm(false, true).expect("force disarm plane 2 again");
+    down(2);
+    wait_until("TKOFF_ALT 100 on plane 2", Duration::from_secs(30), || {
+        gcs.set_param("TKOFF_ALT", 100.0).is_ok()
+    });
+    let t0 = Instant::now();
+    while let Err(e) = gcs.arm(true, false) {
+        assert!(
+            t0.elapsed() < Duration::from_secs(120),
+            "arm plane 2 again: {e:?}"
+        );
+        sleep(Duration::from_secs(2));
+    }
+    wait_until("plane 2 climbs past 92 m", Duration::from_secs(120), || {
+        gcs.fleet()
+            .iter()
+            .any(|v| v.sysid == 2 && v.armed && v.alt_rel > 92.0 && v.mode == "TAKEOFF")
     });
 }

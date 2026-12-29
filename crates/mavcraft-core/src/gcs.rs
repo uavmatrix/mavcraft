@@ -2603,6 +2603,9 @@ impl Gcs {
     }
 
     pub fn arm(&self, arm: bool, force: bool) -> Result<(), Error> {
+        if arm {
+            self.reenter_plane_takeoff()?;
+        }
         let magic = if force { 21196.0 } else { 0.0 };
         let r = self.command_long(
             MavCmd::MAV_CMD_COMPONENT_ARM_DISARM,
@@ -2621,6 +2624,24 @@ impl Gcs {
             }
             r => r,
         }
+    }
+
+    /// Before arming an ArduPlane that still stands in TAKEOFF from its last
+    /// flight: leave the mode and enter it again, so that the takeoff that
+    /// starts with the arm is a new one (see
+    /// [`autopilot::mode_before_plane_takeoff`]). Nothing is armed when the
+    /// plane can't be put back in TAKEOFF.
+    fn reenter_plane_takeoff(&self) -> Result<(), Error> {
+        let kind = self.vehicle_kind();
+        if kind.firmware != Firmware::ArduPilot || kind.class != VehicleClass::Plane {
+            return Ok(());
+        }
+        let t = self.telemetry();
+        if let Some(m) = autopilot::mode_before_plane_takeoff(t.armed, &t.mode) {
+            self.set_mode_on(kind, m)?;
+            self.set_mode_on(kind, "TAKEOFF")?;
+        }
+        Ok(())
     }
 
     /// The active vehicle's kind (firmware, class, VTOL), read from one
