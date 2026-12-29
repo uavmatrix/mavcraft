@@ -9,7 +9,7 @@ import { fmtDistance } from "../lib/geo";
 import { useVehicleHomeKey } from "../lib/homeItem";
 import { groundElevation } from "../lib/offline";
 import { niceStep } from "../lib/heightChart";
-import { computeProfile, inFrame, useProfileCursor, useProfilePrefs, type Profile, type ProfileFrame } from "../lib/terrainProfile";
+import { computeProfile, inFrame, useFlightKey, useProfileCursor, useProfilePrefs, type Profile, type ProfileFrame } from "../lib/terrainProfile";
 import { fmtNum, fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { useApp } from "../lib/store";
 import { legClearance, lowSamples, topsFor, useBuildingTops } from "../lib/clearance";
@@ -40,7 +40,8 @@ export function TerrainProfile({ items, onSelect }: { items: MissionItem[]; onSe
     return () => ro.disconnect();
   }, []);
 
-  // Recompute after edits settle; a newer run wins.
+  // Recompute after edits settle; a newer run wins. Also for another vehicle: it may fly home and to a landing another way.
+  const flight = useFlightKey();
   const turn = useRef(0);
   useEffect(() => {
     const my = ++turn.current;
@@ -53,7 +54,7 @@ export function TerrainProfile({ items, onSelect }: { items: MissionItem[]; onSe
       }
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [items, minClearance, provider, vHome]);
+  }, [items, minClearance, provider, vHome, flight]);
 
   useEffect(() => () => useProfileCursor.setState({ at: null }), []);
 

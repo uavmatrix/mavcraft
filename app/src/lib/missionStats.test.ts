@@ -304,6 +304,19 @@ describe("heightOverGround", () => {
     expect(h.min).toBeCloseTo(15);
     expect(h.max).toBeCloseTo(30);
   });
+  it("counts the level flight a copter makes to a landing", () => {
+    // The landing is on ground 40 m higher than home: flown to at 30 m over home, 10 m inside it.
+    const items = [home(), takeoff(30), wp(0, 0, 30), item(21, { ...at(300, 0) })];
+    const g = (lat: number) => (lat > at(250, 0).x ? 625 : 585);
+    const of = (copter: boolean) => {
+      const v = routeVertices(items, copter);
+      const s = sampleRoute(v, 20);
+      return heightOverGround(buildProfile(v, s, s.map((x) => g(x.lat)), v.map((x) => g(x.lat)), 20))!;
+    };
+    expect(of(true).min).toBeCloseTo(-10);
+    // A plane's glide down to it is left out as before.
+    expect(of(false).min).toBeCloseTo(30);
+  });
   it("is null without ground data", () => {
     expect(heightOverGround(null)).toBeNull();
   });

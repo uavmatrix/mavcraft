@@ -14,6 +14,7 @@ import { vehicleSpeeds } from "./missionStats";
 import { paramValue, type Params } from "./paramNames";
 import { definePrefs } from "./prefs";
 import { useApp } from "./store";
+import { currentVehicle, useSurveyPrefs } from "./surveyState";
 
 export type ProfileFrame = "amsl" | "rel" | "agl";
 
@@ -42,8 +43,31 @@ export interface Vertex {
   d: number;
   /** The leg into this vertex ends in a landing. */
   land: boolean;
-  /** Flown to level, at the sea-level height of the vertex before (keepsHeight): `z` and `frame` are that one's, and the row's own height changes nothing. */
+  /** Flown to level, at the sea-level height of the vertex before (keepsHeight, levelLanding): `z` and `frame` are that one's, and the row's own height changes nothing. */
   holds?: boolean;
+}
+
+/**
+ * Whether the vehicle flies to a Land row with a place at the height it has
+ * and only comes down over it, as copters do (ArduCopter: "fly to that
+ * location at current altitude"; PX4: "ignoring waypoint altitude"), where a
+ * plane glides down to it. With no vehicle connected: the one Plan is set to
+ * plan for.
+ */
+export function landsLevel(): boolean {
+  const { v, connected } = currentVehicle();
+  return v ? v.family === "multirotor" : connected && useApp.getState().t?.class === "copter";
+}
+
+/**
+ * A landing flown to level: a VTOL landing (ArduPlane and PX4 aim for the
+ * height they have), and a copter's Land (`copter`: landsLevel). Not a
+ * copter's in a terrain frame, where ArduCopter keeps the height over the
+ * ground it has.
+ */
+export function levelLanding(it: MissionItem, copter: boolean): boolean {
+  if (it.command === 85 /* NAV_VTOL_LAND */) return true;
+  return copter && it.command === CMD.NAV_LAND && !TERRAIN_FRAMES.has(it.frame);
 }
 
 export interface Sample {
@@ -54,8 +78,9 @@ export interface Sample {
   to: number;
 }
 
-/** The route's corners: home, then every item it flies to (not a camera target; a takeoff or VTOL takeoff without one climbs at the previous spot). */
-export function routeVertices(items: MissionItem[]): Vertex[] {
+/** The route's corners: home, then every item it flies to (not a camera target; a takeoff or VTOL takeoff without one climbs at the previous spot).
+ *  `copter`: a Land row is flown to at the height before it (landsLevel); what matters only for the heights. */
+export function routeVertices(items: MissionItem[], copter = false): Vertex[] {
   const out: Vertex[] = [];
   const home = items[0];
   if (home && (home.x !== 0 || home.y !== 0)) out.push({ seq: 0, lat: home.x, lon: home.y, z: 0, frame: 3, d: 0, land: false });
@@ -68,7 +93,7 @@ export function routeVertices(items: MissionItem[]): Vertex[] {
     else if ((it.command === CMD.NAV_TAKEOFF || it.command === 84) /* NAV_VTOL_TAKEOFF */ && prev) [lat, lon] = [prev.lat, prev.lon];
     else continue;
     const d = prev ? prev.d + distanceM(prev.lat, prev.lon, lat, lon) : 0;
-    if (prev && keepsHeight(it)) out.push({ seq: i, lat, lon, z: prev.z, frame: prev.frame, d, land: false, holds: true });
+    if (prev && (keepsHeight(it) || levelLanding(it, copter))) out.push({ seq: i, lat, lon, z: prev.z, frame: prev.frame, d, land: isLanding(it), holds: true });
     else out.push({ seq: i, lat, lon, z: it.z, frame: it.frame, d, land: isLanding(it) });
   }
   return out;
@@ -160,11 +185,17 @@ export function returnFlight(s: FlownBy = useApp.getState()): ReturnFlight | nul
   return { alt: own !== undefined && own <= 0 ? null : m.rtlAlt, slope: m.fixedWing && ardu };
 }
 
-/** The same as text, to check the ground again when the vehicle or its return height changes. */
+/** The same as text, with how it flies to a landing, to check the ground again when the vehicle, its return height or the vehicle planned for changes. */
 export const returnFlightKey = (s?: FlownBy): string => {
   const r = returnFlight(s);
-  return r ? `${r.alt},${r.slope}` : "";
+  return `${r ? `${r.alt},${r.slope}` : ""}|${landsLevel()}`;
 };
+
+/** returnFlightKey for a component: it also follows the vehicle picked to plan for while none is connected. */
+export function useFlightKey(): string {
+  useSurveyPrefs((p) => p.planFor);
+  return useApp(returnFlightKey);
+}
 
 /** Combine the route with ground heights. `ground[i]` belongs to `samples[i]`; `vertexGround[k]` to vertex k. */
 export function buildProfile(
@@ -210,14 +241,14 @@ export function buildProfile(
     if (a.amsl === null || b.amsl === null) return null;
     return a.amsl + (b.amsl - a.amsl) * f;
   });
-  // Warnings: skip the climb out of home and the descent into a landing.
+  // Warnings: skip the climb out of home and the descent into a landing (not the level flight to one).
   const warnings: Profile["warnings"] = [];
   const firstAir = vertices[0]?.seq === 0 ? 2 : 1;
   for (let i = 0; i < samples.length; i++) {
     const s = samples[i];
     const p = planned[i];
     const g = ground[i];
-    if (s.to < firstAir || vx[s.to].land || p === null || g === null) continue;
+    if (s.to < firstAir || (vx[s.to].land && !vx[s.to].holds) || p === null || g === null) continue;
     const c = p - g;
     if (c >= minClearance) continue;
     const seq = vx[s.to].seq;
@@ -286,14 +317,15 @@ export async function looksProfile(items: MissionItem[], elev: (lat: number, lon
 
 /** Fetch ground heights and build the profile. `elev` is offline.groundElevation (injected for tests).
  *  A home row without a spot (planned with no drone) is the vehicle's home once it has one.
- *  `ret`: how the vehicle flies home on a Return row (null: not checked). */
+ *  `ret`: how the vehicle flies home on a Return row (null: not checked). `copter`: it flies to a Land row level (landsLevel). */
 export async function computeProfile(
   items: MissionItem[],
   minClearance: number,
   elev: (lat: number, lon: number) => Promise<number | null>,
   ret: ReturnFlight | null = returnFlight(),
+  copter = landsLevel(),
 ): Promise<Profile | null> {
-  const v = routeVertices(withVehicleHome(items));
+  const v = routeVertices(withVehicleHome(items), copter);
   if (v.length < 2) return null;
   const samples = sampleRoute(v, stepFor(v[v.length - 1].d));
   const ground = await Promise.all(samples.map((s) => elev(s.lat, s.lon).catch(() => null)));
@@ -338,14 +370,15 @@ export async function computeProfile(
  * The first leg that runs into the ground (planned altitude below the
  * terrain), from home on: its mission row, how far below, and where. Null
  * when none does, or when heights aren't known. The climb out of home and the
- * descent into a landing don't count (see buildProfile). `ret`: as for computeProfile.
+ * descent into a landing don't count (see buildProfile). `ret`, `copter`: as for computeProfile.
  */
 export async function firstGroundHit(
   items: MissionItem[],
   elev: (lat: number, lon: number) => Promise<number | null>,
   ret: ReturnFlight | null = returnFlight(),
+  copter = landsLevel(),
 ): Promise<{ seq: number; clearance: number } | null> {
-  const p = await computeProfile(items, 0, elev, ret).catch(() => null);
+  const p = await computeProfile(items, 0, elev, ret, copter).catch(() => null);
   const w = p && [p, ...(p.jumps ?? [])].flatMap((x) => x.warnings)[0];
   return w ? { seq: w.seq, clearance: w.clearance } : null;
 }

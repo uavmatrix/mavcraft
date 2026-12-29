@@ -14,7 +14,7 @@ import { groundElevation, importedSets, useOffline } from "../../lib/offline";
 import { live, useApp } from "../../lib/store";
 import { loadKeys, useKeys, useMap3d } from "../../lib/map3d";
 import { useVehicleHomeKey } from "../../lib/homeItem";
-import { computeProfile, type Profile } from "../../lib/terrainProfile";
+import { computeProfile, useFlightKey, type Profile } from "../../lib/terrainProfile";
 import { fleetLive, useFleet, vehicleColor, vehicleName } from "../../lib/fleet";
 import { frameIcon, vehicleIconSvg } from "../vehicleIcon";
 import { newHudSmooth, stepHudSmooth } from "../../lib/hudSmooth";
@@ -263,6 +263,7 @@ export default function SynthView({ asCamera = false, onReady }: Props) {
 
   // The mission, as on the 3D map.
   const vHome = useVehicleHomeKey();
+  const flight = useFlightKey();
   useEffect(() => {
     let gone = false;
     const timer = window.setTimeout(async () => {
@@ -276,7 +277,7 @@ export default function SynthView({ asCamera = false, onReady }: Props) {
       gone = true;
       window.clearTimeout(timer);
     };
-  }, [mission, provider, p.mission, vHome]);
+  }, [mission, provider, p.mission, vHome, flight]);
 
   if (failed) return null;
   return (

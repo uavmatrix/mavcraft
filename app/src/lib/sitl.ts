@@ -670,7 +670,7 @@ export function prepareSimPlan(plan: MissionItem[], cls: SimClass | null, autopi
     const key = cls === "vtol" && autopilot !== "px4" ? "sim.addedTakeoffVtol" : cls === "plane" || cls === "vtol" ? "sim.addedTakeoffPlane" : "sim.addedTakeoff";
     app.toast("info", i18n.t(key, { alt: out[1].z }));
   }
-  // The flight home after a Return row as the simulated vehicle flies it, with its autopilot's defaults
+  // The flight home after a Return row and to a landing as the simulated vehicle flies them, with its autopilot's defaults
   // (ArduPlane's RTL altitude is 100 m): not as one that happens to be connected.
   const plane = cls === "plane" || cls === "vtol";
   const ret = returnFlight({
@@ -679,7 +679,7 @@ export function prepareSimPlan(plan: MissionItem[], cls: SimClass | null, autopi
     t: { firmware: autopilot, class: plane ? "plane" : "copter" },
     profile: null,
   });
-  void firstGroundHit(out, groundElevation, ret).then((hit) => {
+  void firstGroundHit(out, groundElevation, ret, cls === "multirotor" || cls === "heli").then((hit) => {
     if (hit) useApp.getState().toast("warn", i18n.t("sim.intoTerrain", { n: hit.seq, m: Math.max(1, Math.round(-hit.clearance)) }));
   });
   return out;

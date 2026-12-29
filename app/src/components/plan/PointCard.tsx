@@ -170,7 +170,8 @@ function Editor({ i, it, p, surface, more, onMore }: { i: number; it: MissionIte
   const agl = useLowLegs((s) => {
     if (s.mission?.[i] !== it || !s.profile) return null;
     const k = s.profile.vertices.findIndex((v) => v.seq === i);
-    if (k < 0) return null;
+    // Not for a row flown to at the height before it (a copter's landing): its own altitude doesn't set that height.
+    if (k < 0 || s.profile.vertices[k].holds) return null;
     let at = -1;
     s.profile.samples.forEach((x, j) => x.to === k && (at = j));
     const [g, a] = at < 0 ? [null, null] : [s.profile.ground[at], s.profile.planned[at]];
