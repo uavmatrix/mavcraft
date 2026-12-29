@@ -13,8 +13,6 @@ import { core, isCoreError } from "../../../lib/core";
 import {
   axisOf,
   fieldValue,
-  forgetRunningHarmonics,
-  harmonicsNeedReboot,
   harmonicsOf,
   loggingNeedsReboot,
   markLoggingReboot,
@@ -22,7 +20,6 @@ import {
   MODE,
   notchApi,
   notchMarks,
-  noteRunningHarmonics,
   PREFIX,
   toDb,
   useNotch,
@@ -39,6 +36,7 @@ import {
 import { useReview } from "../../../lib/review";
 import { useApp } from "../../../lib/store";
 import { onRebootSent } from "../../../lib/rebootWatch";
+import { harmonicsNeedReboot, useFrameBoot } from "../../../lib/frameReboot";
 import { edit, openReview, useTune } from "../../../lib/tuneStore";
 import { Lead } from "../common";
 import { PendingBar, ReviewDialog } from "./TuneControls";
@@ -130,8 +128,7 @@ function useNotchReboot(reread: boolean) {
 }
 
 // A reboot sent to a drone from anywhere in this window (this page, Tools,
-// the Vehicle drawer) starts its batch logging and its new harmonics: stop
-// asking for one.
+// the Vehicle drawer) starts its batch logging: stop asking for one.
 onRebootSent((sent) => {
   const sysid = useApp.getState().t?.sysid;
   sent.then(
@@ -139,8 +136,6 @@ onRebootSent((sent) => {
       const st = useNotch.getState();
       const next = markLoggingReboot(st.loggingRebootFor, sysid, false);
       if (next !== st.loggingRebootFor) st.set({ loggingRebootFor: next });
-      const running = forgetRunningHarmonics(st.runningHarmonics, sysid);
-      if (running !== st.runningHarmonics) st.set({ runningHarmonics: running });
     },
     () => {},
   );
@@ -786,19 +781,12 @@ function Settings({ a, draft }: { a: Analysis; draft: NotchParams }) {
   const { rebooting, reboot } = useNotchReboot(true);
   const sugg = a.suggestion?.notch;
   const setField = (f: NotchField, v: number) => set({ draft: withField(draft, f, v) });
-  // The harmonics are set up at boot: after they change (written here, undone,
-  // or changed on another page meanwhile), the vehicle runs the old ones until it reboots.
-  const running = useNotch((s) => s.runningHarmonics);
-  const stored = veh?.enable ? veh.hmncs : undefined;
-  const needsReboot = harmonicsNeedReboot(running, sysid, stored);
-  const seen = useRef<{ sysid: number | undefined; stored: number | undefined }>({ sysid, stored });
-  useEffect(() => {
-    const was = seen.current;
-    seen.current = { sysid, stored };
-    if (was.sysid === sysid && was.stored !== undefined && stored !== undefined && was.stored !== stored) {
-      set({ runningHarmonics: noteRunningHarmonics(useNotch.getState().runningHarmonics, sysid, was.stored) });
-    }
-  }, [sysid, stored, set]);
+  // The harmonics are set up at boot: once the stored ones differ from what the
+  // vehicle booted with (written here or on any other page, in any window), it
+  // runs the old ones until it restarts (lib/frameReboot.ts follows that).
+  const paramsOf = useApp((s) => s.paramsOf);
+  const booted = useFrameBoot((s) => (paramsOf === null ? undefined : s.booted[paramsOf]));
+  const needsReboot = harmonicsNeedReboot(booted, veh?.enable ? veh.hmncs : undefined);
 
   const stage = () => {
     for (const [n, v] of plan.values) edit(n, v);

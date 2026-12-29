@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { bootValues, noteParamChanged, noteParamsLoaded, noteRestarted, noteVehicleKind, pendingFrameParams, resetFrameBoot, trackReboot, useFrameBoot } from "./frameReboot";
+import { bootValues, harmonicsNeedReboot, noteParamChanged, noteParamsLoaded, noteRestarted, noteVehicleKind, pendingFrameParams, resetFrameBoot, trackReboot, useFrameBoot } from "./frameReboot";
 
 const p = (v: Record<string, number>) => Object.fromEntries(Object.entries(v).map(([k, value]) => [k, { value }]));
 const pending = (sysid: number, params: Record<string, number>) => pendingFrameParams(useFrameBoot.getState().booted[sysid], p(params));
@@ -157,5 +157,57 @@ describe("a restart the app didn't send", () => {
     noteRestarted(1);
     noteParamsLoaded(1, p({ Q_FRAME_CLASS: 2, SCHED_LOOP_RATE: 400 }));
     expect(pending(1, { Q_FRAME_CLASS: 2, SCHED_LOOP_RATE: 400 })).toEqual(["Q_FRAME_CLASS"]);
+  });
+});
+
+describe("new notch harmonics need a reboot", () => {
+  const needs = (sysid: number, stored: number | undefined) => harmonicsNeedReboot(useFrameBoot.getState().booted[sysid], stored);
+
+  it("from a change on any page until the vehicle restarts, however it does", async () => {
+    resetFrameBoot();
+    noteParamsLoaded(1, p({ INS_HNTCH_HMNCS: 1 }));
+    expect(needs(1, 1)).toBe(false);
+    // Not a frame change: no frame toast, nothing in the frame notice.
+    expect(noteParamChanged(1, "INS_HNTCH_HMNCS", 1, 3)).toBe(false);
+    expect(pending(1, { INS_HNTCH_HMNCS: 3 })).toEqual([]);
+    expect(needs(1, 3)).toBe(true);
+    // Changed again, and read again: it still runs the first value.
+    noteParamChanged(1, "INS_HNTCH_HMNCS", 3, 7);
+    noteParamsLoaded(1, p({ INS_HNTCH_HMNCS: 7 }));
+    expect(needs(1, 7)).toBe(true);
+    // Put back: it stores what it runs.
+    expect(needs(1, 1)).toBe(false);
+    // A power cycle or a reboot from another ground station: its next list is what it runs.
+    noteRestarted(1);
+    expect(needs(1, 7)).toBe(false);
+    noteParamsLoaded(1, p({ INS_HNTCH_HMNCS: 7 }));
+    expect(needs(1, 7)).toBe(false);
+    // And a reboot sent from the app, once accepted.
+    noteParamChanged(1, "INS_HNTCH_HMNCS", 7, 3);
+    expect(needs(1, 3)).toBe(true);
+    const ok = Promise.resolve();
+    trackReboot(ok, 1, p({ INS_HNTCH_HMNCS: 3 }));
+    await ok;
+    await Promise.resolve();
+    expect(needs(1, 3)).toBe(false);
+  });
+
+  it("from the first change seen when the list was read before the notch was on", () => {
+    resetFrameBoot();
+    noteParamsLoaded(2, p({ INS_HNTCH_ENABLE: 1 }));
+    noteParamChanged(2, "INS_HNTCH_HMNCS", 3, 7);
+    expect(needs(2, 7)).toBe(true);
+    expect(needs(2, undefined)).toBe(false);
+  });
+
+  it("not for another vehicle, or another kind of vehicle behind the same id", () => {
+    resetFrameBoot();
+    noteVehicleKind(4, "ardupilot:copter");
+    noteParamsLoaded(4, p({ INS_HNTCH_HMNCS: 1 }));
+    noteParamChanged(4, "INS_HNTCH_HMNCS", 1, 3);
+    expect(needs(5, 3)).toBe(false);
+    expect(noteVehicleKind(4, "ardupilot:plane")).toBe(true);
+    noteParamsLoaded(4, p({ INS_HNTCH_HMNCS: 3 }));
+    expect(needs(4, 3)).toBe(false);
   });
 });

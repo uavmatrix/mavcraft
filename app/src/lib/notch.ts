@@ -261,29 +261,6 @@ export function loggingNeedsReboot(rebootFor: number[], sysid: number | undefine
   return known && todo.length === 0 && sysid !== undefined && rebootFor.includes(sysid);
 }
 
-/**
- * ArduPilot sets its harmonic filters up at boot: a new INS_HNTCH_HMNCS is
- * stored at once but used only after a reboot. `running` keeps, per drone, the
- * harmonics it had before this page first changed them since its last reboot.
- * Notes the value `now` for `sysid` unless one is noted already. Pure.
- */
-export function noteRunningHarmonics(running: Record<number, number>, sysid: number | undefined, now: number | undefined): Record<number, number> {
-  if (sysid === undefined || now === undefined || running[sysid] !== undefined) return running;
-  return { ...running, [sysid]: now };
-}
-
-/** `running` without `sysid`: it rebooted, so it runs what it stores. Pure. */
-export function forgetRunningHarmonics(running: Record<number, number>, sysid: number | undefined): Record<number, number> {
-  if (sysid === undefined || running[sysid] === undefined) return running;
-  const { [sysid]: _gone, ...rest } = running;
-  return rest;
-}
-
-/** Whether the drone stores other harmonics (`now`) than it runs with until its next reboot. Pure. */
-export function harmonicsNeedReboot(running: Record<number, number>, sysid: number | undefined, now: number | undefined): boolean {
-  return sysid !== undefined && now !== undefined && running[sysid] !== undefined && running[sysid] !== now;
-}
-
 /** `list` with `sysid` added (`on`) or taken out. Pure. */
 export function markLoggingReboot(list: number[], sysid: number | undefined, on: boolean): number[] {
   if (sysid === undefined) return list;
@@ -312,8 +289,6 @@ interface NotchStore {
   /** Drones whose logging was set up here and still need a reboot to start
    *  batch logging (INS_LOG_BAT_* take effect at boot). */
   loggingRebootFor: number[];
-  /** Per drone, the harmonics it runs with until its next reboot (see `noteRunningHarmonics`). */
-  runningHarmonics: Record<number, number>;
   set: (p: Partial<NotchStore>) => void;
 }
 
@@ -327,6 +302,5 @@ export const useNotch = create<NotchStore>((set) => ({
   axis: "rp",
   logX: false,
   loggingRebootFor: [],
-  runningHarmonics: {},
   set: (p) => set(p),
 }));

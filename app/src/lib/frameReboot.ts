@@ -17,6 +17,9 @@
 // as booted too, except for values written in between. Kept in localStorage, so every
 // window (a popped-out Motor test too) sees the same; the main window starts
 // each session afresh.
+//
+// The harmonic notch's harmonics (INS_HNTCH_HMNCS, any ArduPilot vehicle) are
+// boot-only too and are followed here the same way, for Setup › Notch.
 import { create } from "zustand";
 
 /** Parameters that ArduPlane reads only at boot to build the VTOL motors. */
@@ -26,18 +29,24 @@ export const FRAME_BOOT_PARAMS = ["Q_FRAME_CLASS", "Q_FRAME_TYPE", "Q_TILT_TYPE"
  *  and the loop rate. Until the reboot the old values still run. */
 export const VTOL_BOOT_PARAMS = ["Q_ENABLE", "Q_TILT_ENABLE", "Q_TAILSIT_ENABLE", "Q_M_PWM_TYPE", "SCHED_LOOP_RATE"] as const;
 const ALL_BOOT_PARAMS: readonly string[] = [...FRAME_BOOT_PARAMS, ...VTOL_BOOT_PARAMS];
+/** The harmonic notch's harmonics: ArduPilot sets its filters up at boot, so a
+ *  new value is stored at once and used after a reboot. Followed the same way
+ *  (any page, any window, restarts), but asked for on Setup › Notch only: not
+ *  in the frame notice or its toast. */
+export const NOTCH_HARMONICS = "INS_HNTCH_HMNCS";
+const FOLLOWED: readonly string[] = [...ALL_BOOT_PARAMS, NOTCH_HARMONICS];
 
 type Values = Record<string, number>;
 type Params = Record<string, { value: number } | undefined>;
 
-const isBootParam = (name: string) => ALL_BOOT_PARAMS.includes(name);
+const isBootParam = (name: string) => FOLLOWED.includes(name);
 /** Only the frame itself changed (the motor test would spin the old frame's motors). */
 export const onlyFrameParams = (names: string[]) => names.every((n) => (FRAME_BOOT_PARAMS as readonly string[]).includes(n));
 
 /** The boot-only frame values present in `params`. */
 export function bootValues(params: Params): Values {
   const out: Values = {};
-  for (const n of ALL_BOOT_PARAMS) {
+  for (const n of FOLLOWED) {
     const v = params[n]?.value;
     if (v !== undefined) out[n] = v;
   }
@@ -51,6 +60,12 @@ export function pendingFrameParams(booted: Values | undefined, params: Params): 
     const now = params[n]?.value;
     return now !== undefined && booted[n] !== undefined && now !== booted[n];
   });
+}
+
+/** Whether the vehicle stores other harmonics for its notch (`stored`) than it booted with, so runs the old ones until a reboot. */
+export function harmonicsNeedReboot(booted: Values | undefined, stored: number | undefined): boolean {
+  const was = booted?.[NOTCH_HARMONICS];
+  return was !== undefined && stored !== undefined && was !== stored;
 }
 
 type Booted = Record<number, Values>;
@@ -167,7 +182,7 @@ export function noteParamsLoaded(sysid: number | null, params: Params) {
 /**
  * A parameter changed on the vehicle (written from any page, the wizard, the
  * assistant or a file). Returns true when this write is what makes a reboot
- * needed (so the caller can say so once).
+ * needed for the frame (so the caller can say so once).
  */
 export function noteParamChanged(sysid: number | null, name: string, before: number | undefined, after: number): boolean {
   if (sysid === null || !isBootParam(name) || before === undefined) return false;
@@ -176,7 +191,7 @@ export function noteParamChanged(sysid: number | null, name: string, before: num
   const booted = useFrameBoot.getState().booted[sysid] ?? {};
   const was = booted[name] ?? before;
   if (booted[name] === undefined) setBooted(sysid, { ...booted, [name]: before });
-  return before === was && after !== was;
+  return ALL_BOOT_PARAMS.includes(name) && before === was && after !== was;
 }
 
 /**
