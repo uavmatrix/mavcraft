@@ -703,7 +703,8 @@ export function batteryParams(params: Params, firmware: string | null | undefine
 /**
  * Lowest and highest height over the ground along the route, from the terrain
  * profile. The lowest skips the climb out of home and the descent into a
- * landing, like the profile's clearance warnings.
+ * landing (not the level flight a copter makes to one), like the profile's
+ * clearance warnings.
  */
 export function heightOverGround(p: Profile | null): { min: number; max: number } | null {
   if (!p) return null;
@@ -716,7 +717,8 @@ export function heightOverGround(p: Profile | null): { min: number; max: number 
     if (a === null || g === null) return;
     const h = a - g;
     max = Math.max(max, h);
-    if (s.to >= firstAir && !p.vertices[s.to]?.land) min = Math.min(min, h);
+    const v = p.vertices[s.to];
+    if (s.to >= firstAir && !(v?.land && !v.holds)) min = Math.min(min, h);
   });
   if (!isFinite(max)) return null;
   return { min: isFinite(min) ? min : max, max };
