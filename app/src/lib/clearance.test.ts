@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MissionItem } from "./core";
-import { computeProfile } from "./terrainProfile";
+import { COPTER_RETURN, computeProfile, firstGroundHit, returnFlight } from "./terrainProfile";
 import { legClearance, lowLegAt, lowestClearance, lowSamples, obstacles, samplesKey, topsFor } from "./clearance";
 
 const it_ = (command: number, frame: number, x: number, y: number, z: number): MissionItem => ({ seq: 0, frame, command, param1: 0, param2: 0, param3: 0, param4: 0, x, y, z });
@@ -179,5 +179,95 @@ describe("the leg a jump flies back", () => {
   it("gives way to the route's own leg on a row both lead to", () => {
     const leg = { seq: 2, fromSeq: 1, clearance: 5, d: 0, lat: 0, lon: 0, by: "terrain" as const, fix: null };
     expect(lowLegAt([leg, { ...leg, fromSeq: 5, jump: true }], 2)).toBe(leg);
+  });
+});
+
+describe("the flight home after a Return row", () => {
+  // Round the hill on the way out; the straight way home from row 5 goes over it.
+  const at = (lat: number, lon: number, z: number) => ({ ...wp(lon, z), x: lat });
+  const hill = async (lat: number, lon: number) => 100 + (Math.abs(lat - 60) < 0.0005 && Math.abs(lon - 10.003) < 0.001 ? 60 : 0);
+  const out = [home, takeoff, wp(10.001, 50), at(60.002, 10.001, 50), at(60.002, 10.005, 50), wp(10.005, 50)];
+  const rtl = it_(20, 2, 0, 0, 0);
+  const plan = [...out, rtl];
+  const low = async (items: MissionItem[], min: number, ret = COPTER_RETURN) => legClearance((await computeProfile(items, min, hill, ret))!, null, min, (s) => items[s].z);
+
+  it("is checked against the ground: a copter comes back level at the height it has", async () => {
+    expect(await low(out, 20)).toEqual([]);
+    const p = (await computeProfile(plan, 20, hill, COPTER_RETURN))!;
+    const [leg, ...more] = legClearance(p, null, 20, (s) => plan[s].z);
+    expect(more).toEqual([]);
+    expect(leg).toMatchObject({ fromSeq: 5, seq: 6, jump: true, ret: true, by: "terrain" });
+    expect(leg.clearance).toBeCloseTo(-10);
+    expect(lowestClearance(p, null)).toBeCloseTo(-10);
+    expect(await firstGroundHit(plan, hill)).toMatchObject({ seq: 6 });
+    // Flown level, all the way to over home: 50 m above it.
+    const [home_] = p.jumps!;
+    expect([home_.planned[0], home_.planned.at(-1)]).toEqual([150, 150]);
+    expect(home_.vertices.map((v) => [v.seq, v.lat, v.lon])).toEqual([
+      [5, 60, 10.005],
+      [6, 60, 10],
+    ]);
+    // The route itself is as long as before, and its own legs as clear.
+    expect(p.total).toBe((await computeProfile(out, 20, hill))!.total);
+    expect(p.warnings).toEqual([]);
+    // The fix raises the row the vehicle comes home from, never the Return row.
+    expect(leg.fix).toEqual({ seq: 5, z: 80 });
+    expect(await low(plan.map((x, i) => (i === 5 ? { ...x, z: 80 } : x)), 20)).toEqual([]);
+  });
+
+  it("climbs to the return height first when that is higher", async () => {
+    // RTL_ALT 100 m: over the hill with 40 m to spare.
+    const high = { alt: 100, slope: false };
+    expect(await low(plan, 20, high)).toEqual([]);
+    const p = (await computeProfile(plan, 50, hill, high))!;
+    expect(p.jumps![0].ret).toEqual({ lift: 50 });
+    expect(p.jumps![0].planned[0]).toBe(200);
+    // 10 m short of 50: the row must come up past the return height by that much.
+    const [leg] = legClearance(p, null, 50, (s) => plan[s].z).filter((l) => l.ret);
+    expect(leg.clearance).toBeCloseTo(40);
+    expect(leg.fix).toEqual({ seq: 5, z: 110 });
+    expect((await low(plan.map((x, i) => (i === 5 ? { ...x, z: 110 } : x)), 50, high)).filter((l) => l.ret)).toEqual([]);
+    // No return height (ArduCopter's RTL_ALT 0, ArduPlane's -1): at the height it has.
+    expect((await low(plan, 20, { alt: null, slope: false })).map((l) => l.clearance)).toEqual([expect.closeTo(-10)]);
+  });
+
+  it("a plane in an ArduPilot mission flies straight to its return height over home", async () => {
+    const plane = { alt: 100, slope: true };
+    const up = (await computeProfile(plan, 20, hill, plane))!.jumps![0];
+    expect([up.planned[0], up.planned.at(-1)]).toEqual([150, 200]);
+    expect(up.ret).toEqual({ lift: 0 });
+    // Down from 120 m to 30 m over home: too close to the hill, which level flight would clear.
+    const down = plan.map((x, i) => (i >= 2 && i <= 5 ? { ...x, z: 120 } : x));
+    const [leg, ...more] = await low(down, 20, { alt: 30, slope: true });
+    expect(more).toEqual([]);
+    expect(leg).toMatchObject({ fromSeq: 5, seq: 6, ret: true });
+    expect(leg.clearance).toBeGreaterThan(0);
+    expect(leg.fix?.seq).toBe(5);
+    expect(await low(down.map((x, i) => (i === 5 ? { ...x, z: leg.fix!.z } : x)), 20, { alt: 30, slope: true })).toEqual([]);
+    expect(await low(down, 20, { alt: 30, slope: false })).toEqual([]);
+  });
+
+  it("is left out when it is not flown or has no height", async () => {
+    const jumps = async (items: MissionItem[], ret: typeof COPTER_RETURN | null = COPTER_RETURN) => (await computeProfile(items, 20, hill, ret))!.jumps;
+    // A rover or boat.
+    expect(await jumps(plan, null)).toBeUndefined();
+    // Landed before the Return row.
+    expect(await jumps([...out, it_(21, 3, 0, 0, 0), rtl])).toBeUndefined();
+    expect(await jumps([...out, it_(21, 3, 60, 10.006, 0), rtl])).toBeUndefined();
+    // Still over home.
+    expect(await jumps([home, takeoff, rtl, wp(10.005, 50)])).toBeUndefined();
+    // Planned with no drone: no home to come back to yet.
+    expect(await jumps([{ ...home, x: 0, y: 0 }, ...plan.slice(1)])).toBeUndefined();
+  });
+
+  it("takes the way home from the connected vehicle", () => {
+    const on = (firmware: string, cls: string) => ({ firmware, class: cls }) as never;
+    const none = { vehicleSeen: false, params: {}, t: null, profile: null };
+    expect(returnFlight(none)).toEqual({ alt: 15, slope: false });
+    expect(returnFlight({ ...none, vehicleSeen: true, t: on("ardupilot", "copter"), params: { RTL_ALT: { value: 3000 } } as never })).toEqual({ alt: 30, slope: false });
+    expect(returnFlight({ ...none, vehicleSeen: true, t: on("ardupilot", "plane"), params: { RTL_ALTITUDE: { value: 120 } } as never })).toEqual({ alt: 120, slope: true });
+    expect(returnFlight({ ...none, vehicleSeen: true, t: on("ardupilot", "plane"), params: { RTL_ALTITUDE: { value: -1 } } as never })).toEqual({ alt: null, slope: true });
+    expect(returnFlight({ ...none, vehicleSeen: true, t: on("px4", "copter"), params: { RTL_RETURN_ALT: { value: 40 } } as never })).toEqual({ alt: 40, slope: false });
+    expect(returnFlight({ ...none, vehicleSeen: true, t: on("ardupilot", "rover") })).toBeNull();
   });
 });

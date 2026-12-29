@@ -13,7 +13,7 @@ import { useApp } from "../../lib/store";
 import type { MissionItem } from "../../lib/core";
 import { groundElevation } from "../../lib/offline";
 import { useVehicleHomeKey, vehicleHomeKey } from "../../lib/homeItem";
-import { computeProfile, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
+import { computeProfile, returnFlightKey, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
 import { legClearance, topsFor, useBuildingTops, useLowLegs, type LegClearance } from "../../lib/clearance";
 import { useMap3d } from "../../lib/map3d";
 import { fmtNum, unitOf, useUnits } from "../../lib/units";
@@ -27,7 +27,7 @@ export const hitsGround = (legs: LegClearance[]) => legs.filter((l) => l.clearan
 export async function groundHits(mission: MissionItem[], waitMs = 3000): Promise<number | null> {
   if (useApp.getState().settings.elevationProvider === "off" || mission.length < 2) return 0;
   const low = useLowLegs.getState();
-  if (low.mission === mission && low.home === vehicleHomeKey()) return hitsGround(low.legs).length;
+  if (low.mission === mission && low.home === vehicleHomeKey() && low.ret === returnFlightKey()) return hitsGround(low.legs).length;
   const minClearance = useProfilePrefs.getState().minClearance;
   const timeout = new Promise<null>((r) => window.setTimeout(() => r(null), waitMs));
   const p = await Promise.race([computeProfile(mission, minClearance, groundElevation).catch(() => null), timeout]);
@@ -48,23 +48,25 @@ export function TerrainCheck() {
   const buildings = useMap3d((s) => s.buildings);
   // The last check and what it was made for: while a newer one runs, its legs still show, but
   // its fixes (heights and row numbers of the plan before the edit) are not offered.
-  const [checked, setChecked] = useState<{ profile: Profile; mission: MissionItem[]; minClearance: number; home: string } | null>(null);
+  const [checked, setChecked] = useState<{ profile: Profile; mission: MissionItem[]; minClearance: number; home: string; ret: string } | null>(null);
   const vHome = useVehicleHomeKey();
+  // How the vehicle flies home after a Return row: another vehicle, or another return height, is another flight to check.
+  const ret = useApp(returnFlightKey);
   const [open, setOpen] = useState(false);
-  const fresh = !!checked && checked.mission === mission && checked.minClearance === minClearance && checked.home === vHome;
+  const fresh = !!checked && checked.mission === mission && checked.minClearance === minClearance && checked.home === vHome && checked.ret === ret;
 
   // Recompute after edits settle; a newer run wins.
   useEffect(() => {
     let stale = false;
     const timer = window.setTimeout(async () => {
       const p = provider !== "off" && mission.length > 1 ? await computeProfile(mission, minClearance, groundElevation).catch(() => null) : null;
-      if (!stale) setChecked(p ? { profile: p, mission, minClearance, home: vHome } : null);
+      if (!stale) setChecked(p ? { profile: p, mission, minClearance, home: vHome, ret } : null);
     }, 200);
     return () => {
       stale = true;
       window.clearTimeout(timer);
     };
-  }, [mission, minClearance, provider, vHome]);
+  }, [mission, minClearance, provider, vHome, ret]);
 
   const profile = checked?.profile ?? null;
   const tops = useBuildingTops((st) => topsFor(profile, st, buildings));
@@ -73,10 +75,10 @@ export function TerrainCheck() {
     [checked, tops],
   );
   useEffect(() => {
-    if (fresh || !checked) useLowLegs.setState({ legs, mission: checked?.mission ?? null, home: checked?.home ?? "", profile: checked?.profile ?? null, tops });
+    if (fresh || !checked) useLowLegs.setState({ legs, mission: checked?.mission ?? null, home: checked?.home ?? "", ret: checked?.ret ?? "", profile: checked?.profile ?? null, tops });
   }, [legs, fresh, checked, tops]);
   // Leaving the Plan view clears the badges and red legs.
-  useEffect(() => () => useLowLegs.setState({ legs: [], mission: null, home: "", profile: null, tops: null }), []);
+  useEffect(() => () => useLowLegs.setState({ legs: [], mission: null, home: "", ret: "", profile: null, tops: null }), []);
 
   const chip = useRef<HTMLSpanElement>(null);
   if (!legs.length) return null;

@@ -8,9 +8,11 @@
 import { create } from "zustand";
 import type { MissionItem } from "./core";
 import { distanceM } from "./geo";
-import { CMD, isLanding, isNavWithPosition, isRoutePoint, jumpLegs, keepsHeight } from "./mission";
+import { CMD, ignoresAltitude, isLanding, isNavWithPosition, isRoutePoint, jumpLegs, keepsHeight, returnLeg } from "./mission";
 import { withVehicleHome } from "./homeItem";
+import { vehicleSpeeds } from "./missionStats";
 import { definePrefs } from "./prefs";
+import { useApp } from "./store";
 
 export type ProfileFrame = "amsl" | "rel" | "agl";
 
@@ -114,9 +116,42 @@ export interface Profile {
   total: number;
   /** Stretches closer to the ground than the minimum, by the mission row they lead to. */
   warnings: { seq: number; clearance: number; d: number }[];
-  /** The legs flown by jumps, each a profile of its own: they are not on the route, so not on its chart. Their `d` go on after its end. */
+  /** The legs flown by jumps, and the flight home after a Return row, each a profile of its own: they are not on the route, so not on its chart. Their `d` go on after its end. */
   jumps?: Profile[];
+  /** This profile is the flight home after a Return row, which ends over home at the row's number. `lift`: metres the vehicle climbs to its return height before it sets off. */
+  ret?: { lift: number };
 }
+
+/**
+ * How the vehicle flies home on a Return row. `alt`: the least height over
+ * home it comes back at (null: the height it has). `slope`: it flies straight
+ * from the height it has to that height over home, as on a leg between two
+ * waypoints (ArduPlane glides down to its RTL altitude on the way home, or
+ * climbs to it); else it climbs to it where it is and comes back level
+ * (ArduCopter's RTL_ALT, PX4's RTL_RETURN_ALT).
+ */
+export interface ReturnFlight {
+  alt: number | null;
+  slope: boolean;
+}
+
+/** As a copter with ArduPilot's defaults does it: what Plan takes the vehicle for while none is connected. */
+export const COPTER_RETURN: ReturnFlight = { alt: 15, slope: false };
+
+/** The connected vehicle's way home, from its own parameters as mission stats read them. Null: its heights are not checked (a rover or boat). */
+export function returnFlight(s: Pick<ReturnType<typeof useApp.getState>, "vehicleSeen" | "params" | "t" | "profile"> = useApp.getState()): ReturnFlight | null {
+  if (!s.vehicleSeen) return COPTER_RETURN;
+  const [firmware, cls] = [s.t?.firmware, s.t?.class];
+  if (ignoresAltitude(firmware, cls)) return null;
+  const m = vehicleSpeeds(s.params, firmware, cls, s.profile?.kind.vtol === "yes").model;
+  return { alt: m.rtlAlt, slope: m.fixedWing && firmware === "ardupilot" };
+}
+
+/** The same as text, to check the ground again when the vehicle or its return height changes. */
+export const returnFlightKey = (s?: Parameters<typeof returnFlight>[0]): string => {
+  const r = returnFlight(s);
+  return r ? `${r.alt},${r.slope}` : "";
+};
 
 /** Combine the route with ground heights. `ground[i]` belongs to `samples[i]`; `vertexGround[k]` to vertex k. */
 export function buildProfile(
@@ -237,8 +272,14 @@ export async function looksProfile(items: MissionItem[], elev: (lat: number, lon
 }
 
 /** Fetch ground heights and build the profile. `elev` is offline.groundElevation (injected for tests).
- *  A home row without a spot (planned with no drone) is the vehicle's home once it has one. */
-export async function computeProfile(items: MissionItem[], minClearance: number, elev: (lat: number, lon: number) => Promise<number | null>): Promise<Profile | null> {
+ *  A home row without a spot (planned with no drone) is the vehicle's home once it has one.
+ *  `ret`: how the vehicle flies home on a Return row (null: not checked). */
+export async function computeProfile(
+  items: MissionItem[],
+  minClearance: number,
+  elev: (lat: number, lon: number) => Promise<number | null>,
+  ret: ReturnFlight | null = returnFlight(),
+): Promise<Profile | null> {
   const v = routeVertices(withVehicleHome(items));
   if (v.length < 2) return null;
   const samples = sampleRoute(v, stepFor(v[v.length - 1].d));
@@ -259,6 +300,23 @@ export async function computeProfile(items: MissionItem[], minClearance: number,
     const g = await Promise.all(s.map((x) => elev(x.lat, x.lon).catch(() => null)));
     jumps.push(buildProfile([from, to], s, g, [vertexGround[a], vertexGround[b]], minClearance, [], p.homeGround));
     end = to.d;
+  }
+  // The flight home after a Return row: the vehicle flies it too, over ground the route may never cross.
+  const r = ret && v[0].seq === 0 ? returnLeg(items, v.map((x) => x.seq)) : null;
+  const a = r ? v.findIndex((x) => x.seq === r.from) : -1;
+  const start = a < 0 ? null : p.vertices[a].amsl;
+  const len = a < 0 ? 0 : distanceM(v[a].lat, v[a].lon, v[0].lat, v[0].lon);
+  if (r && ret && start !== null && p.homeGround !== null && len >= 1) {
+    const floor = ret.alt === null ? null : p.homeGround + ret.alt;
+    const slope = ret.slope && floor !== null;
+    // Level: at the height it has, or at its return height when that is higher.
+    const at = slope ? start : Math.max(start, floor ?? start);
+    const from: Vertex = { ...v[a], z: at, frame: 0, d: end + 1 };
+    const over = { seq: r.row, lat: v[0].lat, lon: v[0].lon, frame: 0, d: from.d + len, land: false };
+    const to: Vertex = slope ? { ...over, z: floor! } : { ...over, z: at, holds: true };
+    const s = sampleRoute([from, to], stepFor(len));
+    const g = await Promise.all(s.map((x) => elev(x.lat, x.lon).catch(() => null)));
+    jumps.push({ ...buildProfile([from, to], s, g, [vertexGround[a], vertexGround[0]], minClearance, [], p.homeGround), ret: { lift: at - start } });
   }
   return jumps.length ? { ...p, jumps } : p;
 }
