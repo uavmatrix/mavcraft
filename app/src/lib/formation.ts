@@ -3,7 +3,7 @@
 // the formation (crates/mavcraft-core/src/gcs/formation.rs); nothing here
 // computes a point a vehicle is sent.
 import { create } from "zustand";
-import { core, inTauri, onCoreEvent, type FormationLeave, type FormationSettings, type FormationShape, type FormationStatus } from "./core";
+import { core, inTauri, onCoreEvent, type FormationLeave, type FormationSettings, type FormationShape, type FormationStatus, type FormationWing } from "./core";
 import { definePrefs } from "./prefs";
 import { errorText } from "./actions";
 import { useApp } from "./store";
@@ -160,6 +160,20 @@ export function changeFormation(leader: number, p: Partial<{ shape: FormationSha
 
 export function removeWingman(leader: number, sysid: number) {
   void core.formationRemove(leader, sysid).catch(() => {});
+}
+
+/** A wingman this close to its slot on the map is in place (m). */
+export const IN_PLACE_M = 5;
+
+/**
+ * Where a wingman is on its way into the shape. The core calls it in its slot
+ * as soon as it flies there, so "in place" also needs it to have arrived:
+ * until its distance is known it is still joining.
+ */
+export function wingPlace(w: FormationWing): "joining" | "moving" | "inPlace" | "dropped" {
+  if (w.state === "dropped") return "dropped";
+  if (w.state === "joining" || w.offBy === null) return "joining";
+  return w.offBy > IN_PLACE_M ? "moving" : "inPlace";
 }
 
 /** i18n key and values for why a wingman left. */

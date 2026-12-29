@@ -24,6 +24,7 @@ import {
   useFormation,
   useFormationPrefs,
   watchFormations,
+  wingPlace,
 } from "../lib/formation";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { HelpTip } from "./HelpTip";
@@ -256,8 +257,11 @@ function FormationDialog({ targets, leader0 }: { targets: number[]; leader0: num
 }
 
 function wingText(w: FormationWing, t: TFunction) {
-  if (w.state === "joining") return t("formation.state.joining");
-  if (w.state === "inSlot") return w.offBy !== null && w.offBy > 5 ? t("formation.state.moving", { m: Math.round(w.offBy) }) : t("formation.state.inSlot");
+  if (w.state !== "dropped") {
+    const place = wingPlace(w);
+    if (place === "moving") return t("formation.state.moving", { m: Math.round(w.offBy ?? 0) });
+    return t(place === "inPlace" ? "formation.state.inSlot" : "formation.state.joining");
+  }
   const l = leaveText(w);
   const vars = { ...(l.vars ?? {}) };
   if (typeof vars.command === "string") vars.command = t(`fleet.action.${vars.command}`, { defaultValue: vars.command });
@@ -290,7 +294,7 @@ function FormationBar({ status, many }: { status: FormationStatus; many: boolean
   const prefs = useFormationPrefs();
   const leader = status.leader!;
   const running = isRunning(status);
-  const inSlot = status.wingmen.filter((w) => w.state === "inSlot").length;
+  const inSlot = status.wingmen.filter((w) => wingPlace(w) === "inPlace").length;
   const flying = status.wingmen.filter((w) => w.state !== "dropped").length;
   const shape = status.settings?.shape ?? prefs.shape;
   return (
