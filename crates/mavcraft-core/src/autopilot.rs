@@ -1318,6 +1318,18 @@ pub fn mode_to_arm_in(kind: Kind, mode: &str) -> Option<&'static str> {
         .then_some(to)
 }
 
+/// The mode to put a disarmed fixed-wing ArduPlane in before it is armed for
+/// a takeoff, when it still stands in TAKEOFF: it was disarmed in that mode
+/// (a crash, a forced disarm, a landing by hand). ArduPlane keeps the target
+/// of that takeoff until the mode is entered again, and a change to the mode
+/// it is already in enters nothing: armed like that it climbs to the old
+/// height towards the old spot, whatever TKOFF_ALT says now. FBWA leaves the
+/// throttle to the pilot for the moment between arming and TAKEOFF. None when
+/// TAKEOFF will be entered anyway.
+pub fn mode_before_plane_takeoff(armed: bool, mode: &str) -> Option<&'static str> {
+    (!armed && mode.eq_ignore_ascii_case("TAKEOFF")).then_some("FBWA")
+}
+
 pub fn needs_mission_start(kind: Kind) -> bool {
     kind.firmware == Firmware::ArduPilot && kind.class == VehicleClass::Copter
 }
@@ -1429,6 +1441,21 @@ mod tests {
         assert_eq!(mode_to_arm_in(quadplane, "QRTL"), Some("GUIDED"));
         let px4 = kind(Firmware::Px4, VehicleClass::Copter, Vtol::No);
         assert_eq!(mode_to_arm_in(px4, "RTL"), None);
+    }
+
+    #[test]
+    fn a_plane_left_in_takeoff_mode_enters_it_again() {
+        // Disarmed in TAKEOFF after a flight: another mode first, one a plane has.
+        assert_eq!(mode_before_plane_takeoff(false, "TAKEOFF"), Some("FBWA"));
+        assert_eq!(mode_before_plane_takeoff(false, "takeoff"), Some("FBWA"));
+        let plane = kind(AP, VehicleClass::Plane, Vtol::No);
+        assert!(plane.mode("FBWA").is_some());
+        // Any other mode: TAKEOFF is entered by the takeoff itself.
+        for m in ["MANUAL", "FBWA", "RTL", "AUTO", "LOITER"] {
+            assert_eq!(mode_before_plane_takeoff(false, m), None, "{m}");
+        }
+        // Armed: it is already taking off or flying, nothing is changed under it.
+        assert_eq!(mode_before_plane_takeoff(true, "TAKEOFF"), None);
     }
 
     #[test]

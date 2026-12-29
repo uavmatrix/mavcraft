@@ -6,6 +6,9 @@
 //!   - Plane 1 (the active vehicle): arm, then `Gcs::takeoff`.
 //!   - Plane 2 (a second link): the fleet Takeoff action arms it and takes
 //!     it off at its own height.
+//!   - Both are then disarmed in TAKEOFF mode and taken off again, higher:
+//!     each must climb to the new height. Plane 2 once more with the plain
+//!     Arm, which starts a takeoff in that mode.
 //!
 //! Runs with `ARDUPILOT_SITL_PLANE` (an `arduplane` binary). Without it, skips.
 
@@ -185,5 +188,110 @@ fn ardupilot_plane_takeoff_sitl() {
         gcs.fleet()
             .iter()
             .any(|v| v.sysid == 2 && v.armed && v.alt_rel > 55.0 && v.mode == "TAKEOFF")
+    });
+
+    // Disarmed in TAKEOFF mode (a crash, a forced disarm): ArduPlane keeps the
+    // old takeoff's target until the mode is entered again. The next takeoff
+    // must climb to the height it was given, not to the one before.
+    let down = |sysid: u8| {
+        wait_until("the plane to lie still", Duration::from_secs(180), || {
+            gcs.fleet()
+                .iter()
+                .any(|v| v.sysid == sysid && !v.armed && v.alt_rel < 3.0 && v.groundspeed < 0.5)
+        });
+        assert!(
+            gcs.fleet()
+                .iter()
+                .any(|v| v.sysid == sysid && v.mode == "TAKEOFF"),
+            "plane {sysid} is still in TAKEOFF mode"
+        );
+    };
+    // Plane 1, the button: 40 m before, 70 m now.
+    gcs.arm(false, true).expect("force disarm plane 1");
+    down(1);
+    let t0 = Instant::now();
+    while let Err(e) = gcs.arm_and_takeoff(70.0) {
+        assert!(
+            t0.elapsed() < Duration::from_secs(120),
+            "arm and take off again: {e:?}"
+        );
+        sleep(Duration::from_secs(2));
+    }
+    assert_eq!(gcs.telemetry().mode, "TAKEOFF");
+    assert_eq!(gcs.param("TKOFF_ALT").map(|v| v.round()), Some(70.0));
+    wait_until("plane 1 climbs past 62 m", Duration::from_secs(120), || {
+        gcs.fleet()
+            .iter()
+            .any(|v| v.sysid == 1 && v.armed && v.alt_rel > 62.0 && v.mode == "TAKEOFF")
+    });
+
+    // Plane 2, the fleet action: 60 m before, 85 m now.
+    wait_until("plane 2 active", Duration::from_secs(30), || {
+        gcs.set_active(2).is_ok() && gcs.target().0 == 2
+    });
+    gcs.arm(false, true).expect("force disarm plane 2");
+    down(2);
+    let t0 = Instant::now();
+    loop {
+        let job = gcs
+            .fleet_run(
+                FleetAction::Takeoff {
+                    alt: 30.0,
+                    alts: vec![(2, 85.0)],
+                },
+                vec![2],
+            )
+            .unwrap();
+        let result = || {
+            steps.lock().unwrap().iter().find_map(|(j, s, step)| {
+                if *j != job || *s != 2 {
+                    return None;
+                }
+                match step {
+                    FleetStep::Done => Some(true),
+                    FleetStep::Failed { .. } | FleetStep::Skipped { .. } => Some(false),
+                    _ => None,
+                }
+            })
+        };
+        wait_until("fleet takeoff job again", Duration::from_secs(120), || {
+            result().is_some()
+        });
+        if result() == Some(true) {
+            break;
+        }
+        // Not ready to arm yet after the hard landing.
+        assert!(
+            t0.elapsed() < Duration::from_secs(120),
+            "fleet takeoff of plane 2 again"
+        );
+        sleep(Duration::from_secs(2));
+    }
+    wait_until("plane 2 climbs past 77 m", Duration::from_secs(120), || {
+        gcs.fleet()
+            .iter()
+            .any(|v| v.sysid == 2 && v.armed && v.alt_rel > 77.0 && v.mode == "TAKEOFF")
+    });
+
+    // The same with the plain Arm: a plane armed in TAKEOFF takes off at once,
+    // so the mode is entered again before the arm. Plane 2, the Arm button:
+    // 85 m before, 100 m now.
+    gcs.arm(false, true).expect("force disarm plane 2 again");
+    down(2);
+    wait_until("TKOFF_ALT 100 on plane 2", Duration::from_secs(30), || {
+        gcs.set_param("TKOFF_ALT", 100.0).is_ok()
+    });
+    let t0 = Instant::now();
+    while let Err(e) = gcs.arm(true, false) {
+        assert!(
+            t0.elapsed() < Duration::from_secs(120),
+            "arm plane 2 again: {e:?}"
+        );
+        sleep(Duration::from_secs(2));
+    }
+    wait_until("plane 2 climbs past 92 m", Duration::from_secs(120), || {
+        gcs.fleet()
+            .iter()
+            .any(|v| v.sysid == 2 && v.armed && v.alt_rel > 92.0 && v.mode == "TAKEOFF")
     });
 }
