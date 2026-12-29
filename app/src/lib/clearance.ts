@@ -51,14 +51,15 @@ export function obstacles(p: Profile, buildings: (number | null)[] | null): { h:
 }
 
 /** Samples closer than the minimum, by the same rules as the terrain profile:
- *  not the climb out of home and not the descent into a landing. */
+ *  not the climb out of home and not the descent into a landing (the level flight to one counts). */
 export function lowSamples(p: Profile, buildings: (number | null)[] | null, minClearance: number): boolean[] {
   const { h } = obstacles(p, buildings);
   const firstAir = p.vertices[0]?.seq === 0 ? 2 : 1;
   return p.samples.map((s, i) => {
     const pl = p.planned[i];
     const o = h[i];
-    if (s.to < firstAir || p.vertices[s.to]?.land || pl === null || o === null) return false;
+    const v = p.vertices[s.to];
+    if (s.to < firstAir || (v?.land && !v.holds) || pl === null || o === null) return false;
     return pl - o < minClearance;
   });
 }

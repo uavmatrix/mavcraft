@@ -13,7 +13,7 @@ import { useApp } from "../../lib/store";
 import type { MissionItem } from "../../lib/core";
 import { groundElevation } from "../../lib/offline";
 import { useVehicleHomeKey, vehicleHomeKey } from "../../lib/homeItem";
-import { computeProfile, returnFlightKey, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
+import { computeProfile, returnFlightKey, useFlightKey, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
 import { legClearance, topsFor, useBuildingTops, useLowLegs, type LegClearance } from "../../lib/clearance";
 import { useMap3d } from "../../lib/map3d";
 import { fmtNum, unitOf, useUnits } from "../../lib/units";
@@ -50,8 +50,9 @@ export function TerrainCheck() {
   // its fixes (heights and row numbers of the plan before the edit) are not offered.
   const [checked, setChecked] = useState<{ profile: Profile; mission: MissionItem[]; minClearance: number; home: string; ret: string } | null>(null);
   const vHome = useVehicleHomeKey();
-  // How the vehicle flies home after a Return row: another vehicle, or another return height, is another flight to check.
-  const ret = useApp(returnFlightKey);
+  // How the vehicle flies home after a Return row and to a landing: another vehicle, or another return height, is another flight to check.
+  // So is another vehicle picked to plan for while none is connected.
+  const ret = useFlightKey();
   const [open, setOpen] = useState(false);
   const fresh = !!checked && checked.mission === mission && checked.minClearance === minClearance && checked.home === vHome && checked.ret === ret;
 

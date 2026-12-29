@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { MissionItem } from "./core";
-import { COPTER_RETURN, computeProfile, firstGroundHit, returnFlight } from "./terrainProfile";
+import { COPTER_RETURN, computeProfile, firstGroundHit, landsLevel, raiseRow, returnFlight, routeVertices } from "./terrainProfile";
+import { useApp } from "./store";
+import { useSurveyPrefs } from "./surveyState";
 import { legClearance, lowLegAt, lowestClearance, lowSamples, obstacles, samplesKey, topsFor } from "./clearance";
 
 const it_ = (command: number, frame: number, x: number, y: number, z: number): MissionItem => ({ seq: 0, frame, command, param1: 0, param2: 0, param3: 0, param4: 0, x, y, z });
@@ -101,13 +103,14 @@ describe("clearance", () => {
 
   it("does not raise a landing that a waypoint follows", async () => {
     const items = [home, takeoff, wp(10.002, 40), it_(21, 3, 60, 10.004, 0), wp(10.006, 40)];
-    const p = (await computeProfile(items, 30, flat))!;
+    // A plane: it glides down to the landing.
+    const p = (await computeProfile(items, 30, flat, null, false))!;
     const legs = legClearance(p, null, 30, (s) => items[s].z);
     // Still said to be low, but the land item keeps its altitude.
     expect(legs.map((l) => [l.seq, l.fromSeq, l.fix])).toEqual([[4, 3, null]]);
     // Nor when a package is placed next, which is flown to at the land item's altitude.
     const place = [home, takeoff, wp(10.002, 40), it_(21, 3, 60, 10.004, 0), it_(94, 3, 60, 10.006, 0)];
-    const q = (await computeProfile(place, 30, flat))!;
+    const q = (await computeProfile(place, 30, flat, null, false))!;
     expect(legClearance(q, null, 30, (s) => place[s].z).map((l) => [l.seq, l.fix])).toEqual([[4, null]]);
   });
 
@@ -275,5 +278,76 @@ describe("the flight home after a Return row", () => {
     const quad = { kind: { vtol: "yes" } };
     expect(returnFlight({ ...none, vehicleSeen: true, t: on("ardupilot", "plane"), profile: quad, params: { RTL_ALTITUDE: { value: 100 }, Q_RTL_ALT: { value: 15 } } })).toEqual({ alt: 100, slope: true });
     expect(returnFlight({ ...none, vehicleSeen: true, t: on("px4", "plane"), profile: quad, params: {} })).toEqual({ alt: 60, slope: false });
+  });
+});
+
+describe("the flight to a landing", () => {
+  // Flat at 100 m, with a hill 60 m high around lon 10.004, where the landing is.
+  const hill = async (_lat: number, lon: number) => 100 + (Math.abs(lon - 10.004) < 0.0005 ? 60 : 0);
+  const land = (lon: number, frame = 3, command = 21) => it_(command, frame, 60, lon, 0);
+  const plan = [home, takeoff, wp(10.002, 50), land(10.004)];
+  const low = async (items: MissionItem[], min: number, copter: boolean, elev = hill) => legClearance((await computeProfile(items, min, elev, null, copter))!, null, min, (s) => items[s].z);
+
+  it("a copter flies it at the height it has, into a hill the landing is on", async () => {
+    const p = (await computeProfile(plan, 20, hill, null, true))!;
+    // Level at 50 m over home all the way; it comes down over the landing.
+    expect(p.planned.slice(-3)).toEqual([150, 150, 150]);
+    expect(p.vertices.at(-1)).toMatchObject({ seq: 3, land: true, holds: true, amsl: 150 });
+    const [leg, ...more] = legClearance(p, null, 20, (s) => plan[s].z);
+    expect(more).toEqual([]);
+    expect(leg).toMatchObject({ seq: 3, fromSeq: 2, by: "terrain" });
+    expect(leg.clearance).toBeCloseTo(-10);
+    expect(p.warnings.map((w) => w.seq)).toEqual([3]);
+    expect(lowestClearance(p, null)).toBeCloseTo(-10);
+    expect(await firstGroundHit(plan, hill)).toMatchObject({ seq: 3 });
+    // The Land row's own altitude changes nothing: the waypoint before it comes up.
+    expect(leg.fix).toEqual({ seq: 2, z: 80 });
+    expect(await low(plan.map((x, i) => (i === 2 ? { ...x, z: 80 } : x)), 20, true)).toEqual([]);
+    expect(raiseRow(p, 2, 30).vertices.at(-1)!.amsl).toBe(180);
+  });
+
+  it("a plane glides down to it, and that descent is not checked", async () => {
+    const p = (await computeProfile(plan, 20, hill, null, false))!;
+    expect(p.vertices.at(-1)).toMatchObject({ seq: 3, land: true, amsl: 100 });
+    expect(p.vertices.at(-1)!.holds).toBeUndefined();
+    expect(legClearance(p, null, 20, (s) => plan[s].z)).toEqual([]);
+    expect(p.warnings).toEqual([]);
+  });
+
+  it("a VTOL landing is flown to level by every vehicle, a copter's landing in a terrain frame is not", async () => {
+    const vtol = [...plan.slice(0, 3), land(10.004, 3, 85)];
+    expect((await low(vtol, 20, false)).map((l) => [l.fromSeq, l.seq])).toEqual([[2, 3]]);
+    expect(routeVertices([...plan.slice(0, 3), land(10.004, 10)], true).at(-1)).toMatchObject({ z: 0, frame: 10, land: true });
+    expect(await low([...plan.slice(0, 3), land(10.004, 10)], 20, true)).toEqual([]);
+    // A landing where the vehicle is has no leg of its own.
+    expect(routeVertices([...plan.slice(0, 3), it_(21, 3, 0, 0, 0)], true).map((v) => v.seq)).toEqual([0, 1, 2]);
+  });
+
+  it("over a ridge on the way: found for a copter, at the height of the waypoint before", async () => {
+    const ridge2 = async (_lat: number, lon: number) => 100 + (Math.abs(lon - 10.003) < 0.0003 ? 45 : 0);
+    const far = [home, takeoff, wp(10.002, 50), land(10.006)];
+    const [leg] = await low(far, 20, true, ridge2);
+    expect(leg).toMatchObject({ seq: 3, fromSeq: 2 });
+    expect(leg.clearance).toBeCloseTo(5);
+    expect(leg.fix).toEqual({ seq: 2, z: 65 });
+  });
+
+  it("takes the vehicle connected, else the one Plan is set to plan for", () => {
+    const before = useApp.getState();
+    try {
+      expect(landsLevel()).toBe(true);
+      useSurveyPrefs.getState().set({ planFor: "ap-plane" });
+      expect(landsLevel()).toBe(false);
+      useSurveyPrefs.getState().set({ planFor: "px4-copter" });
+      expect(landsLevel()).toBe(true);
+      const kind = (cls: string) => ({ kind: { firmware: "ardupilot", class: cls, vtol: "no" } }) as never;
+      useApp.setState({ vehicleSeen: true, profile: kind("plane") });
+      expect(landsLevel()).toBe(false);
+      useApp.setState({ profile: kind("copter") });
+      expect(landsLevel()).toBe(true);
+    } finally {
+      useApp.setState({ vehicleSeen: before.vehicleSeen, profile: before.profile });
+      useSurveyPrefs.getState().set({ planFor: "ap-copter" });
+    }
   });
 });

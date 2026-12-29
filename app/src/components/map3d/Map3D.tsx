@@ -29,7 +29,7 @@ import { groundElevation, importedSets, mapView, useOffline } from "../../lib/of
 import { live, useApp } from "../../lib/store";
 import { currentUsage, loadKeys, nearLimit, tiltDeg, useKeys, useMap3d, useUsage, view3d } from "../../lib/map3d";
 import { useVehicleHomeKey } from "../../lib/homeItem";
-import { computeProfile, looksProfile, returnFlightKey, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
+import { computeProfile, looksProfile, useFlightKey, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
 import { insertOnLeg } from "../../lib/missionEdit";
 import { refreshMissionProgress, useMissionProgress } from "../../lib/missionProgressLive";
 import { trailRuns, trails } from "../../lib/traffic";
@@ -490,8 +490,9 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
 
   // The mission: profile, building tops (when buildings are on), clearance.
   const vHome = useVehicleHomeKey();
-  // How the vehicle flies home after a Return row: checked again for another vehicle or return height, as the Plan toolbar's check is.
-  const flight = useApp(returnFlightKey);
+  // How the vehicle flies home after a Return row and to a landing (the one connected, else the one planned for):
+  // checked again when that changes, as the Plan toolbar's check is.
+  const flight = useFlightKey();
   const turn = useRef(0);
   useEffect(() => {
     const my = ++turn.current;
