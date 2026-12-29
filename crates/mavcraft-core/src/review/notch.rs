@@ -1055,8 +1055,15 @@ impl NotchLog {
             set.notches[0] = s.notch.clone();
             let est = self.estimate(&set);
             let rp_pre = pre.roll_pitch();
+            // At the strongest peak, which can be a harmonic of the frequency
+            // the notch is built on.
+            let main = findings.iter().find_map(|f| match f {
+                Finding::Peak { hz, .. } => Some(*hz),
+                _ => None,
+            });
+            let at_hz = s.hover_hz * main.map_or(1.0, |hz| (hz / s.hover_hz).round().max(1.0));
             let at = |sp: &Spectrum| {
-                let k = (s.hover_hz / self.bin_hz()).round() as usize;
+                let k = (at_hz / self.bin_hz()).round() as usize;
                 let rp = sp.roll_pitch();
                 let lo = k.saturating_sub(2);
                 let hi = (k + 2).min(rp.len() - 1);
@@ -1139,6 +1146,24 @@ impl NotchLog {
                 }
             }
         }
+        // The strongest peak can be a harmonic of the motors (the blade pass
+        // of two-blade props is twice their speed). When the motors' own
+        // frequency stands clear as well, the notch is built on that one and
+        // the strongest peak is its harmonic: built on the harmonic alone, the
+        // suggestion left the motor frequency unfiltered and called it a
+        // frame resonance.
+        let mut main_harmonic = None;
+        if let Some((m, k)) = esc_ratio.filter(|r| r.1 > 1.0) {
+            let mut e: Vec<f64> = points.iter().filter_map(|p| p.esc_hz).collect();
+            let motor = median(&mut e).filter(|h| h * 0.93 >= lo);
+            let clear_at = |f: f64| {
+                peak(&rp, bh, f * 0.93, f * 1.07).is_some_and(|(_, a, _)| a >= floor * PROMINENCE)
+            };
+            if motor.is_some_and(clear_at) {
+                esc_ratio = Some((m / k, 1.0));
+                main_harmonic = Some(k as u32);
+            }
+        }
         if tracking == Tracking::Throttle && clear.len() >= 6 {
             // Noise that doesn't move with throttle is a resonance: a fixed notch.
             let mut t: Vec<f64> = clear.iter().filter_map(|p| p.throttle).collect();
@@ -1180,8 +1205,11 @@ impl NotchLog {
         };
 
         // Harmonics of the noise that stand clear of the floor.
+        // Built on the motor frequency below the strongest peak (k x), the
+        // search still reaches as far as it did from that peak: 4k x.
+        let top = main_harmonic.map_or(4, |k| (4 * k).min(8));
         let mut harmonics = vec![1];
-        for n in 2..=4u32 {
+        for n in 2..=top {
             let f = hover_hz * n as f64;
             if f * 1.07 > hi {
                 break;
@@ -1192,6 +1220,17 @@ impl NotchLog {
                     findings.push(Finding::Harmonic { n, hz });
                 }
             }
+        }
+        // The strongest peak itself, when the notch is built on the motor
+        // frequency below it (it may sit too close to the band's end to be searched).
+        if let Some(n) = main_harmonic.filter(|n| !harmonics.contains(n)) {
+            let f = hover_hz * n as f64;
+            harmonics.push(n);
+            harmonics.sort_unstable();
+            findings.push(Finding::Harmonic {
+                n,
+                hz: peak(&rp, bh, f * 0.93, (f * 1.07).min(hi)).map_or(f, |p| p.0),
+            });
         }
         // A clear peak that isn't one of those (frame resonance, a second rotor speed).
         let mut masked = rp.clone();
@@ -1346,6 +1385,125 @@ mod tests {
             assert_eq!(at(m, 0.0, 0), [80.0], "mode {m}");
         }
         assert_eq!(at(mode::ESC, 0.0, opts::MULTI_SOURCE), [80.0]);
+    }
+
+    /// A log of `windows` hover windows with ESC telemetry at `motor` Hz and
+    /// noise peaks of the given amplitudes at multiples of it.
+    fn esc_log(motor: f64, peaks: &[(f64, f32)], windows: usize) -> NotchLog {
+        let (rate, n) = (1000.0, 1024usize);
+        let bin_hz = rate / n as f64;
+        let mut amp = vec![0.001f32; n / 2 + 1];
+        for (mult, a) in peaks {
+            let k = (motor * mult / bin_hz).round() as usize;
+            amp[k - 1] = a * 0.4;
+            amp[k] = *a;
+            amp[k + 1] = a * 0.4;
+        }
+        let win = |i: usize| Win {
+            t: i as f64,
+            amp: [amp.clone(), amp.clone(), vec![0.001; n / 2 + 1]],
+            ctx: Ctx {
+                throttle: Some(0.3),
+                esc_hz: vec![motor; 4],
+                ..Default::default()
+            },
+            flying: true,
+        };
+        NotchLog {
+            source: Source {
+                kind: SourceKind::Batch,
+                imu: 0,
+                imus: vec![0],
+                rate_hz: rate,
+                window: n,
+                windows,
+                flight_windows: windows,
+                post: false,
+                post_only: false,
+            },
+            rate,
+            n,
+            pre: (0..windows).map(win).collect(),
+            post: Vec::new(),
+            logged: FilterSet::default(),
+            has_throttle: true,
+            has_esc: true,
+        }
+    }
+
+    #[test]
+    fn a_stronger_second_harmonic_keeps_the_notch_on_the_motor_frequency() {
+        // Twice the motor speed is the stronger peak, the motor speed itself is clear too.
+        let a = esc_log(150.0, &[(1.0, 0.5), (2.0, 1.0)], 20).analyze();
+        let s = a.suggestion.expect("a suggestion");
+        assert_eq!(s.tracking, Tracking::Esc);
+        assert_eq!(
+            s.notch.hmncs, 0b11,
+            "motor frequency and its second harmonic"
+        );
+        assert_eq!(s.harmonics, [1, 2]);
+        assert!((s.hover_hz - 150.0).abs() < 1.0, "{}", s.hover_hz);
+        assert_eq!(s.notch.freq, 120.0);
+        assert!(
+            !a.findings
+                .iter()
+                .any(|f| matches!(f, Finding::OtherPeak { .. })),
+            "the motor frequency is no frame resonance: {:?}",
+            a.findings
+        );
+        assert!(a
+            .findings
+            .iter()
+            .any(|f| matches!(f, Finding::EscMatch { ratio } if (ratio - 1.0).abs() < 0.02)));
+        // The suggestion takes both peaks down.
+        let (pre, est) = (a.rms_pre, a.rms_suggested.unwrap());
+        assert!(est < pre * 0.2, "{pre} -> {est}");
+
+        // Nothing at the motor speed itself: the notch stays on the harmonic alone.
+        let a = esc_log(150.0, &[(2.0, 1.0)], 20).analyze();
+        let s = a.suggestion.expect("a suggestion");
+        assert_eq!(s.notch.hmncs, 0b10);
+        assert_eq!(s.harmonics, [1]);
+        assert!((s.hover_hz - 300.0).abs() < 1.0, "{}", s.hover_hz);
+
+        // The motor speed is the stronger one: as before.
+        let a = esc_log(150.0, &[(1.0, 1.0), (2.0, 0.5)], 20).analyze();
+        assert_eq!(a.suggestion.expect("a suggestion").notch.hmncs, 0b11);
+    }
+
+    #[test]
+    fn harmonics_above_the_strongest_one_stay_in_the_suggestion() {
+        // Blade pass at twice a slow motor, with its 3rd and 4th harmonic (6x and 8x the motor).
+        let peaks = [(1.0, 0.5), (2.0, 1.0), (6.0, 0.3), (8.0, 0.3)];
+        let a = esc_log(50.0, &peaks, 20).analyze();
+        let s = a.suggestion.expect("a suggestion");
+        assert_eq!(s.harmonics, [1, 2, 6, 8]);
+        assert_eq!(s.notch.hmncs, 0b1010_0011);
+        // Without the motor frequency itself they were found from the blade pass: still so.
+        let a = esc_log(50.0, &peaks[1..], 20).analyze();
+        let s = a.suggestion.expect("a suggestion");
+        assert_eq!(s.harmonics, [1, 3, 4]);
+        assert_eq!(s.notch.hmncs, 0b1010_0010);
+
+        // Three-blade props: the third harmonic is the stronger one.
+        let a = esc_log(50.0, &[(1.0, 0.5), (3.0, 1.0)], 20).analyze();
+        let s = a.suggestion.expect("a suggestion");
+        assert_eq!(
+            (s.harmonics.as_slice(), s.notch.hmncs),
+            ([1, 3].as_slice(), 0b101)
+        );
+        // The filters are judged at the strongest peak, as the page says.
+        let at = a.findings.iter().find_map(|f| match f {
+            Finding::AtPeak { suggested_db, .. } => Some(*suggested_db),
+            _ => None,
+        });
+        assert!(at.is_some_and(|db| db < -20.0), "{at:?}");
+
+        // A motor frequency below the band a notch works in can't carry the notch.
+        let a = esc_log(21.0, &[(1.0, 0.5), (2.0, 1.0)], 20).analyze();
+        let s = a.suggestion.expect("a suggestion");
+        assert_eq!(s.notch.hmncs, 0b10);
+        assert!((s.hover_hz - 42.0).abs() < 1.0, "{}", s.hover_hz);
     }
 
     #[test]
