@@ -14,7 +14,7 @@ import { guard } from "./safety";
 import { makeActive, useFleet, vehicleName } from "./fleet";
 import type { ActionKind } from "./fleetPlan";
 import { useApp } from "./store";
-import { forgetTakeoffHeight, takeoffHeight } from "./takeoffHeight";
+import { forgetTakeoffHeight, readOwnHeight, takeoffHeight } from "./takeoffHeight";
 import { modeLabelOf } from "./modeLabel";
 import { armsAndTakesOffInOneStep } from "./heli";
 
@@ -146,6 +146,17 @@ export async function armFirstGo(): Promise<boolean> {
   // The height on the slide, not one that arrives while it runs.
   const alt = a.alt ?? takeoffHeight([a.sysid]);
   if (!(await toTarget(a))) return false;
+  // A plane's own height, if its parameters aren't here yet: the core needs it to set the height.
+  if (a.intent === "takeoff") {
+    await readOwnHeight(a.sysid);
+    // The read takes a moment, and the command below goes to whichever vehicle is active by then:
+    // stop if another window made another one active meanwhile, or the dialog isn't this one any more.
+    if (useArmFirst.getState().ask !== a) return false;
+    if (!isActive(a.sysid)) {
+      useArmFirst.setState({ busy: false, error: i18n.t("armFirst.switchFailed", { name: vehicleName(a.sysid) }) });
+      return false;
+    }
+  }
   // Made active, the plane turned out to have another height: show it, for the operator to slide to that.
   if (a.intent === "takeoff" && alt !== (a.alt ?? takeoffHeight([a.sysid]))) {
     useArmFirst.setState({ busy: false });

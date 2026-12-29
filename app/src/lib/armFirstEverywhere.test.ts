@@ -98,7 +98,8 @@ describe("vehicle right-click menu and Fleet panel", () => {
     openPreview("mode", [2], { mode: "TAKEOFF" }, "menu");
     expect(await armFirstGo()).toBe(true);
     const cmdsSent = invoke.mock.calls.map((c) => c[0]).filter((c) => !String(c).startsWith("plugin:"));
-    expect(cmdsSent).toEqual(["set_active", "arm_and_takeoff"]);
+    // Just made active, the plane's parameters aren't here yet: its takeoff height is read before the one command.
+    expect(cmdsSent).toEqual(["set_active", "read_params", "arm_and_takeoff"]);
     expect(useArmFirst.getState().ask).toBeNull();
   });
 
