@@ -5307,6 +5307,11 @@
       "body": "Vozidlo je armované. Toto zatvorí jeho spojenie, čo môže spustiť jeho failsafe GCS (návrat alebo pristátie).",
       "ok": "Opustiť spojenie"
     },
+    "satelliteLinkArmed": {
+      "title": "Označiť spojenie s armovaným vozidlom ako satelitné?",
+      "body": "Vozidlo je armované. Cez satelitné spojenie sa posielajú iba príkazy, žiadny heartbeat, čo môže spustiť jeho failsafe GCS (návrat alebo pristátie).",
+      "ok": "Označiť ako satelitné"
+    },
     "safetyOff": {
       "title": "Vypnúť bezpečnostný spínač?",
       "body": "Výstupy sa aktivujú: motory a servá sa môžu pohnúť, keď je vozidlo armované.",

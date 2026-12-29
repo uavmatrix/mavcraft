@@ -5197,6 +5197,11 @@
       "body": "Fartøyet er armert. Dette lukker forbindelsen, og det kan utløse GCS-failsafen (retur eller landing).",
       "ok": "Forlat forbindelsen"
     },
+    "satelliteLinkArmed": {
+      "title": "Merk forbindelsen til et armert fartøy som satellittlink?",
+      "body": "Fartøyet er armert. Over en satellittlink sendes bare kommandoer, ingen heartbeat, og det kan utløse GCS-failsafen (retur eller landing).",
+      "ok": "Merk som satellittlink"
+    },
     "safetyOff": {
       "title": "Slå av sikkerhetsbryteren?",
       "body": "Utgangene blir aktive: motorer og servoer kan bevege seg når fartøyet er armert.",

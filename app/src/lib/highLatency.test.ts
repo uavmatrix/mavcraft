@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import i18n from "../i18n";
-import { formatBytes, hlState, hlToast, isHighLatency, setHighLatency, startHighLatency } from "./highLatency";
+import { formatBytes, hlState, hlToast, isHighLatency, setHighLatency, startHighLatency, toggleHighLatency } from "./highLatency";
 import type { FleetVehicle, HighLatencyLink, Telemetry } from "./core";
 import { useFleet } from "./fleet";
 import { activeRows, endLinkLoss, groupRows, useMessageLog } from "./messageLog";
+import { answer, useConfirm } from "./safety";
 import { useApp } from "./store";
 
 const link = (o: Partial<HighLatencyLink>): HighLatencyLink => ({
@@ -27,6 +28,33 @@ describe("high latency links", () => {
     expect(isHighLatency("udp:14551")).toBe(true);
     setHighLatency("udp:14551", false);
     expect(isHighLatency("udp:14551")).toBe(false);
+  });
+
+  it("asks before marking the link of an armed vehicle, and only then", async () => {
+    const url = "tcpout:127.0.0.1:5760";
+    const on = (armed: boolean) => useFleet.setState({ vehicles: [{ sysid: 1, link: url, armed } as FleetVehicle, { sysid: 2, link: "udpin:0.0.0.0:14551", armed: true } as FleetVehicle] });
+    // The armed vehicle is on another link: marked at once.
+    on(false);
+    expect(await toggleHighLatency(url)).toBe(true);
+    expect(isHighLatency(url)).toBe(true);
+    expect(useConfirm.getState().pending).toBeNull();
+    // Unmarking brings the heartbeat back: never asked.
+    on(true);
+    expect(await toggleHighLatency(url)).toBe(true);
+    expect(isHighLatency(url)).toBe(false);
+    // Armed on this link: nothing changes until the user says so.
+    const cancelled = toggleHighLatency(url);
+    expect(useConfirm.getState().pending).toMatchObject({ key: "satelliteLinkArmed", danger: true });
+    expect(isHighLatency(url)).toBe(false);
+    answer(false);
+    expect(await cancelled).toBe(false);
+    expect(isHighLatency(url)).toBe(false);
+    const confirmed = toggleHighLatency(url);
+    answer(true);
+    expect(await confirmed).toBe(true);
+    expect(isHighLatency(url)).toBe(true);
+    setHighLatency(url, false);
+    useFleet.setState({ vehicles: [] });
   });
 
   it("formats byte counts", () => {

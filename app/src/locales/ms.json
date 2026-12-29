@@ -5173,6 +5173,11 @@
       "body": "Kenderaan diarmkan. Ini menutup pautannya, yang boleh mencetuskan failsafe GCS-nya (pulang atau mendarat).",
       "ok": "Tinggalkan pautan"
     },
+    "satelliteLinkArmed": {
+      "title": "Tandakan pautan ke kenderaan yang diarmkan sebagai pautan satelit?",
+      "body": "Kenderaan diarmkan. Pada pautan satelit hanya arahan dihantar, tanpa heartbeat, yang boleh mencetuskan failsafe GCS-nya (pulang atau mendarat).",
+      "ok": "Tandakan sebagai pautan satelit"
+    },
     "safetyOff": {
       "title": "Matikan suis keselamatan?",
       "body": "Output menjadi aktif: motor dan servo boleh bergerak apabila kenderaan diarmkan.",

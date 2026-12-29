@@ -32,6 +32,13 @@ describe("askFor", () => {
     expect(askFor({ kind: "switchLink" }, true)?.danger).toBe(true);
   });
 
+  it("asks before taking the heartbeat off the link of an armed vehicle", () => {
+    expect(askFor({ kind: "satelliteLink" }, false)).toBeNull();
+    expect(askFor({ kind: "satelliteLink" }, true)).toEqual({ key: "satelliteLinkArmed", danger: true });
+    // Marking a link is not a command that goes over the satellite link.
+    expect(askForSatellite({ kind: "satelliteLink" }, true)?.satellite).toBeUndefined();
+  });
+
   it("asks before writing a parameter file to an armed vehicle", () => {
     expect(askFor({ kind: "params", count: 5 }, false)).toBeNull();
     expect(askFor({ kind: "params", count: 5 }, true)).toMatchObject({ key: "paramsArmed", danger: true });

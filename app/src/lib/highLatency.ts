@@ -6,6 +6,7 @@ import i18n from "../i18n";
 import { core, type HighLatencyLink } from "./core";
 import { useFleet } from "./fleet";
 import { endLinkLoss } from "./messageLog";
+import { guarded } from "./safety";
 import { useApp } from "./store";
 import { isolate } from "./bidi";
 
@@ -18,6 +19,19 @@ export function setHighLatency(url: string, on: boolean) {
   const app = useApp.getState();
   const list = (app.settings.highLatencyLinks ?? []).filter((u) => u !== url);
   app.setSettings({ highLatencyLinks: on ? [...list, url] : list });
+}
+
+/**
+ * The link menu's switch. A marked link carries commands only: the heartbeat
+ * stops going out on it at once, and a vehicle that hears the ground station
+ * only there runs into its GCS failsafe a few seconds later. So marking a
+ * link asks first while a vehicle on it is armed. Unmarking never asks: it
+ * brings the heartbeat back. Resolves false when the user cancels.
+ */
+export function toggleHighLatency(url: string): Promise<boolean> {
+  const on = !isHighLatency(url);
+  const armed = on && useFleet.getState().vehicles.some((v) => v.link === url && v.armed);
+  return guarded({ kind: "satelliteLink" }, armed, () => setHighLatency(url, on));
 }
 
 export const useHighLatency = create<{ links: HighLatencyLink[] }>(() => ({ links: [] }));

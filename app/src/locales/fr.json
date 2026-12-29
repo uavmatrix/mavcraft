@@ -5253,6 +5253,11 @@
       "body": "Le véhicule est armé. Cela ferme sa liaison, ce qui peut déclencher sa sécurité GCS (retour ou atterrissage).",
       "ok": "Quitter la liaison"
     },
+    "satelliteLinkArmed": {
+      "title": "Marquer la liaison d'un véhicule armé comme liaison satellite ?",
+      "body": "Le véhicule est armé. Sur une liaison satellite, seules les commandes sont envoyées, pas de heartbeat, ce qui peut déclencher sa sécurité GCS (retour ou atterrissage).",
+      "ok": "Marquer comme liaison satellite"
+    },
     "safetyOff": {
       "title": "Désactiver l'interrupteur de sécurité ?",
       "body": "Les sorties deviennent actives : les moteurs et servos peuvent bouger lorsque le véhicule est armé.",

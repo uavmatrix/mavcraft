@@ -5173,6 +5173,11 @@
       "body": "Phương tiện đang arm. Việc này đóng kết nối của nó, và có thể kích hoạt failsafe GCS (quay về hoặc hạ cánh).",
       "ok": "Rời kết nối"
     },
+    "satelliteLinkArmed": {
+      "title": "Đánh dấu kết nối tới phương tiện đang arm là liên kết vệ tinh?",
+      "body": "Phương tiện đang arm. Trên liên kết vệ tinh chỉ có lệnh được gửi, không có heartbeat, và có thể kích hoạt failsafe GCS (quay về hoặc hạ cánh).",
+      "ok": "Đánh dấu là liên kết vệ tinh"
+    },
     "safetyOff": {
       "title": "Tắt công tắc an toàn?",
       "body": "Đầu ra sẽ hoạt động: động cơ và servo có thể di chuyển khi phương tiện đã arm.",

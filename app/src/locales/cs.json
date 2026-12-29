@@ -5306,6 +5306,11 @@
       "body": "Vozidlo je zbrojené. Tím se uzavře jeho spojení, což může spustit jeho GCS failsafe (návrat nebo přistání).",
       "ok": "Opustit spojení"
     },
+    "satelliteLinkArmed": {
+      "title": "Označit spojení se zbrojeným vozidlem jako satelitní?",
+      "body": "Vozidlo je zbrojené. Po satelitním spoji se posílají jen příkazy, žádný heartbeat, což může spustit jeho GCS failsafe (návrat nebo přistání).",
+      "ok": "Označit jako satelitní"
+    },
     "safetyOff": {
       "title": "Vypnout bezpečnostní spínač?",
       "body": "Výstupy se aktivují: motory a serva se mohou pohnout, když je vozidlo zbrojené.",

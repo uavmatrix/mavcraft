@@ -5198,6 +5198,11 @@
       "body": "Het voertuig is gescherpt. Dit sluit de verbinding, wat zijn GCS-failsafe kan activeren (terugkeren of landen).",
       "ok": "Verbinding verlaten"
     },
+    "satelliteLinkArmed": {
+      "title": "De verbinding met een gescherpt voertuig als satellietlink markeren?",
+      "body": "Het voertuig is gescherpt. Over een satellietlink gaan alleen commando's, geen heartbeat, wat zijn GCS-failsafe kan activeren (terugkeren of landen).",
+      "ok": "Als satellietlink markeren"
+    },
     "safetyOff": {
       "title": "Veiligheidsschakelaar uitzetten?",
       "body": "De uitgangen worden actief: motoren en servo's kunnen bewegen wanneer het voertuig gescherpt is.",
