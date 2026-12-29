@@ -4,8 +4,8 @@
 // but a plane in a banked circle at 10 m is about to hit something, and sending
 // it would also overwrite the plane's own setting.
 import { create } from "zustand";
-import type { FleetVehicle } from "./core";
-import { useFleet } from "./fleet";
+import { core, type FleetVehicle } from "./core";
+import { refreshFleet, useFleet } from "./fleet";
 import { useApp } from "./store";
 
 /** ArduPlane's own default for TKOFF_ALT, m: for a plane whose parameters aren't here. */
@@ -100,6 +100,21 @@ export function setTakeoffHeight(alt: number, sysids?: number[]) {
   const typed = ids.map((s) => [s, { alt, was: ownHeight(app, vehicles, s) }] as const);
   usePicked.setState(Object.fromEntries(typed));
   if (typed.some(([, p]) => p.was === null)) waitForOwn();
+}
+
+/**
+ * Before a takeoff of the active vehicle: a plane whose parameters are still on
+ * their way (it was just made active or just connected, and a slow link takes a
+ * minute) is asked for its TKOFF_ALT alone. The core sets the height from that
+ * parameter and refuses the takeoff as "Unknown parameter" without it; the
+ * fleet list then has the plane's own height too, for the dialog to show.
+ */
+export async function readOwnHeight(sysid: number): Promise<void> {
+  const app = useApp.getState();
+  if (app.t?.sysid !== sysid || !isPlane(app, useFleet.getState().vehicles, sysid)) return;
+  if (app.paramsOf === sysid && app.params.TKOFF_ALT) return;
+  const got = await core.readParams(["TKOFF_ALT"]).catch(() => null);
+  if (got?.length) await refreshFleet();
 }
 
 /** Flown: the plane has the typed height as its own now. */

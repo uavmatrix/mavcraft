@@ -36,9 +36,9 @@ describe("commands that need arming", () => {
     expect(await changeMode("TAKEOFF")).toBe(false);
     expect(sent()).toEqual([]);
     expect(useArmFirst.getState().ask).toMatchObject({ intent: "takeoff", mode: "TAKEOFF", sysid: 1 });
-    // The slide arms and takes off in one command.
+    // The slide arms and takes off in one command. This plane's parameters aren't here: its takeoff height is read first.
     expect(await armFirstGo()).toBe(true);
-    expect(sent()).toEqual(["arm_and_takeoff"]);
+    expect(sent()).toEqual(["read_params", "arm_and_takeoff"]);
     expect(useArmFirst.getState().ask).toBeNull();
   });
 

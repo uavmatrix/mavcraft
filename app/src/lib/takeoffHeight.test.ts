@@ -142,6 +142,73 @@ describe("takeoff height", () => {
     expect(climbedTo()).toEqual([120]);
   });
 
+  /**
+   * The same plane as the app really meets it: made active, with its parameters
+   * still on their way. The core sets the height from the plane's TKOFF_ALT and
+   * refuses the takeoff until it has read that.
+   */
+  function planeWithoutParameters(known?: number) {
+    active("copter", null, id);
+    fleet([id, "copter"], [id + 1000, "plane", known]);
+    let read = false;
+    invoke.mockImplementation(async (cmd) => {
+      if (cmd === "set_active") active("plane", null, id + 1000);
+      if (cmd === "read_params") {
+        read = true;
+        return [{ name: "TKOFF_ALT", value: 120 }];
+      }
+      if (cmd === "fleet_list") return useFleet.getState().vehicles.map((v) => (v.class === "plane" && read ? { ...v, takeoff_alt: 120 } : v));
+      if (cmd === "arm_and_takeoff" && !read) throw "Unknown parameter: TKOFF_ALT";
+      return null;
+    });
+    openArmFirst({ intent: "takeoff", sysid: id + 1000 });
+  }
+
+  it("a plane just made active, its parameters still on their way: its height is read first, so the slide isn't refused for an unknown parameter", async () => {
+    planeWithoutParameters(120);
+    expect(await armFirstGo()).toBe(true);
+    expect(useArmFirst.getState().ask).toBeNull();
+    expect(climbedTo()).toEqual([120]);
+  });
+
+  it("and when its height turns out to be another: shown first, then the next slide sends that", async () => {
+    planeWithoutParameters();
+    expect(takeoffHeight([id + 1000])).toBe(50);
+    expect(await armFirstGo()).toBe(false);
+    expect(useArmFirst.getState()).toMatchObject({ busy: false, error: null });
+    expect(climbedTo()).toEqual([]);
+    expect(takeoffHeight([id + 1000])).toBe(120);
+    expect(await armFirstGo()).toBe(true);
+    expect(climbedTo()).toEqual([120]);
+  });
+
+  it("the active plane right after connecting, before its parameters are here: read as well", async () => {
+    active("plane", null, id);
+    let read = false;
+    invoke.mockImplementation(async (cmd) => {
+      if (cmd === "read_params") {
+        read = true;
+        return [{ name: "TKOFF_ALT", value: 50 }];
+      }
+      if (cmd === "arm_and_takeoff" && !read) throw "Unknown parameter: TKOFF_ALT";
+      return cmd === "fleet_list" ? [] : null;
+    });
+    await takeoffOrArm();
+    expect(await armFirstGo()).toBe(true);
+    expect(climbedTo()).toEqual([50]);
+  });
+
+  it("a copter, or a plane whose parameters are loaded, is asked nothing", async () => {
+    active("copter", null, id);
+    await takeoffOrArm();
+    expect(await armFirstGo()).toBe(true);
+    active("plane", 60, id);
+    await takeoffOrArm();
+    expect(await armFirstGo()).toBe(true);
+    expect(invoke.mock.calls.filter((c) => c[0] === "read_params")).toEqual([]);
+    expect(climbedTo()).toEqual([10, 60]);
+  });
+
   it("typed for a copter: the app's height", () => {
     active("copter", null, id);
     setTakeoffHeight(15);
