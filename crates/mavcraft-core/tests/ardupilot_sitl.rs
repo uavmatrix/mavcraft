@@ -419,6 +419,60 @@ fn review_flight_log(dir: &std::path::Path) {
         assert!(matches!(c.status, Status::Pass), "{id}: {c:?}");
     }
 
+    // The middle third cut out is a log of its own: same firmware and
+    // parameters, armed from its first moment, and the same samples.
+    let (a, b) = (info.duration_s / 3.0, info.duration_s * 2.0 / 3.0);
+    let whole = std::fs::read(&path).unwrap();
+    let cut = mavcraft_core::logging::cut::cut_log(whole, a, b).expect("cut the SITL log");
+    let part_path = dir.join("part.bin");
+    std::fs::write(&part_path, &cut.bytes).unwrap();
+    let part = ReviewLog::open(&part_path).expect("Log review opens the part");
+    let pinfo = part.info();
+    eprintln!(
+        "cut: {:.0}s of {:.0}s, {} bytes, {} kept, {} carried",
+        pinfo.duration_s,
+        info.duration_s,
+        cut.bytes.len(),
+        cut.kept,
+        cut.carried
+    );
+    assert_eq!(pinfo.firmware, info.firmware);
+    assert_eq!(pinfo.params, info.params);
+    assert!(
+        (pinfo.duration_s - (b - a)).abs() < 2.0,
+        "{}",
+        pinfo.duration_s
+    );
+    if info.armed.iter().any(|r| r[0] < a && r[1] > a + 1.0) {
+        assert!(
+            pinfo.armed.first().is_some_and(|r| r[0] < 1.0),
+            "armed from the start: {:?}",
+            pinfo.armed
+        );
+    }
+    let n = att.t.iter().filter(|t| (a..=b).contains(*t)).count();
+    let got = part
+        .col("ATT", "Roll")
+        .expect("ATT.Roll in the part")
+        .t
+        .len();
+    assert!(got.abs_diff(n) <= 2, "ATT samples: {got} of {n}");
+    // Every change is of a parameter the log has, inside the flight.
+    for c in log.param_changes() {
+        eprintln!("  changed {} {} -> {} at {:.1}s", c.name, c.from, c.to, c.t);
+        assert!(log.params().iter().any(|(n, _)| n == &c.name), "{}", c.name);
+        assert!(
+            (0.0..=info.duration_s).contains(&c.t),
+            "{} at {}",
+            c.name,
+            c.t
+        );
+    }
+    let err = log
+        .formula("ATT.DesRoll - ATT.Roll")
+        .expect("a formula on the SITL log");
+    assert_eq!(err.t.len(), att.t.len());
+
     if std::env::var("MAVCRAFT_PYMAVLINK").is_err() {
         eprintln!("MAVCRAFT_PYMAVLINK not set: skipping the pymavlink cross-check");
         return;

@@ -1471,3 +1471,274 @@ fn errors_after_the_flight_are_not_the_flights() {
     assert_ne!(gps(1136), gps(700));
     assert_ne!(gps(1136), Status::Fail);
 }
+
+/// The parameters a flight changed, with when and from what.
+#[test]
+fn parameter_changes_in_a_dataflash_log() {
+    let log = open(
+        copter_bin(&Opts {
+            params: &[("ATC_RAT_RLL_P", 0.135), ("STAT_RUNTIME", 500.0)],
+            later: &[
+                (30.0, "ATC_RAT_RLL_P", 0.15),
+                // Set to what it already was: no change.
+                (40.0, "MOT_PWM_MIN", 1000.0),
+                (60.0, "STAT_RUNTIME", 530.0),
+                (70.0, "ATC_RAT_RLL_P", 0.18),
+            ],
+            ..Opts::default()
+        }),
+        "flight.bin",
+    );
+    let c = log.param_changes();
+    let got: Vec<(i64, &str, f32, f32, bool)> = c
+        .iter()
+        .map(|c| {
+            (
+                c.t.round() as i64,
+                c.name.as_str(),
+                c.from as f32,
+                c.to as f32,
+                c.counter,
+            )
+        })
+        .collect();
+    assert_eq!(
+        got,
+        [
+            (30, "ATC_RAT_RLL_P", 0.135, 0.15, false),
+            (60, "STAT_RUNTIME", 500.0, 530.0, true),
+            (70, "ATC_RAT_RLL_P", 0.15, 0.18, false),
+        ]
+    );
+    // As a column: from the start of the log, a step at each change.
+    let col = log.param_column("ATC_RAT_RLL_P").unwrap();
+    assert_eq!(col.t.len(), 3);
+    assert_eq!(col.t[0], 0.0);
+    assert!((col.at(50.0).unwrap() - 0.15).abs() < 1e-6);
+    assert!(log.param_column("NOT_A_PARAM").is_none());
+    // Graphed on its own it steps: the old value holds until the change.
+    let g = log.formula("$ATC_RAT_RLL_P").unwrap();
+    assert!((g.at(29.9).unwrap() - 0.135).abs() < 1e-6);
+    assert!((g.at(30.0).unwrap() - 0.15).abs() < 1e-6);
+    let before = g.t.iter().rposition(|t| *t < 30.0).unwrap();
+    assert!(30.0 - g.t[before] < 1e-3 && (g.v[before] - 0.135).abs() < 1e-6);
+    assert!(open(copter_bin(&Opts::default()), "flight.bin")
+        .param_changes()
+        .is_empty());
+}
+
+#[test]
+fn parameter_changes_in_a_ulog() {
+    let log = open(px4_ulg(1.0), "flight.ulg");
+    assert!(log.param_changes().is_empty());
+}
+
+/// A PX4 field inside another field, as the field list names it.
+#[test]
+fn a_formula_on_a_nested_px4_field() {
+    let mut w = UlWriter::new();
+    w.info("char[3] sys_name", b"PX4");
+    w.format("vec3", "float x;float y;float z;");
+    w.format("thing", "uint64_t timestamp;vec3[2] v;");
+    let a = w.add("thing", 0);
+    let b = w.add("thing", 1);
+    for i in 0..5u64 {
+        let mut body = Body::default().u64(1_000_000 + i * 200_000);
+        for k in 0..6 {
+            body = body.f32((i * 10 + k) as f32);
+        }
+        w.data(a, &body.0);
+        w.data(b, &body.0);
+    }
+    let log = open(w.buf, "nested.ulg");
+    let c = log.formula("thing[1].v[1].y - thing[0].v[0].x").unwrap();
+    assert_eq!(c.v, vec![4.0; 5]);
+    let c = log.formula("2*thing[0].v[1].z+.5").unwrap();
+    assert_eq!(c.v[1], 30.5);
+    // A field that isn't there is named whole.
+    match log.formula("thing[0].v[2].x") {
+        Err(mavcraft_core::review::formula::FormulaError::UnknownField { name, at }) => {
+            assert_eq!((name.as_str(), at), ("thing[0].v[2].x", 0));
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+/// A part cut from the middle opens like a whole log: the parameters as
+/// they were by then, the firmware, the mode and arming it starts in, and
+/// only what was logged in the part.
+#[test]
+fn a_part_cut_from_a_dataflash_log() {
+    use mavcraft_core::logging::cut::cut_log;
+    let whole = copter_bin(&Opts {
+        params: &[("ATC_RAT_RLL_P", 0.135)],
+        later: &[(30.0, "ATC_RAT_RLL_P", 0.15), (70.0, "ATC_RAT_RLL_P", 0.18)],
+        ..Opts::default()
+    });
+    let all = open(whole.clone(), "flight.bin");
+    let cut = cut_log(whole.clone(), 40.0, 80.0).unwrap();
+    assert!(cut.bytes.len() < whole.len() / 2, "{}", cut.bytes.len());
+    assert!(cut.carried > 8);
+    let part = open(cut.bytes.clone(), "part.bin");
+    let info = part.info();
+    assert!((info.duration_s - 40.0).abs() < 0.05, "{}", info.duration_s);
+    assert_eq!(info.firmware, all.info().firmware);
+    assert_eq!(info.vehicle, VehicleClass::Copter);
+    assert_eq!(info.params, 8);
+    assert_eq!(info.params, all.info().params);
+    // Every message type of the whole log that was logged in the part.
+    for key in ["GPS[0]", "VIBE[0]", "BAT[0]", "ATT", "RCOU"] {
+        assert!(part.has(key), "{key}");
+    }
+    let unit = |l: &ReviewLog| {
+        let m = l
+            .info()
+            .messages
+            .iter()
+            .find(|m| m.key == "GPS[0]")
+            .unwrap();
+        m.fields
+            .iter()
+            .find(|f| f.name == "Alt")
+            .unwrap()
+            .unit
+            .clone()
+    };
+    assert_eq!(unit(&part), unit(&all));
+    // LOITER since 15 s, armed since 10 s: both hold from the part's start.
+    assert_eq!(info.modes[0].name, "LOITER");
+    assert_eq!(info.modes[0].t0, 0.0);
+    assert_eq!(info.armed.len(), 1);
+    assert!(info.armed[0][0] < 0.01 && (info.armed[0][1] - 40.0).abs() < 0.05);
+    // The change before the part is its starting value, the one in it a change.
+    let c = part.param_changes();
+    assert_eq!(c.len(), 1);
+    assert!((c[0].t - 30.0).abs() < 0.01 && (c[0].from - 0.15).abs() < 1e-6);
+    assert!((c[0].to - 0.18).abs() < 1e-6);
+    // The same samples as the whole log has there, at the part's own times.
+    let a = all.series("VIBE[0]", "VibeZ", 40.0, 80.0, 20_000).unwrap();
+    let b = part
+        .series("VIBE[0]", "VibeZ", -1.0, 100.0, 20_000)
+        .unwrap();
+    assert_eq!(b.raw, 401);
+    assert_eq!(a.raw, b.raw);
+    assert_eq!(
+        part.info().start_utc_us.map(|u| u / 1_000_000),
+        Some(UTC0 / 1_000_000 + 40)
+    );
+    // The whole log as one part is the whole log.
+    let same = open(
+        cut_log(whole.clone(), 0.0, 1000.0).unwrap().bytes,
+        "all.bin",
+    );
+    assert_eq!(same.info().duration_s, all.info().duration_s);
+    assert_eq!(same.track().len(), all.track().len());
+    // A part of a part.
+    let again = open(cut_log(cut.bytes, 10.0, 20.0).unwrap().bytes, "part2.bin");
+    assert!((again.info().duration_s - 10.0).abs() < 0.05);
+    assert_eq!(again.info().modes[0].name, "LOITER");
+    assert_eq!(again.info().params, info.params);
+    // Nothing there, or no length.
+    assert!(cut_log(whole.clone(), 500.0, 600.0).is_err());
+    assert!(cut_log(whole, 50.0, 50.0).is_err());
+}
+
+/// A part saved with its location hidden: cut first, then moved out to sea.
+#[test]
+fn a_part_without_its_location() {
+    use mavcraft_core::logging::cut::cut_file;
+    let dir = std::env::temp_dir().join(format!("mavcraft-cut-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let src = dir.join("flight.bin");
+    std::fs::write(&src, copter_bin(&Opts::default())).unwrap();
+    let dst = dir.join("part.bin");
+    let r = cut_file(&src, &dst, 40.0, 80.0, true).unwrap();
+    assert!(r.anon.as_ref().is_some_and(|a| a.moved > 400), "{r:?}");
+    let part = ReviewLog::open(&dst).unwrap();
+    assert!((part.info().duration_s - 40.0).abs() < 0.05);
+    let tr = part.track();
+    assert!(tr.len() > 300);
+    assert!(
+        tr.lat.iter().all(|l| (l - 1.0).abs() < 0.1),
+        "{:?}",
+        &tr.lat[..3]
+    );
+    // Onto the log itself: refused, and the log untouched.
+    assert!(cut_file(&src, &src, 40.0, 80.0, false).is_err());
+    assert_eq!(std::fs::read(&src).unwrap(), copter_bin(&Opts::default()));
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// Formulas over the fields of a log, graphed and measured like a field.
+#[test]
+fn calculated_graphs() {
+    use mavcraft_core::review::formula::{FormulaError, CALC_KEY};
+    let log = open(
+        copter_bin(&Opts {
+            params: &[("BATT_LOW_VOLT", 14.0)],
+            later: &[(60.0, "BATT_LOW_VOLT", 13.0)],
+            ..Opts::default()
+        }),
+        "flight.bin",
+    );
+    // Two fields of one message: sample for sample.
+    let volt = log.col("BAT", "Volt").unwrap();
+    let curr = log.col("BAT", "Curr").unwrap();
+    let power = log.formula("BAT.Volt * BAT.Curr").unwrap();
+    assert_eq!(power.t, volt.t);
+    assert!(power
+        .v
+        .iter()
+        .zip(volt.v.iter().zip(&curr.v))
+        .all(|(p, (v, c))| (p - v * c).abs() < 1e-9));
+    // "BAT" is the first battery.
+    let info = log.formula_check("BAT.Volt - GPS[0].Alt").unwrap();
+    assert_eq!(info.fields, ["BAT[0].Volt", "GPS[0].Alt"]);
+    // Fields of different messages, lined up in time, and a parameter with
+    // the value it had at each moment.
+    let f = "VIBE.VibeZ / (BAT.Volt - $BATT_LOW_VOLT)";
+    let c = log.formula(f).unwrap();
+    assert_eq!(c.t.len(), 1200);
+    let at = |t: f64| {
+        let v = log.col("VIBE", "VibeZ").unwrap().at(t).unwrap();
+        let b = log.col("BAT", "Volt").unwrap().interp(t).unwrap();
+        v / (b - if t < 60.0 { 14.0 } else { 13.0 })
+    };
+    for t in [20.0, 59.0, 61.0, 100.0] {
+        assert!((c.at(t).unwrap() - at(t)).abs() < 1e-6, "{t}");
+    }
+    assert_eq!(log.formula_check(f).unwrap().params, ["BATT_LOW_VOLT"]);
+    // Through the same doors as a logged field: graph, measure, CSV.
+    let s = log.series(CALC_KEY, f, 0.0, 200.0, 400).unwrap();
+    assert_eq!(s.raw, 1200);
+    assert!(log.measure(CALC_KEY, f, 20.0, 40.0).unwrap().n > 100);
+    let mut out = Vec::new();
+    let fields = [(CALC_KEY.to_string(), "BAT.Volt * 2".to_string())];
+    assert!(export::csv(&log, &fields, 50.0, 51.0, &mut out).unwrap() > 5);
+    assert!(String::from_utf8(out)
+        .unwrap()
+        .starts_with("time_s,utc,= BAT.Volt * 2\r\n"));
+    // What the log doesn't have.
+    assert!(matches!(
+        log.formula("BAT.Volt + NOPE.X"),
+        Err(FormulaError::UnknownField { at: 11, .. })
+    ));
+    assert!(matches!(
+        log.formula("BAT.Nope"),
+        Err(FormulaError::UnknownField { at: 0, .. })
+    ));
+    assert!(matches!(
+        log.formula("$NO_SUCH_PARAM * BAT.Volt"),
+        Err(FormulaError::UnknownParam { at: 0, .. })
+    ));
+    assert_eq!(log.formula("1 + 2"), Err(FormulaError::NoField));
+    assert!(log.series(CALC_KEY, "1 +", 0.0, 10.0, 100).is_none());
+    // A parameter on its own: a step at its change.
+    let p = log.formula("$BATT_LOW_VOLT").unwrap();
+    assert_eq!((p.at(10.0), p.at(100.0)), (Some(14.0), Some(13.0)));
+    // The same on a PX4 log, with an array field.
+    let ulg = open(px4_ulg(1.0), "flight.ulg");
+    let key = &ulg.info().messages[0];
+    let f = format!("{}.{} * 2", key.key, key.fields[0].name);
+    assert_eq!(ulg.formula(&f).unwrap().t.len(), key.count);
+}

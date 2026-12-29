@@ -17,8 +17,10 @@ pub mod dataflash;
 pub mod digest;
 pub mod exif;
 pub mod export;
+pub mod formula;
 pub mod geotag;
 pub mod notch;
+pub mod params;
 pub mod tlog;
 pub mod ulog;
 
@@ -462,21 +464,22 @@ impl ReviewLog {
     }
 
     fn summarise(&mut self) {
-        let (firmware, vehicle, duration, params) = match &self.inner {
+        let (firmware, vehicle, duration) = match &self.inner {
             Inner::Df(d) => (
                 d.firmware(&self.data),
                 d.vehicle(&self.data),
                 d.duration_s(),
-                d.params(&self.data).len(),
             ),
-            Inner::Ul(u) => (
-                u.firmware(),
-                u.vehicle(&self.data),
-                u.duration_s(),
-                u.params().len(),
-            ),
-            Inner::Tl(t) => (t.firmware(), t.vehicle(), t.duration_s(), t.params().len()),
+            Inner::Ul(u) => (u.firmware(), u.vehicle(&self.data), u.duration_s()),
+            Inner::Tl(t) => (t.firmware(), t.vehicle(), t.duration_s()),
         };
+        // A parameter set again in the log is still one parameter.
+        let params = self
+            .params()
+            .iter()
+            .map(|p| p.0.as_str())
+            .collect::<std::collections::HashSet<_>>()
+            .len();
         self.info.firmware = firmware;
         self.info.vehicle = vehicle;
         self.info.duration_s = duration;
@@ -638,6 +641,8 @@ impl ReviewLog {
             return Some(c.clone());
         }
         let col = match &self.inner {
+            // A calculated graph: the "field" is its formula.
+            _ if key == formula::CALC_KEY => self.formula(field).ok()?,
             Inner::Df(d) => d.column(&self.data, key, field)?,
             Inner::Ul(u) => u.column(&self.data, key, field)?,
             Inner::Tl(t) => t.column(key, field)?,

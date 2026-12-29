@@ -1,5 +1,5 @@
 // Log review's page buttons: which panels show, saving (pictures, values,
-// flight path) and full screen.
+// flight path, a part of the log) and full screen.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, ChevronDown, Columns2, Download, LineChart, Map as MapIcon, Maximize, Minimize } from "lucide-react";
@@ -8,6 +8,7 @@ import { useApp } from "../../../lib/store";
 import { api, reviewError, useReview } from "../../../lib/review";
 import { setReviewFull, showBoth, shownPanels, togglePanel, useReviewFull, useReviewLayout, type ReviewView } from "../../../lib/reviewLayout";
 import { copyPicture, pictureName, pictureParts, savePicture, type PictureOf } from "./picture";
+import { canCut, useCutDialog } from "./CutDialog";
 
 /** A button with a menu under it. Closes on a click outside, Escape or a pick. */
 function Menu({ button, label, title, className, children }: { button: ReactNode; label?: string; title: string; className: string; children: (close: () => void) => ReactNode }) {
@@ -54,12 +55,13 @@ function Menu({ button, label, title, className, children }: { button: ReactNode
 
 const Line = () => <div className="my-1 border-t border-line" role="separator" />;
 
-function Item({ on, disabled, onClick, children }: { on?: boolean; disabled?: boolean; onClick: () => void; children: ReactNode }) {
+function Item({ on, disabled, title, onClick, children }: { on?: boolean; disabled?: boolean; title?: string; onClick: () => void; children: ReactNode }) {
   return (
     <button
       role={on === undefined ? "menuitem" : "menuitemcheckbox"}
       aria-checked={on}
       disabled={disabled}
+      title={title}
       className="w-full min-h-7 px-3 flex items-center gap-2 text-start hover:bg-raised focus-visible:bg-raised outline-none disabled:opacity-40"
       onClick={onClick}
     >
@@ -103,6 +105,9 @@ export function LayoutControls({ narrow }: { narrow: boolean }) {
             </Item>
             <Item on={l.marks} onClick={() => l.set({ marks: !l.marks })}>
               {t("review.layout.marks")}
+            </Item>
+            <Item on={l.paramMarks} onClick={() => l.set({ paramMarks: !l.paramMarks })}>
+              {t("review.layout.paramMarks")}
             </Item>
             <Line />
             <Item
@@ -172,6 +177,7 @@ async function savePath(format: "kml" | "gpx") {
 export function SaveMenu() {
   const { t } = useTranslation();
   const tab = useReview((s) => s.tab);
+  const info = useReview((s) => s.info);
   const plotted = useReview((s) => s.plotted.length);
   const measuring = useReview((s) => !!s.measure && s.measure[1] !== null);
   const layout = useReviewLayout();
@@ -214,6 +220,14 @@ export function SaveMenu() {
             </Item>
             <Item onClick={run(() => void savePath("kml"))}>{t("review.save.kml")}</Item>
             <Item onClick={run(() => void savePath("gpx"))}>{t("review.save.gpx")}</Item>
+            <Line />
+            {/* A title on a disabled button isn't shown everywhere, so the reason is in the item too. */}
+            <Item disabled={!canCut(info)} onClick={run(() => useCutDialog.setState({ open: true }))}>
+              <span data-cut-item>
+                {t("review.save.cut")}
+                {!canCut(info) && <span className="block text-[10.5px] text-dim">{t("review.save.cutNoUlog")}</span>}
+              </span>
+            </Item>
           </>
         );
       }}

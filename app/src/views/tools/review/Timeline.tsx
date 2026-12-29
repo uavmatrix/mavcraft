@@ -1,10 +1,13 @@
 // The whole flight at a glance under the graph: flight modes, when the
-// vehicle was armed, and events (errors red, warnings amber). The visible
-// range is the bright window; click or drag to move it, hover an event to
-// read it, click one to put the cursor there.
-import { useEffect, useRef, useState } from "react";
+// vehicle was armed, events (errors red, warnings amber) and parameter
+// changes (violet diamonds). The visible range is the bright window; click
+// or drag to move it, hover an event to read it, click one to put the cursor
+// there.
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { eventSeverity, eventText, fmtLogTime, pinAt, pushZoom, useReview, type LogEvent } from "../../../lib/review";
+import { eventSeverity, eventText, fmtLogTime, pinAt, pushZoom, useReview } from "../../../lib/review";
+import { useReviewLayout } from "../../../lib/reviewLayout";
+import { PARAM_COLOR, paramMarks } from "./graphDraw";
 import { modeColor, modeName } from "./modes";
 
 const SEV = ["#94a3b8", "var(--warn)", "var(--bad)"];
@@ -17,7 +20,11 @@ export function Timeline() {
   const set = useReview((s) => s.set);
   const el = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(0);
-  const [hover, setHover] = useState<LogEvent | null>(null);
+  const changes = useReview((s) => s.changes);
+  const showParams = useReviewLayout((s) => s.paramMarks);
+  const [hover, setHover] = useState<{ t: number; text: string } | null>(null);
+  const dur = Math.max(info?.duration_s ?? 0, 0.001);
+  const params = useMemo(() => (showParams ? paramMarks(changes, 0, dur) : []), [showParams, changes, dur]);
   const dragging = useRef(false);
   useEffect(() => {
     const e = el.current!;
@@ -26,10 +33,16 @@ export function Timeline() {
     return () => ro.disconnect();
   }, []);
   if (!info) return null;
-  const dur = Math.max(info.duration_s, 0.001);
   const x = (tt: number) => (tt / dur) * w;
   const span = view[1] - view[0];
 
+  /** The cursor kept at a moment, with the graph moved to show it. */
+  const goTo = (tt: number) => {
+    pushZoom();
+    pinAt(tt);
+    const a = Math.max(0, Math.min(dur - span, tt - span / 2));
+    set({ view: [a, a + span] });
+  };
   const moveTo = (px: number) => {
     const c = (px / w) * dur;
     let a = c - span / 2;
@@ -75,17 +88,30 @@ export function Timeline() {
             key={i}
             className="absolute top-[25px] w-[3px] h-[13px] -ms-[1px] rounded-sm hover:scale-y-125"
             style={{ left: x(e.t), background: SEV[sev], opacity: sev ? 1 : 0.55 }}
-            onMouseEnter={() => setHover(e)}
+            onMouseEnter={() => setHover({ t: e.t, text: eventText(e) })}
             onMouseLeave={() => setHover(null)}
             onMouseDown={(ev) => {
               ev.stopPropagation();
-              pushZoom();
-              pinAt(e.t);
-              set({ view: [Math.max(0, Math.min(dur - span, e.t - span / 2)), Math.max(0, Math.min(dur - span, e.t - span / 2)) + span] });
+              goTo(e.t);
             }}
           />
         );
       })}
+      {/* Parameter changes */}
+      {params.map((m, i) => (
+        <div
+          key={i}
+          className="absolute top-[17px] w-[7px] h-[7px] -ms-[3.5px] rotate-45 hover:scale-125"
+          style={{ left: x(m.t), background: PARAM_COLOR }}
+          onMouseEnter={() => setHover(m)}
+          onMouseLeave={() => setHover(null)}
+          onMouseDown={(ev) => {
+            ev.stopPropagation();
+            goTo(m.t);
+          }}
+          data-param-mark
+        />
+      ))}
       {/* View window and cursor */}
       <div className="absolute inset-y-0 border-x border-fg/50 bg-fg/[0.06] pointer-events-none" style={{ left: x(view[0]), width: Math.max(2, x(view[1]) - x(view[0])) }} />
       {cursor !== null && <div className="absolute inset-y-0 w-px bg-fg/70 pointer-events-none" style={{ left: x(cursor) }} />}
@@ -95,7 +121,7 @@ export function Timeline() {
           style={{ left: Math.min(Math.max(0, x(hover.t) - 60), Math.max(0, w - 360)) }}
         >
           <span className="num text-dim me-1.5">{fmtLogTime(hover.t, true)}</span>
-          {eventText(hover)}
+          {hover.text}
         </div>
       )}
     </div>

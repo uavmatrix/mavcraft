@@ -4,8 +4,8 @@
 import i18n from "../../../i18n";
 import branding from "../../../branding.json";
 import type L from "leaflet";
-import { drawGraph, eventMarks, fitText, fmtDelta, fmtVal, paletteOf, sid, type GraphScene, type Palette } from "./graphDraw";
-import { api, eventSeverity, eventText, fmtLogTime, fmtUtc, useReview, type Measure } from "../../../lib/review";
+import { drawGraph, eventMarks, fitText, fmtDelta, fmtVal, paletteOf, paramMarks, sid, type GraphScene, type Palette } from "./graphDraw";
+import { api, CALC, eventSeverity, eventText, fmtLogTime, fmtUtc, plotName, useReview, type Measure } from "../../../lib/review";
 import { shownPanels, useReviewLayout } from "../../../lib/reviewLayout";
 import { inTauri } from "../../../lib/core";
 
@@ -155,8 +155,8 @@ export function drawPicture(of: PictureOf): HTMLCanvasElement {
   const legendW = gr ? graphW : 0;
   const chips = gr
     ? st.plotted.map((p) => {
-        const name = `${p.key}.${p.field}`;
-        const unit = units.get(sid(p));
+        const name = plotName(p);
+        const unit = p.key === CALC ? undefined : units.get(sid(p));
         const value = cursor === null ? (unit ?? "") : `${fmtVal(at(p))}${unit ? ` ${unit}` : ""}`;
         return { p, name, value, w: 16 + probe.measureText(name).width + (value ? 6 + probe.measureText(value).width : 0) + 14 };
       })
@@ -248,7 +248,7 @@ export function drawPicture(of: PictureOf): HTMLCanvasElement {
         g.fillRect(0, y - 1.5, 8, 3);
         g.fillStyle = muted;
         g.font = `10.5px ${FONT}`;
-        g.fillText(fitText(g, `${p.key}.${p.field}`, nameW - 16), 13, y);
+        g.fillText(fitText(g, plotName(p), nameW - 16), 13, y);
         g.fillStyle = c.fg;
         g.font = `10.5px ${MONO}`;
         [m?.a, m?.b, deltaOf(m, gr.turns.get(sid(p))), m?.min, m?.mean, m?.max].forEach((v, k) => cell(fmtVal(v), k, y));
@@ -267,7 +267,7 @@ export function drawPicture(of: PictureOf): HTMLCanvasElement {
         yZoom: st.yZoom,
         data: gr.data,
         turns: gr.turns,
-        marks: layout.marks ? eventMarks(info.events, view[0], view[1]) : [],
+        marks: [...(layout.marks ? eventMarks(info.events, view[0], view[1]) : []), ...(layout.paramMarks ? paramMarks(st.changes, view[0], view[1]) : [])],
         cursor,
         pin: cursor,
         measure,

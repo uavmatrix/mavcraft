@@ -37,7 +37,10 @@
       "pan": "Glisser clic droit ou milieu, Ctrl+glisser ou Espace+glisser : déplacer",
       "back": "Clic droit ou Retour arrière : retour · double-clic : tout le vol",
       "keys": "← → déplacer · + − zoomer · Début : tout le vol",
-      "page": "F : plein écran · G : graphe seul · M : mesurer"
+      "page": "F : plein écran · G : graphe seul · M : mesurer",
+      "stack": "Bouton Stack : un graphe par message sur un même axe temporel · ↓ sur une courbe : la descend d'un graphe",
+      "formula": "Formule : trace un calcul comme ATT.DesRoll - ATT.Roll",
+      "params": "Losanges violets : un paramètre a changé. Pointez-en un pour le lire"
     }
   },
   "presets": {
@@ -264,6 +267,30 @@
     "search": "Rechercher des paramètres",
     "count_one": "{{count}} paramètre",
     "count_other": "{{count}} paramètres",
+    "all": "Tous",
+    "changed": "Modifiés dans ce journal",
+    "counters": "Afficher les valeurs propres de l'autopilote",
+    "countersTip": "Durée de fonctionnement, durée de vol, compteurs de démarrage et pression au sol mesurée au démarrage, que l'autopilote met à jour lui-même",
+    "changedTimes": "Modifications dans ce journal : {{n}}. Cliquez pour les voir",
+    "noChanges": "Aucun paramètre n'a changé pendant l'enregistrement de ce journal.",
+    "noMatch": "Aucune modification ne correspond à la recherche.",
+    "onlyCounters": "Seules les valeurs que l'autopilote tient à jour seul changent. Cochez « Afficher les valeurs propres de l'autopilote » pour les voir.",
+    "time": "Heure",
+    "name": "Paramètre",
+    "from": "De",
+    "to": "À",
+    "by": "Modifié par",
+    "byGcs": "Station sol",
+    "byVehicle": "Autopilote",
+    "byCounter": "Autopilote, sa propre valeur",
+    "showTip": "Afficher ce moment dans le graphe",
+    "graph": "Graphe",
+    "graphTip": "Tracer {{name}} sur tout le vol",
+    "note": {
+      "bin": "ArduPilot enregistre chaque paramètre au début du journal, puis à chaque fois qu'un paramètre est réglé : c'est donc chaque modification faite pendant l'enregistrement.",
+      "tlog": "D'après les valeurs envoyées par le véhicule en télémétrie. Une modification indique Station sol lorsqu'une station l'a demandée juste avant.",
+      "ulog": "D'après les messages de paramètres de PX4. Leurs heures sont celles des données enregistrées autour d'eux."
+    },
     "count_many": "{{count}} paramètres"
   },
   "geo": {
@@ -322,6 +349,7 @@
     },
     "below": "Carte sous le graphe",
     "marks": "Événements sur le graphe",
+    "paramMarks": "Modifications de paramètres sur le graphe",
     "reset": "Réinitialiser la disposition"
   },
   "full": {
@@ -339,7 +367,9 @@
     "csv": "Valeurs affichées (CSV)",
     "csvMeasured": "Valeurs de A à B (CSV)",
     "kml": "Trajectoire pour Google Earth (KML)",
-    "gpx": "Trajectoire pour outils cartographiques (GPX)"
+    "gpx": "Trajectoire pour outils cartographiques (GPX)",
+    "cut": "Extraire une partie du journal…",
+    "cutNoUlog": "Pas encore pour les journaux PX4 .ulg"
   },
   "measure": {
     "tip": "Mesurer entre deux instants (M)",
@@ -351,5 +381,81 @@
   },
   "map": {
     "fit": "Afficher toute la trajectoire"
+  },
+  "stack": {
+    "splitTip": "Stack : un graphe par message, jusqu'à {{max}}, sur un même axe temporel",
+    "joinTip": "Un graphe : remettre chaque courbe dans un seul graphe",
+    "move": "Dans le graphe {{n}}. Le descendre d'un graphe (un nouveau graphe s'ouvre sous le dernier)"
+  },
+  "changes": {
+    "many": "Paramètres modifiés : {{n}} ({{names}}, …)"
+  },
+  "formula": {
+    "button": "Formule",
+    "tip": "Tracer un calcul sur les champs du journal",
+    "hint": "Saisissez une formule, ou cliquez sur des champs de la liste pour les insérer. Exemple : {{example}}",
+    "pick": "Cliquez sur un champ pour l'insérer dans la formule",
+    "reads": "Lit {{what}}",
+    "add": "Ajouter un graphe",
+    "update": "Mettre à jour",
+    "own": "Graphe propre",
+    "ownTip": "Dans un graphe à part, sous les autres, avec sa propre échelle de valeurs",
+    "keep": "Garder cette formule pour d'autres journaux",
+    "forget": "Oublier cette formule",
+    "change": "Modifier cette formule : {{formula}}",
+    "list": "Formules gardées et prêtes à l'emploi, et comment en écrire une",
+    "kept": "Formules gardées",
+    "ready": "Prêtes à l'emploi",
+    "notHere": "Ce journal ne contient pas ce que lit la formule",
+    "how": "Comment écrire une formule",
+    "example": {
+      "rollError": "Erreur de roll",
+      "pitchError": "Erreur de pitch",
+      "power": "Puissance (W)",
+      "climb": "Vitesse ascensionnelle",
+      "vibration": "Vibrations, tous axes"
+    },
+    "help": {
+      "fields": "Un champ est MESSAGE.Field, comme dans la liste : ATT.Roll, GPS[1].Spd",
+      "maths": "+ - * / et ^ pour les puissances, parenthèses, et comparaisons (> < >= <= == !=) qui donnent 1 ou 0",
+      "funcs": "abs, sqrt, min, max, hypot, clamp(x, low, high), round, floor, ceil, sign, exp, ln, log10, if(test, then, else)",
+      "angles": "sin, cos, tan, asin, acos, atan, atan2 travaillent en radians ; deg et rad convertissent ; wrap180 et wrap360 gardent un angle dans son intervalle",
+      "time": "rate(x) : variation par seconde · delta(x) : variation depuis l'échantillon précédent · integ(x) : total cumulé dans le temps · t : secondes depuis le début du journal",
+      "smooth": "avg(x, seconds) : moyenne des dernières secondes · lowpass(x, hz) : filtre passe-bas",
+      "param": "$NAME est la valeur d'un paramètre à chaque instant : BAT.Volt - $BATT_LOW_VOLT",
+      "pick": "Le résultat a les heures du champ le plus souvent enregistré ; les autres sont lus à ces heures-là."
+    },
+    "err": {
+      "empty": "Saisissez une formule.",
+      "too_long": "La formule est trop longue.",
+      "no_field": "Une formule a besoin d'au moins un champ ou paramètre du journal.",
+      "unexpected": "« {{found}} » ne convient pas au caractère {{at}}.",
+      "ended": "La formule s'arrête trop tôt : il manque quelque chose à la fin.",
+      "unclosed": "La parenthèse du caractère {{at}} n'est jamais fermée.",
+      "unknown_function": "Il n'existe pas de fonction « {{name}} » (caractère {{at}}).",
+      "unknown_field": "Ce journal n'a pas de champ « {{name}} » (caractère {{at}}).",
+      "unknown_param": "Ce journal n'a pas de paramètre « {{name}} » (caractère {{at}}).",
+      "args": "« {{name}} » prend {{want}} valeurs (caractère {{at}})."
+    }
+  },
+  "cut": {
+    "title": "Extraire une partie du journal",
+    "body": "Enregistre la partie choisie comme un journal plus court du même type. Les paramètres, la mission, le point de départ et le mode de vol initial sont conservés, donc il s'ouvre comme un journal complet.",
+    "from": "De",
+    "to": "À",
+    "length": "{{part}} sur {{whole}}",
+    "badTime": "Écrivez une heure en minutes:secondes, comme 4:07.5",
+    "tooShort": "Choisissez une fin après le début.",
+    "pick": {
+      "measured": "A à B",
+      "view": "Ce que montre le graphe",
+      "armed": "Période armée {{n}}",
+      "whole": "Journal entier"
+    },
+    "hide": "Masquer la position",
+    "hideTip": "Chaque position est déplacée vers la haute mer, en conservant formes, distances et caps, et les données RTK et GPS brutes sont retirées.",
+    "save": "Enregistrer la partie…",
+    "done": "{{name}} enregistré ({{size}})",
+    "doneHidden": "{{name}} enregistré ({{size}}, {{moved}} positions déplacées)"
   }
 }

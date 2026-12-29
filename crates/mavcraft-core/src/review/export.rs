@@ -154,6 +154,8 @@ pub fn csv(
         };
         let name = match unit(key, field) {
             Some(u) => format!("{key}.{field} [{u}]"),
+            // A calculated graph is named by its formula.
+            None if key == super::formula::CALC_KEY => format!("= {field}"),
             None => format!("{key}.{field}"),
         };
         write!(out, ",{}", cell(&name))?;

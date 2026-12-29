@@ -37,7 +37,10 @@
       "pan": "Oikea- tai keskivedä, Ctrl+vedä tai Välilyönti+vedä: siirrä",
       "back": "Oikea napsautus tai askelpalautin: takaisin · kaksoisnapsautus: koko lento",
       "keys": "← → siirrä · + − zoomaa · Home: koko lento",
-      "page": "F: koko näyttö · G: vain kuvaaja · M: mittaa"
+      "page": "F: koko näyttö · G: vain kuvaaja · M: mittaa",
+      "stack": "Stack-painike: yksi kuvaaja per viesti yhteisellä aika-akselilla · ↓ rivillä: siirtää sen yhden kuvaajan alemmas",
+      "formula": "Kaava: piirtää laskun, kuten ATT.DesRoll - ATT.Roll",
+      "params": "Violetit timantit: parametri muuttui. Osoita yhtä lukeaksesi sen"
     }
   },
   "presets": {
@@ -262,7 +265,31 @@
   "params": {
     "search": "Hae parametreja",
     "count_one": "{{count}} parametri",
-    "count_other": "{{count}} parametria"
+    "count_other": "{{count}} parametria",
+    "all": "Kaikki",
+    "changed": "Muutettu tässä lokissa",
+    "counters": "Näytä autopilotin omat arvot",
+    "countersTip": "Käyntiaika, lentoaika, käynnistyslaskurit ja käynnistyksessä mitattu maanpaine, jotka autopilotti päivittää itse",
+    "changedTimes": "Muutoksia tässä lokissa: {{n}}. Napsauta nähdäksesi ne",
+    "noChanges": "Yksikään parametri ei muuttunut tämän lokin aikana.",
+    "noMatch": "Hakuun ei osu yhtään muutosta.",
+    "onlyCounters": "Vain arvoja, jotka autopilotti ylläpitää itse, muutetaan. Valitse Näytä autopilotin omat arvot nähdäksesi ne.",
+    "time": "Aika",
+    "name": "Parametri",
+    "from": "Mistä",
+    "to": "Mihin",
+    "by": "Muuttaja",
+    "byGcs": "Maa-asema",
+    "byVehicle": "Autopilotti",
+    "byCounter": "Autopilotti, sen oma arvo",
+    "showTip": "Näytä tämä hetki kuvaajassa",
+    "graph": "Kuvaaja",
+    "graphTip": "Kuvaaja: {{name}} koko lennon ajalta",
+    "note": {
+      "bin": "ArduPilot kirjaa jokaisen parametrin lokin alussa ja uudelleen aina, kun yksi asetetaan, eli tässä näkyy jokainen muutos, joka tehtiin lokituksen aikana.",
+      "tlog": "Ajoneuvon telemetrialla lähettämistä arvoista. Muutos on merkitty Maa-asemaksi, jos maa-asema pyysi sen juuri ennen.",
+      "ulog": "PX4:n parametriviesteistä. Niiden ajat ovat niiden ympärille kirjattujen tietojen ajat."
+    }
   },
   "geo": {
     "intro": "Anna valokuvillesi sijainti, jossa ilma-alus oli kunkin kuvan hetkellä. Valitse kansio, jossa ovat tämän lennon kuvat.",
@@ -316,6 +343,7 @@
     },
     "below": "Kartta kuvaajan alla",
     "marks": "Tapahtumat kuvaajassa",
+    "paramMarks": "Parametrimuutokset kuvaajassa",
     "reset": "Palauta asettelu"
   },
   "full": {
@@ -333,7 +361,9 @@
     "csv": "Näkyvät arvot (CSV)",
     "csvMeasured": "Arvot A:sta B:hen (CSV)",
     "kml": "Lentoreitti Google Earthiin (KML)",
-    "gpx": "Lentoreitti karttatyökaluille (GPX)"
+    "gpx": "Lentoreitti karttatyökaluille (GPX)",
+    "cut": "Leikkaa osa lokista…",
+    "cutNoUlog": "Ei vielä PX4 .ulg-lokeille"
   },
   "measure": {
     "tip": "Mittaa kahden hetken väli (M)",
@@ -345,5 +375,81 @@
   },
   "map": {
     "fit": "Näytä koko reitti"
+  },
+  "stack": {
+    "splitTip": "Stack: yksi kuvaaja per viesti, enintään {{max}}, yhteisellä aika-akselilla",
+    "joinTip": "Yksi kuvaaja: kaikki rivit takaisin yhteen kuvaajaan",
+    "move": "Kuvaajassa {{n}}. Siirtää sen yhden kuvaajan alemmas (uusi kuvaaja aukeaa viimeisen alle)"
+  },
+  "changes": {
+    "many": "Muutetut parametrit: {{n}} ({{names}}, …)"
+  },
+  "formula": {
+    "button": "Kaava",
+    "tip": "Piirtää laskun lokin kentistä",
+    "hint": "Kirjoita kaava tai napsauta kenttiä luettelossa lisätäksesi ne. Esimerkki: {{example}}",
+    "pick": "Napsauta kenttää lisätäksesi sen kaavaan",
+    "reads": "Lukee: {{what}}",
+    "add": "Lisää kuvaaja",
+    "update": "Päivitä",
+    "own": "Oma kuvaaja",
+    "ownTip": "Omassa kuvaajassa muiden alla, omalla arvoasteikollaan",
+    "keep": "Tallenna tämä kaava muihin lokeihin",
+    "forget": "Poista tämä kaava tallennetuista",
+    "change": "Muuta tätä kaavaa: {{formula}}",
+    "list": "Tallennetut ja valmiit kaavat sekä kaavan kirjoitusohje",
+    "kept": "Tallennetut kaavat",
+    "ready": "Valmiit",
+    "notHere": "Tässä lokissa ei ole sitä, mitä kaava lukee",
+    "how": "Kaavan kirjoittaminen",
+    "example": {
+      "rollError": "Roll-virhe",
+      "pitchError": "Pitch-virhe",
+      "power": "Teho (W)",
+      "climb": "Nousunopeus",
+      "vibration": "Värinä, kaikki akselit"
+    },
+    "help": {
+      "fields": "Kenttä on MESSAGE.Field, kuten luettelossa: ATT.Roll, GPS[1].Spd",
+      "maths": "+ - * / ja ^ potensseille, sulkuja sekä vertailuja (> < >= <= == !=), jotka antavat 1 tai 0",
+      "funcs": "abs, sqrt, min, max, hypot, clamp(x, low, high), round, floor, ceil, sign, exp, ln, log10, if(test, then, else)",
+      "angles": "sin, cos, tan, asin, acos, atan, atan2 toimivat radiaaneilla; deg ja rad muuntavat; wrap180 ja wrap360 pitävät kulman alueella",
+      "time": "rate(x): muutos sekunnissa · delta(x): muutos edelliseen näytteeseen · integ(x): juokseva summa ajan yli · t: sekunteja lokin alusta",
+      "smooth": "avg(x, seconds): viimeisten sekuntien keskiarvo · lowpass(x, hz): alipäästösuodin",
+      "param": "$NAME on parametrin arvo kullakin hetkellä: BAT.Volt - $BATT_LOW_VOLT",
+      "pick": "Tuloksella on sen kentän ajat, jota kirjataan useimmin; muut luetaan näinä aikoina."
+    },
+    "err": {
+      "empty": "Kirjoita kaava.",
+      "too_long": "Kaava on liian pitkä.",
+      "no_field": "Kaavassa on oltava vähintään yksi lokin kenttä tai parametri.",
+      "unexpected": "”{{found}}” ei sovi merkkiin {{at}}.",
+      "ended": "Kaava loppuu liian aikaisin: lopusta puuttuu jotain.",
+      "unclosed": "Merkin {{at}} sulkua ei koskaan suljeta.",
+      "unknown_function": "Funktiota ”{{name}}” ei ole (merkki {{at}}).",
+      "unknown_field": "Tässä lokissa ei ole kenttää ”{{name}}” (merkki {{at}}).",
+      "unknown_param": "Tässä lokissa ei ole parametria ”{{name}}” (merkki {{at}}).",
+      "args": "”{{name}}” ottaa {{want}} arvoa (merkki {{at}})."
+    }
+  },
+  "cut": {
+    "title": "Leikkaa osa lokista",
+    "body": "Tallentaa valitsemasi osan saman tyyppisenä pienempänä lokina. Parametrit, tehtävä, koti ja lentotila, jolla se alkaa, tulevat mukaan, joten se aukeaa kuten koko loki.",
+    "from": "Mistä",
+    "to": "Mihin",
+    "length": "{{part}} / {{whole}}",
+    "badTime": "Kirjoita aika muodossa minuutit:sekunnit, kuten 4:07.5",
+    "tooShort": "Valitse loppu alun jälkeen.",
+    "pick": {
+      "measured": "A:sta B:hen",
+      "view": "Kuvaajan näyttämä",
+      "armed": "Armattu jakso {{n}}",
+      "whole": "Koko loki"
+    },
+    "hide": "Piilota sijainti",
+    "hideTip": "Jokainen sijainti siirretään avomerelle, muodot, etäisyydet ja suunnat säilyen, ja RTK- ja raakadata jätetään pois.",
+    "save": "Tallenna osa…",
+    "done": "Tallennettu {{name}} ({{size}})",
+    "doneHidden": "Tallennettu {{name}} ({{size}}, {{moved}} sijaintia siirretty)"
   }
 }

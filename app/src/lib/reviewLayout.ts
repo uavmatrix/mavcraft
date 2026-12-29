@@ -18,6 +18,8 @@ export interface ReviewLayout {
   below: boolean;
   /** Events drawn on the graph. */
   marks: boolean;
+  /** Parameter changes drawn on the graph and the timeline. */
+  paramMarks: boolean;
   /** Width of the field list, px. */
   fieldsW: number;
   /** The map and messages' share of the page, beside and under the graph. */
@@ -35,6 +37,7 @@ export const useReviewLayout = definePrefs<ReviewLayout>("reviewLayout", {
   messages: true,
   below: false,
   marks: true,
+  paramMarks: true,
   fieldsW: 230,
   side: 0.34,
   sideBelow: 0.4,

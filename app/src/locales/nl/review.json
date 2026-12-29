@@ -37,7 +37,10 @@
       "pan": "Rechts- of middenslepen, Ctrl-slepen of Spatie-slepen: verschuiven",
       "back": "Rechtsklik of Backspace: terug · dubbelklik: hele vlucht",
       "keys": "← → verschuiven · + − zoomen · Home: hele vlucht",
-      "page": "F: volledig scherm · G: alleen grafiek · M: meten"
+      "page": "F: volledig scherm · G: alleen grafiek · M: meten",
+      "stack": "Stapelknop: één grafiek per bericht op één tijdas · ↓ bij een lijn: verplaats die één grafiek omlaag",
+      "formula": "Formule: teken een berekening zoals ATT.DesRoll - ATT.Roll",
+      "params": "Paarse ruitjes: een parameter is gewijzigd. Wijs er een aan om hem te lezen"
     }
   },
   "presets": {
@@ -262,7 +265,31 @@
   "params": {
     "search": "Parameters zoeken",
     "count_one": "{{count}} parameter",
-    "count_other": "{{count}} parameters"
+    "count_other": "{{count}} parameters",
+    "all": "Alle",
+    "changed": "Gewijzigd in dit log",
+    "counters": "Toon de eigen waarden van de autopilot",
+    "countersTip": "Looptijd, vliegtijd, opstarttellers en de grondluchtdruk die hij bij het opstarten meet, die de autopilot zelf bijwerkt",
+    "changedTimes": "Wijzigingen in dit log: {{n}}. Klik om ze te zien",
+    "noChanges": "Er is geen parameter gewijzigd terwijl dit log liep.",
+    "noMatch": "Geen wijziging past bij de zoekopdracht.",
+    "onlyCounters": "Alleen waarden die de autopilot zelf bijhoudt, zijn gewijzigd. Vink Toon de eigen waarden van de autopilot aan om ze te zien.",
+    "time": "Tijd",
+    "name": "Parameter",
+    "from": "Van",
+    "to": "Naar",
+    "by": "Gewijzigd door",
+    "byGcs": "Grondstation",
+    "byVehicle": "Autopilot",
+    "byCounter": "Autopilot, eigen waarde",
+    "showTip": "Toon dit moment in de grafiek",
+    "graph": "Grafiek",
+    "graphTip": "Teken {{name}} over de vlucht",
+    "note": {
+      "bin": "ArduPilot logt elke parameter bij het begin van het log en opnieuw elke keer dat er een wordt ingesteld. Dit zijn dus alle wijzigingen die tijdens het loggen zijn gemaakt.",
+      "tlog": "Uit de waarden die het voertuig via telemetrie stuurde. Een wijziging staat op Grondstation als een grondstation er kort daarvoor om vroeg.",
+      "ulog": "Uit de parameterberichten van PX4. Hun tijden zijn die van de gegevens die eromheen zijn gelogd."
+    }
   },
   "geo": {
     "intro": "Geef je foto's de positie waar het toestel was toen ze werden gemaakt. Kies de map met de foto's van deze vlucht.",
@@ -316,6 +343,7 @@
     },
     "below": "Kaart onder de grafiek",
     "marks": "Gebeurtenissen in de grafiek",
+    "paramMarks": "Parameterwijzigingen in de grafiek",
     "reset": "Indeling herstellen"
   },
   "full": {
@@ -333,7 +361,9 @@
     "csv": "Waarden in beeld (CSV)",
     "csvMeasured": "Waarden van A tot B (CSV)",
     "kml": "Vliegpad voor Google Earth (KML)",
-    "gpx": "Vliegpad voor kaartprogramma's (GPX)"
+    "gpx": "Vliegpad voor kaartprogramma's (GPX)",
+    "cut": "Deel van het log knippen…",
+    "cutNoUlog": "Nog niet voor PX4 .ulg-logs"
   },
   "measure": {
     "tip": "Meten tussen twee momenten (M)",
@@ -345,5 +375,81 @@
   },
   "map": {
     "fit": "Hele pad tonen"
+  },
+  "stack": {
+    "splitTip": "Stapelen: één grafiek per bericht, maximaal {{max}}, op één tijdas",
+    "joinTip": "Eén grafiek: zet elke lijn weer in één grafiek",
+    "move": "In grafiek {{n}}. Verplaats hem één grafiek omlaag (een nieuwe grafiek opent onder de laatste)"
+  },
+  "changes": {
+    "many": "Parameters gewijzigd: {{n}} ({{names}}, …)"
+  },
+  "formula": {
+    "button": "Formule",
+    "tip": "Teken een berekening op de velden van het log",
+    "hint": "Typ een formule, of klik op velden in de lijst om ze in te voegen. Voorbeeld: {{example}}",
+    "pick": "Klik op een veld om het in de formule te zetten",
+    "reads": "Leest {{what}}",
+    "add": "Grafiek toevoegen",
+    "update": "Bijwerken",
+    "own": "Eigen grafiek",
+    "ownTip": "In een eigen grafiek onder de andere, met een eigen waardeschaal",
+    "keep": "Bewaar deze formule voor andere logs",
+    "forget": "Vergeet deze formule",
+    "change": "Wijzig deze formule: {{formula}}",
+    "list": "Bewaarde en kant-en-klare formules, en hoe je er een schrijft",
+    "kept": "Bewaarde formules",
+    "ready": "Kant-en-klaar",
+    "notHere": "Dit log heeft niet wat de formule leest",
+    "how": "Hoe je er een schrijft",
+    "example": {
+      "rollError": "Roll-fout",
+      "pitchError": "Pitch-fout",
+      "power": "Vermogen (W)",
+      "climb": "Stijgsnelheid",
+      "vibration": "Trillingen, alle assen"
+    },
+    "help": {
+      "fields": "Een veld is MESSAGE.Field, zoals in de lijst: ATT.Roll, GPS[1].Spd",
+      "maths": "+ - * / en ^ voor machten, haakjes en vergelijkingen (> < >= <= == !=) die 1 of 0 geven",
+      "funcs": "abs, sqrt, min, max, hypot, clamp(x, low, high), round, floor, ceil, sign, exp, ln, log10, if(test, then, else)",
+      "angles": "sin, cos, tan, asin, acos, atan, atan2 werken in radialen; deg en rad converteren; wrap180 en wrap360 houden een hoek binnen het bereik",
+      "time": "rate(x): verandering per seconde · delta(x): verandering sinds het vorige monster · integ(x): lopend totaal over tijd · t: seconden vanaf de start van het log",
+      "smooth": "avg(x, seconds): gemiddelde van de laatste seconden · lowpass(x, hz): laagdoorlaatfilter",
+      "param": "$NAME is de waarde van een parameter zoals die op elk moment was: BAT.Volt - $BATT_LOW_VOLT",
+      "pick": "Het resultaat heeft de tijden van het veld dat het vaakst is gelogd; de andere worden op die tijden gelezen."
+    },
+    "err": {
+      "empty": "Typ een formule.",
+      "too_long": "De formule is te lang.",
+      "no_field": "Een formule heeft minstens één veld of parameter uit het log nodig.",
+      "unexpected": "„{{found}}” past niet bij teken {{at}}.",
+      "ended": "De formule stopt te vroeg: er ontbreekt iets aan het eind.",
+      "unclosed": "Het haakje bij teken {{at}} wordt nooit gesloten.",
+      "unknown_function": "Er is geen functie „{{name}}” (teken {{at}}).",
+      "unknown_field": "Dit log heeft geen veld „{{name}}” (teken {{at}}).",
+      "unknown_param": "Dit log heeft geen parameter „{{name}}” (teken {{at}}).",
+      "args": "„{{name}}” heeft {{want}} waarden nodig (teken {{at}})."
+    }
+  },
+  "cut": {
+    "title": "Deel van het log knippen",
+    "body": "Slaat het gekozen deel op als een kleiner log van hetzelfde soort. De parameters, de missie, het thuispunt en de vluchtmodus waarin het start, komen mee, zodat het opent als een heel log.",
+    "from": "Van",
+    "to": "Tot",
+    "length": "{{part}} van {{whole}}",
+    "badTime": "Schrijf een tijd als minuten:seconden, zoals 4:07.5",
+    "tooShort": "Kies een eind na het begin.",
+    "pick": {
+      "measured": "A naar B",
+      "view": "Wat de grafiek toont",
+      "armed": "Gewapend stuk {{n}}",
+      "whole": "Hele log"
+    },
+    "hide": "Locatie verbergen",
+    "hideTip": "Elke positie wordt naar open zee verplaatst, met vormen, afstanden en koersen behouden, en RTK- en ruwe GPS-gegevens weggelaten.",
+    "save": "Deel opslaan…",
+    "done": "{{name}} opgeslagen ({{size}})",
+    "doneHidden": "{{name}} opgeslagen ({{size}}, {{moved}} posities verplaatst)"
   }
 }

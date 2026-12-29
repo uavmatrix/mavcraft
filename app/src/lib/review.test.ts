@@ -1,7 +1,33 @@
 import { LANGUAGES } from "./language";
 import { describe, expect, it } from "vitest";
 import {
+  anyYZoom,
   availablePresets,
+  CALC,
+  changeText,
+  cutName,
+  fmtParam,
+  formulaErrorText,
+  insertInFormula,
+  joinPanes,
+  keepFormula,
+  movePane,
+  openFormula,
+  closeFormula,
+  packPanes,
+  panesMoved,
+  paneCount,
+  paneZoom,
+  parseLogTime,
+  plotFormula,
+  plotName,
+  splitPanes,
+  toggleField,
+  useFormulaBar,
+  useReviewPrefs,
+  withPaneZoom,
+  type Plotted,
+  type YZoom,
   eventSeverity,
   fmtLogTime,
   nearestOnTrack,
@@ -153,14 +179,14 @@ describe("review strings", () => {
 });
 
 describe("zoom history", () => {
-  const fresh = () => useReview.getState().set({ info: { duration_s: 100 } as LogInfo, view: [0, 100], yZoom: { left: null, right: null }, zoomBack: [] });
+  const fresh = () => useReview.getState().set({ info: { duration_s: 100 } as LogInfo, view: [0, 100], yZoom: [], zoomBack: [] });
   it("goes back through zooms and resets", () => {
     fresh();
     zoomTo({ view: [10, 20] });
-    zoomTo({ yZoom: { left: [0, 1], right: null } });
+    zoomTo({ yZoom: [{ left: [0, 1], right: null }] });
     expect(useReview.getState().zoomBack.length).toBe(2);
     expect(zoomBackStep()).toBe(true);
-    expect(useReview.getState().yZoom.left).toBeNull();
+    expect(anyYZoom(useReview.getState().yZoom)).toBe(false);
     expect(useReview.getState().view).toEqual([10, 20]);
     zoomReset();
     expect(useReview.getState().view).toEqual([0, 100]);
@@ -176,6 +202,22 @@ describe("zoom history", () => {
     useReview.getState().set({ view: [20, 80] });
     expect(useReview.getState().zoomBack.length).toBe(1);
   });
+  it("keeps the value zoom of each stacked graph apart", () => {
+    fresh();
+    const z = withPaneZoom([], 1, { right: [0, 5] });
+    expect(z).toEqual([
+      { left: null, right: null },
+      { left: null, right: [0, 5] },
+    ]);
+    expect(paneZoom(z, 0).right).toBeNull();
+    expect(paneZoom(z, 3)).toEqual({ left: null, right: null });
+    zoomTo({ yZoom: z });
+    // The same zoom again is no new step for Back, however the untouched graphs are written.
+    zoomTo({ yZoom: [...z, { left: null, right: null }] });
+    expect(useReview.getState().zoomBack.length).toBe(1);
+    zoomTo({ yZoom: withPaneZoom(z, 1, { right: [0, 6] }) });
+    expect(useReview.getState().zoomBack.length).toBe(2);
+  });
   it("zooms a value range around a point", () => {
     expect(zoomRange([0, 10], 5, 0.5)).toEqual([2.5, 7.5]);
     expect(zoomRange([0, 10], 0, 2)).toEqual([0, 20]);
@@ -188,5 +230,174 @@ describe("photos that weren't written", () => {
     // A system error stays as it came.
     expect(photoError("No space left on device (os error 28)")).toBe("No space left on device (os error 28)");
     expect(photoError("constructor")).toBe("constructor");
+  });
+});
+
+describe("stacked graphs", () => {
+  const line = (field: string, pane?: number, key = "ATT"): Plotted => ({ key, field, axis: "left", color: "#fff", pane });
+  const panes = (list: Plotted[]) => list.map((p) => p.pane ?? 0);
+
+  it("counts the graphs and closes the gap an emptied one leaves", () => {
+    expect(paneCount([])).toBe(1);
+    expect(paneCount([line("Roll"), line("Pitch", 2)])).toBe(3);
+    expect(panes(packPanes([line("Roll"), line("Pitch", 2), line("Yaw", 3)]))).toEqual([0, 1, 2]);
+    const tidy = [line("Roll"), line("Pitch", 1)];
+    expect(packPanes(tidy)).toBe(tidy);
+  });
+
+  it("moves a line one graph down, opens a new graph under the last, and comes back to the top", () => {
+    const [a, b] = [line("Roll"), line("Pitch")];
+    let list = movePane([a, b], b);
+    expect(panes(list)).toEqual([0, 1]);
+    // Alone in the last graph: back to the top instead of an empty graph in between.
+    list = movePane(list, list[1]);
+    expect(panes(list)).toEqual([0, 0]);
+    // The upper graph empties when its only line moves down: the lower one takes its place.
+    const two = [line("Roll"), line("Pitch", 1)];
+    expect(panes(movePane(two, two[0]))).toEqual([0, 0]);
+    // Never more than four graphs.
+    const four = [line("A", 0), line("B", 1), line("C", 2), line("D", 3), line("E", 3)];
+    expect(panes(movePane(four, four[4]))).toEqual([0, 1, 2, 3, 0]);
+  });
+
+  it("drops the graphs' hand zooms when the graphs are renumbered, and only then", () => {
+    const zoom: YZoom[] = [{ left: null, right: null }, { left: [0, 1], right: null }];
+    const start = () => useReview.setState({ plotted: [line("Roll"), line("VibeX", 1, "VIBE"), line("Volt", 2, "BAT")], yZoom: zoom });
+    // Another line in the last graph: every graph is where it was.
+    start();
+    toggleField("BAT", "Curr");
+    expect(useReview.getState().yZoom).toBe(zoom);
+    expect(panes(useReview.getState().plotted)).toEqual([0, 1, 2, 2]);
+    // The only line of the first graph goes: the others move up, their zooms would be another graph's.
+    start();
+    toggleField("ATT", "Roll");
+    expect(panes(useReview.getState().plotted)).toEqual([0, 1]);
+    expect(useReview.getState().yZoom).toEqual([]);
+    // The last graph goes: its zoom isn't left for the next graph opened there.
+    start();
+    toggleField("BAT", "Volt");
+    expect(useReview.getState().yZoom).toEqual([]);
+    expect(panesMoved([line("Roll"), line("Pitch")], [line("Roll"), line("Pitch"), line("Yaw", 1)])).toBe(false);
+    expect(panesMoved([line("Roll"), line("Pitch")], [line("Roll"), line("Pitch", 1)])).toBe(true);
+    useReview.setState({ plotted: [], yZoom: [] });
+  });
+
+  it("splits by message, else by unit, else a wanted value with the one it is for", () => {
+    const unit = (p: Plotted) => (p.field === "Volt" ? "V" : p.field === "Curr" ? "A" : undefined);
+    expect(panes(splitPanes([line("Roll"), line("VibeX", 0, "VIBE"), line("Pitch")], unit))).toEqual([0, 1, 0]);
+    expect(panes(splitPanes([line("Volt", 0, "BAT"), line("Curr", 0, "BAT")], unit))).toEqual([0, 1]);
+    expect(panes(splitPanes([line("Roll"), line("DesRoll"), line("Pitch"), line("DesPitch")], unit))).toEqual([0, 0, 1, 1]);
+    expect(panes(splitPanes([line("DAlt", 0, "CTUN"), line("Alt", 0, "CTUN"), line("CRt", 0, "CTUN")], unit))).toEqual([0, 0, 1]);
+    // Six messages: the last graph takes what is over.
+    expect(panes(splitPanes(["A", "B", "C", "D", "E", "F"].map((k) => line("x", 0, k)), unit))).toEqual([0, 1, 2, 3, 3, 3]);
+    expect(panes(joinPanes([line("Roll", 2), line("Pitch", 1)]))).toEqual([0, 0]);
+  });
+
+  it("adds a field to the graph the last line went to", () => {
+    useReview.getState().set({ plotted: [line("Roll"), line("VibeX", 1, "VIBE")] });
+    toggleField("VIBE", "VibeY");
+    expect(panes(useReview.getState().plotted)).toEqual([0, 1, 1]);
+    toggleField("VIBE", "VibeX");
+    toggleField("VIBE", "VibeY");
+    expect(panes(useReview.getState().plotted)).toEqual([0]);
+  });
+});
+
+describe("calculated graphs", () => {
+  it("names a line by its field or its formula", () => {
+    expect(plotName({ key: "ATT", field: "Roll" })).toBe("ATT.Roll");
+    expect(plotName({ key: CALC, field: "ATT.DesRoll - ATT.Roll" })).toBe("= ATT.DesRoll - ATT.Roll");
+  });
+
+  it("graphs a formula once, in its own graph when asked and there is room", () => {
+    const st = useReview.getState();
+    st.set({ plotted: [] });
+    plotFormula(" ATT.DesRoll - ATT.Roll ", null, true);
+    expect(useReview.getState().plotted).toMatchObject([{ key: CALC, field: "ATT.DesRoll - ATT.Roll", pane: 0 }]);
+    plotFormula("BAT.Volt * BAT.Curr", null, true);
+    plotFormula("BAT.Volt * BAT.Curr", null, true);
+    expect(useReview.getState().plotted.map((p) => p.pane)).toEqual([0, 1]);
+    plotFormula("rate(BARO.Alt)");
+    expect(useReview.getState().plotted.map((p) => p.pane)).toEqual([0, 1, 1]);
+    plotFormula("   ");
+    expect(useReview.getState().plotted).toHaveLength(3);
+  });
+
+  it("changes a graphed formula where it is, keeping its colour and graph", () => {
+    useReview.getState().set({ plotted: [] });
+    plotFormula("ATT.Roll * 2");
+    plotFormula("ATT.Pitch", null, true);
+    const before = useReview.getState().plotted[1];
+    plotFormula("ATT.Pitch * 2", "ATT.Pitch");
+    expect(useReview.getState().plotted[1]).toEqual({ ...before, field: "ATT.Pitch * 2" });
+    // Changed into one that is graphed already: one line, not two the same.
+    plotFormula("ATT.Roll * 2", "ATT.Pitch * 2");
+    expect(useReview.getState().plotted.map((p) => p.field)).toEqual(["ATT.Roll * 2"]);
+  });
+
+  it("puts a clicked field where the caret is, apart from the name before it", () => {
+    closeFormula();
+    expect(insertInFormula("ATT.Roll")).toBe(false);
+    openFormula();
+    expect(insertInFormula("ATT.DesRoll")).toBe(true);
+    useFormulaBar.setState({ text: "ATT.DesRoll - ", caret: 14 });
+    insertInFormula("ATT.Roll");
+    expect(useFormulaBar.getState()).toMatchObject({ text: "ATT.DesRoll - ATT.Roll", caret: 22 });
+    insertInFormula("VIBE[0].VibeX");
+    expect(useFormulaBar.getState().text).toBe("ATT.DesRoll - ATT.Roll VIBE[0].VibeX");
+    useFormulaBar.setState({ text: "abs()", caret: 4 });
+    insertInFormula("ATT.Roll");
+    expect(useFormulaBar.getState().text).toBe("abs(ATT.Roll)");
+    closeFormula();
+  });
+
+  it("keeps formulas for other logs, newest first, each once", () => {
+    useReviewPrefs.getState().set({ formulas: [] });
+    keepFormula("a.b", true);
+    keepFormula(" c.d ", true);
+    keepFormula("a.b", true);
+    expect(useReviewPrefs.getState().formulas).toEqual(["a.b", "c.d"]);
+    keepFormula("a.b", false);
+    expect(useReviewPrefs.getState().formulas).toEqual(["c.d"]);
+    useReviewPrefs.getState().set({ formulas: [] });
+  });
+
+  it("says what is wrong with a formula in words, counting characters from 1", () => {
+    expect(formulaErrorText({ code: "unknown_field", at: 4, name: "ATT.Rol" })).toMatch(/ATT\.Rol/);
+    expect(formulaErrorText({ code: "unexpected", at: 0, found: ")" })).toMatch(/1/);
+    for (const e of [
+      { code: "empty" },
+      { code: "too_long" },
+      { code: "no_field" },
+      { code: "unclosed", at: 2 },
+      { code: "unknown_function", at: 0, name: "sine" },
+      { code: "unknown_param", at: 0, name: "NOPE" },
+      { code: "args", at: 0, name: "atan2", want: "2" },
+      { code: "unexpected", at: 5, found: "" },
+    ] as const)
+      expect(formulaErrorText(e), e.code).toMatch(/ /);
+  });
+});
+
+describe("parameter changes and cutting", () => {
+  it("writes a parameter's value as it reads, and a change from one to the other", () => {
+    expect(fmtParam(1)).toBe("1");
+    expect(fmtParam(0.135)).toBe("0.135");
+    expect(fmtParam(0.15000000596046448)).toBe("0.15");
+    expect(fmtParam(null)).toBe("–");
+    expect(changeText({ t: 30, name: "ATC_RAT_RLL_P", from: 0.135, to: 0.15000000596046448 })).toBe("ATC_RAT_RLL_P 0.135 → 0.15");
+  });
+
+  it("reads a typed log time", () => {
+    expect(parseLogTime("4:07")).toBe(247);
+    expect(parseLogTime(" 1:05:03.5 ")).toBe(3903.5);
+    expect(parseLogTime("247,5")).toBe(247.5);
+    expect(parseLogTime("0")).toBe(0);
+    for (const bad of ["", "abc", "1:75", "-5", "1:2:3:4", "1e3"]) expect(parseLogTime(bad), bad).toBeNull();
+  });
+
+  it("names the cut-out part after the log, the stretch and whether its location is hidden", () => {
+    expect(cutName("flight.bin", [130, 520.4], false)).toBe("flight_cut_2m10s-8m40s.bin");
+    expect(cutName("2026-12-20_20-36-52.tlog", [0, 3725], true)).toBe("2026-12-20_20-36-52_cut_0m00s-1h02m05s_anon.tlog");
   });
 });

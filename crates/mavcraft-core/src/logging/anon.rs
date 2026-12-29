@@ -375,7 +375,7 @@ fn shift_message(m: &mut MavMessage, s: &Shift) -> Act {
     }
 }
 
-fn tlog_bytes(data: Vec<u8>) -> Result<(Vec<u8>, AnonReport), Error> {
+pub(crate) fn tlog_bytes(data: Vec<u8>) -> Result<(Vec<u8>, AnonReport), Error> {
     let log = Tlog::from_bytes(data);
     if log.frames.is_empty() {
         return Err(Error::BadFile("no MAVLink frames".into()));
@@ -770,7 +770,7 @@ fn bin_walk(
     types
 }
 
-fn bin_bytes(data: &[u8]) -> Result<(Vec<u8>, AnonReport), Error> {
+pub(crate) fn bin_bytes(data: &[u8]) -> Result<(Vec<u8>, AnonReport), Error> {
     if data.len() < 3 || data[..2] != HEAD || data[2] != FMT_TYPE {
         return Err(Error::BadFile("not a DataFlash log".into()));
     }

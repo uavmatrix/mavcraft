@@ -408,6 +408,37 @@ impl TlogLog {
         last.into_iter().collect()
     }
 
+    /// Every value the vehicle reported for every parameter, in log order:
+    /// (time, name, value).
+    pub(crate) fn param_log(&self) -> Vec<(f64, String, f64)> {
+        let fw = self.heartbeat().map(|h| h.0).unwrap_or(Firmware::Generic);
+        self.vehicle_msgs(&[22])
+            .filter_map(|(t, m)| match m {
+                MavMessage::PARAM_VALUE(p) => {
+                    let name = crate::camera_def::id_text(&p.param_id[..]);
+                    let v = crate::params::decode(fw, p.param_type as u8, p.param_value);
+                    (!name.is_empty()).then_some((t, name, v))
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// When someone asked the vehicle to set a parameter (PARAM_SET to it from
+    /// any sender): (time, name), in log order.
+    pub(crate) fn param_sets(&self) -> Vec<(f64, String)> {
+        let frames = self.log.frames.iter().filter(|f| f.msgid == 23);
+        frames
+            .filter_map(|f| match self.log.decode(f)?.1 {
+                MavMessage::PARAM_SET(p) if p.target_system == self.sysid => {
+                    let name = crate::camera_def::id_text(&p.param_id[..]);
+                    (!name.is_empty()).then_some((self.t(f.t_us), name))
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
     /// Events, mode spans and armed stretches.
     pub fn timeline(&self) -> (Vec<Event>, Vec<ModeSpan>, Vec<[f64; 2]>) {
         let (fw, class) = self

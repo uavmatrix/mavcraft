@@ -37,7 +37,10 @@
       "pan": "Trage cu click-dreapta sau mijlocul, Ctrl + trage sau Space + trage: deplasare",
       "back": "Click-dreapta sau Backspace: înapoi · dublu clic: tot zborul",
       "keys": "← → mută · + − mărește · Home: tot zborul",
-      "page": "F: ecran complet · G: doar graficul · M: măsoară"
+      "page": "F: ecran complet · G: doar graficul · M: măsoară",
+      "stack": "Buton Stivuiește: câte un grafic pentru fiecare mesaj, pe o singură axă de timp · ↓ la o linie: o coboară cu un grafic",
+      "formula": "Formulă: trasează un calcul, de exemplu ATT.DesRoll - ATT.Roll",
+      "params": "Romburi violet: un parametru s-a schimbat. Indică unul ca să-l citești"
     }
   },
   "presets": {
@@ -264,6 +267,30 @@
     "search": "Caută parametri",
     "count_one": "{{count}} parametru",
     "count_other": "{{count}} de parametri",
+    "all": "Toate",
+    "changed": "Schimbate în acest jurnal",
+    "counters": "Arată valorile proprii ale autopilotului",
+    "countersTip": "Timpul de funcționare, timpul de zbor, contoarele de pornire și presiunea de la sol pe care o măsoară la pornire, pe care autopilotul le actualizează singur",
+    "changedTimes": "Schimbări în acest jurnal: {{n}}. Fă clic ca să le vezi",
+    "noChanges": "Niciun parametru nu s-a schimbat cât a rulat acest jurnal.",
+    "noMatch": "Nicio schimbare nu corespunde căutării.",
+    "onlyCounters": "Sunt schimbate doar valorile pe care autopilotul le ține singur. Bifează Arată valorile proprii ale autopilotului ca să le vezi.",
+    "time": "Timp",
+    "name": "Parametru",
+    "from": "De la",
+    "to": "La",
+    "by": "Schimbat de",
+    "byGcs": "Stație la sol",
+    "byVehicle": "Autopilot",
+    "byCounter": "Autopilot, valoarea proprie",
+    "showTip": "Arată acest moment în grafic",
+    "graph": "Grafic",
+    "graphTip": "Trasează {{name}} pe durata zborului",
+    "note": {
+      "bin": "ArduPilot înregistrează fiecare parametru la începutul jurnalului și din nou de fiecare dată când unul este setat. Deci sunt toate schimbările făcute cât a fost înregistrat.",
+      "tlog": "Din valorile pe care vehiculul le-a trimis prin telemetrie. O schimbare apare ca Stație la sol când o stație la sol a cerut-o chiar înainte.",
+      "ulog": "Din mesajele de parametri PX4. Timpii lor sunt cei ai datelor înregistrate în jurul lor."
+    },
     "count_few": "{{count}} parametri"
   },
   "geo": {
@@ -322,6 +349,7 @@
     },
     "below": "Harta sub grafic",
     "marks": "Evenimente pe grafic",
+    "paramMarks": "Schimbări de parametri în grafic",
     "reset": "Resetează aspectul"
   },
   "full": {
@@ -339,7 +367,9 @@
     "csv": "Valorile vizibile (CSV)",
     "csvMeasured": "Valorile de la A la B (CSV)",
     "kml": "Traseul de zbor pentru Google Earth (KML)",
-    "gpx": "Traseul de zbor pentru instrumente de cartografiere (GPX)"
+    "gpx": "Traseul de zbor pentru instrumente de cartografiere (GPX)",
+    "cut": "Decupează o parte din jurnal…",
+    "cutNoUlog": "Încă nu pentru jurnalele PX4 .ulg"
   },
   "measure": {
     "tip": "Măsoară între două momente (M)",
@@ -351,5 +381,81 @@
   },
   "map": {
     "fit": "Arată tot traseul"
+  },
+  "stack": {
+    "splitTip": "Stivuiește: un grafic pe mesaj, până la {{max}}, pe o axă de timp",
+    "joinTip": "Un grafic: pune din nou toate liniile într-un singur grafic",
+    "move": "În graficul {{n}}. Coboară-l cu un grafic (se deschide un grafic nou sub ultimul)"
+  },
+  "changes": {
+    "many": "Parametri schimbați: {{n}} ({{names}}, …)"
+  },
+  "formula": {
+    "button": "Formulă",
+    "tip": "Trasează un calcul pe câmpurile jurnalului",
+    "hint": "Scrie o formulă sau fă clic pe câmpuri din listă ca să le adaugi. Exemplu: {{example}}",
+    "pick": "Fă clic pe un câmp ca să-l pui în formulă",
+    "reads": "Citește {{what}}",
+    "add": "Adaugă grafic",
+    "update": "Actualizează",
+    "own": "Grafic propriu",
+    "ownTip": "Într-un grafic propriu, sub celelalte, cu scara lui de valori",
+    "keep": "Păstrează această formulă pentru alte jurnale",
+    "forget": "Uită această formulă",
+    "change": "Schimbă această formulă: {{formula}}",
+    "list": "Formule salvate și gata făcute, și cum se scrie una",
+    "kept": "Formule salvate",
+    "ready": "Gata făcute",
+    "notHere": "Acest jurnal nu are ce citește formula",
+    "how": "Cum se scrie una",
+    "example": {
+      "rollError": "Eroare roll",
+      "pitchError": "Eroare pitch",
+      "power": "Putere (W)",
+      "climb": "Viteză de urcare",
+      "vibration": "Vibrații, toate axele"
+    },
+    "help": {
+      "fields": "Un câmp este MESSAGE.Field, ca în listă: ATT.Roll, GPS[1].Spd",
+      "maths": "+ - * / și ^ pentru puteri, paranteze și comparații (> < >= <= == !=) care dau 1 sau 0",
+      "funcs": "abs, sqrt, min, max, hypot, clamp(x, low, high), round, floor, ceil, sign, exp, ln, log10, if(test, then, else)",
+      "angles": "sin, cos, tan, asin, acos, atan, atan2 lucrează în radiani; deg și rad convertesc; wrap180 și wrap360 țin un unghi în interval",
+      "time": "rate(x): schimbare pe secundă · delta(x): schimbare față de eșantionul anterior · integ(x): total cumulat în timp · t: secunde de la începutul jurnalului",
+      "smooth": "avg(x, seconds): medie pe ultimele secunde · lowpass(x, hz): filtru trece-jos",
+      "param": "$NAME este valoarea unui parametru la fiecare moment: BAT.Volt - $BATT_LOW_VOLT",
+      "pick": "Rezultatul are momentele câmpului înregistrat cel mai des; celelalte sunt citite la acele momente."
+    },
+    "err": {
+      "empty": "Scrie o formulă.",
+      "too_long": "Formula este prea lungă.",
+      "no_field": "O formulă are nevoie de cel puțin un câmp sau parametru din jurnal.",
+      "unexpected": "„{{found}}” nu se potrivește la caracterul {{at}}.",
+      "ended": "Formula se oprește prea devreme: lipsește ceva la final.",
+      "unclosed": "Paranteza de la caracterul {{at}} nu se închide niciodată.",
+      "unknown_function": "Nu există funcția „{{name}}” (caracterul {{at}}).",
+      "unknown_field": "Jurnalul nu are câmpul „{{name}}” (caracterul {{at}}).",
+      "unknown_param": "Jurnalul nu are parametrul „{{name}}” (caracterul {{at}}).",
+      "args": "„{{name}}” ia {{want}} valori (caracterul {{at}})."
+    }
+  },
+  "cut": {
+    "title": "Decupează o parte din jurnal",
+    "body": "Salvează partea aleasă ca un jurnal mai mic de același fel. Parametrii, misiunea, punctul de start și modul de zbor în care începe vin cu el, deci se deschide ca un jurnal întreg.",
+    "from": "De la",
+    "to": "Până la",
+    "length": "{{part}} din {{whole}}",
+    "badTime": "Scrie un timp ca minute:secunde, de exemplu 4:07.5",
+    "tooShort": "Alege un final după început.",
+    "pick": {
+      "measured": "A până la B",
+      "view": "Ce arată graficul",
+      "armed": "Interval armat {{n}}",
+      "whole": "Tot jurnalul"
+    },
+    "hide": "Ascunde locația",
+    "hideTip": "Fiecare poziție este mutată în larg, cu formele, distanțele și direcțiile păstrate, iar datele RTK și GPS brute sunt lăsate afară.",
+    "save": "Salvează partea…",
+    "done": "Salvat {{name}} ({{size}})",
+    "doneHidden": "Salvat {{name}} ({{size}}, {{moved}} poziții mutate)"
   }
 }

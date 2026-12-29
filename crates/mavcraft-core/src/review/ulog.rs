@@ -124,6 +124,9 @@ pub struct ULog {
     info: BTreeMap<String, String>,
     info_u: BTreeMap<String, f64>,
     params: Vec<(String, f64)>,
+    /// When each entry of `params` was logged, µs; 0 for the values the log
+    /// starts with.
+    param_times: Vec<u64>,
     texts: Vec<(u64, u8, String)>,
     dropouts: Vec<(u64, u16)>,
     start_us: u64,
@@ -206,6 +209,7 @@ impl ULog {
         let mut info = BTreeMap::new();
         let mut info_u = BTreeMap::new();
         let mut params: Vec<(String, f64)> = Vec::new();
+        let mut param_times: Vec<u64> = Vec::new();
         let mut texts = Vec::new();
         let mut dropouts = Vec::new();
         let mut appended: Vec<u64> = Vec::new();
@@ -297,6 +301,9 @@ impl ULog {
                             (b'P', Some(pr), None) => {
                                 if let Some(v) = pr.read(val) {
                                     params.push((f.name, v));
+                                    // A change has no time of its own: it
+                                    // sits in the data where it happened.
+                                    param_times.push(last_ts);
                                 }
                             }
                             _ => {}
@@ -403,6 +410,7 @@ impl ULog {
             info,
             info_u,
             params,
+            param_times,
             texts,
             dropouts,
             start_us,
@@ -504,6 +512,19 @@ impl ULog {
 
     pub(crate) fn params(&self) -> Vec<(String, f64)> {
         self.params.clone()
+    }
+
+    /// Every value logged for every parameter, in log order: (time, name,
+    /// value). The values the log starts with are at 0.
+    pub(crate) fn param_log(&self) -> Vec<(f64, String, f64)> {
+        self.params
+            .iter()
+            .zip(&self.param_times)
+            .map(|((n, v), &t)| {
+                let t = if t == 0 { 0.0 } else { self.rel(t).max(0.0) };
+                (t, n.clone(), *v)
+            })
+            .collect()
     }
 
     pub(crate) fn firmware(&self) -> String {

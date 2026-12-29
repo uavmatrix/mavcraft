@@ -37,7 +37,10 @@
       "pan": "Seret kanan atau tengah, Ctrl+seret atau Space+seret: alih",
       "back": "Klik kanan atau Backspace: kembali · klik dua kali: seluruh penerbangan",
       "keys": "← → alih · + − zum · Home: seluruh penerbangan",
-      "page": "F: skrin penuh · G: graf sahaja · M: ukur"
+      "page": "F: skrin penuh · G: graf sahaja · M: ukur",
+      "stack": "Butang Susun: satu graf setiap mesej pada satu paksi masa · ↓ pada satu garisan: alihkannya satu graf ke bawah",
+      "formula": "Formula: graf satu pengiraan seperti ATT.DesRoll - ATT.Roll",
+      "params": "Berlian ungu: satu parameter telah berubah. Tuding untuk membacanya"
     }
   },
   "presets": {
@@ -262,7 +265,31 @@
   "params": {
     "search": "Cari parameter",
     "count_one": "{{count}} parameter",
-    "count_other": "{{count}} parameter"
+    "count_other": "{{count}} parameter",
+    "all": "Semua",
+    "changed": "Diubah dalam log ini",
+    "counters": "Tunjuk nilai autopilot sendiri",
+    "countersTip": "Masa jalan, masa penerbangan, bilangan boot dan tekanan darat yang diukur semasa permulaan, yang dikemas kini sendiri oleh autopilot",
+    "changedTimes": "Perubahan dalam log ini: {{n}}. Klik untuk melihatnya",
+    "noChanges": "Tiada parameter diubah semasa log ini dijalankan.",
+    "noMatch": "Tiada perubahan yang sepadan dengan carian.",
+    "onlyCounters": "Hanya nilai yang disimpan sendiri oleh autopilot berubah. Tandakan Tunjuk nilai autopilot sendiri untuk melihatnya.",
+    "time": "Masa",
+    "name": "Parameter",
+    "from": "Dari",
+    "to": "Kepada",
+    "by": "Diubah oleh",
+    "byGcs": "Stesen darat",
+    "byVehicle": "Autopilot",
+    "byCounter": "Autopilot, nilai sendiri",
+    "showTip": "Tunjuk saat ini dalam graf",
+    "graph": "Graf",
+    "graphTip": "Graf {{name}} sepanjang penerbangan",
+    "note": {
+      "bin": "ArduPilot merekod setiap parameter apabila log bermula dan sekali lagi setiap kali satu parameter ditetapkan, jadi ini ialah setiap perubahan yang dibuat semasa ia merekod.",
+      "tlog": "Daripada nilai yang dihantar kenderaan melalui telemetri. Perubahan dilabel Stesen darat apabila stesen darat memintanya sejurus sebelumnya.",
+      "ulog": "Daripada mesej parameter PX4. Masanya ialah masa data yang direkod di sekitarnya."
+    }
   },
   "geo": {
     "intro": "Berikan foto anda kedudukan kenderaan ketika setiap foto diambil. Pilih folder yang mengandungi foto dari penerbangan ini.",
@@ -316,6 +343,7 @@
     },
     "below": "Peta di bawah graf",
     "marks": "Peristiwa pada graf",
+    "paramMarks": "Perubahan parameter pada graf",
     "reset": "Tetapkan semula susun atur"
   },
   "full": {
@@ -333,7 +361,9 @@
     "csv": "Nilai dalam paparan (CSV)",
     "csvMeasured": "Nilai dari A ke B (CSV)",
     "kml": "Laluan penerbangan untuk Google Earth (KML)",
-    "gpx": "Laluan penerbangan untuk alat pemetaan (GPX)"
+    "gpx": "Laluan penerbangan untuk alat pemetaan (GPX)",
+    "cut": "Potong sebahagian log…",
+    "cutNoUlog": "Belum disokong untuk log PX4 .ulg"
   },
   "measure": {
     "tip": "Ukur antara dua saat (M)",
@@ -345,5 +375,81 @@
   },
   "map": {
     "fit": "Tunjukkan seluruh laluan"
+  },
+  "stack": {
+    "splitTip": "Susun: satu graf setiap mesej, sehingga {{max}}, pada satu paksi masa",
+    "joinTip": "Satu graf: letakkan semula setiap garisan dalam satu graf",
+    "move": "Dalam graf {{n}}. Alihkannya satu graf ke bawah (graf baharu dibuka di bawah yang terakhir)"
+  },
+  "changes": {
+    "many": "Parameter diubah: {{n}} ({{names}}, …)"
+  },
+  "formula": {
+    "button": "Formula",
+    "tip": "Graf satu pengiraan pada medan log",
+    "hint": "Taip formula, atau klik medan dalam senarai untuk memasukkannya. Contoh: {{example}}",
+    "pick": "Klik medan untuk memasukkannya ke dalam formula",
+    "reads": "Membaca {{what}}",
+    "add": "Tambah graf",
+    "update": "Kemas kini",
+    "own": "Graf sendiri",
+    "ownTip": "Dalam graf tersendiri di bawah yang lain, dengan skala nilai sendiri",
+    "keep": "Simpan formula ini untuk log lain",
+    "forget": "Lupakan formula ini",
+    "change": "Tukar formula ini: {{formula}}",
+    "list": "Formula yang disimpan dan sedia ada, dan cara menulis satu formula",
+    "kept": "Formula yang disimpan",
+    "ready": "Sedia ada",
+    "notHere": "Log ini tiada apa yang dibaca formula",
+    "how": "Cara menulis satu",
+    "example": {
+      "rollError": "Ralat roll",
+      "pitchError": "Ralat pitch",
+      "power": "Kuasa (W)",
+      "climb": "Kadar naik",
+      "vibration": "Getaran, semua paksi"
+    },
+    "help": {
+      "fields": "Medan ialah MESSAGE.Field, seperti dalam senarai: ATT.Roll, GPS[1].Spd",
+      "maths": "+ - * / dan ^ untuk kuasa, kurungan, dan perbandingan (> < >= <= == !=) yang memberi 1 atau 0",
+      "funcs": "abs, sqrt, min, max, hypot, clamp(x, low, high), round, floor, ceil, sign, exp, ln, log10, if(test, then, else)",
+      "angles": "sin, cos, tan, asin, acos, atan, atan2 berfungsi dalam radian; deg dan rad menukar; wrap180 dan wrap360 memastikan sudut dalam julat",
+      "time": "rate(x): perubahan sesaat · delta(x): perubahan sejak sampel sebelumnya · integ(x): jumlah terkumpul sepanjang masa · t: saat dari permulaan log",
+      "smooth": "avg(x, seconds): purata beberapa saat terakhir · lowpass(x, hz): penapis laluan rendah",
+      "param": "$NAME ialah nilai parameter pada setiap saat: BAT.Volt - $BATT_LOW_VOLT",
+      "pick": "Hasil mempunyai masa medan yang paling kerap direkod; yang lain dibaca pada masa tersebut."
+    },
+    "err": {
+      "empty": "Taip formula.",
+      "too_long": "Formula terlalu panjang.",
+      "no_field": "Formula memerlukan sekurang-kurangnya satu medan atau parameter log.",
+      "unexpected": "“{{found}}” tidak sesuai pada aksara {{at}}.",
+      "ended": "Formula berhenti terlalu awal: ada yang tiada di hujung.",
+      "unclosed": "Kurungan pada aksara {{at}} tidak pernah ditutup.",
+      "unknown_function": "Tiada fungsi “{{name}}” (aksara {{at}}).",
+      "unknown_field": "Log ini tiada medan “{{name}}” (aksara {{at}}).",
+      "unknown_param": "Log ini tiada parameter “{{name}}” (aksara {{at}}).",
+      "args": "“{{name}}” memerlukan {{want}} nilai (aksara {{at}})."
+    }
+  },
+  "cut": {
+    "title": "Potong sebahagian log",
+    "body": "Simpan bahagian yang dipilih sebagai log yang lebih kecil dengan jenis yang sama. Parameter, misi, Home dan mod penerbangan permulaan dibawa sama, jadi ia dibuka seperti log penuh.",
+    "from": "Dari",
+    "to": "Kepada",
+    "length": "{{part}} daripada {{whole}}",
+    "badTime": "Tulis masa sebagai minit:saat, contohnya 4:07.5",
+    "tooShort": "Pilih penamat selepas permulaan.",
+    "pick": {
+      "measured": "A ke B",
+      "view": "Apa yang ditunjukkan graf",
+      "armed": "Tempoh diarmkan {{n}}",
+      "whole": "Seluruh log"
+    },
+    "hide": "Sembunyikan lokasi",
+    "hideTip": "Setiap kedudukan dialihkan ke laut terbuka, dengan bentuk, jarak dan tajuk dikekalkan; data RTK dan GPS mentah ditinggalkan.",
+    "save": "Simpan bahagian…",
+    "done": "{{name}} disimpan ({{size}})",
+    "doneHidden": "{{name}} disimpan ({{size}}, {{moved}} kedudukan dialihkan)"
   }
 }

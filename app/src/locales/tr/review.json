@@ -37,7 +37,10 @@
       "pan": "Sağ veya orta sürükle, Ctrl+sürükle veya Boşluk+sürükle: kaydır",
       "back": "Sağ tık veya Backspace: geri · çift tık: tüm uçuş",
       "keys": "← → kaydır · + − yakınlaştır · Home: tüm uçuş",
-      "page": "F: tam ekran · G: yalnızca grafik · M: ölç"
+      "page": "F: tam ekran · G: yalnızca grafik · M: ölç",
+      "stack": "Yığın düğmesi: her mesaj için bir grafik, hepsi tek zaman ekseninde · Bir çizgide ↓: onu bir grafik aşağı taşır",
+      "formula": "Formül: ATT.DesRoll - ATT.Roll gibi bir hesabı grafikle",
+      "params": "Mor elmaslar: bir parametre değişti. Okumak için üstüne gelin"
     }
   },
   "presets": {
@@ -262,7 +265,31 @@
   "params": {
     "search": "Parametrelerde ara",
     "count_one": "{{count}} parametre",
-    "count_other": "{{count}} parametre"
+    "count_other": "{{count}} parametre",
+    "all": "Tümü",
+    "changed": "Bu kayıtta değişenler",
+    "counters": "Otopilotun kendi değerlerini göster",
+    "countersTip": "Çalışma süresi, uçuş süresi, açılış sayıları ve açılışta ölçtüğü yer basıncı; otopilot bunları kendisi günceller",
+    "changedTimes": "Bu kayıttaki değişiklikler: {{n}}. Görmek için tıklayın",
+    "noChanges": "Bu kayıt çalışırken hiçbir parametre değişmedi.",
+    "noMatch": "Aramayla eşleşen değişiklik yok.",
+    "onlyCounters": "Yalnızca otopilotun kendini güncellediği değerler. Görmek için “Otopilotun kendi değerlerini göster” kutusunu işaretleyin.",
+    "time": "Zaman",
+    "name": "Parametre",
+    "from": "Önce",
+    "to": "Sonra",
+    "by": "Değiştiren",
+    "byGcs": "Yer istasyonu",
+    "byVehicle": "Otopilot",
+    "byCounter": "Otopilot, kendi değeri",
+    "showTip": "Bu anı grafikte göster",
+    "graph": "Grafik",
+    "graphTip": "Uçuş boyunca {{name}} grafiğini çiz",
+    "note": {
+      "bin": "ArduPilot, kayıt başladığında her parametreyi ve her biri ayarlandığında yeniden kaydeder; bu yüzden bu, kayıt sırasında yapılan her değişikliktir.",
+      "tlog": "Aracın telemetri üzerinden gönderdiği değerlerden. Yer istasyonu hemen önce istediyse değişiklik “Yer istasyonu” olarak görünür.",
+      "ulog": "PX4'ün parametre mesajlarından. Zamanları, çevrelerindeki kaydedilmiş verinin zamanlarıdır."
+    }
   },
   "geo": {
     "intro": "Fotoğraflarına, her biri çekildiğinde aracın bulunduğu konumu ver. Bu uçuşa ait fotoğrafların olduğu klasörü seç.",
@@ -316,6 +343,7 @@
     },
     "below": "Harita grafiğin altında",
     "marks": "Grafikte olaylar",
+    "paramMarks": "Grafikte parametre değişiklikleri",
     "reset": "Düzeni sıfırla"
   },
   "full": {
@@ -333,7 +361,9 @@
     "csv": "Görünen değerler (CSV)",
     "csvMeasured": "A'dan B'ye değerler (CSV)",
     "kml": "Google Earth için uçuş yolu (KML)",
-    "gpx": "Harita araçları için uçuş yolu (GPX)"
+    "gpx": "Harita araçları için uçuş yolu (GPX)",
+    "cut": "Kayıttan bir bölümü kes…",
+    "cutNoUlog": "PX4 .ulg kayıtları için henüz değil"
   },
   "measure": {
     "tip": "İki an arasını ölç (M)",
@@ -345,5 +375,81 @@
   },
   "map": {
     "fit": "Yolun tamamını göster"
+  },
+  "stack": {
+    "splitTip": "Yığın: her mesaj için bir grafik, en fazla {{max}} tane, tek zaman ekseninde",
+    "joinTip": "Tek grafik: her çizgiyi yeniden tek grafikte topla",
+    "move": "{{n}}. grafikte. Bir grafik aşağı taşı (sonuncunun altında yeni bir grafik açılır)"
+  },
+  "changes": {
+    "many": "Değişen parametreler: {{n}} ({{names}}, …)"
+  },
+  "formula": {
+    "button": "Formül",
+    "tip": "Kayıt alanları üzerinde bir hesabı grafikle",
+    "hint": "Bir formül yazın ya da listedeki alanlara tıklayarak ekleyin. Örnek: {{example}}",
+    "pick": "Formüle koymak için bir alana tıklayın",
+    "reads": "{{what}} okur",
+    "add": "Grafik ekle",
+    "update": "Güncelle",
+    "own": "Kendi grafiği",
+    "ownTip": "Diğerlerinin altında, kendi değer ölçeğiyle ayrı bir grafikte",
+    "keep": "Bu formülü diğer kayıtlar için sakla",
+    "forget": "Bu formülü unut",
+    "change": "Bu formülü değiştir: {{formula}}",
+    "list": "Kayıtlı ve hazır formüller; nasıl yazılacağı",
+    "kept": "Kayıtlı formüller",
+    "ready": "Hazır",
+    "notHere": "Bu kayıtta formülün okuduğu şey yok",
+    "how": "Nasıl yazılır",
+    "example": {
+      "rollError": "Roll hatası",
+      "pitchError": "Pitch hatası",
+      "power": "Güç (W)",
+      "climb": "Tırmanma hızı",
+      "vibration": "Titreşim, tüm eksenler"
+    },
+    "help": {
+      "fields": "Bir alan, listedeki gibi MESSAGE.Field biçimindedir: ATT.Roll, GPS[1].Spd",
+      "maths": "+ - * / ve kuvvet için ^, parantezler, ve 1 ya da 0 veren karşılaştırmalar (> < >= <= == !=)",
+      "funcs": "abs, sqrt, min, max, hypot, clamp(x, low, high), round, floor, ceil, sign, exp, ln, log10, if(test, then, else)",
+      "angles": "sin, cos, tan, asin, acos, atan, atan2 radyan ile çalışır; deg ve rad dönüştürür; wrap180 ve wrap360 açıyı aralıkta tutar",
+      "time": "rate(x): saniyedeki değişim · delta(x): bir önceki örnekten beri değişim · integ(x): zamanla birikmiş toplam · t: kayıt başından itibaren saniye",
+      "smooth": "avg(x, seconds): son saniyelerin ortalaması · lowpass(x, hz): alçak geçiren filtre",
+      "param": "$NAME, bir parametrenin her andaki değeridir: BAT.Volt - $BATT_LOW_VOLT",
+      "pick": "Sonuç, en sık kaydedilen alanın zamanlarına sahiptir; diğerleri o zamanlarda okunur."
+    },
+    "err": {
+      "empty": "Bir formül yazın.",
+      "too_long": "Formül çok uzun.",
+      "no_field": "Bir formülde kayıttan en az bir alan ya da parametre olmalı.",
+      "unexpected": "“{{found}}” karakter {{at}} konumunda uymuyor.",
+      "ended": "Formül çok erken duruyor: sonunda bir şey eksik.",
+      "unclosed": "Karakter {{at}} konumundaki parantez hiç kapanmıyor.",
+      "unknown_function": "“{{name}}” adında bir işlev yok (karakter {{at}}).",
+      "unknown_field": "Bu kayıtta “{{name}}” alanı yok (karakter {{at}}).",
+      "unknown_param": "Bu kayıtta “{{name}}” parametresi yok (karakter {{at}}).",
+      "args": "“{{name}}” {{want}} değer alır (karakter {{at}})."
+    }
+  },
+  "cut": {
+    "title": "Kayıttan bir bölüm kes",
+    "body": "Seçtiğiniz bölümü daha küçük, aynı türde bir kayıt olarak kaydeder. Parametreler, görev, ev ve başlangıçtaki uçuş modu da alınır; böylece bütün bir kayıt gibi açılır.",
+    "from": "Başlangıç",
+    "to": "Bitiş",
+    "length": "{{whole}} içinde {{part}}",
+    "badTime": "Zamanı dakika:saniye olarak yazın, örneğin 4:07.5",
+    "tooShort": "Bitişi başlangıçtan sonra seçin.",
+    "pick": {
+      "measured": "A’dan B’ye",
+      "view": "Grafiğin gösterdiği",
+      "armed": "{{n}}. kilit açık süre",
+      "whole": "Tüm kayıt"
+    },
+    "hide": "Konumu gizle",
+    "hideTip": "Her konum, şekiller, mesafeler ve yönler korunarak açık denize taşınır; RTK ve ham GPS verisi çıkarılır.",
+    "save": "Bölümü kaydet…",
+    "done": "{{name}} kaydedildi ({{size}})",
+    "doneHidden": "{{name}} kaydedildi ({{size}}, {{moved}} konum taşındı)"
   }
 }

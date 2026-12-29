@@ -7,8 +7,11 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
+use mavcraft_core::logging::cut::{cut_file, CutReport};
 use mavcraft_core::review::analysis::{self, Report};
+use mavcraft_core::review::formula::{FormulaError, FormulaInfo};
 use mavcraft_core::review::geotag::{self, Mode, Photo, Preview, Written};
+use mavcraft_core::review::params::ParamChange;
 use mavcraft_core::review::{
     export, summary, Decimated, LogInfo, LogSummary, Measure, ReviewError, ReviewLog, Track,
 };
@@ -248,6 +251,16 @@ pub fn review_params(
     Ok(p)
 }
 
+/// Every parameter change the log saw, oldest first.
+#[tauri::command]
+pub async fn review_param_changes(
+    state: State<'_, ReviewState>,
+    generation: Option<u64>,
+) -> CmdResult<Vec<ParamChange>> {
+    let log = current(&state, generation)?;
+    off_thread(move || Ok(log.param_changes())).await
+}
+
 /// Save the flight path as `kml` or `gpx`. False if the dialog was cancelled.
 #[tauri::command]
 pub async fn review_export(
@@ -325,6 +338,59 @@ pub async fn review_csv(
     })
     .await?;
     Ok(Some(path))
+}
+
+/// Whether a formula for a calculated graph can be worked out on the open
+/// log: what it reads, or what is wrong with it and where.
+#[derive(Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FormulaChecked {
+    Ok(FormulaInfo),
+    Err(FormulaError),
+}
+
+#[tauri::command]
+pub async fn review_formula(
+    state: State<'_, ReviewState>,
+    formulas: Vec<String>,
+    generation: Option<u64>,
+) -> CmdResult<Vec<FormulaChecked>> {
+    let log = current(&state, generation)?;
+    // Checking a formula reads the fields it names: not on the main thread.
+    off_thread(move || {
+        Ok(formulas
+            .iter()
+            .map(|f| match log.formula_check(f) {
+                Ok(i) => FormulaChecked::Ok(i),
+                Err(e) => FormulaChecked::Err(e),
+            })
+            .collect())
+    })
+    .await
+}
+
+/// Save the part of the open log between `t0` and `t1` (seconds from its
+/// start) as a smaller log of the same kind, with its location hidden when
+/// asked. Returns what was written, or None when cancelled.
+#[tauri::command]
+pub async fn review_cut(
+    state: State<'_, ReviewState>,
+    name: String,
+    t0: f64,
+    t1: f64,
+    hide_location: bool,
+    generation: Option<u64>,
+) -> CmdResult<Option<CutReport>> {
+    let log = current(&state, generation)?;
+    let src = PathBuf::from(&log.info().path);
+    let ext = src
+        .extension()
+        .map(|e| e.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "bin".into());
+    let Some(out) = save_beside_log(&log, name, "Flight log", &ext).await else {
+        return Ok(None);
+    };
+    off_thread(move || Ok(Some(cut_file(&src, &out, t0, t1, hide_location)?))).await
 }
 
 /// Save a picture (PNG, base64) the UI drew of the open log. Returns the file
