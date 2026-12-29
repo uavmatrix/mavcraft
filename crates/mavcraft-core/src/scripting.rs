@@ -80,11 +80,19 @@ pub fn parse_error(text: &str) -> Option<LuaError> {
         });
     };
     let head = &rest[..at];
-    // The file name runs back to the last '/' or ' ' (paths have no spaces
-    // in practice; "Insufficent memory loading x.lua" ends at a space).
-    let start = head.rfind(['/', ' ']).map_or(0, |i| i + 1);
+    // The path starts after the last space before its first '/': folder and
+    // file names can have spaces ("my script (1).lua"). A bare name
+    // ("Insufficent memory loading x.lua") runs back to a space.
+    let slash = head.find('/');
+    let token = slash
+        .map_or(head, |i| &head[..i])
+        .rfind(' ')
+        .map_or(0, |i| i + 1);
+    let start = match slash {
+        Some(_) => head.rfind('/').map_or(0, |i| i + 1),
+        None => token,
+    };
     let name = format!("{}.lua", &head[start..]);
-    let token = head.rfind(' ').map_or(0, |i| i + 1);
     let prefix = rest[..token].trim();
     let mut tail = &rest[at + 4..];
     let mut line = None;
@@ -680,6 +688,24 @@ mod tests {
         assert_eq!(e.message, "Insufficent memory loading");
         let e = parse_error("Lua: Error: /APM/scripts/x.lua:7: boom").unwrap();
         assert_eq!((e.script.as_deref(), e.line), (Some("x.lua"), Some(7)));
+    }
+
+    #[test]
+    fn keeps_the_spaces_of_a_file_or_folder_name() {
+        let e = parse_error("Lua: Error: ./scripts/bad script.lua:1: unexpected symbol near '='")
+            .unwrap();
+        assert_eq!(e.script.as_deref(), Some("bad script.lua"));
+        assert_eq!(e.line, Some(1));
+        assert_eq!(e.message, "unexpected symbol near '='");
+        let e = parse_error("Lua: /APM/scripts/my scripts/terrain brake (1).lua:12: boom").unwrap();
+        assert_eq!(e.script.as_deref(), Some("terrain brake (1).lua"));
+        assert_eq!((e.line, e.message.as_str()), (Some(12), "boom"));
+        let e = parse_error("Lua: ./scripts/my slow.lua exceeded time limit").unwrap();
+        assert_eq!(e.script.as_deref(), Some("my slow.lua"));
+        assert_eq!(e.message, "exceeded time limit");
+        let e = parse_error("Lua: Insufficent memory loading ./scripts/my big.lua").unwrap();
+        assert_eq!(e.script.as_deref(), Some("my big.lua"));
+        assert_eq!(e.message, "Insufficent memory loading");
     }
 
     #[test]
