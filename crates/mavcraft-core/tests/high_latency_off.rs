@@ -26,9 +26,11 @@ fn wait_until(what: &str, timeout: Duration, mut f: impl FnMut() -> bool) {
 }
 
 /// One end of a link as the vehicle sees it: system 1's heartbeats while
-/// `beating`, and the high latency commands that arrived (target, on).
+/// `beating`, its HIGH_LATENCY2 while `reporting`, and the high latency
+/// commands that arrived (target, on).
 struct End {
     beating: Arc<AtomicBool>,
+    reporting: Arc<AtomicBool>,
     asked: Arc<Mutex<Vec<(u8, bool)>>>,
 }
 
@@ -37,9 +39,10 @@ impl End {
         let conn = Arc::new(mavlink::connect::<MavMessage>(address).unwrap());
         let end = End {
             beating: Arc::new(AtomicBool::new(beating)),
+            reporting: Arc::default(),
             asked: Arc::default(),
         };
-        let (tx, on) = (conn.clone(), end.beating.clone());
+        let (tx, on, reporting) = (conn.clone(), end.beating.clone(), end.reporting.clone());
         std::thread::spawn(move || {
             let h = MavHeader {
                 system_id: 1,
@@ -51,6 +54,16 @@ impl End {
                     let _ = tx.send(
                         &h,
                         &MavMessage::HEARTBEAT(HEARTBEAT_DATA {
+                            autopilot: MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+                            mavtype: MavType::MAV_TYPE_QUADROTOR,
+                            ..Default::default()
+                        }),
+                    );
+                }
+                if reporting.load(Ordering::SeqCst) {
+                    let _ = tx.send(
+                        &h,
+                        &MavMessage::HIGH_LATENCY2(HIGH_LATENCY2_DATA {
                             autopilot: MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
                             mavtype: MavType::MAV_TYPE_QUADROTOR,
                             ..Default::default()
@@ -169,4 +182,81 @@ fn unmarking_a_silent_satellite_link_ends_high_latency_mode() {
         [(1, true), (1, false), (1, true)],
         "the paid link carried a command the main link could take"
     );
+}
+
+/// Two satellite links, and the vehicle reports on the second. The command
+/// ends high latency mode on the whole vehicle, so unmarking the first one
+/// (asked there too, never heard) must not send it while the second is the
+/// only way to the vehicle.
+#[test]
+fn unmarking_one_of_two_satellite_links_keeps_the_one_in_use() {
+    let main = LinkConfig::Udp {
+        bind: "127.0.0.1".into(),
+        port: 14_884,
+    };
+    let silent = LinkConfig::UdpOut {
+        host: "127.0.0.1".into(),
+        port: 14_885,
+    };
+    let used = LinkConfig::UdpOut {
+        host: "127.0.0.1".into(),
+        port: 14_886,
+    };
+    let gcs = Gcs::new(Arc::new(|_| {}));
+    gcs.connect(&main).unwrap();
+    let own = End::open("udpout:127.0.0.1:14884", true);
+    wait_until("the vehicle", Duration::from_secs(10), || {
+        gcs.target().0 == 1
+    });
+    let modem_a = End::open("udpin:127.0.0.1:14885", false);
+    let modem_b = End::open("udpin:127.0.0.1:14886", false);
+    for link in [&silent, &used] {
+        gcs.set_high_latency(&link.to_url(), true);
+        gcs.add_link(link).unwrap();
+    }
+
+    own.beating.store(false, Ordering::SeqCst);
+    wait_until("asked over both", Duration::from_secs(20), || {
+        modem_a.asked() == [(1, true)] && modem_b.asked() == [(1, true)]
+    });
+    modem_b.reporting.store(true, Ordering::SeqCst);
+    wait_until("the vehicle on the second", Duration::from_secs(10), || {
+        gcs.fleet().iter().any(|v| v.sysid == 1 && v.high_latency)
+    });
+
+    gcs.set_high_latency(&silent.to_url(), false);
+    sleep(Duration::from_secs(2));
+    assert_eq!(modem_a.asked(), [(1, true)], "told to stop over the first");
+    assert_eq!(modem_b.asked(), [(1, true)]);
+    assert!(gcs.fleet().iter().any(|v| v.sysid == 1 && v.high_latency));
+
+    // The link in use is unmarked: now it is told, over that link.
+    gcs.set_high_latency(&used.to_url(), false);
+    wait_until("off over the second", Duration::from_secs(5), || {
+        modem_b.asked() == [(1, true), (1, false)]
+    });
+    assert_eq!(modem_a.asked(), [(1, true)]);
+}
+
+/// No vehicle is known yet: whatever vehicle is on the satellite link is
+/// asked (system 0), and told to stop the same way, once.
+#[test]
+fn unmarking_before_any_vehicle_is_known_tells_whatever_is_there() {
+    let satellite = LinkConfig::UdpOut {
+        host: "127.0.0.1".into(),
+        port: 14_887,
+    };
+    let modem = End::open("udpin:127.0.0.1:14887", false);
+    let gcs = Gcs::new(Arc::new(|_| {}));
+    gcs.set_high_latency(&satellite.to_url(), true);
+    gcs.connect(&satellite).unwrap();
+    wait_until("high latency mode on", Duration::from_secs(15), || {
+        modem.asked() == [(0, true)]
+    });
+    gcs.set_high_latency(&satellite.to_url(), false);
+    wait_until("high latency mode off", Duration::from_secs(5), || {
+        modem.asked() == [(0, true), (0, false)]
+    });
+    sleep(Duration::from_secs(1));
+    assert_eq!(modem.asked(), [(0, true), (0, false)]);
 }

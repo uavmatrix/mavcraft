@@ -126,6 +126,9 @@ impl Gcs {
         // Vehicles sending over it, or asked to, are told to stop: over
         // their own link while that works, else over this one.
         let mut off = Vec::new();
+        // A vehicle known on this link is told; one stays in high latency
+        // mode for another marked link.
+        let (mut here, mut kept) = (false, false);
         {
             let mut f = self.inner.fleet.lock().unwrap();
             for (sys, e) in f.vehicles.iter_mut() {
@@ -139,26 +142,43 @@ impl Gcs {
                     let r = e.hl.take().unwrap();
                     over = Some(if own_ok { e.conn.clone() } else { r.conn });
                 }
+                let Some(i) = told.iter().position(|s| s == sys) else {
+                    continue;
+                };
+                // The command ends high latency mode on the whole vehicle,
+                // and another marked link still needs it: its own link is
+                // one, or its own link is lost and it reports on another.
+                if (e.hl_primary && e.link_url != url) || (!own_ok && e.hl.is_some()) {
+                    told.swap_remove(i);
+                    kept = true;
+                    continue;
+                }
+                here |= over.is_some();
                 // Asked while its own link was lost, never heard here.
                 if over.is_none() && own_ok {
                     over = Some(e.conn.clone());
                 }
-                if let (Some(conn), Some(i)) = (over, told.iter().position(|s| s == sys)) {
+                if let Some(conn) = over {
                     told.swap_remove(i);
                     off.push((*sys, conn));
                 }
             }
         }
-        // The rest were asked over this link only: a vehicle that is still
-        // lost, or whatever vehicle was there before any was known (system
-        // 0, which the vehicles told above have covered).
+        // The rest were asked over this link only: vehicles that are still
+        // lost, and whatever vehicle was there before any was known (system
+        // 0). System 0 reaches every vehicle on the link, so it goes alone.
+        // It isn't sent when a vehicle known on this link was told, or when
+        // it could reach one that stays in high latency mode.
         if let Some(conn) = link {
-            let known = !off.is_empty();
-            off.extend(
-                told.into_iter()
-                    .filter(|sys| *sys != 0 || !known)
-                    .map(|sys| (sys, conn.clone())),
-            );
+            if told.contains(&0) && !here && !kept {
+                off.push((0, conn));
+            } else {
+                off.extend(
+                    told.into_iter()
+                        .filter(|sys| *sys != 0)
+                        .map(|sys| (sys, conn.clone())),
+                );
+            }
         }
         for (sys, conn) in off {
             log::info!(target: "mavcraft::link", "ending high latency mode (system {sys}): {url} is no longer a high latency link");
@@ -432,6 +452,11 @@ impl Gcs {
                 .collect();
             let (on, off): (Vec<u8>, Vec<(u8, Arc<Connection>)>) = {
                 let mut l = self.inner.hl.lock().unwrap();
+                // The mark was taken off since the links were listed: asking
+                // now would switch on what was just switched off.
+                if !l.urls.contains(&url) {
+                    continue;
+                }
                 let due = |t: Option<Instant>| t.is_none_or(|t| t.elapsed() > ASK_EVERY);
                 let mut on = Vec::new();
                 for sys in &wanted {
