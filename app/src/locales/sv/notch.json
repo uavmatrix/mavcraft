@@ -82,6 +82,7 @@
   "write_one": "Granska och skriv {{count}} ändring",
   "write_other": "Granska och skriv {{count}} ändringar",
   "onVehicle": "Farkosten har dessa inställningar.",
+  "harmonicsReboot": "De nya övertonerna är sparade. Farkosten använder dem efter en omstart.",
   "after": "Flyg igen och öppna den nya loggen för att kontrollera resultatet.",
   "err": {
     "notch_not_ardu_pilot": "Notchinställningen läser ArduPilot .bin-loggar.",

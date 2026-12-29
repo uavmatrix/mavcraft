@@ -82,6 +82,7 @@
   "write_one": "변경 {{count}}개 검토 후 쓰기",
   "write_other": "변경 {{count}}개 검토 후 쓰기",
   "onVehicle": "기체에 이 설정이 있습니다.",
+  "harmonicsReboot": "새 하모닉이 저장되었습니다. 기체는 재부팅 후에 사용합니다.",
   "after": "다시 비행한 뒤 새 로그를 열어 결과를 확인하세요.",
   "err": {
     "notch_not_ardu_pilot": "노치 설정은 ArduPilot .bin 로그를 읽습니다.",

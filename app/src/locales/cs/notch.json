@@ -88,6 +88,7 @@
   "write_many": "Zkontrolovat a zapsat {{count}} změn",
   "write_other": "Zkontrolovat a zapsat {{count}} změn",
   "onVehicle": "Vozidlo má tato nastavení.",
+  "harmonicsReboot": "Nové harmonické jsou uloženy. Vozidlo je použije po restartu.",
   "after": "Nalétejte znovu a otevřete nový log, abyste výsledek zkontrolovali.",
   "err": {
     "notch_not_ardu_pilot": "Nastavení notche čte logy ArduPilot .bin.",

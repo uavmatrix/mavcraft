@@ -82,6 +82,7 @@
   "write_one": "{{count}} wijziging controleren en schrijven",
   "write_other": "{{count}} wijzigingen controleren en schrijven",
   "onVehicle": "Het voertuig heeft deze instellingen.",
+  "harmonicsReboot": "De nieuwe harmonischen zijn opgeslagen. Het voertuig gebruikt ze na een herstart.",
   "after": "Vlieg opnieuw en open het nieuwe log om het resultaat te controleren.",
   "err": {
     "notch_not_ardu_pilot": "Notch-instelling leest ArduPilot .bin-logs.",

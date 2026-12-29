@@ -82,6 +82,7 @@
   "write_one": "{{count}} değişikliği gözden geçir ve yaz",
   "write_other": "{{count}} değişikliği gözden geçir ve yaz",
   "onVehicle": "Araç bu ayarlara sahip.",
+  "harmonicsReboot": "Yeni harmonikler kaydedildi. Araç bunları yeniden başlatmadan sonra kullanır.",
   "after": "Tekrar uçun ve sonucu kontrol etmek için yeni kaydı açın.",
   "err": {
     "notch_not_ardu_pilot": "Notch kurulumu ArduPilot .bin kayıtlarını okur.",

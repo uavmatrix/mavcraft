@@ -82,6 +82,7 @@
   "write_one": "Tarkista ja kirjoita {{count}} muutos",
   "write_other": "Tarkista ja kirjoita {{count}} muutosta",
   "onVehicle": "Ilma-aluksella on nämä asetukset.",
+  "harmonicsReboot": "Uudet harmoniset on tallennettu. Ilma-alus käyttää niitä uudelleenkäynnistyksen jälkeen.",
   "after": "Lennä uudelleen ja avaa uusi loki tuloksen tarkistamiseksi.",
   "err": {
     "notch_not_ardu_pilot": "Notch-asetukset lukevat ArduPilot .bin-lokeja.",

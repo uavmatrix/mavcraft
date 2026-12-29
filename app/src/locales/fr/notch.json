@@ -85,6 +85,7 @@
   "write_many": "Vérifier et écrire {{count}} modifications",
   "write_other": "Vérifier et écrire {{count}} modifications",
   "onVehicle": "Le véhicule a ces réglages.",
+  "harmonicsReboot": "Les nouvelles harmoniques sont enregistrées. Le véhicule les utilise après un redémarrage.",
   "after": "Revolez et ouvrez le nouveau journal pour vérifier le résultat.",
   "err": {
     "notch_not_ardu_pilot": "La configuration du coupe-bande lit les journaux .bin d'ArduPilot.",

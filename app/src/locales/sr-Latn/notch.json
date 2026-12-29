@@ -85,6 +85,7 @@
   "write_few": "Pregledajte i upišite {{count}} promene",
   "write_other": "Pregledajte i upišite {{count}} promena",
   "onVehicle": "Vozilo ima ova podešavanja.",
+  "harmonicsReboot": "Novi harmonici su sačuvani. Vozilo ih koristi posle ponovnog pokretanja.",
   "after": "Ponovo poletite i otvorite novi zapis da proverite rezultat.",
   "err": {
     "notch_not_ardu_pilot": "Podešavanje notch-a čita ArduPilot .bin zapise.",

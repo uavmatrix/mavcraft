@@ -82,6 +82,7 @@
   "write_one": "Review and write {{count}} change",
   "write_other": "Review and write {{count}} changes",
   "onVehicle": "The vehicle has these settings.",
+  "harmonicsReboot": "The new harmonics are stored. The vehicle uses them after a reboot.",
   "after": "Fly again and open the new log to check the result.",
   "err": {
     "notch_not_ardu_pilot": "Notch setup reads ArduPilot .bin logs.",

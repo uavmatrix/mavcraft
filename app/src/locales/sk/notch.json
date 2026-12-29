@@ -88,6 +88,7 @@
   "write_many": "Skontrolovať a zapísať {{count}} zmeny",
   "write_other": "Skontrolovať a zapísať {{count}} zmien",
   "onVehicle": "Vozidlo má tieto nastavenia.",
+  "harmonicsReboot": "Nové harmonické sú uložené. Vozidlo ich použije po reštarte.",
   "after": "Znova zalietajte a otvorte nový záznam na overenie výsledku.",
   "err": {
     "notch_not_ardu_pilot": "Nastavenie notchu číta ArduPilot .bin záznamy.",

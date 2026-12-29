@@ -82,6 +82,7 @@
   "write_one": "{{count}} Änderung prüfen und schreiben",
   "write_other": "{{count}} Änderungen prüfen und schreiben",
   "onVehicle": "Das Fahrzeug hat diese Einstellungen.",
+  "harmonicsReboot": "Die neuen Harmonischen sind gespeichert. Das Fahrzeug nutzt sie nach einem Neustart.",
   "after": "Fliege erneut und öffne das neue Protokoll, um das Ergebnis zu prüfen.",
   "err": {
     "notch_not_ardu_pilot": "Die Kerbeneinrichtung liest ArduPilot-.bin-Protokolle.",

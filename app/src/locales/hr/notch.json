@@ -85,6 +85,7 @@
   "write_few": "Pregledajte i upišite {{count}} promjene",
   "write_other": "Pregledajte i upišite {{count}} promjena",
   "onVehicle": "Vozilo ima ove postavke.",
+  "harmonicsReboot": "Novi harmonici su spremljeni. Vozilo ih koristi nakon ponovnog pokretanja.",
   "after": "Ponovno letite i otvorite novi zapis da provjerite rezultat.",
   "err": {
     "notch_not_ardu_pilot": "Postavljanje notcha čita ArduPilot .bin zapise.",

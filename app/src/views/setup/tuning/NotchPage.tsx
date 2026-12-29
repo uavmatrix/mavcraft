@@ -36,6 +36,7 @@ import {
 import { useReview } from "../../../lib/review";
 import { useApp } from "../../../lib/store";
 import { onRebootSent } from "../../../lib/rebootWatch";
+import { harmonicsNeedReboot, useFrameBoot } from "../../../lib/frameReboot";
 import { edit, openReview, useTune } from "../../../lib/tuneStore";
 import { Lead } from "../common";
 import { PendingBar, ReviewDialog } from "./TuneControls";
@@ -772,13 +773,20 @@ function Settings({ a, draft }: { a: Analysis; draft: NotchParams }) {
   const params = useApp((s) => s.params);
   const fw = useApp((s) => s.t?.firmware);
   const armed = !!useApp((s) => s.t?.armed);
-  const connected = !!useApp((s) => s.t?.sysid);
+  const sysid = useApp((s) => s.t?.sysid);
+  const connected = !!sysid;
   const writing = useTune((s) => s.writing);
   const veh = vehicleNotch(params, fw);
   const plan = writePlan(draft, params, fw);
   const { rebooting, reboot } = useNotchReboot(true);
   const sugg = a.suggestion?.notch;
   const setField = (f: NotchField, v: number) => set({ draft: withField(draft, f, v) });
+  // The harmonics are set up at boot: once the stored ones differ from what the
+  // vehicle booted with (written here or on any other page, in any window), it
+  // runs the old ones until it restarts (lib/frameReboot.ts follows that).
+  const paramsOf = useApp((s) => s.paramsOf);
+  const booted = useFrameBoot((s) => (paramsOf === null ? undefined : s.booted[paramsOf]));
+  const needsReboot = harmonicsNeedReboot(booted, veh?.enable ? veh.hmncs : undefined);
 
   const stage = () => {
     for (const [n, v] of plan.values) edit(n, v);
@@ -849,10 +857,23 @@ function Settings({ a, draft }: { a: Analysis; draft: NotchParams }) {
           <button className="btn btn-primary w-full" disabled={writing} onClick={stage}>
             {t("notch.write", { count: plan.values.length })}
           </button>
-        ) : (
+        ) : needsReboot ? null : (
           <div className="text-[12px] text-ok inline-flex items-center gap-1.5">
             <Check size={13} aria-hidden /> {t("notch.onVehicle")}
           </div>
+        )}
+        {connected && needsReboot && (plan.step === "values" || plan.step === "done") && (
+          <>
+            <div className="text-[12px] text-muted">{t("notch.harmonicsReboot")}</div>
+            <ConfirmButton
+              className={`btn w-full ${plan.step === "done" ? "btn-primary" : ""}`}
+              disabled={armed || rebooting}
+              confirmText={t("notch.rebootConfirm")}
+              onConfirm={reboot}
+            >
+              {rebooting ? t("notch.rebooting") : t("actions.reboot")}
+            </ConfirmButton>
+          </>
         )}
         <div className="text-[11px] text-dim">{t("notch.after")}</div>
       </div>

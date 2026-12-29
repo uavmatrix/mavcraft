@@ -85,6 +85,7 @@
   "write_one": "Verifică și scrie {{count}} modificare",
   "write_other": "Verifică și scrie {{count}} de modificări",
   "onVehicle": "Vehiculul are aceste setări.",
+  "harmonicsReboot": "Noile armonice sunt salvate. Vehiculul le folosește după repornire.",
   "after": "Zboară din nou și deschide noul jurnal ca să verifici rezultatul.",
   "err": {
     "notch_not_ardu_pilot": "Configurarea notch citește jurnale ArduPilot .bin.",
