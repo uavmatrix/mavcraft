@@ -24,6 +24,7 @@ import {
   useFormation,
   useFormationPrefs,
   watchFormations,
+  wingPlace,
 } from "../lib/formation";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { HelpTip } from "./HelpTip";
@@ -255,9 +256,12 @@ function FormationDialog({ targets, leader0 }: { targets: number[]; leader0: num
   );
 }
 
-function wingText(w: FormationWing, t: TFunction) {
-  if (w.state === "joining") return t("formation.state.joining");
-  if (w.state === "inSlot") return w.offBy !== null && w.offBy > 5 ? t("formation.state.moving", { m: Math.round(w.offBy) }) : t("formation.state.inSlot");
+function wingText(w: FormationWing, plane: boolean, t: TFunction) {
+  if (w.state !== "dropped") {
+    const place = wingPlace(w, plane);
+    if (place === "moving") return t("formation.state.moving", { m: Math.round(w.offBy ?? 0) });
+    return t(place === "inPlace" ? "formation.state.inSlot" : "formation.state.joining");
+  }
   const l = leaveText(w);
   const vars = { ...(l.vars ?? {}) };
   if (typeof vars.command === "string") vars.command = t(`fleet.action.${vars.command}`, { defaultValue: vars.command });
@@ -290,7 +294,15 @@ function FormationBar({ status, many }: { status: FormationStatus; many: boolean
   const prefs = useFormationPrefs();
   const leader = status.leader!;
   const running = isRunning(status);
-  const inSlot = status.wingmen.filter((w) => w.state === "inSlot").length;
+  // The planes among the vehicles, as text: it only changes when one comes or goes.
+  const planes = useFleet((f) =>
+    f.vehicles
+      .filter((v) => v.class === "plane")
+      .map((v) => v.sysid)
+      .join(","),
+  ).split(",");
+  const isPlane = (sysid: number) => planes.includes(String(sysid));
+  const inSlot = status.wingmen.filter((w) => wingPlace(w, isPlane(w.sysid)) === "inPlace").length;
   const flying = status.wingmen.filter((w) => w.state !== "dropped").length;
   const shape = status.settings?.shape ?? prefs.shape;
   return (
@@ -337,7 +349,7 @@ function FormationBar({ status, many }: { status: FormationStatus; many: boolean
         <div key={w.sysid} className="flex items-center gap-1.5 h-5 text-[11px]">
           <i className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: vehicleColor(w.sysid) }} />
           <span className={`truncate ${w.state === "dropped" ? "text-dim" : ""}`}>{vehicleName(w.sysid)}</span>
-          <span className={`flex-1 truncate text-end ${w.state === "dropped" ? "text-warn" : "text-dim"}`}>{wingText(w, t)}</span>
+          <span className={`flex-1 truncate text-end ${w.state === "dropped" ? "text-warn" : "text-dim"}`}>{wingText(w, isPlane(w.sysid), t)}</span>
           {running && w.state !== "dropped" && (
             <button className="text-dim hover:text-fg" title={t("formation.remove")} onClick={() => removeWingman(leader, w.sysid)}>
               <X size={11} />

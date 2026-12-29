@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("./core", () => ({ core: {}, inTauri: false, onCoreEvent: vi.fn() }));
 
-import { SHAPES, formationOf, leaveText, settingsFrom, slot } from "./formation";
-import type { FormationStatus } from "./core";
+import { SHAPES, formationOf, leaveText, settingsFrom, slot, wingPlace } from "./formation";
+import type { FormationStatus, FormationWing } from "./core";
 
 describe("formation slots (the dialog's pictures, mirroring the core)", () => {
   it("matches the core's shapes", () => {
@@ -37,6 +37,30 @@ describe("settings and reasons", () => {
     expect(leaveText({ reason: "tooFar", metres: 1200 })).toEqual({ key: "formation.leave.tooFar", vars: { m: 1200 } });
     expect(leaveText({ reason: "otherCommand", command: "" }).key).toBe("formation.leave.otherCommand");
     expect(leaveText({ reason: "otherCommand", command: "flyTo" })).toEqual({ key: "formation.leave.otherCommandNamed", vars: { command: "flyTo" } });
+  });
+});
+
+describe("a wingman's place", () => {
+  const w = (state: "joining" | "inSlot", offBy: number | null): FormationWing => ({ sysid: 2, slot: 0, target: null, offBy, state });
+
+  it("is in place only once it has reached its slot", () => {
+    // The core says "in slot" from the moment it flies there.
+    expect(wingPlace(w("inSlot", 29))).toBe("moving");
+    expect(wingPlace(w("inSlot", 5.1))).toBe("moving");
+    expect(wingPlace(w("inSlot", 5))).toBe("inPlace");
+    expect(wingPlace(w("inSlot", 0.2))).toBe("inPlace");
+  });
+
+  it("gives a plane the room it needs to keep station", () => {
+    expect(wingPlace(w("inSlot", 34), true)).toBe("inPlace");
+    expect(wingPlace(w("inSlot", 34), false)).toBe("moving");
+    expect(wingPlace(w("inSlot", 41), true)).toBe("moving");
+  });
+
+  it("is joining until its distance is known", () => {
+    expect(wingPlace(w("inSlot", null))).toBe("joining");
+    expect(wingPlace(w("joining", 0.2))).toBe("joining");
+    expect(wingPlace({ sysid: 2, slot: 0, target: null, offBy: 1, state: "dropped", reason: "removed" })).toBe("dropped");
   });
 });
 
