@@ -145,7 +145,7 @@ describe("actions", () => {
     const dirs: unknown[] = [];
     invoke.mockImplementation(async (cmd: string, args: { dir?: string }) => {
       if (cmd === "logs_limit_preview") {
-        if (fail) throw { kind: "io", message: "no such folder" };
+        if (fail) throw { kind: "io", message: "task failed" };
         return over;
       }
       if (cmd === "logs_configure") dirs.push(args.dir);
@@ -175,7 +175,7 @@ describe("actions", () => {
     over = { count: 0, bytes: 0 };
     expect(await changeLogFolder("/new")).toBe(true);
     expect(useConfirm.getState().pending).toBeNull();
-    // What would go can't be read: the folder stays, with the reason.
+    // The check itself fails: the folder stays, with the reason.
     fail = true;
     expect(await changeLogFolder("/gone")).toBe(false);
     expect(useApp.getState().toasts.at(-1)?.kind).toBe("error");

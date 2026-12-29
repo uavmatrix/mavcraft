@@ -526,6 +526,8 @@ pub fn prune_old(dir: &Path, days: u32, keep: Option<&Path>) -> usize {
 /// What recording to `dir` with these limits deletes at once (`configure`
 /// prunes the folder it is given): how many logs, and their bytes with side
 /// files. For asking before the app is pointed at a folder that has logs.
+/// Nothing for a folder (or a keep list) that can't be read: the cleanup
+/// leaves such a folder alone too.
 pub fn limits_would_delete(dir: &Path, opts: &LogOptions, current: Option<&Path>) -> (usize, u64) {
     let old = old_logs(dir, opts.max_age_days, current);
     let size =
@@ -667,6 +669,8 @@ mod tests {
         assert!(d.exists() && bin.exists());
         assert_eq!(limits_would_delete(&dir, &both, None), (0, 0));
         let _ = std::fs::remove_dir_all(&dir);
+        // A folder that isn't there: nothing to delete, as for the cleanup.
+        assert_eq!(limits_would_delete(&dir, &both, None), (0, 0));
     }
 
     /// Whoever has the signing key can command the vehicle, and logs are

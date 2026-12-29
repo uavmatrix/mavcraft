@@ -251,7 +251,7 @@ export async function changeLogFolder(dir: string): Promise<boolean> {
     try {
       gone = await logsApi.limitPreview(dir, s);
     } catch (e) {
-      // Without knowing what would go there is nothing to ask about, so the folder stays.
+      // The check itself failed: without knowing what would go, the folder stays.
       useApp.getState().toast("error", errorText(e as CoreError));
       return false;
     }
