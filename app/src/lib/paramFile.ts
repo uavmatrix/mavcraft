@@ -28,6 +28,8 @@ export function parseParamFile(text: string): ParamFile {
     const line = raw.replace(/(^|\s)#.*$/, "").trim();
     if (!line) return;
     const parts = line.split(/[,\s]+/).filter(Boolean);
+    // PX4's checksum of its list, in files saved before it was kept out of the list: no setting.
+    if (parts[0] === "_HASH_CHECK" || parts[2] === "_HASH_CHECK") return;
     let name: string | undefined;
     let value: string | undefined;
     if (parts.length >= 4 && /^\d+$/.test(parts[0]) && /^\d+$/.test(parts[1]) && NAME.test(parts[2])) {
