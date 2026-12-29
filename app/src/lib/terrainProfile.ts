@@ -11,6 +11,7 @@ import { distanceM } from "./geo";
 import { CMD, ignoresAltitude, isLanding, isNavWithPosition, isRoutePoint, jumpLegs, keepsHeight, returnLeg } from "./mission";
 import { withVehicleHome } from "./homeItem";
 import { vehicleSpeeds } from "./missionStats";
+import { paramValue, type Params } from "./paramNames";
 import { definePrefs } from "./prefs";
 import { useApp } from "./store";
 
@@ -135,20 +136,32 @@ export interface ReturnFlight {
   slope: boolean;
 }
 
+/** What returnFlight reads of the app's state: the vehicle and its parameters. */
+export interface FlownBy {
+  vehicleSeen: boolean;
+  params: Params;
+  t: { firmware?: string | null; class?: string | null } | null | undefined;
+  profile: { kind: { vtol: string } } | null | undefined;
+}
+
 /** As a copter with ArduPilot's defaults does it: what Plan takes the vehicle for while none is connected. */
 export const COPTER_RETURN: ReturnFlight = { alt: 15, slope: false };
 
 /** The connected vehicle's way home, from its own parameters as mission stats read them. Null: its heights are not checked (a rover or boat). */
-export function returnFlight(s: Pick<ReturnType<typeof useApp.getState>, "vehicleSeen" | "params" | "t" | "profile"> = useApp.getState()): ReturnFlight | null {
+export function returnFlight(s: FlownBy = useApp.getState()): ReturnFlight | null {
   if (!s.vehicleSeen) return COPTER_RETURN;
   const [firmware, cls] = [s.t?.firmware, s.t?.class];
   if (ignoresAltitude(firmware, cls)) return null;
-  const m = vehicleSpeeds(s.params, firmware, cls, s.profile?.kind.vtol === "yes").model;
-  return { alt: m.rtlAlt, slope: m.fixedWing && firmware === "ardupilot" };
+  const ardu = firmware === "ardupilot";
+  // A QuadPlane comes home as a plane (its RTL altitude, not Q_RTL_ALT), whatever it does once there.
+  const m = vehicleSpeeds(s.params, firmware, cls, !(ardu && cls === "plane") && s.profile?.kind.vtol === "yes").model;
+  // ArduCopter's RTL_ALT 0 is "at the height it has", which mission stats read as the default.
+  const own = ardu && cls === "copter" ? paramValue(s.params, "RTL_ALT", firmware) : undefined;
+  return { alt: own !== undefined && own <= 0 ? null : m.rtlAlt, slope: m.fixedWing && ardu };
 }
 
 /** The same as text, to check the ground again when the vehicle or its return height changes. */
-export const returnFlightKey = (s?: Parameters<typeof returnFlight>[0]): string => {
+export const returnFlightKey = (s?: FlownBy): string => {
   const r = returnFlight(s);
   return r ? `${r.alt},${r.slope}` : "";
 };
@@ -325,10 +338,14 @@ export async function computeProfile(
  * The first leg that runs into the ground (planned altitude below the
  * terrain), from home on: its mission row, how far below, and where. Null
  * when none does, or when heights aren't known. The climb out of home and the
- * descent into a landing don't count (see buildProfile).
+ * descent into a landing don't count (see buildProfile). `ret`: as for computeProfile.
  */
-export async function firstGroundHit(items: MissionItem[], elev: (lat: number, lon: number) => Promise<number | null>): Promise<{ seq: number; clearance: number } | null> {
-  const p = await computeProfile(items, 0, elev).catch(() => null);
+export async function firstGroundHit(
+  items: MissionItem[],
+  elev: (lat: number, lon: number) => Promise<number | null>,
+  ret: ReturnFlight | null = returnFlight(),
+): Promise<{ seq: number; clearance: number } | null> {
+  const p = await computeProfile(items, 0, elev, ret).catch(() => null);
   const w = p && [p, ...(p.jumps ?? [])].flatMap((x) => x.warnings)[0];
   return w ? { seq: w.seq, clearance: w.clearance } : null;
 }

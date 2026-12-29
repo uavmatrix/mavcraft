@@ -29,7 +29,7 @@ import { groundElevation, importedSets, mapView, useOffline } from "../../lib/of
 import { live, useApp } from "../../lib/store";
 import { currentUsage, loadKeys, nearLimit, tiltDeg, useKeys, useMap3d, useUsage, view3d } from "../../lib/map3d";
 import { useVehicleHomeKey } from "../../lib/homeItem";
-import { computeProfile, looksProfile, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
+import { computeProfile, looksProfile, returnFlightKey, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
 import { insertOnLeg } from "../../lib/missionEdit";
 import { refreshMissionProgress, useMissionProgress } from "../../lib/missionProgressLive";
 import { trailRuns, trails } from "../../lib/traffic";
@@ -490,6 +490,8 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
 
   // The mission: profile, building tops (when buildings are on), clearance.
   const vHome = useVehicleHomeKey();
+  // How the vehicle flies home after a Return row: checked again for another vehicle or return height, as the Plan toolbar's check is.
+  const flight = useApp(returnFlightKey);
   const turn = useRef(0);
   useEffect(() => {
     const my = ++turn.current;
@@ -520,7 +522,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       }
     }, editable ? 150 : 400);
     return () => window.clearTimeout(timer);
-  }, [mission, selected, minClearance, provider, surface, editable, editingDelivery, vHome]);
+  }, [mission, selected, minClearance, provider, surface, editable, editingDelivery, vHome, flight]);
 
   // Warn once per session when Google use passes 80 % of the user's budget.
   const googleNear = prefs.buildings === "google" && prefs.warnUsage && nearLimit(usage.google, prefs.googleMonthlyLimit);

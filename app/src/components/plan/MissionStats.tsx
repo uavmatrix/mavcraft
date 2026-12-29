@@ -12,7 +12,7 @@ import { fmtDist, fmtUnit, unitOf, toDisplay, useUnits } from "../../lib/units";
 import { fmtDuration, ignoresAltitude } from "../../lib/mission";
 import { batteryEstimate, batteryParams, heightOverGround, missionStats, newTrack, vehicleSpeeds, type BatteryEstimate } from "../../lib/missionStats";
 import { useEnergy, vehicleKey } from "../../lib/energyLearn";
-import { computeProfile, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
+import { computeProfile, returnFlightKey, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
 import { groundElevation } from "../../lib/offline";
 import { useVehicleHomeKey, withVehicleHome } from "../../lib/homeItem";
 import { isolate } from "../../lib/bidi";
@@ -78,6 +78,7 @@ function useProfileSync(items: MissionItem[], needed: boolean) {
   const minClearance = useProfilePrefs((p) => p.minClearance);
   const provider = useApp((s) => s.settings.elevationProvider);
   const vHome = useVehicleHomeKey();
+  const flight = useApp(returnFlightKey);
   const turn = useRef(0);
   useEffect(() => {
     if (!needed) return;
@@ -87,7 +88,7 @@ function useProfileSync(items: MissionItem[], needed: boolean) {
       if (my === turn.current) useStatsProfile.setState({ items, profile: p });
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [items, minClearance, provider, needed, vHome]);
+  }, [items, minClearance, provider, needed, vHome, flight]);
 }
 
 const LEVEL_CLASS: Record<BatteryEstimate["level"], string> = { ok: "text-ok", low: "text-warn", crit: "text-bad" };

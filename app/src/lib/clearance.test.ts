@@ -261,13 +261,19 @@ describe("the flight home after a Return row", () => {
   });
 
   it("takes the way home from the connected vehicle", () => {
-    const on = (firmware: string, cls: string) => ({ firmware, class: cls }) as never;
+    const on = (firmware: string, cls: string) => ({ firmware, class: cls });
     const none = { vehicleSeen: false, params: {}, t: null, profile: null };
     expect(returnFlight(none)).toEqual({ alt: 15, slope: false });
-    expect(returnFlight({ ...none, vehicleSeen: true, t: on("ardupilot", "copter"), params: { RTL_ALT: { value: 3000 } } as never })).toEqual({ alt: 30, slope: false });
-    expect(returnFlight({ ...none, vehicleSeen: true, t: on("ardupilot", "plane"), params: { RTL_ALTITUDE: { value: 120 } } as never })).toEqual({ alt: 120, slope: true });
-    expect(returnFlight({ ...none, vehicleSeen: true, t: on("ardupilot", "plane"), params: { RTL_ALTITUDE: { value: -1 } } as never })).toEqual({ alt: null, slope: true });
-    expect(returnFlight({ ...none, vehicleSeen: true, t: on("px4", "copter"), params: { RTL_RETURN_ALT: { value: 40 } } as never })).toEqual({ alt: 40, slope: false });
+    expect(returnFlight({ ...none, vehicleSeen: true, t: on("ardupilot", "copter"), params: { RTL_ALT: { value: 3000 } } })).toEqual({ alt: 30, slope: false });
+    expect(returnFlight({ ...none, vehicleSeen: true, t: on("ardupilot", "plane"), params: { RTL_ALTITUDE: { value: 120 } } })).toEqual({ alt: 120, slope: true });
+    expect(returnFlight({ ...none, vehicleSeen: true, t: on("ardupilot", "plane"), params: { RTL_ALTITUDE: { value: -1 } } })).toEqual({ alt: null, slope: true });
+    expect(returnFlight({ ...none, vehicleSeen: true, t: on("px4", "copter"), params: { RTL_RETURN_ALT: { value: 40 } } })).toEqual({ alt: 40, slope: false });
     expect(returnFlight({ ...none, vehicleSeen: true, t: on("ardupilot", "rover") })).toBeNull();
+    // RTL_ALT 0: at the height it has, not the default 15 m.
+    expect(returnFlight({ ...none, vehicleSeen: true, t: on("ardupilot", "copter"), params: { RTL_ALT: { value: 0 } } })).toEqual({ alt: null, slope: false });
+    // A QuadPlane comes home as a plane, at its RTL altitude and not at Q_RTL_ALT.
+    const quad = { kind: { vtol: "yes" } };
+    expect(returnFlight({ ...none, vehicleSeen: true, t: on("ardupilot", "plane"), profile: quad, params: { RTL_ALTITUDE: { value: 100 }, Q_RTL_ALT: { value: 15 } } })).toEqual({ alt: 100, slope: true });
+    expect(returnFlight({ ...none, vehicleSeen: true, t: on("px4", "plane"), profile: quad, params: {} })).toEqual({ alt: 60, slope: false });
   });
 });
