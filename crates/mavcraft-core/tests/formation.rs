@@ -30,12 +30,12 @@ fn udp(port: u16) -> LinkConfig {
     }
 }
 
-fn sim(port: u16, sysid: u8, index: usize) -> Sim {
+fn sim(port: u16, sysid: u8, home: (f64, f64, f32)) -> Sim {
     Sim::start_with(
         &format!("udpout:127.0.0.1:{port}"),
         SimOptions {
             sysid,
-            home: fleet_home(index),
+            home,
             px4: false,
             ..Default::default()
         },
@@ -43,8 +43,18 @@ fn sim(port: u16, sysid: u8, index: usize) -> Sim {
     .unwrap()
 }
 
-/// `n` simulated copters, each on its own link, paired.
+/// `n` simulated copters side by side, each on its own link, paired.
 fn fleet(base: u16, n: u8) -> (Vec<Sim>, Gcs, Arc<Mutex<u32>>) {
+    fleet_at(base, n, fleet_home)
+}
+
+/// `n` simulated copters, each on its own link, paired; `home` places each
+/// by its index (0 = system 1).
+fn fleet_at(
+    base: u16,
+    n: u8,
+    home: impl Fn(usize) -> (f64, f64, f32),
+) -> (Vec<Sim>, Gcs, Arc<Mutex<u32>>) {
     let changes = Arc::new(Mutex::new(0u32));
     let c = changes.clone();
     let gcs = Gcs::new(Arc::new(move |e| {
@@ -60,7 +70,7 @@ fn fleet(base: u16, n: u8) -> (Vec<Sim>, Gcs, Arc<Mutex<u32>>) {
     }
     let sims = ids
         .iter()
-        .map(|&s| sim(base + s as u16 - 1, s, s as usize - 1))
+        .map(|&s| sim(base + s as u16 - 1, s, home(s as usize - 1)))
         .collect();
     wait_until("the fleet", Duration::from_secs(5), || {
         gcs.fleet().len() == n as usize
@@ -255,6 +265,52 @@ fn wingmen_hold_when_the_leader_goes_quiet() {
     wait_until("wingmen hold", Duration::from_secs(5), || {
         v(&gcs, 2).mode == hold && v(&gcs, 3).mode == hold
     });
+}
+
+/// Wingmen that start at one height, as after a group takeoff, each on the
+/// other one's side of the leader: the straight ways to their slots cross.
+/// They go to their own height layers first, so they never pass each other
+/// at one height.
+#[test]
+fn joining_wingmen_do_not_cross_at_one_height() {
+    // The simulated copters face 0.6 rad; the first wingman's slot is behind
+    // the leader on its right, the second one's on its left.
+    let ahead = 0.6f64.to_degrees();
+    let (lat, lon, alt) = fleet_home(0);
+    let (_sims, gcs, _) = fleet_at(14960, 3, |i| match i {
+        0 => (lat, lon, alt),
+        1 => {
+            let (a, b) = geo::offset(lat, lon, ahead - 90.0, 6.0);
+            (a, b, alt)
+        }
+        _ => {
+            let (a, b) = geo::offset(lat, lon, ahead + 90.0, 6.0);
+            (a, b, alt)
+        }
+    });
+    take_off(&gcs, vec![1, 2, 3], 20.0);
+    gcs.formation_start(1, vec![2, 3], Settings::default())
+        .unwrap();
+    let t = Instant::now();
+    let mut closest = f64::MAX;
+    while !(in_slot(&gcs, 2) && in_slot(&gcs, 3)) {
+        assert!(
+            t.elapsed() < Duration::from_secs(60),
+            "never in their slots"
+        );
+        let (a, b) = (v(&gcs, 2), v(&gcs, 3));
+        let flat = geo::distance(a.lat, a.lon, b.lat, b.lon);
+        let up = (a.alt_rel - b.alt_rel).abs();
+        assert!(
+            flat > 3.0 || up > 3.0,
+            "the wingmen passed {flat:.1} m from each other, {up:.1} m apart in height"
+        );
+        closest = closest.min(flat);
+        sleep(Duration::from_millis(20));
+    }
+    // They did cross, each on its own layer.
+    assert!(closest < 3.0, "the ways never crossed: {closest:.1} m");
+    assert!(v(&gcs, 3).alt_rel - v(&gcs, 2).alt_rel > 4.0);
 }
 
 fn in_slot_of(gcs: &Gcs, leader: u8, sys: u8) -> bool {

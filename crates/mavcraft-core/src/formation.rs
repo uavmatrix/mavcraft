@@ -6,6 +6,8 @@
 //! This file is the geometry and the state the UI shows, so it can be tested
 //! without a vehicle. The loop that sends the slots lives in `gcs/formation.rs`.
 
+use std::time::{Duration, Instant};
+
 use serde::{Deserialize, Serialize};
 
 use crate::follow::Target;
@@ -162,6 +164,63 @@ pub fn target(leader: &Pose, wingman: &Pose, i: usize, n: usize, s: &Settings) -
         lon,
         height,
         yaw: Some(leader.heading),
+    }
+}
+
+// --------------------------------------------------------------- joining
+
+/// A joining wingman is on its height layer within this many metres.
+pub const LAYER_REACHED: f32 = 1.0;
+/// A joining wingman that got no closer to its layer for this long is as
+/// near as it gets (a height limit, a leader that climbs away from it): the
+/// others don't wait for it any longer.
+pub const LAYER_STALL: Duration = Duration::from_secs(10);
+
+/// A joining wingman's way to its height layer.
+///
+/// Wingmen usually start at one height (a group takeoff) and next to each
+/// other, and the straight lines to their slots cross: flown at once, two of
+/// them meet at the same height. So a wingman that can stop in the air first
+/// climbs or descends to its own layer above where it is, and only when all
+/// of them are there do they fly to their slots, each on its own layer.
+#[derive(Debug, Clone, Copy)]
+pub struct Layering {
+    /// The closest it got to its layer (m) and when it last got closer.
+    best: f32,
+    at: Instant,
+}
+
+impl Layering {
+    pub fn new(now: Instant) -> Self {
+        Layering {
+            best: f32::INFINITY,
+            at: now,
+        }
+    }
+
+    /// Whether the wingman, `off` metres above or below its layer at `now`,
+    /// has finished: it is there, or it stopped getting closer.
+    pub fn done(&mut self, off: f32, now: Instant) -> bool {
+        let off = off.abs();
+        if off.is_nan() || off <= LAYER_REACHED {
+            return true;
+        }
+        if off < self.best - 0.5 {
+            self.best = off;
+            self.at = now;
+        }
+        now.duration_since(self.at) >= LAYER_STALL
+    }
+}
+
+/// The point a wingman is sent while the joining wingmen go to their
+/// layers: straight up or down from `held`, where it was when that began,
+/// to its slot's height.
+pub fn layer_point(held: (f64, f64), slot: &Target) -> Target {
+    Target {
+        lat: held.0,
+        lon: held.1,
+        ..*slot
     }
 }
 
@@ -469,6 +528,40 @@ mod tests {
         let w = pose(60.0, 10.0, 134.0, 30.0, 0.0);
         assert_eq!(target(&l, &w, 0, 3, &s).height, 31.0);
         assert_eq!(target(&l, &w, 2, 3, &s).height, 41.0);
+    }
+
+    #[test]
+    fn a_joining_wingman_goes_to_its_layer_before_its_slot() {
+        let slot = Target {
+            lat: 60.001,
+            lon: 10.002,
+            height: 35.0,
+            yaw: Some(90.0),
+        };
+        // Straight up from where it is: only the height is the slot's.
+        let p = layer_point((60.0, 10.0), &slot);
+        assert_eq!(
+            (p.lat, p.lon, p.height, p.yaw),
+            (60.0, 10.0, 35.0, Some(90.0))
+        );
+
+        let t = Instant::now();
+        let s = Duration::from_secs;
+        let mut l = Layering::new(t);
+        assert!(!l.done(-15.0, t), "15 m below its layer");
+        assert!(!l.done(-8.0, t + s(4)));
+        assert!(!l.done(1.1, t + s(8)));
+        assert!(l.done(0.9, t + s(9)), "on its layer");
+        assert!(l.done(-0.2, t + s(10)));
+
+        // One that can't get there holds the others up for a while only.
+        let mut l = Layering::new(t);
+        assert!(!l.done(20.0, t));
+        assert!(!l.done(12.0, t + s(5)), "still climbing");
+        assert!(!l.done(12.0, t + s(14)), "stopped 9 s ago");
+        assert!(l.done(11.8, t + s(15)), "stopped 10 s ago");
+        // No height from it at all: nothing to wait for.
+        assert!(Layering::new(t).done(f32::NAN, t));
     }
 
     #[test]
