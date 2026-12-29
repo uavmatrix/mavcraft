@@ -40,6 +40,7 @@ import {
   zoomGesture,
   zoomRange,
   zoomReset,
+  setPlotted,
   zoomTo,
   zoomView,
   type LogInfo,
@@ -463,7 +464,7 @@ export function LogGraph() {
   };
 
   // Graphs move up when one empties, so their hand zooms would land on the wrong one.
-  const arrange = (next: Plotted[]) => set({ plotted: next, ...(paneCount(next) !== panes || next.some((p, i) => (p.pane ?? 0) !== (plotted[i]?.pane ?? 0)) ? { yZoom: [] } : {}) });
+  const arrange = setPlotted;
   const remove = (p: Plotted) => arrange(packPanes(plotted.filter((x) => x !== p)));
   const flip = (p: Plotted) => set({ plotted: plotted.map((x) => (x === p ? { ...x, axis: x.axis === "left" ? "right" : "left" } : x)) });
   const units = unitsOf(info);

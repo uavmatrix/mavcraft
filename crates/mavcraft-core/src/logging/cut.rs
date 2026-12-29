@@ -299,7 +299,9 @@ fn cut_tlog(data: Vec<u8>, from_us: u64, to_us: u64) -> Result<Cut, Error> {
     let t0 = log.start_us().saturating_add(from_us);
     let t1 = log.start_us().saturating_add(to_us);
     let first = log.index_at(t0);
-    let end = log.frames.partition_point(|f| f.t_us <= t1);
+    // A telemetry log's frames can be a little out of time order: never an
+    // end before the start.
+    let end = log.frames.partition_point(|f| f.t_us <= t1).max(first);
 
     // The last of each from before the part, by what it replaces.
     let mut carried: BTreeMap<FrameKey, usize> = BTreeMap::new();
@@ -566,6 +568,25 @@ mod tests {
         let moved = open(anon);
         assert!((moved.track().lat[0] - 1.0).abs() < 1e-4);
         assert_eq!(moved.info().modes[0].name, "LOITER");
+    }
+
+    /// A telemetry log whose clock stepped back keeps frames out of time
+    /// order; a short part of it is cut or refused, never a crash.
+    #[test]
+    fn a_tlog_whose_times_step_back() {
+        let mut d = Vec::new();
+        for i in 0..200u64 {
+            // Every seventh frame is stamped three seconds early.
+            let back = if i % 7 == 6 { 3_000_000 } else { 0 };
+            let t = T0 + 5_000_000 + i * 100_000 - back;
+            frame(&mut d, t, 1, 1, param("RTL_ALT", i as f32));
+        }
+        for i in 0..250 {
+            let a = f64::from(i) * 0.1;
+            if let Ok(cut) = cut_log(d.clone(), a, a + 0.05) {
+                assert!(!Tlog::from_bytes(cut.bytes).frames.is_empty());
+            }
+        }
     }
 
     #[test]

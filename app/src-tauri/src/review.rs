@@ -350,19 +350,23 @@ pub enum FormulaChecked {
 }
 
 #[tauri::command]
-pub fn review_formula(
+pub async fn review_formula(
     state: State<'_, ReviewState>,
     formulas: Vec<String>,
     generation: Option<u64>,
 ) -> CmdResult<Vec<FormulaChecked>> {
     let log = current(&state, generation)?;
-    Ok(formulas
-        .iter()
-        .map(|f| match log.formula_check(f) {
-            Ok(i) => FormulaChecked::Ok(i),
-            Err(e) => FormulaChecked::Err(e),
-        })
-        .collect())
+    // Checking a formula reads the fields it names: not on the main thread.
+    off_thread(move || {
+        Ok(formulas
+            .iter()
+            .map(|f| match log.formula_check(f) {
+                Ok(i) => FormulaChecked::Ok(i),
+                Err(e) => FormulaChecked::Err(e),
+            })
+            .collect())
+    })
+    .await
 }
 
 /// Save the part of the open log between `t0` and `t1` (seconds from its

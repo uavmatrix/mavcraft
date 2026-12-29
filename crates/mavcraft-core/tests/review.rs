@@ -1533,6 +1533,37 @@ fn parameter_changes_in_a_ulog() {
     assert!(log.param_changes().is_empty());
 }
 
+/// A PX4 field inside another field, as the field list names it.
+#[test]
+fn a_formula_on_a_nested_px4_field() {
+    let mut w = UlWriter::new();
+    w.info("char[3] sys_name", b"PX4");
+    w.format("vec3", "float x;float y;float z;");
+    w.format("thing", "uint64_t timestamp;vec3[2] v;");
+    let a = w.add("thing", 0);
+    let b = w.add("thing", 1);
+    for i in 0..5u64 {
+        let mut body = Body::default().u64(1_000_000 + i * 200_000);
+        for k in 0..6 {
+            body = body.f32((i * 10 + k) as f32);
+        }
+        w.data(a, &body.0);
+        w.data(b, &body.0);
+    }
+    let log = open(w.buf, "nested.ulg");
+    let c = log.formula("thing[1].v[1].y - thing[0].v[0].x").unwrap();
+    assert_eq!(c.v, vec![4.0; 5]);
+    let c = log.formula("2*thing[0].v[1].z+.5").unwrap();
+    assert_eq!(c.v[1], 30.5);
+    // A field that isn't there is named whole.
+    match log.formula("thing[0].v[2].x") {
+        Err(mavcraft_core::review::formula::FormulaError::UnknownField { name, at }) => {
+            assert_eq!((name.as_str(), at), ("thing[0].v[2].x", 0));
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
 /// A part cut from the middle opens like a whole log: the parameters as
 /// they were by then, the firmware, the mode and arming it starts in, and
 /// only what was logged in the part.

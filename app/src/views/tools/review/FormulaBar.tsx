@@ -38,7 +38,11 @@ export function FormulaBar() {
   const text = bar.text.trim();
   const res = checked && checked.of === text ? checked.res : null;
   const ok = !!res && "ok" in res;
-  const err = res && "err" in res ? res.err : null;
+  // The core counts characters in the text without the spaces before it; the
+  // spot and the character number are of the text as typed.
+  const lead = [...bar.text].length - [...bar.text.trimStart()].length;
+  const raw = res && "err" in res ? res.err : null;
+  const err = raw && "at" in raw && lead ? { ...raw, at: raw.at + lead } : raw;
 
   // A field picked in the list, or a formula opened to change: the caret goes after it.
   useEffect(() => {

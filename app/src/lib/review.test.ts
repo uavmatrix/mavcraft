@@ -15,6 +15,7 @@ import {
   openFormula,
   closeFormula,
   packPanes,
+  panesMoved,
   paneCount,
   paneZoom,
   parseLogTime,
@@ -26,6 +27,7 @@ import {
   useReviewPrefs,
   withPaneZoom,
   type Plotted,
+  type YZoom,
   eventSeverity,
   fmtLogTime,
   nearestOnTrack,
@@ -256,6 +258,28 @@ describe("stacked graphs", () => {
     // Never more than four graphs.
     const four = [line("A", 0), line("B", 1), line("C", 2), line("D", 3), line("E", 3)];
     expect(panes(movePane(four, four[4]))).toEqual([0, 1, 2, 3, 0]);
+  });
+
+  it("drops the graphs' hand zooms when the graphs are renumbered, and only then", () => {
+    const zoom: YZoom[] = [{ left: null, right: null }, { left: [0, 1], right: null }];
+    const start = () => useReview.setState({ plotted: [line("Roll"), line("VibeX", 1, "VIBE"), line("Volt", 2, "BAT")], yZoom: zoom });
+    // Another line in the last graph: every graph is where it was.
+    start();
+    toggleField("BAT", "Curr");
+    expect(useReview.getState().yZoom).toBe(zoom);
+    expect(panes(useReview.getState().plotted)).toEqual([0, 1, 2, 2]);
+    // The only line of the first graph goes: the others move up, their zooms would be another graph's.
+    start();
+    toggleField("ATT", "Roll");
+    expect(panes(useReview.getState().plotted)).toEqual([0, 1]);
+    expect(useReview.getState().yZoom).toEqual([]);
+    // The last graph goes: its zoom isn't left for the next graph opened there.
+    start();
+    toggleField("BAT", "Volt");
+    expect(useReview.getState().yZoom).toEqual([]);
+    expect(panesMoved([line("Roll"), line("Pitch")], [line("Roll"), line("Pitch"), line("Yaw", 1)])).toBe(false);
+    expect(panesMoved([line("Roll"), line("Pitch")], [line("Roll"), line("Pitch", 1)])).toBe(true);
+    useReview.setState({ plotted: [], yZoom: [] });
   });
 
   it("splits by message, else by unit, else a wanted value with the one it is for", () => {

@@ -268,6 +268,25 @@ export function paneCount(plotted: readonly Pick<Plotted, "pane">[]): number {
   return plotted.reduce((n, p) => Math.max(n, (p.pane ?? 0) + 1), 1);
 }
 
+/**
+ * Whether going from `prev` to `next` moved a line to another graph or took
+ * the last graph away, so that the graphs' hand zooms no longer belong to them.
+ */
+export function panesMoved(prev: readonly Plotted[], next: readonly Plotted[]): boolean {
+  if (paneCount(next) < paneCount(prev)) return true;
+  const was = new Map(prev.map((p) => [`${p.key}\u0000${p.field}`, p.pane ?? 0]));
+  return next.some((p) => {
+    const pane = was.get(`${p.key}\u0000${p.field}`);
+    return pane !== undefined && pane !== (p.pane ?? 0);
+  });
+}
+
+/** Graph `next`, with the hand zooms of the stacked graphs dropped when the graphs were renumbered. */
+export function setPlotted(next: Plotted[]) {
+  const st = useReview.getState();
+  st.set({ plotted: next, ...(panesMoved(st.plotted, next) ? { yZoom: [] } : {}) });
+}
+
 /** `plotted` with the graphs numbered from 0 without gaps, in the order they were. */
 export function packPanes<T extends Pick<Plotted, "pane">>(plotted: readonly T[]): T[] {
   const used = [...new Set(plotted.map((p) => p.pane ?? 0))].sort((a, b) => a - b);
@@ -869,9 +888,7 @@ export function toggleField(key: string, field: string) {
   const st = useReview.getState();
   const has = st.plotted.some((p) => p.key === key && p.field === field);
   const pane = st.plotted[st.plotted.length - 1]?.pane ?? 0;
-  st.set({
-    plotted: has ? packPanes(st.plotted.filter((p) => !(p.key === key && p.field === field))) : withColors([{ key, field, axis: "left", pane }], st.plotted),
-  });
+  setPlotted(has ? packPanes(st.plotted.filter((p) => !(p.key === key && p.field === field))) : withColors([{ key, field, axis: "left", pane }], st.plotted));
 }
 
 /**
@@ -887,7 +904,7 @@ export function plotFormula(text: string, instead?: string | null, own = false) 
   if (old) {
     // The same line, where it was; a formula already graphed isn't graphed twice.
     const twice = st.plotted.some((p) => p !== old && p.key === CALC && p.field === f);
-    st.set({ plotted: twice ? packPanes(st.plotted.filter((p) => p !== old)) : st.plotted.map((p) => (p === old ? { ...p, field: f } : p)) });
+    setPlotted(twice ? packPanes(st.plotted.filter((p) => p !== old)) : st.plotted.map((p) => (p === old ? { ...p, field: f } : p)));
     return;
   }
   const n = paneCount(st.plotted);

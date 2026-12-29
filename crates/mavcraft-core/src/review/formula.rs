@@ -275,11 +275,25 @@ fn lex(src: &str) -> Result<Vec<(usize, Tok)>, FormulaError> {
                     i += 1;
                 }
                 let mut field: String = s[from..i].iter().collect();
-                // An array field: control[0].
-                if s.get(i) == Some(&'[') {
-                    let (text, next) = bracket(i, &s)?;
-                    field.push_str(&text);
-                    i = next;
+                // An array field, control[0], and a PX4 field inside
+                // another: esc[0].esc_rpm, v[1].x.
+                loop {
+                    if s.get(i) == Some(&'[') {
+                        let (text, next) = bracket(i, &s)?;
+                        field.push_str(&text);
+                        i = next;
+                    } else if s.get(i) == Some(&'.')
+                        && s.get(i + 1).copied().is_some_and(name_start)
+                    {
+                        let from = i;
+                        i += 1;
+                        while i < s.len() && name_char(s[i]) {
+                            i += 1;
+                        }
+                        field.extend(&s[from..i]);
+                    } else {
+                        break;
+                    }
                 }
                 out.push((at, Tok::Field(key, field)));
             } else if key.contains('[') {
