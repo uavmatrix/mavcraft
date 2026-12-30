@@ -132,7 +132,7 @@ function AutoRow({ r }: { r: ItemState }) {
       <i className={`w-2 h-2 rounded-full shrink-0 ${DOT[res.level]}`} />
       {r.plugin && <Puzzle size={11} className="text-dim shrink-0" data-testid="preflight-plugin-item" />}
       <span className={`flex-1 min-w-0 wrap-break-word leading-tight text-[12px] ${res.level === "bad" ? "text-bad" : ""}`}>{r.label}</span>
-      <b className={`num font-medium text-[11.5px] leading-tight text-end max-w-[35%] ${TEXT[res.level]}`}>{res.value}</b>
+      <b className={`num font-medium text-[11.5px] leading-tight text-end min-w-0 max-w-[35%] wrap-break-word ${TEXT[res.level]}`}>{res.value}</b>
       <span className="num text-[10px] text-dim w-[58px] text-end whitespace-nowrap">{res.rule}</span>
     </div>
   );
@@ -275,7 +275,7 @@ function EditRow({
   const u = useUnits();
   const label = it.label ?? (it.key ? t(it.key) : it.check ? t(`preflight.check.${it.check}`) : "");
   return (
-    <div className="flex items-center gap-1 px-2 h-[30px] border-b border-line/40">
+    <div className="flex items-center gap-1 px-2 py-0.5 min-h-[30px] border-b border-line/40">
       <div className="flex flex-col">
         <button className="text-dim hover:text-fg disabled:opacity-30 h-3 leading-none" disabled={first} title={t("preflight.up")} onClick={() => onMove(-1)}>
           <ArrowUp size={10} />
@@ -285,9 +285,9 @@ function EditRow({
         </button>
       </div>
       {it.kind === "auto" ? (
-        <span className="flex-1 min-w-0 truncate text-[12px] flex items-center gap-1">
+        <span className="flex-1 min-w-0 text-[12px] leading-tight flex items-center gap-1">
           <CircleAlert size={10} className="text-dim shrink-0" />
-          {label}
+          <span className="min-w-0 wrap-break-word">{label}</span>
         </span>
       ) : (
         <input className="input h-6 flex-1 text-[12px]" value={label} onChange={(e) => onChange({ label: e.target.value, key: undefined })} />
