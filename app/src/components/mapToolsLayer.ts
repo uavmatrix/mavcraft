@@ -7,7 +7,7 @@ import i18n from "../i18n";
 import { inTauri } from "../lib/core";
 import { fmtDist } from "../lib/fleetPlan";
 import { wrapLon } from "../lib/simHome";
-import { addFootprint, distBearing, fenceRadius, footprint, mapRoiCommand, useMapTools, type MapMenuAt } from "../lib/mapTools";
+import { addFootprint, distBearing, fenceRadius, footprint, mapRoiCommand, pictureWatch, useMapTools, type MapMenuAt } from "../lib/mapTools";
 import { live, useApp } from "../lib/store";
 import { orbitLayer } from "./orbitLayer";
 import { VIDEO_SPOT_SVG, videoSpotLabel } from "../lib/videoPoint";
@@ -142,19 +142,15 @@ export function mapToolsLayer(map: L.Map, openMenu: (at: MapMenuAt) => void) {
   map.on("click", onClick);
 
   // Pictures the vehicle reports (ArduPilot CAMERA_FEEDBACK) leave a footprint.
-  let lastImg: number | null = null;
+  const pictures = pictureWatch();
   const poll = window.setInterval(async () => {
     const s = useMapTools.getState();
-    if (!s.footprint || !inTauri) return;
+    if (!inTauri) return;
+    if (!s.footprint) return pictures.reset();
+    const sysid = live.t?.sysid;
     const keys = ["CAMERA_FEEDBACK.img_idx", "CAMERA_FEEDBACK.lat", "CAMERA_FEEDBACK.lng", "CAMERA_FEEDBACK.alt_rel", "CAMERA_FEEDBACK.yaw"];
     const v = await invoke<(number | null)[]>("mav_values", { keys }).catch(() => null);
-    if (!v || v[0] === null || v[1] === null || v[2] === null) return;
-    if (lastImg === null) {
-      lastImg = v[0];
-      return;
-    }
-    if (v[0] === lastImg) return;
-    lastImg = v[0];
+    if (!v || !sysid || !pictures.isNew(sysid, v[0]) || v[1] === null || v[2] === null) return;
     const f = footprint(v[1] / 1e7, v[2] / 1e7, v[3] ?? live.t?.alt_rel ?? 0, v[4] ?? live.t?.heading ?? 0, s.hfov, s.vfov);
     addFootprint(f);
   }, 1000);
