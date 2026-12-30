@@ -94,6 +94,8 @@ export interface MissionDraft {
   replace: boolean;
   /** For a survey: the shape, every setting it was planned with and its rows, so the survey panel can edit it (Update). */
   survey?: { shape: SurveyShape; settings: SurveySettings; block: Block };
+  /** The kind of vehicle it was planned for. */
+  for: SurveyVehicle;
   /** The mission it was drafted onto (rows as the vehicle gets them): it is only applied onto that same mission. */
   base: string;
   summary: {
@@ -336,6 +338,7 @@ function finish(
     added,
     replace,
     survey,
+    for: pc.for!,
     base,
     summary: {
       waypoints: items.filter((it) => it.command === CMD.NAV_WAYPOINT).length - 1,

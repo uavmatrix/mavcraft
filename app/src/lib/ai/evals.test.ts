@@ -28,11 +28,11 @@ import { ACFLY_DOCS } from "./acflyDocs";
 import { runTool, type AiContext, type Proposal } from "./tools";
 import { settingRows } from "./settingStores";
 import type { PlanContext } from "./missionPlan";
-import { SURVEY_DEFAULTS } from "../survey";
+import { PLAN_VEHICLES, SURVEY_DEFAULTS } from "../survey";
 import { DEFAULT_MODEL } from "../missionStats";
 import { useApp } from "../store";
 import { useTools } from "../tools";
-import { useSurvey } from "../surveyState";
+import { placeSurvey, useSurvey, useSurveyPrefs } from "../surveyState";
 
 /** The modes the core gives an ACFLY board (autopilot.rs), as the app labels them. */
 const ACFLY_MODES = ["MANUAL", "STABILIZED", "RATTITUDE", "ALTCTL", "POSCTL", "POSCTL_AVOID", "HEADLESS", "HEADLESS_AVOID", "CIRCLE", "HOLD", "MISSION", "RTL", "LAND", "OFFBOARD", "STRIKE"].map((name) => ({
@@ -212,15 +212,30 @@ describe("eval: 'why cant ai create mission points?' → it can now, as unsaved 
     expect(putInPlan(p)).toBe("stale");
     useApp.setState({ mission: [] });
     // Put in Plan: unsaved edits in the Plan view, exactly the rows on the card, still editable as a survey. Nothing is sent.
+    // The survey card had other settings on from last time: it must describe the survey now in the plan, or it
+    // says "Follow terrain" over rows that all fly at one height.
+    useSurveyPrefs.getState().set({ terrainFollow: true, split: true, pattern: "spiral" });
     expect(putInPlan(p)).toBe("ok");
     const s = useApp.getState();
     expect(s.mission).toEqual(p.draft.items);
     expect(useSurvey.getState().block).toEqual(p.draft.survey!.block);
+    expect(useSurveyPrefs.getState()).toMatchObject({ terrainFollow: false, split: false, alt: 60 });
+    expect(placeSurvey(s.mission, useSurvey.getState().shape!, useSurveyPrefs.getState(), acfly().plan!.for!, useSurvey.getState().block, []).mission).toEqual(s.mission);
     expect(putInPlan(p)).toBe("done");
     expect(s.view).toBe("plan");
     expect(s.missionDirty).toBe(true);
     expect(s.mission.filter((it) => it.command === 16 && it.seq > 0).every((it) => it.z === 60)).toBe(true);
     expect(calls).toEqual([]);
+  });
+
+  it("isn't put into the plan of another kind of vehicle picked since, with none connected", () => {
+    useApp.setState({ t: null, vehicleSeen: false, mission: [] } as never);
+    const copter = PLAN_VEHICLES.find((v) => v.id === "ap-copter")!.v;
+    const p = runTool("propose_mission", { center: "home", survey: { kind: "grid", size_m: 150 }, why: "" }, acfly({ vehicle: null, plan: plan({ for: copter }) })).proposal as Extract<Proposal, { kind: "mission" }>;
+    useSurveyPrefs.getState().set({ planFor: "ap-plane" });
+    expect(putInPlan(p)).toBe("otherVehicle");
+    useSurveyPrefs.getState().set({ planFor: "ap-copter" });
+    expect(putInPlan(p)).toBe("ok");
   });
 
   it("'add 5 waypoints around the house' puts 5 points on a circle around home, with takeoff and return", () => {
