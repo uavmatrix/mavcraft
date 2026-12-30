@@ -12,6 +12,7 @@ import { leaveLibraryMission } from "../missionLibrary";
 import { useApp } from "../store";
 import { useTools } from "../tools";
 import { useSurvey, useSurveyPrefs } from "../surveyState";
+import { SURVEY_DEFAULTS, type SurveySettings } from "../survey";
 import { useGeo } from "../geofence";
 import { create } from "zustand";
 import { missionKey } from "./missionPlan";
@@ -137,8 +138,10 @@ export function putInPlan(p: Extract<Proposal, { kind: "mission" }>): PutResult 
   // Before the first change: undo takes the survey and the mission back together.
   if (d.replace) leaveLibraryMission();
   if (d.survey) {
-    const { cameraId, camera, useCamera, portrait, frontlap, sidelap, alt, frame, laneSpacing, triggerDist, angle, crosshatch, turnaround, speed, autoSpeed, trigger, triggerInTurns, width, standoff, bottomAlt, topAlt, takeoffReturn } = d.survey.settings;
-    useSurveyPrefs.getState().set({ cameraId, camera, useCamera, portrait, frontlap, sidelap, alt, frame, laneSpacing, triggerDist, angle, crosshatch, turnaround, speed, autoSpeed, trigger, triggerInTurns, width, standoff, bottomAlt, topAlt, takeoffReturn });
+    // Every setting it was planned with, not only the ones the assistant picks: following the ground or a
+    // battery split left on in the card would describe another survey than the rows in the plan.
+    const planned = d.survey.settings;
+    useSurveyPrefs.getState().set(Object.fromEntries(Object.keys(SURVEY_DEFAULTS).map((k) => [k, planned[k as keyof SurveySettings]])));
     useSurvey.getState().set({ shape: d.survey.shape, block: d.survey.block });
   }
   s.set({ mission: d.items.map((it) => ({ ...it })), missionDirty: true, selectedWp: null });
