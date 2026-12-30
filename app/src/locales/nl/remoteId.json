@@ -123,14 +123,14 @@
     "region": "Regels",
     "regionHelp": {
       "faa": "VS-regels: je live positie is verplicht.",
-      "eu": "EU-regels: EU-operatornummer met controlecijfer, start- of vaste locatie toegestaan.",
-      "other": "Andere landen: ID's worden verzonden zoals ingetypt."
+      "eu": "EU- en VK-regels: operatornummer met controlecijfer, start- of vaste locatie toegestaan.",
+      "other": "Andere landen: ID's worden verzonden zoals ingetypt. Van een operatornummer uit de EU of het VK worden de 3 geheime tekens nooit verzonden."
     },
     "operatorId": "Operator-ID",
     "operatorIdHelp": {
       "faa": "Optioneel in de VS (FAA-registratienummer).",
-      "eu": "Je volledige EU-operatornummer met de 3 geheime tekens na het streepje. Alleen de eerste 16 tekens worden uitgezonden.",
-      "other": "Je operator-registratienummer, maximaal 20 tekens."
+      "eu": "Je volledige operatornummer uit de EU of het VK met de 3 geheime tekens aan het eind. Alleen de eerste 16 tekens worden uitgezonden.",
+      "other": "Je operator-registratienummer, maximaal 20 tekens. Bij een nummer uit de EU of het VK worden alleen de eerste 16 tekens uitgezonden."
     },
     "euBroadcast": "Geldig. Wordt uitgezonden als {{id}}.",
     "selfId": "Beschrijving",

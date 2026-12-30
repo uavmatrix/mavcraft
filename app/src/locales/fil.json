@@ -1200,7 +1200,7 @@
     "grad": "Grad",
     "az": "Az",
     "eta": "ETA",
-    "dragRow": "I-drag para ayusin ang pagkakasunod",
+    "dragRow": "I-drag para ayusin ang pagkakasunod (o piliin at gamitin ang mga arrow)",
     "dragging_one": "Inilipat ang {{count}} item",
     "dragging_other": "Inilipat ang {{count}} na item",
     "dragHomeFirst": "Palaging nauuna ang Home",
@@ -2665,7 +2665,7 @@
       "menu": "Menu ng video"
     },
     "toggleHud": "I-toggle ang HUD",
-    "urlHelp": "rtsp, udp o http (MJPEG) URL",
+    "urlHelp": "rtsp, udp (RTP o MPEG-TS, pati multicast) o http (MJPEG) URL",
     "waiting": "Naghihintay ng video…",
     "codecUnsupported": "Hindi kayang i-decode ng computer na ito ang {{codec}} video",
     "waitingKey": "Naghihintay ng keyframe…",
@@ -3022,7 +3022,7 @@
     "armed": "Hindi puwede habang naka-arm ang sasakyan. I-disarm muna ito.",
     "view_only": "View lang: hindi binabago ng device na ito ang sasakyan. Magtanong sa piloto.",
     "drone_view_only": "Panonood lang: pinapayagan ng may-ari ng drone ang computer na ito na manood, hindi magkontrol. Maibibigay niya ang buong access sa UAVcast sa Ground Control Stations › Direct link.",
-    "not_armed": "I-arm muna ang sasakyan (I-slide para i-arm), saka i-take off.",
+    "not_armed": "Hindi naka-arm, kaya walang ipinadala. Gamitin ang Mag-arm at mag-takeoff para gawin ang dalawa sa isang slide.",
     "waiting_for_position": "Hindi naka-arm: wala pang posisyon ng GPS ang sasakyan, kaya tatanggihan nito ang mission. Maghintay hanggang gumamit ng GPS ang tantya ng posisyon nito (kailangan ng simulator ng mga 40 s pagkatapos magsimula).",
     "no_mission": "Hindi naka-arm: walang mission ang sasakyan. Isulat muna ang plano dito sa Plan.",
     "hint": {
@@ -3531,7 +3531,7 @@
     "inspector": {
       "total_one": "{{count}} mensahe · {{hz}} msg/s",
       "total_other": "{{count}} na mensahe · {{hz}} msg/s",
-      "filter": "I-filter ang mga mensahe",
+      "filter": "I-filter ang mga mensahe o nagpadala",
       "resume": "Ipagpatuloy",
       "pause": "I-pause",
       "message": "Mensahe",
@@ -3839,7 +3839,7 @@
   "logs": {
     "recording": "Nagre-record",
     "telemetryLog": "Telemetry log",
-    "telemetryLogHelp": "Bawat mensahe sa link ay napupunta sa .tlog file, mula sa unang mensaheng dumating pagkatapos kumonekta. Mabubuksan ito ng Mission Planner at QGroundControl.",
+    "telemetryLogHelp": "Bawat mensahe sa link ay napupunta sa .tlog file, mula sa unang mensaheng dumating pagkatapos kumonekta. Binubura ng Kapag naka-arm lang ang mga session kung saan hindi kailanman na-arm ang sasakyan. Mabubuksan ito ng Log review, Mission Planner at QGroundControl.",
     "waiting": "Magsisimula kapag may ipinadalang datos ang sasakyan",
     "off": "Hindi nagla-log",
     "folder": "Folder",
@@ -4257,7 +4257,7 @@
     "lossModeHelp": "Laging babalik ang kontrol sa RC transmitter. Maaari ring magpalit ng mode.",
     "lossRelease": "Ibalik lang ang kontrol",
     "focus": "Kapag walang focus ang app",
-    "focusHelpRow": "Hindi mabasa ng Windows ang joystick habang may focus ang ibang app. Piliin kung ano ang ipapadala hanggang bumalik ka sa app.",
+    "focusHelpRow": "Karamihan ng joystick ay patuloy na gumagana kahit may focus ang ibang app. May ilan sa Windows na mababasa lang habang may focus ang app na ito; piliin kung ano ang ipapadala para sa mga iyon hanggang bumalik ka sa app.",
     "focusPolicy": {
       "neutral": "Ilagay sa gitna ang mga stick",
       "hold": "Hawakan",
@@ -4384,7 +4384,7 @@
     "active": "Aktibo",
     "activeHelp": "Ang aktibong sasakyan ang nagpapatakbo ng HUD, Setup, Parameters, at Vehicle drawer",
     "switching": "lumilipat…",
-    "rowHelp": "I-click para pumili at sundan sa mapa (i-click muli para ipakita ang buong fleet) · Shift/Ctrl-click para magdagdag · Double-click para gawing aktibo · Right-click para sa higit pa",
+    "rowHelp": "I-click para piliin: ito ang magiging aktibo (susunod ang HUD at mga drawer, maliban kung naka-pin ang HUD) at susundan ito ng mapa; i-click muli para ipakita ang buong fleet · Shift/Ctrl-click para magdagdag · Right-click para sa higit pa",
     "pinnedHelp": "Naka-pin ang HUD sa sasakyang ito: hindi ito gumagalaw kapag pumili ng iba",
     "armedShort": "NAKA-ARM",
     "disarmedShort": "Naka-disarm",

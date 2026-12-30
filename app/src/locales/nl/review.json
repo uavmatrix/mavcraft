@@ -12,7 +12,7 @@
   },
   "empty": {
     "title": "Een vluchtlog bekijken",
-    "body": "Open een DataFlash-log (.bin) van ArduPilot of een ULog (.ulg) van PX4, of sleep er een naar het venster. Zet elke waarde in een grafiek, lees het automatische rapport, exporteer het pad naar KML of GPX en geotag je foto's.",
+    "body": "Open een DataFlash-log (.bin) van ArduPilot, een ULog (.ulg) van PX4 of een door MavCraft opgenomen telemetrielog (.tlog), of sleep er een naar het venster. Zet elke waarde in een grafiek, lees het automatische rapport, exporteer het pad naar KML of GPX en geotag je foto's.",
     "recent": "Recente logs"
   },
   "graph": {
@@ -167,7 +167,7 @@
     "31": "Dead-reckoning-failsafe"
   },
   "errors": {
-    "unknown_format": "Dit is geen DataFlash-log (.bin) of ULog (.ulg).",
+    "unknown_format": "Dit is geen DataFlash-log (.bin), ULog (.ulg) of telemetrielog (.tlog).",
     "empty": "Het log bevat geen leesbare berichten.",
     "io": "Het log kon niet worden gelezen.",
     "none": "Open eerst een log.",

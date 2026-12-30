@@ -123,14 +123,14 @@
     "region": "Säännöt",
     "regionHelp": {
       "faa": "USA:n säännöt: reaaliaikainen sijaintisi vaaditaan.",
-      "eu": "EU:n säännöt: EU-operaattorinumero tarkistusmerkkeineen, lähtö- tai kiinteä sijainti sallittu.",
-      "other": "Muut maat: tunnukset lähetetään kirjoitettuina."
+      "eu": "EU:n ja Britannian säännöt: operaattorinumero tarkistusmerkkeineen, lähtö- tai kiinteä sijainti sallittu.",
+      "other": "Muut maat: tunnukset lähetetään kirjoitettuina. EU:n tai Britannian operaattorinumerosta ei koskaan lähetetä sen 3 salaista merkkiä."
     },
     "operatorId": "Operaattoritunnus",
     "operatorIdHelp": {
       "faa": "Valinnainen USA:ssa (FAA-rekisteröintinumero).",
-      "eu": "Koko EU-operaattorinumerosi, ja viivan jälkeiset 3 salaista merkkiä. Lähetetään vain 16 ensimmäistä merkkiä.",
-      "other": "Operaattorisi rekisteröintinumero, enintään 20 merkkiä."
+      "eu": "Koko EU:n tai Britannian operaattorinumerosi ja sen lopussa olevat 3 salaista merkkiä. Lähetetään vain 16 ensimmäistä merkkiä.",
+      "other": "Operaattorisi rekisteröintinumero, enintään 20 merkkiä. EU:n tai Britannian numerosta lähetetään vain 16 ensimmäistä merkkiä."
     },
     "euBroadcast": "Kelvollinen. Lähetetään muodossa {{id}}.",
     "selfId": "Kuvaus",

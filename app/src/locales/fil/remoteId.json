@@ -123,14 +123,14 @@
     "region": "Mga patakaran",
     "regionHelp": {
       "faa": "Patakaran ng US: kailangan ang iyong live na posisyon.",
-      "eu": "Patakaran ng EU: numero ng operator ng EU kasama ang check nito, pinapayagan ang takeoff o nakapirming lokasyon.",
-      "other": "Ibang bansa: ipinapadala ang mga ID gaya ng na-type."
+      "eu": "Patakaran ng EU at UK: numero ng operator kasama ang check nito, pinapayagan ang takeoff o nakapirming lokasyon.",
+      "other": "Ibang bansa: ipinapadala ang mga ID gaya ng na-type. Hindi kailanman ipinapadala ng numero ng operator sa EU o UK ang 3 lihim na character nito."
     },
     "operatorId": "Operator ID",
     "operatorIdHelp": {
       "faa": "Opsyonal sa US (numero ng FAA registration).",
-      "eu": "Buong numero ng operator mo sa EU kasama ang 3 lihim na character pagkatapos ng gitling. Ang unang 16 character lang ang ibino-broadcast.",
-      "other": "Numero ng iyong operator registration, hanggang 20 character."
+      "eu": "Buong numero ng operator mo sa EU o UK kasama ang 3 lihim na character sa dulo. Ang unang 16 character lang ang ibino-broadcast.",
+      "other": "Numero ng iyong operator registration, hanggang 20 character. Para sa numero sa EU o UK, ang unang 16 character lang ang ibino-broadcast."
     },
     "euBroadcast": "Valid. Ibino-broadcast bilang {{id}}.",
     "selfId": "Paglalarawan",

@@ -12,7 +12,7 @@
   },
   "empty": {
     "title": "Suriin ang flight log",
-    "body": "Magbukas ng DataFlash log (.bin) mula sa ArduPilot o ULog (.ulg) mula sa PX4, o i-drop ang isa sa window. I-graph ang anumang value, basahin ang awtomatikong ulat, i-export ang landas sa KML o GPX, at i-geotag ang iyong mga larawan.",
+    "body": "Magbukas ng DataFlash log (.bin) mula sa ArduPilot, ULog (.ulg) mula sa PX4 o telemetry log (.tlog) na ni-record ng MavCraft, o i-drop ang isa sa window. I-graph ang anumang value, basahin ang awtomatikong ulat, i-export ang landas sa KML o GPX, at i-geotag ang iyong mga larawan.",
     "recent": "Mga kamakailang log"
   },
   "graph": {
@@ -167,7 +167,7 @@
     "31": "Dead reckoning failsafe"
   },
   "errors": {
-    "unknown_format": "Hindi ito DataFlash (.bin) o ULog (.ulg) log.",
+    "unknown_format": "Hindi ito DataFlash (.bin), ULog (.ulg) o telemetry (.tlog) log.",
     "empty": "Walang mabasang mensahe ang log.",
     "io": "Hindi mabasa ang log.",
     "none": "Magbukas muna ng log.",

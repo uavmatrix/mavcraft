@@ -12,7 +12,7 @@
   },
   "empty": {
     "title": "Revisar un registro de vuelo",
-    "body": "Abre un registro DataFlash (.bin) de ArduPilot o un ULog (.ulg) de PX4, o arrástralo a la ventana. Dibuja cualquier valor en una gráfica, lee el informe automático, exporta la trayectoria a KML o GPX y geoetiqueta tus fotos.",
+    "body": "Abre un registro DataFlash (.bin) de ArduPilot, un ULog (.ulg) de PX4 o un registro de telemetría (.tlog) grabado por MavCraft, o arrástralo a la ventana. Dibuja cualquier valor en una gráfica, lee el informe automático, exporta la trayectoria a KML o GPX y geoetiqueta tus fotos.",
     "recent": "Registros recientes"
   },
   "graph": {
@@ -167,7 +167,7 @@
     "31": "Failsafe de navegación por estima"
   },
   "errors": {
-    "unknown_format": "Este no es un registro DataFlash (.bin) ni ULog (.ulg).",
+    "unknown_format": "Este no es un registro DataFlash (.bin), ULog (.ulg) ni de telemetría (.tlog).",
     "empty": "El registro no tiene mensajes legibles.",
     "io": "No se pudo leer el registro.",
     "none": "Abre primero un registro.",
