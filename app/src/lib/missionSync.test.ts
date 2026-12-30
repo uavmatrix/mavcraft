@@ -438,6 +438,16 @@ describe("splitRoute with a landing or a delivery", () => {
     for (const p of parts) if (p !== with5) expect(Math.min(...p.slice(2).filter(isRoutePoint).map((x) => x.z))).toBeGreaterThanOrEqual(20);
   });
 
+  it("lets one vehicle deliver when there are too few places to share", () => {
+    for (const method of ["gripper", "place"] as const) {
+      const m = [home, takeoff, wp(2, 0, 100), ...drop(method, 0, 200), rtl].map((it, seq) => ({ ...it, seq }));
+      const [a, b] = splitRoute(m, 2);
+      expect(a).toEqual(m);
+      expect(b.map((x) => x.command)).toEqual([16, 22, 16, 20]);
+      expect(b.map((x) => x.seq)).toEqual([0, 1, 2, 3]);
+    }
+  });
+
   it("doesn't let the next vehicle's load go at its start", () => {
     for (const method of ["gripper", "servo", "winch", "place"] as const) {
       const m = [home, takeoff, wp(2, 0, 0), ...drop(method, 0, 100), wp(9, 0, 200), wp(10, 0, 300), ...drop(method, 0, 400), rtl].map((it, seq) => ({ ...it, seq }));

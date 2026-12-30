@@ -197,7 +197,12 @@ export function splitRoute(items: MissionItem[], n: number): MissionItem[][] {
   };
   const stops = wps.map((_, k) => k).filter((k) => (lanes ? k % 2 === 0 : k === 0 || away(k)));
   const units = lanes ? stops.length : stops.length - 1;
-  if (n <= 1 || units < n) return Array.from({ length: Math.max(1, n) }, () => items.map((it) => ({ ...it })));
+  if (n <= 1 || units < n) {
+    // Too few places to share: everybody flies all of it, but only the first delivers.
+    const gone = new Set(deliveryBlocks(items).flatMap((b) => Array.from({ length: b.count - (b.delivery.after === "rtl" ? 1 : 0) }, (_, k) => b.start + k)));
+    const rest = items.map((_, i) => i).filter((i) => !gone.has(i));
+    return Array.from({ length: Math.max(1, n) }, (_, s) => (s === 0 || !gone.size ? items.map((it) => ({ ...it })) : rejump(items, rest)));
+  }
   const first = wps[0];
   // A delivery at the last place is part of the route, not of the way home.
   const drop = blockAt(deliveryBlocks(items), wps[wps.length - 1]);
