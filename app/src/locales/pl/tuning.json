@@ -31,6 +31,7 @@
     "title_many": "Zapisać {{count}} zmian?",
     "title_other": "Zapisać {{count}} zmiany?",
     "lead": "Pojazd używa tych wartości od razu. Po zmianie startuj ostrożnie i bądź gotów do lądowania.",
+    "leadReboot": "Pojazd używa tych wartości od razu, oprócz oznaczonych: te czekają na ponowne uruchomienie. Po zmianie startuj ostrożnie i bądź gotów do lądowania.",
     "armed": "Pojazd jest uzbrojony. Nowe wartości działają natychmiast, w locie.",
     "param": "Parametr",
     "from": "Teraz",
