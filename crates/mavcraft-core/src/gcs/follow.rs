@@ -435,7 +435,8 @@ impl Gcs {
                     // Default speed; bit 0: switch to the guided/hold mode.
                     param1: -1.0,
                     param2: 1.0,
-                    param4: t.yaw.unwrap_or(f32::NAN),
+                    // Radians here too, though older message definitions say degrees.
+                    param4: t.yaw.map_or(f32::NAN, f32::to_radians),
                     x: (t.lat * 1e7).round() as i32,
                     y: (t.lon * 1e7).round() as i32,
                     z,
