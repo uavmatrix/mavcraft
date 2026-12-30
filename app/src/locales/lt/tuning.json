@@ -31,6 +31,7 @@
     "title_many": "Įrašyti {{count}} pakeitimo?",
     "title_other": "Įrašyti {{count}} pakeitimų?",
     "lead": "Aparatas šias reikšmes naudoja iš karto. Po pakeitimo pakilkite atsargiai ir būkite pasiruošę tūpti.",
+    "leadReboot": "Aparatas šias reikšmes naudoja iš karto, išskyrus pažymėtas: jos laukia paleidimo iš naujo. Po pakeitimo pakilkite atsargiai ir būkite pasiruošę tūpti.",
     "armed": "Aparatas armuotas. Naujos reikšmės įsigalioja iš karto, skrydžio metu.",
     "param": "Parametras",
     "from": "Dabar",

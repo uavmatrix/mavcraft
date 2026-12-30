@@ -27,6 +27,7 @@
     "title_one": "Skriv {{count}} ændring?",
     "title_other": "Skriv {{count}} ændringer?",
     "lead": "Farkosten bruger disse med det samme. Start forsigtigt efter en ændring, og vær klar til at lande.",
+    "leadReboot": "Farkosten bruger disse med det samme, undtagen de markerede: de venter på en genstart. Start forsigtigt efter en ændring, og vær klar til at lande.",
     "armed": "Farkosten er armeret. De nye værdier træder straks i kraft, under flyvning.",
     "param": "Parameter",
     "from": "Nu",

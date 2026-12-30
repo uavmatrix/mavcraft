@@ -34,7 +34,9 @@ const ALL_BOOT_PARAMS: readonly string[] = [...FRAME_BOOT_PARAMS, ...VTOL_BOOT_P
  *  (any page, any window, restarts), but asked for on Setup › Notch only: not
  *  in the frame notice or its toast. */
 export const NOTCH_HARMONICS = "INS_HNTCH_HMNCS";
-const FOLLOWED: readonly string[] = [...ALL_BOOT_PARAMS, NOTCH_HARMONICS];
+/** The tuning pages' other boot-only values, for the reboot note in their review. */
+const TUNE_BOOT_PARAMS = ["INS_HNTCH_ENABLE", "INS_HNTC2_ENABLE", "INS_HNTC2_HMNCS", "INS_LOG_BAT_MASK"] as const;
+const FOLLOWED: readonly string[] = [...ALL_BOOT_PARAMS, NOTCH_HARMONICS, ...TUNE_BOOT_PARAMS];
 
 type Values = Record<string, number>;
 type Params = Record<string, { value: number } | undefined>;
@@ -115,6 +117,8 @@ if (typeof window !== "undefined") {
 const setBooted = (sysid: number, values: Values) => save({ ...useFrameBoot.getState().booted, [sysid]: values });
 
 const kinds: Record<number, string> = {};
+/** Vehicles that accepted a reboot from this window and haven't come back yet. */
+const sentHere = new Set<number>();
 
 /**
  * The vehicle at `sysid` is (now) of this kind ("ardupilot:plane"). Another
@@ -140,13 +144,15 @@ export function noteVehicleKind(sysid: number, kind: string): boolean {
  * The core saw by its boot clock that `sysid` started since it was last heard,
  * or that another vehicle took its place. What it booted with is in the next
  * parameter list; until then nothing is known to wait for a reboot.
+ * Returns true when this window didn't send that reboot, so it may be another vehicle.
  */
-export function noteRestarted(sysid: number) {
+export function noteRestarted(sysid: number): boolean {
   const { fresh, booted } = useFrameBoot.getState();
   // After a reboot from the app, writes made since then still wait: keep what they changed from.
   const since = fresh[sysid] ?? [];
   setBooted(sysid, Object.fromEntries(Object.entries(booted[sysid] ?? {}).filter(([n]) => since.includes(n))));
   if (!fresh[sysid]) saveFresh({ ...fresh, [sysid]: [] });
+  return !sentHere.delete(sysid);
 }
 
 /** A new app session (main window start): what the vehicles booted with is not known yet. */
@@ -164,6 +170,7 @@ export function resetFrameBoot() {
  */
 export function noteParamsLoaded(sysid: number | null, params: Params) {
   if (sysid === null) return;
+  sentHere.delete(sysid);
   const { booted, fresh } = useFrameBoot.getState();
   const known = booted[sysid] ?? {};
   const since = fresh[sysid];
@@ -205,6 +212,7 @@ export function trackReboot(sent: Promise<unknown>, sysid: number | null, params
   sent.then(
     () => {
       if (sysid === null) return;
+      sentHere.add(sysid);
       setBooted(sysid, now);
       saveFresh({ ...useFrameBoot.getState().fresh, [sysid]: [] });
     },

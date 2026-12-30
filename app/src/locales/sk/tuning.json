@@ -31,6 +31,7 @@
     "title_many": "Zapísať {{count}} zmeny?",
     "title_other": "Zapísať {{count}} zmien?",
     "lead": "Vozidlo ich použije hneď. Po zmene vzlietnite opatrne a buďte pripravení pristáť.",
+    "leadReboot": "Vozidlo ich použije hneď, okrem označených: tie čakajú na reštart. Po zmene vzlietnite opatrne a buďte pripravení pristáť.",
     "armed": "Vozidlo je armované. Nové hodnoty sa uplatnia okamžite, počas letu.",
     "param": "Parameter",
     "from": "Teraz",

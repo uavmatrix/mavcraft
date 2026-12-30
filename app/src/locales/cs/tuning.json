@@ -31,6 +31,7 @@
     "title_many": "Zapsat {{count}} změn?",
     "title_other": "Zapsat {{count}} změn?",
     "lead": "Vozidlo tyto hodnoty použije okamžitě. Po změně opatrně vzlétněte a buďte připraveni přistát.",
+    "leadReboot": "Vozidlo tyto hodnoty použije okamžitě, kromě označených: ty čekají na restart. Po změně opatrně vzlétněte a buďte připraveni přistát.",
     "armed": "Vozidlo je ozbrojeno. Nové hodnoty platí okamžitě, za letu.",
     "param": "Parametr",
     "from": "Nyní",

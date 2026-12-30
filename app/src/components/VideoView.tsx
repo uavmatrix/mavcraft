@@ -79,6 +79,31 @@ function OutputBadges() {
   );
 }
 
+/**
+ * That this stream records, and what it is being sent to. Without a picture
+ * all of it goes on one line. In a small panel (up to 21rem high) that line is
+ * at the bottom: the notice that the video is lost (VideoNotice) stands where
+ * the outputs are otherwise.
+ */
+export function StreamBadges({ url, primary, lost }: { url: string; primary: boolean; lost: boolean }) {
+  if (lost)
+    return (
+      <div className="absolute inset-x-0 bottom-8 [@container(max-height:21rem)]:bottom-3 flex justify-center gap-1 pointer-events-none">
+        <RecBadge url={url} />
+        {primary && <LiveBadge />}
+        {primary && <HudOutBadge />}
+      </div>
+    );
+  return (
+    <>
+      <div className="absolute inset-x-0 bottom-2 flex justify-center pointer-events-none">
+        <RecBadge url={url} />
+      </div>
+      {primary && <OutputBadges />}
+    </>
+  );
+}
+
 /** A demo camera, with the HUD over it like a real stream. */
 function DemoStream({ url, hud, compact = false, primary = true }: Props) {
   const box = useRef<HTMLDivElement>(null);
@@ -346,8 +371,7 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
       )}
       {!playing && <VideoNotice text={t(status.code, { codec: status.detail })} lines={compact ? [] : [status.detail, url]} hud={hud !== "off"} />}
       {playing && <TapAim url={url} />}
-      <RecBadge url={url} />
-      {primary && <OutputBadges />}
+      <StreamBadges url={url} primary={primary} lost={!playing} />
       {senders && !isMjpeg && <SendersNotice url={url} senders={senders} compact={compact} />}
       {statsOn && stats && !isMjpeg ? (
         <VideoStats url={url} stats={stats} compact={compact} label={label} />
@@ -441,7 +465,7 @@ function RecBadge({ url }: { url: string }) {
   const mmss = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   return (
     <div
-      className="absolute left-1/2 -translate-x-1/2 bottom-2 flex items-center gap-1.5 rounded-sm bg-black/55 px-1.5 py-0.5 text-[10.5px] num font-semibold text-white pointer-events-none"
+      className="flex items-center gap-1.5 rounded-sm bg-black/55 px-1.5 py-0.5 text-[10.5px] num font-semibold text-white whitespace-nowrap pointer-events-none"
       title={rec.path}
     >
       <span className="h-2 w-2 rounded-full bg-[#ef4444] animate-pulse" />

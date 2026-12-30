@@ -129,6 +129,22 @@ describe("camera", () => {
     expect(cs[1]).toMatchObject({ pitch: -30, yaw: 90, yawEarth: true });
     expect(cs[2]).toMatchObject({ pitch: -30, yaw: 90 });
   });
+  it("points at the place of an old ROI row whatever its mode, on PX4 only when the mode is a place", () => {
+    const items = [home(), item(201, { ...at(0, 100), z: 0 }), wp(0, 0, 50)];
+    // Mission Planner writes the mode as 0, and ArduPilot doesn't read it.
+    expect(cameraStates(items, [1, 2], rel, "ardupilot")[1].roi).not.toBeNull();
+    expect(cameraStates(items, [1, 2], rel)[1].roi).not.toBeNull();
+    expect(cameraStates(items, [1, 2], rel, "px4")[1].roi).toBeNull();
+    const place = items.map((it) => (it.command === 201 ? { ...it, param1: 3 } : it));
+    expect(cameraStates(place, [1, 2], rel, "px4")[1].roi).not.toBeNull();
+    // Mode 0 lets go of an earlier target on PX4; INAV doesn't fly the row at all.
+    const twice = [...place, ...items.slice(1)];
+    expect(cameraStates(twice, [1, 2, 3, 4], rel, "px4")[3].roi).toBeNull();
+    expect(cameraStates(place, [1, 2], rel, "inav")[1].roi).toBeNull();
+    // No place: the camera is let go.
+    const none = [...items, item(201, {}), wp(0, 0, 50)];
+    expect(cameraStates(none, [1, 2, 3, 4], rel, "ardupilot")[3].roi).toBeNull();
+  });
   it("points at an ROI until ROI none", () => {
     const roi = at(0, 100);
     const items = [home(), item(195, { ...roi, z: 0 }), wp(0, 0, 50), item(197, { frame: 2 }), wp(0, 0, 50)];

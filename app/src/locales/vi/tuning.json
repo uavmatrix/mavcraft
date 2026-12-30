@@ -27,6 +27,7 @@
     "title_one": "Ghi {{count}} thay đổi?",
     "title_other": "Ghi {{count}} thay đổi?",
     "lead": "Phương tiện dùng các giá trị này ngay. Sau khi đổi, hãy cất cánh cẩn thận và sẵn sàng hạ cánh.",
+    "leadReboot": "Phương tiện dùng các giá trị này ngay, trừ những giá trị được đánh dấu: chúng chờ khởi động lại. Sau khi đổi, hãy cất cánh cẩn thận và sẵn sàng hạ cánh.",
     "armed": "Phương tiện đang arm. Giá trị mới có hiệu lực ngay, khi đang bay.",
     "param": "Tham số",
     "from": "Hiện tại",
