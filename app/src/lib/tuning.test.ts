@@ -240,7 +240,7 @@ describe("planWrites", () => {
 });
 
 describe("waitsForReboot", () => {
-  const waits = (name: string, from: number, to: number) => planWrites({ [name]: to }, defFor, p({ [name]: from }), "ardupilot").map(waitsForReboot);
+  const waits = (name: string, from: number, to: number, booted?: number) => planWrites({ [name]: to }, defFor, p({ [name]: from }), "ardupilot").map((c) => waitsForReboot(c, booted));
   it("marks what the autopilot reads only when it starts", () => {
     expect(waits("INS_HNTCH_HMNCS", 3, 1)).toEqual([true]);
     expect(waits("INS_HNTC2_HMNCS", 3, 1)).toEqual([true]);
@@ -249,6 +249,11 @@ describe("waitsForReboot", () => {
   it("marks turning a notch on, not off", () => {
     expect(waits("INS_HNTCH_ENABLE", 0, 1)).toEqual([true]);
     expect(waits("INS_HNTCH_ENABLE", 1, 0)).toEqual([false]);
+  });
+  it("doesn't mark going back to what the vehicle started with", () => {
+    expect(waits("INS_HNTCH_HMNCS", 1, 3, 3)).toEqual([false]);
+    expect(waits("INS_HNTCH_HMNCS", 1, 3, 1)).toEqual([true]);
+    expect(waits("INS_HNTCH_ENABLE", 0, 1, 1)).toEqual([false]);
   });
   it("leaves what is used at once", () => {
     expect(waits("ATC_RAT_RLL_P", 0.13, 0.14)).toEqual([false]);

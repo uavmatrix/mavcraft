@@ -638,8 +638,15 @@ export function sameValue(a: number, b: number): boolean {
 export const blocked = (changes: Change[]) =>
   changes.some((c) => c.flags.includes("hard"));
 
-/** Whether the vehicle uses this change only once it has restarted. */
-export const waitsForReboot = (c: Pick<Change, "def" | "from">) => c.def.boot === "always" || (c.def.boot === "on" && c.from === 0);
+/**
+ * Whether the vehicle uses this change only once it has restarted. `booted` is
+ * the value it started with (lib/frameReboot.ts), when known: going back to
+ * that one before a restart needs none.
+ */
+export function waitsForReboot(c: Pick<Change, "def" | "from" | "to">, booted?: number): boolean {
+  const was = booted ?? c.from;
+  return c.def.boot === "always" ? c.to !== was : c.def.boot === "on" && was === 0 && c.to !== 0;
+}
 
 /** Shown value of a change end, for the review list. */
 export function shownValue(def: TuneDef, v: number): string {
