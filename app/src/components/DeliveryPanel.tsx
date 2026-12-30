@@ -256,15 +256,16 @@ export function DeliveryPanel() {
         ))}
         {d.method === "winch" && <p className="text-dim leading-snug">{t("delivery.winchTiming", { rate: w.rateMax, p: w.posP })}</p>}
         {!connected && <p className="text-dim leading-snug">{t("delivery.offlineNote")}</p>}
+      </div>
 
-        <div className="flex gap-1.5">
-          <button className="btn btn-primary h-7 px-3 flex-1" disabled={!methods.includes(d.method)} onClick={insert} data-testid="delivery-insert">
-            {updating ? t("delivery.update") : t("delivery.insert")}
-          </button>
-          <button className="btn h-7 px-3" onClick={cancelDelivery}>
-            {block ? t("delivery.done") : t("common.cancel")}
-          </button>
-        </div>
+      {/* Stays in sight while the rest scrolls: what is on the map isn't in the plan before this. */}
+      <div className="sticky bottom-0 z-10 bg-panel border-t border-line p-2 flex gap-1.5">
+        <button className="btn btn-primary h-7 px-3 flex-1" disabled={!methods.includes(d.method)} onClick={insert} data-testid="delivery-insert">
+          {updating ? t("delivery.update") : t("delivery.insert")}
+        </button>
+        <button className="btn h-7 px-3" onClick={cancelDelivery}>
+          {block ? t("delivery.done") : t("common.cancel")}
+        </button>
       </div>
     </div>
   );
