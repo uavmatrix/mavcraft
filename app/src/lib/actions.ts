@@ -142,6 +142,17 @@ export function errorText(e: unknown): string {
   return String(e);
 }
 
+/**
+ * The vehicle says why it refuses in a text of its own, which popped up just
+ * before. The refusal's pop-up quotes it: once that one is up, the text alone
+ * goes. It stays in the Messages panel, and in a card with other texts.
+ */
+function oneRefusal(shown: string, why: unknown) {
+  const { toasts, dismissToast } = useApp.getState();
+  if (!toasts.some((x) => x.text === shown && !x.autopilot)) return;
+  for (const x of toasts) if (x.autopilot && x.raw === why && (x.lines?.length ?? 1) === 1) dismissToast(x.id);
+}
+
 /** Run a core call; show an error toast on failure and an optional success toast. */
 export async function run<T>(p: Promise<T>, okKey?: string, okVars?: Record<string, unknown>): Promise<T | undefined> {
   try {
@@ -151,6 +162,7 @@ export async function run<T>(p: Promise<T>, okKey?: string, okVars?: Record<stri
   } catch (e) {
     // A refusal is the vehicle's answer to a command; anything else is the app's.
     useApp.getState().toast("error", errorText(e), { source: isCoreError(e) && e.code === "rejected" ? "command" : "app", raw: noAnswerRaw(e) });
+    if (isCoreError(e) && e.code === "rejected") oneRefusal(errorText(e), e.detail);
     return undefined;
   }
 }
