@@ -79,7 +79,8 @@ function parseArgs(s: unknown): Record<string, unknown> {
 export function parseAnswer(provider: AiProvider, json: unknown): Answer {
   const j = (json ?? {}) as Record<string, any>;
   if (wire(provider) === "anthropic") {
-    const content: any[] = Array.isArray(j.content) ? j.content : [];
+    // Claude can answer with an empty text block, but refuses to be sent one.
+    const content = (Array.isArray(j.content) ? j.content : []).filter((b: any) => b?.type !== "text" || b.text?.trim()) as any[];
     const text = content
       .filter((b) => b?.type === "text")
       .map((b) => String(b.text ?? ""))
@@ -87,7 +88,7 @@ export function parseAnswer(provider: AiProvider, json: unknown): Answer {
       .trim();
     const calls = content.filter((b) => b?.type === "tool_use").map((b) => ({ id: String(b.id), name: String(b.name), input: parseArgs(b.input) }));
     const stop = j.stop_reason === "refusal" ? "refusal" : j.stop_reason === "max_tokens" ? "length" : calls.length ? "tools" : "done";
-    const said = content.some((b) => b?.type !== "text" || b.text?.trim());
+    const said = content.some((b) => !/thinking$/.test(b?.type));
     return { text, calls, raw: said ? content : null, stop };
   }
   const choice = Array.isArray(j.choices) ? j.choices[0] : null;

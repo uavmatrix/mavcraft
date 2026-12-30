@@ -181,8 +181,8 @@ describe("assistant conversation", () => {
     const empty = (m: Msg) => !m.content || (Array.isArray(m.content) && (!m.content.length || m.content.some((b) => b.type === "text" && !b.text.trim())));
 
     it("sends no empty turn back, which Claude refuses the whole chat for", async () => {
-      for (const content of [[], [{ type: "text", text: "" }], [{ type: "text", text: "\n" }]]) {
-        const m = model({ content: [{ type: "tool_use", id: "t1", name: "get_vehicle", input: {} }], stop_reason: "tool_use" }, { content, stop_reason: "end_turn" }, said);
+      for (const content of [[], [{ type: "text", text: "" }], [{ type: "text", text: "\n" }], [{ type: "thinking", thinking: "", signature: "s" }, { type: "text", text: "" }]]) {
+        const m = model({ content: [{ type: "text", text: "" }, { type: "tool_use", id: "t1", name: "get_vehicle", input: {} }], stop_reason: "tool_use" }, { content, stop_reason: "end_turn" }, said);
         const a = await converse("anthropic", "claude-sonnet-5-5", "", [], "which one is it?", ctx, m.send, meta);
         expect(a.text).toBe("");
         const b = await converse("anthropic", "claude-sonnet-5-5", "", a.turns, "and its mode?", ctx, m.send, meta);
