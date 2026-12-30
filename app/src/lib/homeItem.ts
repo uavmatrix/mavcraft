@@ -1,7 +1,8 @@
 // Row 0 of a new mission: home. One place for every way a plan gets started
 // (map click, survey, landing pattern, delivery, Write), so they all agree.
 import type { MissionItem } from "./core";
-import { CMD, FRAME_GLOBAL } from "./mission";
+import { distanceM } from "./geo";
+import { CMD, FRAME_GLOBAL, isNavWithPosition } from "./mission";
 import { live, useApp } from "./store";
 
 /**
@@ -44,6 +45,26 @@ export function vehicleHomeKey(t: { has_home: boolean; home_lat: number; home_lo
 export function withVehicleHome(items: MissionItem[], home = vehicleHome()): MissionItem[] {
   const h = items[0];
   if (!h || h.x !== 0 || h.y !== 0 || !home) return items;
+  return [{ ...h, x: home.lat, y: home.lon, z: home.alt }, ...items.slice(1)];
+}
+
+/** Farther than this from the whole route, the vehicle isn't where it will take off (a plan written at the desk), m. */
+const AWAY_M = 5000;
+/** Home moved less than this is the same home: GPS drift, m along the ground and in height. */
+const SAME_HOME_M = 10;
+const SAME_HOME_ALT_M = 2;
+
+/**
+ * The plan as the vehicle flies it: from its own home, not from the one the
+ * plan was made or saved with. Heights count from that home, so a plan made on
+ * a hill and flown from the valley goes lower by as much. The same `items`
+ * when nothing changes.
+ */
+export function fromVehicleHome(items: MissionItem[], home = vehicleHome()): MissionItem[] {
+  const h = items[0];
+  if (!home || !h || h.frame !== FRAME_GLOBAL || h.command !== CMD.NAV_WAYPOINT || (h.x === 0 && h.y === 0)) return items;
+  if (distanceM(h.x, h.y, home.lat, home.lon) < SAME_HOME_M && Math.abs(h.z - home.alt) < SAME_HOME_ALT_M) return items;
+  if (!items.some((it) => isNavWithPosition(it) && distanceM(it.x, it.y, home.lat, home.lon) < AWAY_M)) return items;
   return [{ ...h, x: home.lat, y: home.lon, z: home.alt }, ...items.slice(1)];
 }
 

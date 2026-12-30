@@ -297,6 +297,20 @@ export function asPartOfLastStep(fn: () => void) {
   publish();
 }
 
+/** Change the plan without a step to undo, and leave Undo and Redo as they are (home follows the vehicle's). */
+export function outsideUndo(fn: () => void) {
+  flushPending();
+  const was = applying;
+  applying = true;
+  try {
+    fn();
+  } finally {
+    applying = was;
+  }
+  // Part of a larger change: that one records the state it ends in.
+  if (hist && !applying) hist.cur = snapNow();
+}
+
 /** The survey vehicle an undo or redo put back, until the survey panel has seen it. */
 let replayedPlanFor: unknown = undefined;
 /** True (once) when this vehicle choice came from undo/redo: its defaults must not be applied over the restored settings. */

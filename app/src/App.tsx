@@ -44,6 +44,7 @@ import { startWarnRules } from "./lib/warnRulesBridge";
 import { startLogbook } from "./lib/logbook";
 import { startBatteryLog } from "./lib/battery";
 import { startMissionResume } from "./lib/missionResumeBridge";
+import { startPlanHome } from "./lib/planHome";
 import { startVehicleMission } from "./lib/vehicleMission";
 import { startVideoFollow } from "./lib/videoFollow";
 import { BetaNotice } from "./components/BetaNotice";
@@ -115,6 +116,7 @@ export function App() {
   useEffect(() => startStartScreen(), []);
   useEffect(() => startMissionResume(), []);
   useEffect(() => startVehicleMission(), []);
+  useEffect(() => startPlanHome(), []);
   // The video under the HUD follows the active vehicle to its camera.
   useEffect(() => startVideoFollow(), []);
   // Logs and missions opened from Explorer/Finder ("Open with MavCraft").
