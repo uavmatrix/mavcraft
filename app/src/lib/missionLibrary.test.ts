@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MissionItem } from "./core";
-import { leaveLibraryMission, useLibrary, defaultSite, groupMissions, missionAt, siteAt, siteChoices, type LibraryMission } from "./missionLibrary";
+import { filedAs, leaveLibraryMission, useLibrary, defaultSite, groupMissions, missionAt, siteAt, siteChoices, type LibraryMission } from "./missionLibrary";
 
 const item = (over: Partial<MissionItem>): MissionItem => ({ seq: 0, frame: 3, command: 16, current: false, autocontinue: true, param1: 0, param2: 0, param3: 0, param4: 0, x: 0, y: 0, z: 30, ...over }) as MissionItem;
 const sites = [
@@ -22,6 +22,20 @@ describe("mission library", () => {
     useLibrary.getState().set({ current });
     leaveLibraryMission();
     expect(useLibrary.getState().current).toBeNull();
+  });
+
+  it("goes by the name and site the library filed a mission under, not by what was typed", () => {
+    const path = "Missions/Farm A-B/North-field.plan";
+    const lib = { root: "Missions", sites: ["Farm A-B"], missions: [m({ path, name: "North-field", site: "Farm A-B" })] };
+    useLibrary.getState().set({ lib, current: { path, name: "North/field", site: "Farm A/B" } });
+    expect(filedAs(path)).toEqual({ path, name: "North-field", site: "Farm A-B" });
+    // Saved as "farm a-b", which Windows puts in the folder that is there.
+    useLibrary.getState().set({ current: { path: path.toLowerCase(), name: "north-field", site: "farm a-b" } });
+    expect(filedAs(path.toLowerCase())).toEqual({ path, name: "North-field", site: "Farm A-B" });
+    // Another plan took its place while the list was read again.
+    useLibrary.getState().set({ current: null });
+    expect(filedAs(path)).toBeNull();
+    useLibrary.getState().set({ lib: null });
   });
 
   it("places a mission by its home, else its first item with a position", () => {
