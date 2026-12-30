@@ -13,7 +13,7 @@ import { useFleet, vehicleName } from "../../lib/fleet";
 import { useApp } from "../../lib/store";
 import { openTools } from "../../lib/tools";
 import { linkLabel } from "../../lib/linkLabel";
-import { AXES, AXIS_PARAMS, changedLimits, limitsProblem, moveOutput, outputOf, outputParams, outputsOf, pwmLimits, testPwm, testRange, TRACKER_PARAMS, type Axis, type TrackerParams } from "../../lib/trackerSetup";
+import { AXES, AXIS_PARAMS, changedLimits, limitsProblem, moveOutput, outputOf, outputParams, outputsOf, pwmLimits, testPwm, testRange, TRACKER_PARAMS, writeInTurn, type Axis, type TrackerParams } from "../../lib/trackerSetup";
 import { SectionTitle } from "../../components/ParamControls";
 import { ConfirmButton } from "../../components/VehicleActions";
 import { Dial } from "../../components/TrackerDial";
@@ -165,7 +165,8 @@ function useRunner() {
       setBusy(null);
     }
   }, []);
-  return { busy, msg, run };
+  const clear = useCallback(() => setMsg(null), []);
+  return { busy, msg, run, clear };
 }
 
 function Status({ tr }: { tr: TrackerView }) {
@@ -371,6 +372,8 @@ function AxisCard({ axis, p, tr, save, write, move }: { axis: Axis; p: TrackerPa
   const now = out !== null ? tr.servoOut[out - 1] : undefined;
   const { busy, msg, run } = useRunner();
   const limits = useRunner();
+  const clearLimits = limits.clear;
+  useEffect(clearLimits, [out, clearLimits]);
   // One after the other, up to the first the tracker doesn't take; that is said next to the button.
   const saveLimits = () => {
     if (out === null) return;
@@ -378,7 +381,9 @@ function AxisCard({ axis, p, tr, save, write, move }: { axis: Axis; p: TrackerPa
     return limits.run(
       "limits",
       async () => {
-        for (const x of changed) await write(x.name, x.value);
+        const failed = await writeInTurn(changed, write);
+        // A text, as errorText() shows it: an Error would add its "Error:".
+        if (failed) throw `${failed.name}: ${errorText(failed.error)}`;
       },
       t("tracker.setup.saved", { name: changed.map((x) => x.name).join(", ") }),
     );
@@ -424,7 +429,7 @@ function AxisCard({ axis, p, tr, save, write, move }: { axis: Axis; p: TrackerPa
             ).map(([k, v, set]) => (
               <label key={k} className="flex flex-col gap-0.5">
                 <span className="text-[10.5px] text-dim">{t(`tracker.setup.${k}`)}</span>
-                <input type="number" className="input h-7 text-[12px] num" step={10} value={v} onChange={(e) => set(Number(e.target.value))} />
+                <input type="number" className="input h-7 text-[12px] num" step={10} value={v} onChange={(e) => (clearLimits(), set(Number(e.target.value)))} />
               </label>
             ))}
           </div>

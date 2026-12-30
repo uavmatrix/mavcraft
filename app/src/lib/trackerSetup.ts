@@ -109,3 +109,15 @@ type Limits = { min: number; max: number; trim: number };
 export function changedLimits(out: number, was: Limits, now: Limits): { name: string; value: number }[] {
   return (["min", "max", "trim"] as const).filter((k) => now[k] !== was[k]).map((k) => ({ name: `SERVO${out}_${k.toUpperCase()}`, value: now[k] }));
 }
+
+/** Write values one after the other, up to the first that isn't taken: that one is returned with its error, null when all went in. */
+export async function writeInTurn(values: { name: string; value: number }[], write: (name: string, value: number) => Promise<unknown>): Promise<{ name: string; error: unknown } | null> {
+  for (const { name, value } of values) {
+    try {
+      await write(name, value);
+    } catch (error) {
+      return { name, error };
+    }
+  }
+  return null;
+}

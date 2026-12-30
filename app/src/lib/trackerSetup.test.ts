@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changedLimits, limitsProblem, moveOutput, outputOf, outputsOf, pwmLimits, testPwm, testRange, TRACKER_PARAMS } from "./trackerSetup";
+import { changedLimits, limitsProblem, moveOutput, outputOf, outputsOf, pwmLimits, testPwm, testRange, TRACKER_PARAMS, writeInTurn } from "./trackerSetup";
 
 const p = { SERVO1_FUNCTION: 71, SERVO2_FUNCTION: 72, SERVO3_FUNCTION: 0, SERVO1_MIN: 1100, SERVO1_MAX: 1900, SERVO1_TRIM: 1500, SERVO1_REVERSED: 1 };
 
@@ -44,6 +44,18 @@ describe("tracker setup", () => {
       { name: "SERVO3_MAX", value: 2000 },
     ]);
     expect(changedLimits(3, was, was)).toEqual([]);
+  });
+
+  it("stops at the first value the tracker doesn't take, and names it", async () => {
+    const values = [1, 2, 3].map((value) => ({ name: `P${value}`, value }));
+    const sent: string[] = [];
+    const write = async (name: string) => {
+      sent.push(name);
+      if (name === "P2") throw new Error("timed out");
+    };
+    expect(await writeInTurn(values, write)).toEqual({ name: "P2", error: new Error("timed out") });
+    expect(sent).toEqual(["P1", "P2"]);
+    expect(await writeInTurn(values.slice(0, 1), write)).toBeNull();
   });
 
   it("checks PWM limits before saving", () => {
