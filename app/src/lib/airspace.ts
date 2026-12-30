@@ -7,6 +7,7 @@ import { definePrefs } from "./prefs";
 import type { MissionItem } from "./core";
 import { distanceM } from "./geo";
 import { CMD, FRAME_GLOBAL, isLanding, isNavWithPosition, isRoutePoint, jumpLegs, keepsHeight } from "./mission";
+import { rallyOverHome, returnHeight } from "./returnTo";
 import { levelLanding, type ReturnFlight } from "./terrainProfile";
 
 export type Category = "prohibited" | "restricted" | "danger" | "controlled" | "other";
@@ -191,16 +192,21 @@ export function missionPath(items: MissionItem[], homeAmsl: number | null, groun
     const cmd = it.command;
     if (cmd === CMD.NAV_RETURN_TO_LAUNCH) {
       if (!home || !last) continue;
-      // Comes back at its height, or at its return height, then lands at home.
+      // Comes back at its height, or at its return height, then lands at home or at the rally point it picks.
       // After a landing it stays where it is: no climb.
-      const back = items.slice(1, i).some(isLanding) ? null : (flight.ret?.alt ?? null);
+      const landed = items.slice(1, i).some(isLanding);
+      const rally = landed ? null : (flight.ret?.to?.(last, home) ?? null);
+      const [dest, gd] = rally ? [rally, ground(rally.lat, rally.lon)] : [home, g0];
+      const back = landed || !flight.ret ? null : returnHeight(flight.ret, rally && rallyOverHome(rally, gd, homeA));
       const over = last.amsl !== null && homeA !== null ? last.amsl - homeA : last.agl;
       const at = back === null || over === null ? over : flight.ret!.slope ? back : Math.max(over, back);
       const lift = at !== null && over !== null ? at - over : 0;
       // Climbs to it where it is, unless it flies there in a straight line.
       if (lift > 0 && !flight.ret!.slope) out.push({ ...last, seq: i, amsl: last.amsl === null ? null : last.amsl + lift, agl: last.agl === null ? null : last.agl + lift });
-      out.push({ ...last, seq: i, lat: home.lat, lon: home.lon, amsl: last.amsl === null ? null : last.amsl + lift, agl: at });
-      out.push({ seq: i, lat: home.lat, lon: home.lon, amsl: homeA, agl: 0 });
+      const amsl = last.amsl === null ? null : last.amsl + lift;
+      const { lat, lon } = dest;
+      out.push({ ...last, seq: i, lat, lon, amsl, agl: rally && amsl !== null && gd !== null ? amsl - gd : at });
+      out.push({ seq: i, lat, lon, amsl: rally ? gd : homeA, agl: 0 });
       continue;
     }
     const hasPos = isRoutePoint(it) && (it.x !== 0 || it.y !== 0);
