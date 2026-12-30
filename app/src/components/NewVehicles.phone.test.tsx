@@ -15,7 +15,7 @@ const { NewVehicles } = await import("./NewVehicles");
 const link = "udpin:0.0.0.0:14550";
 const plane = (o: Partial<PairCandidate> = {}) => ({ sysid: 11, class: "plane", firmware: "ardupilot", link, age_ms: 200, armed: false, clash: false, direct: false, ...o }) as PairCandidate;
 // A static render reads a store as it was created.
-const heard = (candidates: PairCandidate[], hidden: string[] = [], vehicles: FleetVehicle[] = []) => Object.assign(useFleet.getInitialState(), { links: [link], vehicles, hidden, pairing: { candidates, free_sysid: 2, taken_sysids: [] } });
+const heard = (candidates: PairCandidate[], hidden: string[] = [], vehicles: FleetVehicle[] = []) => Object.assign(useFleet.getInitialState(), { links: [link], vehicles, hidden, pairing: { candidates, free_sysid: 2, taken_sysids: [], second_links: [] } });
 
 describe("a drone that waits to be added, on a phone", () => {
   beforeEach(() => void Object.assign(useApp.getInitialState(), { connected: true, linkUrl: link, vehicleSeen: false, searching: false }));
