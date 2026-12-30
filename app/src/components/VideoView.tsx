@@ -136,6 +136,7 @@ function SynthStream({ url, hud, compact = false, primary = true }: Props) {
       {hud === "off" && !compact && (
         <span className="absolute start-2 top-2 px-1.5 rounded-[3px] bg-black/60 text-white/80 text-[10.5px] pointer-events-none">{t("synth.tag")}</span>
       )}
+      {/* The HUD goes out over a plain sky and ground here, not over the terrain. That it goes out still has to show. */}
       {primary && <OutputBadges />}
     </div>
   );
