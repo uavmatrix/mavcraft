@@ -4158,6 +4158,8 @@
     "buttonN": "Knapp {{n}}",
     "cal": {
       "start": "Kalibrera",
+      "stopFirst": "Sluta skicka för att kalibrera",
+      "interrupted": "Kalibreringen avbröts eftersom joysticken började skicka. Inget sparades.",
       "next": "Nästa",
       "finish": "Spara",
       "travelHelp": "Flytta varje spak, reglage och avtryckare till båda ändarna, några gånger.",

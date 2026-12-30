@@ -4247,6 +4247,8 @@
     "buttonN": "Tlačidlo {{n}}",
     "cal": {
       "start": "Kalibrovať",
+      "stopFirst": "Na kalibráciu zastavte odosielanie",
+      "interrupted": "Kalibrácia sa zastavila, lebo joystick začal odosielať. Nič sa neuložilo.",
       "next": "Ďalej",
       "finish": "Uložiť",
       "travelHelp": "Niekoľkokrát posuňte každú páčku, posúvač a spúšť na oba konce.",

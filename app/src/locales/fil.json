@@ -4159,6 +4159,8 @@
     "buttonN": "Button {{n}}",
     "cal": {
       "start": "I-calibrate",
+      "stopFirst": "Itigil ang pagpapadala para makapag-calibrate",
+      "interrupted": "Huminto ang calibration dahil nagsimulang magpadala ang joystick. Walang na-save.",
       "next": "Susunod",
       "finish": "I-save",
       "travelHelp": "Igalaw ang bawat stick, slider, at trigger sa magkabilang dulo, ilang beses.",

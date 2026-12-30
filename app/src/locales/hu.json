@@ -4159,6 +4159,8 @@
     "buttonN": "{{n}}. gomb",
     "cal": {
       "start": "Kalibrálás",
+      "stopFirst": "A kalibráláshoz állítsa le a küldést",
+      "interrupted": "A kalibrálás leállt, mert a joystick küldeni kezdett. Semmi sem lett mentve.",
       "next": "Következő",
       "finish": "Mentés",
       "travelHelp": "Mozgassa minden botot, csúszkát és ravaszt mindkét végállásba, néhányszor.",

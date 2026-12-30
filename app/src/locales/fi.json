@@ -4159,6 +4159,8 @@
     "buttonN": "Painike {{n}}",
     "cal": {
       "start": "Kalibroi",
+      "stopFirst": "Lopeta lähettäminen kalibroidaksesi",
+      "interrupted": "Kalibrointi keskeytyi, koska ohjain alkoi lähettää. Mitään ei tallennettu.",
       "next": "Seuraava",
       "finish": "Tallenna",
       "travelHelp": "Siirrä jokaista sauvaa, liukusäädintä ja liipaisinta molempiin ääriasentoihin muutaman kerran.",

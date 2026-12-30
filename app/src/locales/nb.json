@@ -4159,6 +4159,8 @@
     "buttonN": "Knapp {{n}}",
     "cal": {
       "start": "Kalibrer",
+      "stopFirst": "Stopp sendingen for å kalibrere",
+      "interrupted": "Kalibreringen stoppet fordi joysticken begynte å sende. Ingenting ble lagret.",
       "next": "Neste",
       "finish": "Lagre",
       "travelHelp": "Beveg hver spak, skyveregulator og utløser til begge ender, flere ganger.",

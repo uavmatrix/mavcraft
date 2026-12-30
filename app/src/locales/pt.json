@@ -4203,6 +4203,8 @@
     "buttonN": "Botão {{n}}",
     "cal": {
       "start": "Calibrar",
+      "stopFirst": "Pare o envio para calibrar",
+      "interrupted": "A calibração parou porque o joystick começou a enviar. Nada foi salvo.",
       "next": "Próximo",
       "finish": "Salvar",
       "travelHelp": "Mova cada manche, controle deslizante e gatilho até as duas extremidades, algumas vezes.",

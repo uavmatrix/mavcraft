@@ -4203,6 +4203,8 @@
     "buttonN": "Gumb {{n}}",
     "cal": {
       "start": "Kalibriraj",
+      "stopFirst": "Prestanite slati da biste kalibrirali",
+      "interrupted": "Kalibracija je prekinuta jer je joystick počeo slati. Ništa nije spremljeno.",
       "next": "Dalje",
       "finish": "Spremi",
       "travelHelp": "Pomaknite svaku palicu, klizač i okidač do oba kraja, nekoliko puta.",

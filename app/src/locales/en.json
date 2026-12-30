@@ -4159,6 +4159,8 @@
     "buttonN": "Button {{n}}",
     "cal": {
       "start": "Calibrate",
+      "stopFirst": "Stop sending to calibrate",
+      "interrupted": "Calibration stopped because the joystick started sending. Nothing was saved.",
       "next": "Next",
       "finish": "Save",
       "travelHelp": "Move every stick, slider and trigger to both ends, a few times.",

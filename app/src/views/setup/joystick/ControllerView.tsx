@@ -178,7 +178,7 @@ export function ControllerView({ api, profile, update, label, drawing, axes, but
           <h6 className="text-[10.5px] font-semibold uppercase tracking-wider text-dim flex-1">{t("joystick.map.controller")}</h6>
           {cal.phase !== "idle" && <span className="text-[11px] text-primary">{t(cal.phase === "travel" ? "joystick.cal.travelHelp" : "joystick.cal.centerHelp")}</span>}
           {cal.phase === "idle" && (
-            <button className="btn h-6 px-2 text-[11px]" disabled={!axes.length} onClick={cal.start}>
+            <button className="btn h-6 px-2 text-[11px]" disabled={!axes.length || cal.sending} title={cal.sending ? t("joystick.cal.stopFirst") : undefined} onClick={cal.start}>
               {t("joystick.cal.start")}
             </button>
           )}
