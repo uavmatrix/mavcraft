@@ -1,11 +1,11 @@
 // The mission's airspace check, shared by the Plan toolbar chip and the AI
 // assistant's mission drafts: the airspace shown on the map and the airport
 // rings, against the path the mission flies.
-import { checkMission, missionBbox, missionPath, nearAirports, shown, useAirspacePrefs, type Conflict, type NearAirport } from "./airspace";
+import { checkMission, missionBbox, missionPath, nearAirports, samplePath, shown, useAirspacePrefs, type Conflict, type NearAirport } from "./airspace";
 import { queryAirports, queryAirspace } from "./airspaceData";
 import { homeAmsl, withVehicleHome } from "./homeItem";
 import { isNavWithPosition, newWaypoint } from "./mission";
-import { groundElevation } from "./offline";
+import { groundElevation, quickGround } from "./offline";
 import { rallyTaken } from "./returnTo";
 import { landsLevel, returnFlight } from "./terrainProfile";
 import type { MissionItem } from "./core";
@@ -46,6 +46,8 @@ export async function checkMissionAirspace(mission: MissionItem[], strict = fals
   const spots = items.filter((it, i) => (i === 0 || isNavWithPosition(it)) && (it.x !== 0 || it.y !== 0)).map((it) => ({ lat: it.x, lon: it.y }));
   await Promise.all([...spots, ...rally].map(async (p) => ground.set(key(p.lat, p.lon), await groundElevation(p.lat, p.lon).catch(() => null))));
   const path = missionPath(items, homeAmsl(items), (lat, lon) => ground.get(key(lat, lon)) ?? null, { ret, level: landsLevel() });
-  return { conflicts: checkMission(path, airspace, (a) => shown(a, p)), near: nearAirports(path, airports, p.ringKm), checked: p.show };
+  // The hills and valleys on the way. Only their shape counts, so not from Kartverket, which would be asked for every point.
+  const relief = airspace.length ? await Promise.all(samplePath(path).map((s) => quickGround(s.lat, s.lon).catch(() => null))) : [];
+  return { conflicts: checkMission(path, airspace, (a) => shown(a, p), relief), near: nearAirports(path, airports, p.ringKm), checked: p.show };
 }
 
