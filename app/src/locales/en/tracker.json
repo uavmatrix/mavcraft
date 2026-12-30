@@ -75,6 +75,7 @@
       "2": "GPS, drone only"
     },
     "startupDelay": "Wait before first move",
+    "restart": "Restart the tracker to start using: {{names}}. Until then its servos can turn to the wrong place.",
     "saved": "Saved {{name}}",
     "live": "Now {{pwm}} µs"
   },

@@ -75,6 +75,7 @@
       "2": "GPS, tik droną"
     },
     "startupDelay": "Laukti prieš pirmą judesį",
+    "restart": "Paleiskite sekiklį iš naujo, kad jis naudotų: {{names}}. Iki tol servo gali pasisukti į netinkamą padėtį.",
     "saved": "Išsaugota: {{name}}",
     "live": "Dabar {{pwm}} µs"
   },

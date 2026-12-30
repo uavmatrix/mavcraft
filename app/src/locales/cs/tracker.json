@@ -75,6 +75,7 @@
       "2": "Jen GPS dronu"
     },
     "startupDelay": "Čekat před prvním pohybem",
+    "restart": "Restartujte tracker, aby začal používat: {{names}}. Do té doby se serva mohou natáčet na špatné místo.",
     "saved": "Uloženo {{name}}",
     "live": "Nyní {{pwm}} µs"
   },

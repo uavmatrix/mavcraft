@@ -75,6 +75,7 @@
       "2": "GPS, hanya drone"
     },
     "startupDelay": "Tunggu sebelum gerakan pertama",
+    "restart": "Mulai ulang pelacak agar memakai: {{names}}. Sampai saat itu, servo bisa berputar ke posisi yang salah.",
     "saved": "{{name}} disimpan",
     "live": "Sekarang {{pwm}} µs"
   },

@@ -75,6 +75,7 @@
       "2": "GPS, drone seulement"
     },
     "startupDelay": "Attendre avant le premier mouvement",
+    "restart": "Redémarrez l'antenne pour qu'elle utilise : {{names}}. D'ici là, les servos peuvent tourner vers une mauvaise position.",
     "saved": "{{name}} enregistré",
     "live": "Maintenant {{pwm}} µs"
   },

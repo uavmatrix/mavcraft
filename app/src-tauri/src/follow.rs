@@ -83,6 +83,11 @@ pub async fn tracker_mode(state: State<'_, AppState>, sysid: u8, mode: String) -
 }
 
 #[tauri::command]
+pub async fn tracker_restart(state: State<'_, AppState>, sysid: u8) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.tracker_restart(sysid)).await
+}
+
+#[tauri::command]
 pub async fn tracker_set_position(
     state: State<'_, AppState>,
     sysid: u8,

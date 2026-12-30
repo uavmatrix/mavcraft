@@ -184,10 +184,7 @@ impl Gcs {
                 if e.last_seen.elapsed() > tracker::LOST_AFTER {
                     continue;
                 }
-                if e.view(*sys, active).yaw.is_none()
-                    && e.streams_asked
-                        .is_none_or(|t| t.elapsed() > Duration::from_secs(10))
-                {
+                if e.wants_streams() {
                     streams.push(*sys);
                 }
                 let want = e.target.or((active != 0).then_some(active));
@@ -291,6 +288,60 @@ impl Gcs {
             }
         }
         Err(Error::Timeout("tracker mode"))
+    }
+
+    /// Restart a tracker, so it uses the settings it reads only when it starts.
+    /// AntennaTracker refuses while it is armed, so it is stopped first; it
+    /// starts in the mode it is set to start in (usually `AUTO`).
+    pub fn tracker_restart(&self, sysid: u8) -> Result<(), Error> {
+        self.tracker_mode(sysid, "STOP")?;
+        let (conn, comp) = self
+            .tracker_conn(sysid)
+            .ok_or(Error::UnknownVehicle(sysid))?;
+        for attempt in 0..3u8 {
+            let sent = Instant::now();
+            self.tx(
+                &conn,
+                &MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
+                    param1: 1.0,
+                    command: MavCmd::MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN,
+                    target_system: sysid,
+                    target_component: comp,
+                    confirmation: attempt,
+                    ..Default::default()
+                }),
+            )
+            .map_err(crate::view_only::io_err)?;
+            while sent.elapsed() < Duration::from_millis(1500) {
+                let mut s = self.inner.trackers.lock().unwrap();
+                let ack = s.trackers.get_mut(&sysid).and_then(|e| {
+                    let r = e
+                        .command_ack
+                        .filter(|(t, c, _)| {
+                            *t >= sent && *c == MavCmd::MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN
+                        })
+                        .map(|(_, _, r)| r);
+                    if r == Some(MavResult::MAV_RESULT_ACCEPTED) {
+                        e.restarted();
+                    }
+                    r
+                });
+                drop(s);
+                match ack {
+                    Some(MavResult::MAV_RESULT_ACCEPTED) => {
+                        self.op(crate::logging::OpKind::Command {
+                            command: format!("TRACKER #{sysid} RESTART"),
+                            params: Vec::new(),
+                            result: "accepted".into(),
+                        });
+                        return Ok(());
+                    }
+                    Some(r) => return Err(Error::Rejected(format!("{r:?}"))),
+                    None => thread::sleep(Duration::from_millis(30)),
+                }
+            }
+        }
+        Err(Error::Timeout("tracker restart"))
     }
 
     /// Tell a tracker where it stands (its home): for a tracker without a GPS.
@@ -433,15 +484,15 @@ impl Gcs {
         let (conn, comp) = self
             .tracker_conn(sysid)
             .ok_or(Error::UnknownVehicle(sysid))?;
-        let ptype = self
+        let known = self
             .inner
             .trackers
             .lock()
             .unwrap()
             .trackers
             .get(&sysid)
-            .and_then(|e| e.params.get(name).map(|p| p.1))
-            .unwrap_or(MavParamType::MAV_PARAM_TYPE_REAL32);
+            .and_then(|e| e.params.get(name).map(|p| (p.0, p.1)));
+        let ptype = known.map_or(MavParamType::MAV_PARAM_TYPE_REAL32, |k| k.1);
         for _ in 0..3 {
             let sent = Instant::now();
             self.tx(
@@ -467,6 +518,9 @@ impl Gcs {
                     .filter(|(_, _, t)| *t >= sent)
                     .map(|(v, _, _)| v);
                 if let Some(v) = back {
+                    if let Some(e) = self.inner.trackers.lock().unwrap().trackers.get_mut(&sysid) {
+                        e.restart.written(name, known.map(|k| k.0), v);
+                    }
                     // Integers come back rounded; anything further off was refused.
                     if (v - value).abs() > 1e-3_f32.max(value.abs() * 1e-4) {
                         return Err(Error::Rejected(format!("{name}: {v}")));

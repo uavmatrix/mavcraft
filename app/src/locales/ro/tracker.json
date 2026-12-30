@@ -75,6 +75,7 @@
       "2": "GPS, doar dronă"
     },
     "startupDelay": "Așteaptă înainte de prima mișcare",
+    "restart": "Repornește trackerul ca să folosească: {{names}}. Până atunci, servo-urile se pot roti într-o poziție greșită.",
     "saved": "{{name}} salvat",
     "live": "Acum {{pwm}} µs"
   },
