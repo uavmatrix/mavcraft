@@ -96,6 +96,7 @@
   "stop": {
     "user": "Følg-mig stoppet.",
     "modeChanged": "Følg-mig stoppet: tilstanden skiftede til {{mode}}.",
+    "otherCommand": "Følg-mig stoppet: du sendte den {{command}}.",
     "disarmed": "Følg-mig stoppet: køretøjet blev disarmet.",
     "positionLost": "Følg-mig stoppet: din position blev tabt.",
     "positionLostHold": "Følg-mig stoppet: din position blev tabt. Køretøjet skiftede til {{mode}}.",

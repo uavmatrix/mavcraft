@@ -96,6 +96,7 @@
   "stop": {
     "user": "Seguimi fermato.",
     "modeChanged": "Seguimi fermato: la modalità è passata a {{mode}}.",
+    "otherCommand": "Seguimi fermato: gli hai inviato {{command}}.",
     "disarmed": "Seguimi fermato: il veicolo si è disarmato.",
     "positionLost": "Seguimi fermato: la tua posizione è stata persa.",
     "positionLostHold": "Seguimi fermato: la tua posizione è stata persa. Il veicolo è passato a {{mode}}.",

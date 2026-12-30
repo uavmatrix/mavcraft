@@ -96,6 +96,7 @@
   "stop": {
     "user": "Praćenje je zaustavljeno.",
     "modeChanged": "Praćenje je zaustavljeno: režim je promenjen u {{mode}}.",
+    "otherCommand": "Praćenje je zaustavljeno: poslali ste mu {{command}}.",
     "disarmed": "Praćenje je zaustavljeno: vozilo je disarmovano.",
     "positionLost": "Praćenje je zaustavljeno: vaš položaj je izgubljen.",
     "positionLostHold": "Praćenje je zaustavljeno: vaš položaj je izgubljen. Vozilo je prešlo u {{mode}}.",

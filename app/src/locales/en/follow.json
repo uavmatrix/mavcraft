@@ -96,6 +96,7 @@
   "stop": {
     "user": "Follow-me stopped.",
     "modeChanged": "Follow-me stopped: the mode changed to {{mode}}.",
+    "otherCommand": "Follow-me stopped: you sent it {{command}}.",
     "disarmed": "Follow-me stopped: the vehicle disarmed.",
     "positionLost": "Follow-me stopped: your position was lost.",
     "positionLostHold": "Follow-me stopped: your position was lost. The vehicle switched to {{mode}}.",

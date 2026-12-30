@@ -171,6 +171,11 @@ pub enum StopReason {
     ModeChanged {
         mode: String,
     },
+    /// The user sent the vehicle somewhere else (`command`: a fleet command's
+    /// kind). Following on would turn it straight back.
+    OtherCommand {
+        command: String,
+    },
     Disarmed,
     /// The ground position was lost or went stale; the vehicle was told to hold.
     #[serde(rename_all = "camelCase")]

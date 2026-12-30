@@ -190,6 +190,8 @@ export function stopText(f: FollowStatus): { key: string; vars?: Record<string, 
   switch (f.reason) {
     case "modeChanged":
       return { key: "modeChanged", vars: { mode: f.mode } };
+    case "otherCommand":
+      return { key: "otherCommand", vars: { command: f.command } };
     case "positionLost":
       return { key: f.hold ? "positionLostHold" : "positionLost", vars: { mode: f.hold } };
     case "tooFar":

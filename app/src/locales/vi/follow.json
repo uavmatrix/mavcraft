@@ -96,6 +96,7 @@
   "stop": {
     "user": "Đã dừng chế độ theo bạn.",
     "modeChanged": "Đã dừng chế độ theo bạn: chế độ đổi thành {{mode}}.",
+    "otherCommand": "Đã dừng chế độ theo bạn: bạn đã gửi cho nó {{command}}.",
     "disarmed": "Đã dừng chế độ theo bạn: phương tiện đã disarm.",
     "positionLost": "Đã dừng chế độ theo bạn: mất vị trí của bạn.",
     "positionLostHold": "Đã dừng chế độ theo bạn: mất vị trí của bạn. Phương tiện đã chuyển sang {{mode}}.",

@@ -96,6 +96,7 @@
   "stop": {
     "user": "Sledovanie zastavené.",
     "modeChanged": "Sledovanie zastavené: režim sa zmenil na {{mode}}.",
+    "otherCommand": "Sledovanie zastavené: poslali ste mu {{command}}.",
     "disarmed": "Sledovanie zastavené: vozidlo bolo disarmované.",
     "positionLost": "Sledovanie zastavené: vaša poloha bola stratená.",
     "positionLostHold": "Sledovanie zastavené: vaša poloha bola stratená. Vozidlo prepnulo do režimu {{mode}}.",

@@ -96,6 +96,7 @@
   "stop": {
     "user": "Ikut-saya dihentikan.",
     "modeChanged": "Ikut-saya dihentikan: mod bertukar kepada {{mode}}.",
+    "otherCommand": "Ikut-saya dihentikan: anda menghantar {{command}} kepadanya.",
     "disarmed": "Ikut-saya dihentikan: kenderaan dinyahdiarmkan.",
     "positionLost": "Ikut-saya dihentikan: kedudukan anda hilang.",
     "positionLostHold": "Ikut-saya dihentikan: kedudukan anda hilang. Kenderaan bertukar kepada {{mode}}.",

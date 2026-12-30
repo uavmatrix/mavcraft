@@ -96,6 +96,7 @@
   "stop": {
     "user": "Itinigil ang follow-me.",
     "modeChanged": "Itinigil ang follow-me: nagbago ang mode sa {{mode}}.",
+    "otherCommand": "Itinigil ang follow-me: nagpadala ka sa kanya ng {{command}}.",
     "disarmed": "Itinigil ang follow-me: na-disarm ang sasakyan.",
     "positionLost": "Itinigil ang follow-me: nawala ang posisyon mo.",
     "positionLostHold": "Itinigil ang follow-me: nawala ang posisyon mo. Lumipat ang sasakyan sa {{mode}}.",

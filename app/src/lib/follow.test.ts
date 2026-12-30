@@ -83,8 +83,11 @@ describe("stopText", () => {
     expect(stopText(follow({ state: "stopped", reason: "tooFar", hold: "LOITER" }))?.key).toBe("tooFarHold");
     expect(stopText(follow({ state: "stopped", reason: "modeChanged", mode: "LOITER" }))).toEqual({ key: "modeChanged", vars: { mode: "LOITER" } });
   });
+  it("names the command that took over", () => {
+    expect(stopText(follow({ state: "stopped", reason: "otherCommand", command: "flyTo" }))).toEqual({ key: "otherCommand", vars: { command: "flyTo" } });
+  });
   it("has a string for every reason", () => {
-    for (const reason of ["user", "modeChanged", "disarmed", "positionLost", "tooFar", "vehicleLost", "vehicleChanged", "error"]) {
+    for (const reason of ["user", "modeChanged", "otherCommand", "disarmed", "positionLost", "tooFar", "vehicleLost", "vehicleChanged", "error"]) {
       for (const hold of [null, "BRAKE"]) {
         const s = stopText(follow({ state: "stopped", reason, hold, mode: "X", detail: "d" }));
         expect(en.stop[s!.key as keyof typeof en.stop], reason).toBeTruthy();

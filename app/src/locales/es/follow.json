@@ -96,6 +96,7 @@
   "stop": {
     "user": "Sígueme detenido.",
     "modeChanged": "Sígueme detenido: el modo cambió a {{mode}}.",
+    "otherCommand": "Sígueme detenido: le enviaste {{command}}.",
     "disarmed": "Sígueme detenido: el vehículo se desarmó.",
     "positionLost": "Sígueme detenido: se perdió tu posición.",
     "positionLostHold": "Sígueme detenido: se perdió tu posición. El vehículo cambió a {{mode}}.",

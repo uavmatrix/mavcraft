@@ -96,6 +96,7 @@
   "stop": {
     "user": "Volg-mij gestopt.",
     "modeChanged": "Volg-mij gestopt: de modus veranderde naar {{mode}}.",
+    "otherCommand": "Volg-mij gestopt: je hebt {{command}} naar hem gestuurd.",
     "disarmed": "Volg-mij gestopt: het voertuig is gedisarmd.",
     "positionLost": "Volg-mij gestopt: je positie is kwijt.",
     "positionLostHold": "Volg-mij gestopt: je positie is kwijt. Het voertuig schakelde naar {{mode}}.",

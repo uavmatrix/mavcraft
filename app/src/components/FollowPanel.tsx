@@ -208,15 +208,17 @@ function useStopToast() {
     if ((was === "following" || was === "starting") && follow.state === "stopped" && "reason" in follow && follow.reason !== "user") {
       const s = stopText(follow);
       const who = follow.sysid !== null ? vehicleName(follow.sysid) : "";
-      if (s) useApp.getState().toast(follow.reason === "positionLost" || follow.reason === "tooFar" ? "warn" : "info", `${who}: ${t(`follow.stop.${s.key}`, modeVars(s.vars, t))}`);
+      if (s) useApp.getState().toast(follow.reason === "positionLost" || follow.reason === "tooFar" ? "warn" : "info", `${who}: ${t(`follow.stop.${s.key}`, stopVars(s.vars, t))}`);
     }
   }, [follow, t]);
 }
 
-function modeVars(v: Record<string, unknown> | undefined, t: TFunction) {
+/** The mode and the command as the app calls them. */
+function stopVars(v: Record<string, unknown> | undefined, t: TFunction) {
   if (!v) return {};
   const out = { ...v };
   if (typeof out.mode === "string") out.mode = t(`mode.${out.mode}`, { defaultValue: out.mode });
+  if (typeof out.command === "string") out.command = t(`fleet.action.${out.command}`, { defaultValue: out.command });
   return out;
 }
 
