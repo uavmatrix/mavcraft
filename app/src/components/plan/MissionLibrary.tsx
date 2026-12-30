@@ -12,7 +12,7 @@ import { tools } from "../../lib/tools";
 import { fmtDist, useUnits } from "../../lib/units";
 import { useLogbook, startLogbook } from "../../lib/logbook";
 import { closeFleetMission } from "../../lib/fleetMission";
-import { defaultSite, groupMissions, libraryApi, missionAt, refreshLibrary, siteChoices, useLibrary, type LibraryMission } from "../../lib/missionLibrary";
+import { defaultSite, groupMissions, libraryApi, missionAt, refreshLibrary, filedAs, siteChoices, useLibrary, type LibraryMission } from "../../lib/missionLibrary";
 import { locale } from "../../lib/locale";
 
 export interface PlanNow {
@@ -99,6 +99,15 @@ export function MissionLibraryPanel({ plan, onOpen }: { plan: () => PlanNow; onO
   }
 
   const siteName = site === NEW_SITE ? newSite.trim() : site;
+  /** Name and site as the library filed the mission in the planner: they may differ from what was typed. */
+  const showSaved = (path: string) => {
+    const now = filedAs(path);
+    if (!now) return;
+    useLibrary.getState().set({ current: now });
+    setName(now.name);
+    setSite(now.site);
+    setNewSite("");
+  };
   const saveNow = async () => {
     const p = plan();
     if (p.items.length < 2 || !name.trim()) return;
@@ -112,6 +121,7 @@ export function MissionLibraryPanel({ plan, onOpen }: { plan: () => PlanNow; onO
       setMsg({ tone: "ok", text: t("missionLibrary.saved", { name: name.trim() }) });
       setReplace(false);
       await refreshLibrary();
+      showSaved(path);
     } catch (e) {
       if (isCoreError(e) && e.code === "mission_exists") {
         setReplace(true);
@@ -155,6 +165,7 @@ export function MissionLibraryPanel({ plan, onOpen }: { plan: () => PlanNow; onO
       if (current?.path === m.path) useLibrary.getState().set({ current: { path, name: nextName.trim(), site: nextSite } });
       setEditing(null);
       await refreshLibrary();
+      showSaved(path);
     } catch (e) {
       setMsg({ tone: "bad", text: isCoreError(e) && e.code === "mission_exists" ? t("missionLibrary.existsMove", { name: e.detail }) : errorText(e) });
     }
