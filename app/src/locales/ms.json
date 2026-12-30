@@ -4139,6 +4139,7 @@
     "cal": {
       "start": "Tentukur",
       "stopFirst": "Henti hantar untuk menentukur",
+      "interrupted": "Penentukuran berhenti kerana alat kawalan mula menghantar. Tiada apa-apa disimpan.",
       "next": "Seterusnya",
       "finish": "Simpan",
       "travelHelp": "Gerakkan setiap kayu, gelangsar dan picu ke kedua-dua hujung, beberapa kali.",

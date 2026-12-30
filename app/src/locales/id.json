@@ -4139,6 +4139,7 @@
     "cal": {
       "start": "Kalibrasi",
       "stopFirst": "Hentikan pengiriman untuk mengalibrasi",
+      "interrupted": "Kalibrasi berhenti karena joystick mulai mengirim. Tidak ada yang disimpan.",
       "next": "Berikutnya",
       "finish": "Simpan",
       "travelHelp": "Gerakkan setiap stik, slider, dan pemicu ke kedua ujungnya, beberapa kali.",

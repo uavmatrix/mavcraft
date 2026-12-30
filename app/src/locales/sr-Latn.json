@@ -4204,6 +4204,7 @@
     "cal": {
       "start": "Kalibriši",
       "stopFirst": "Zaustavite slanje da biste kalibrisali",
+      "interrupted": "Kalibracija je prekinuta jer je džojstik počeo da šalje. Ništa nije sačuvano.",
       "next": "Dalje",
       "finish": "Sačuvaj",
       "travelHelp": "Pomerite svaku palicu, klizač i okidač do oba kraja, nekoliko puta.",

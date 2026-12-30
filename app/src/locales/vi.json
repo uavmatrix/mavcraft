@@ -4139,6 +4139,7 @@
     "cal": {
       "start": "Hiệu chuẩn",
       "stopFirst": "Dừng gửi để hiệu chuẩn",
+      "interrupted": "Đã dừng hiệu chuẩn vì cần điều khiển bắt đầu gửi. Chưa lưu gì.",
       "next": "Tiếp",
       "finish": "Lưu",
       "travelHelp": "Di chuyển mọi cần gạt, thanh trượt và cò về hai đầu, vài lần.",

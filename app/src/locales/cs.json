@@ -4247,6 +4247,7 @@
     "cal": {
       "start": "Kalibrovat",
       "stopFirst": "Pro kalibraci zastavte odesílání",
+      "interrupted": "Kalibrace skončila, protože joystick začal odesílat. Nic se neuložilo.",
       "next": "Další",
       "finish": "Uložit",
       "travelHelp": "Několikrát přesuňte každou páku, posuvník a spoušť na oba konce.",

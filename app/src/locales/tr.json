@@ -4160,6 +4160,7 @@
     "cal": {
       "start": "Kalibre et",
       "stopFirst": "Kalibre etmek için göndermeyi durdurun",
+      "interrupted": "Joystick göndermeye başladığı için kalibrasyon durdu. Hiçbir şey kaydedilmedi.",
       "next": "İleri",
       "finish": "Kaydet",
       "travelHelp": "Her çubuğu, kaydırıcıyı ve tetiği birkaç kez iki uca da getirin.",

@@ -4160,6 +4160,7 @@
     "cal": {
       "start": "Kalibreren",
       "stopFirst": "Stop met verzenden om te kalibreren",
+      "interrupted": "Kalibreren is gestopt omdat de joystick begon te verzenden. Er is niets opgeslagen.",
       "next": "Volgende",
       "finish": "Opslaan",
       "travelHelp": "Beweeg elke stick, schuifregelaar en trigger een paar keer naar beide uiteinden.",

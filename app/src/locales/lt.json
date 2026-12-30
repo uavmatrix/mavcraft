@@ -4248,6 +4248,7 @@
     "cal": {
       "start": "Kalibruoti",
       "stopFirst": "Norėdami kalibruoti, sustabdykite siuntimą",
+      "interrupted": "Kalibravimas nutrauktas, nes joystick pradėjo siųsti. Niekas neišsaugota.",
       "next": "Toliau",
       "finish": "Įrašyti",
       "travelHelp": "Kelis kartus perkelkite kiekvieną svirtelę, slankiklį ir gaiduką į abu galus.",

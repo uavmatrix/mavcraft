@@ -4204,6 +4204,7 @@
     "cal": {
       "start": "Calibra",
       "stopFirst": "Ferma l'invio per calibrare",
+      "interrupted": "Calibrazione interrotta perché il joystick ha iniziato a inviare. Non è stato salvato nulla.",
       "next": "Avanti",
       "finish": "Salva",
       "travelHelp": "Muovi ogni stick, cursore e grilletto fino a entrambi gli estremi, più volte.",

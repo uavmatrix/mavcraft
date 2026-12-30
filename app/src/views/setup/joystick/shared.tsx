@@ -253,8 +253,10 @@ export function useCalibration(api: LiveApi, profile: Profile, update: (fn: (p: 
   // Calibrating asks for every stick at both ends: never while the sticks move a vehicle.
   const sending = !!api.snap?.status.enabled;
   useEffect(() => {
-    if (sending) setPhase("idle");
-  }, [sending]);
+    if (!sending || phase === "idle") return;
+    setPhase("idle");
+    useApp.getState().toast("warn", t("joystick.cal.interrupted"));
+  }, [sending, phase, t]);
   useFrame(api, (l) => {
     if (phase === "travel") travel.current = captureTravel(travel.current, l.axes);
   });
