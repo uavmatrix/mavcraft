@@ -68,7 +68,7 @@ export const TOPICS: Topic[] = [
       "Live: heading vs the real nose direction; log MAG.MagX/Y/Z per instance and the report's 'compass' check (field change with throttle = interference).",
     ],
     fix: [
-      "Calibrate outside away from metal (Setup > Compass). When an external GPS/compass is fitted and the internal one is the problem, first find which priority slot holds which compass (Setup > Compass shows each device, internal or external, in priority order). COMPASS_USE/USE2/USE3 belong to priority slots 1/2/3, not to a fixed device, so set Use off for the slot holding the internal compass there. Moving a compass last in priority does not stop it being used.",
+      "Calibrate outside away from metal (Setup > Compass). When an external GPS/compass is fitted and the internal one is the problem, first find which priority slot holds which compass (Setup > Compass: each device, internal or external, in priority order). COMPASS_USE/USE2/USE3 belong to priority slots 1/2/3, not to a fixed device, so set Use off for the slot holding the internal compass there. Moving a compass last in priority does not stop it being used.",
       "Twist power wires, move the GPS mast up and away from power. Run compassmot (Setup > Sensors > Compass/motor) when the field changes with throttle.",
     ],
     params: ["COMPASS_USE", "COMPASS_ORIENT", "COMPASS_OFS_X", "COMPASS_PRIO1_ID", "CAL_MAG0_ROT", "EKF2_MAG_TYPE"],
@@ -294,7 +294,7 @@ export const TOPICS: Topic[] = [
       "Network: firewall blocks UDP, the drone sends to another IP, Wi-Fi power saving.",
     ],
     check: ["app_log 'link' / 'serial' / 'udp' lines; vehicle_health link loss % and messages per second; list_vehicles shows each link's state."],
-    fix: ["Run Tools > Link Doctor on the port or address: it finds the baud rate and protocol, a busy port, a radio that can't hear the drone, ID clashes and signing. Match baud and protocol (serial_ports), close other ground stations, use Tools > Telemetry radio to read both radios, lower stream rates (Connections drawer > Advanced > Telemetry rates)."],
+    fix: ["On the port or address, run Tools > Link Doctor: it finds the baud rate and protocol, a busy port, a radio that can't hear the drone, ID clashes and signing. Match baud and protocol (serial_ports), close other ground stations, read both radios in Tools > Telemetry radio, lower stream rates (Connections drawer > Advanced > Telemetry rates)."],
     params: ["SERIAL1_PROTOCOL", "SERIAL1_BAUD", "SR1_POSITION", "MAV_0_RATE"],
     pages: ["tools.doctor", "tools.radio", "setup.serial", "tools.applog"],
   },

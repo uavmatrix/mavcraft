@@ -26,24 +26,34 @@ describe("the assistant's app knowledge", () => {
     }
   });
 
-  it("names Setup and Tools pages and rail tabs as the app does, where the app has them", () => {
-    const groups = Object.values(en.setup.groups).map((g) => g.replace(/ \(.*/, ""));
-    const setup = Object.values(en.setup.pages);
-    const pages = { Setup: setup, Tools: Object.values(en.tools.pages) };
-    const starts = (text: string, labels: string[]) => labels.some((l) => text.startsWith(l));
-    const wrong: string[] = [];
-    for (const [text] of JSON.stringify([FEATURES, TOPICS]).matchAll(/(Setup|Tools) [>›] [^"]{0,60}/g)) {
-      const [view, first, second] = text.split(/ [>›] /);
-      // "Setup > Group > Page", or the page alone: "Setup > Page".
-      const inGroup = second !== undefined && view === "Setup" && groups.includes(first);
-      if (!starts(inGroup ? second : first, pages[view as "Setup" | "Tools"])) wrong.push(text);
-    }
+  const groups = Object.values(en.setup.groups).map((g) => g.replace(/ \(.*/, ""));
+  const pages = { Setup: Object.values(en.setup.pages), Tools: Object.values(en.tools.pages) };
+  // The name, then the end of the text, punctuation or a bracket: "Compass motor" is not the Compass page.
+  const names = (text: string, labels: string[]) => labels.some((l) => text.startsWith(l) && /^($|[^\w\s/]| \()/.test(text.slice(l.length)));
+  /** The "Setup > Group > Page", "Setup > Page" and "Tools > Page" paths in a text that the app doesn't have. */
+  const wrongPaths = (text: string) =>
+    [...text.matchAll(/(Setup|Tools) [>›] [^"]{0,60}/g)]
+      .map(([path]) => path)
+      .filter((path) => {
+        const [view, first, second] = path.split(/ [>›] /);
+        const inGroup = second !== undefined && view === "Setup" && groups.includes(first);
+        return !names(inGroup ? second : first, pages[view as "Setup" | "Tools"]);
+      });
+
+  it("names Setup and Tools pages as the app does, where the app has them", () => {
+    expect(wrongPaths("(Setup > Compass motor interference)")).toHaveLength(1);
+    expect(wrongPaths("Setup > SiK radio")).toHaveLength(1);
+    expect(wrongPaths("Setup › Sensors › Compass/motor, Setup > Radio: bars, Tools › Logs (also the drawer)")).toEqual([]);
+    expect(wrongPaths(JSON.stringify([FEATURES, TOPICS]))).toEqual([]);
+  });
+
+  it("names rail tabs that the rail has", () => {
     const label = (id: DrawerId) => en.drawer[id as keyof typeof en.drawer];
-    for (const f of FEATURES) {
-      const [rail, name] = f.where.split(" › ");
+    const wrong = FEATURES.map((f) => f.where).filter((where) => {
+      const [rail, name] = where.split(" › ");
       const tabs = rail === "Right rail" ? FLIGHT_TABS : rail === "Left rail" ? APP_TABS : null;
-      if (tabs && !tabs.some((t) => label(t.id) === name)) wrong.push(f.where);
-    }
+      return tabs && !tabs.some((t) => label(t.id) === name);
+    });
     expect(wrong).toEqual([]);
   });
 
