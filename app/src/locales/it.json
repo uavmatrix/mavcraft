@@ -6236,7 +6236,7 @@
     "rates": "Salita / discesa",
     "defaults": "Predefiniti",
     "ratesVehicle": "Dai parametri del veicolo.",
-    "ratesDefault": "Velocità predefinite del multirotore: collega un veicolo per usare le sue.",
+    "ratesDefault": "Velocità predefinite: collega un veicolo per usare le sue.",
     "useVehicleSpeed": "Usa velocità del veicolo ({{speed}})",
     "useVehicleSpeedHint": "Imposta la velocità di piano sul parametro di velocità di crociera del veicolo.",
     "terrainGuessed": "Non ci sono ancora dati di elevazione per le quote riferite al terreno: vengono contate come quote sopra home.",

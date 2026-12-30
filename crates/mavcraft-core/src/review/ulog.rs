@@ -485,6 +485,16 @@ impl ULog {
         Some(col)
     }
 
+    /// Whether a field is one whole byte: a mode, a state, a flag, a count.
+    pub(crate) fn is_byte(&self, key: &str, field: &str) -> bool {
+        let s = self.by_key.get(key).map(|&i| &self.subs[i]);
+        s.is_some_and(|s| {
+            s.fields.iter().any(|f| {
+                f.name == field && matches!(f.prim, Prim::I8 | Prim::U8 | Prim::Bool | Prim::Char)
+            })
+        })
+    }
+
     /// An angle in degrees (as in ANGLES) from the quaternion fields `q`.
     fn angle(&self, data: &[u8], key: &str, q: &str, angle: usize) -> Option<Column> {
         let q: Vec<Column> = (0..4)

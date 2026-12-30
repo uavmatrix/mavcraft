@@ -112,6 +112,40 @@ describe("airspace mission check", () => {
     expect(checkMission(agl, [box("low", "prohibited", 59.99, 10.025, 60.01, 10.035, gnd, { m: 30, datum: "gnd", text: "30 m" }, "P")])).toEqual([]);
   });
 
+  it("comes home on a Return at the vehicle's return height, not at the height it has", () => {
+    const m = mission(30);
+    const at = (alt: number | null, slope = false) => missionPath(m, 100, () => 100, { ret: { alt, slope }, level: true }).map((x) => [x.seq, x.lon, x.amsl, x.agl]).slice(3);
+    // Up where it is, then level (ArduCopter RTL_ALT, PX4 RTL_RETURN_ALT).
+    expect(at(60)).toEqual([[3, 10.04, 130, 30], [4, 10.04, 160, 60], [4, 10.0, 160, 60], [4, 10.0, 100, 0]]);
+    // Higher already, or told to keep its height.
+    expect(at(20)).toEqual([[3, 10.04, 130, 30], [4, 10.0, 130, 30], [4, 10.0, 100, 0]]);
+    expect(at(null)).toEqual(at(20));
+    // A plane flies straight to its RTL altitude, up or down.
+    expect(at(60, true)).toEqual([[3, 10.04, 130, 30], [4, 10.0, 160, 60], [4, 10.0, 100, 0]]);
+    expect(at(20, true)).toEqual([[3, 10.04, 130, 30], [4, 10.0, 120, 20], [4, 10.0, 100, 0]]);
+    // The zone starts at 50 m over the ground: the route stays under it, the way home doesn't.
+    const zone = box("ctr", "controlled", 59.99, 10.015, 60.01, 10.025, { m: 50, datum: "gnd", text: "50 m AGL" }, ft(3000), "CTR");
+    expect(checkMission(missionPath(m, 100, () => 100, { ret: { alt: 15, slope: false }, level: true }), [zone])).toEqual([]);
+    expect(checkMission(missionPath(m, 100, () => 100, { ret: { alt: 60, slope: false }, level: true }), [zone])).toMatchObject([{ from: 4, to: 4, heightKnown: true }]);
+    // On the ground after a landing: no climb.
+    const landed = [...m.slice(0, 3), item(3, CMD.NAV_LAND, 60.0, 10.04, 0), item(4, CMD.NAV_RETURN_TO_LAUNCH, 0, 0, 0)];
+    expect(missionPath(landed, 100, () => 100, { ret: { alt: 60, slope: false }, level: true }).at(-2)).toMatchObject({ seq: 4, amsl: 100, agl: 0 });
+  });
+
+  it("flies a copter level to its Land row and down over it, where a plane glides down to it", () => {
+    const m = [...mission(80).slice(0, 3), item(3, CMD.NAV_LAND, 60.0, 10.04, 0)];
+    const path = (level: boolean) => missionPath(m, 100, () => 100, { ret: null, level });
+    expect(path(true).slice(3).map((x) => [x.seq, x.lon, x.amsl, x.agl])).toEqual([[3, 10.04, 180, 80], [3, 10.04, 100, 0]]);
+    expect(path(false).slice(3).map((x) => [x.seq, x.lon, x.amsl, x.agl])).toEqual([[3, 10.04, 100, 0]]);
+    // 60 m over the ground and up, over the last third of the way.
+    const zone = box("ctr", "controlled", 59.99, 10.033, 60.01, 10.036, { m: 60, datum: "gnd", text: "60 m AGL" }, ft(3000), "CTR");
+    expect(checkMission(path(true), [zone])).toMatchObject([{ from: 3, to: 3 }]);
+    expect(checkMission(path(false), [zone])).toEqual([]);
+    // Also where a jump leads to it: level from the jump's height, then down.
+    const jump = [...mission(80).slice(0, 3), { ...item(3, CMD.DO_JUMP, 0, 0, 0, 2), param1: 5, param2: 1 }, item(4, CMD.NAV_WAYPOINT, 60.01, 10.02, 30), item(5, CMD.NAV_LAND, 60.0, 10.04, 0)];
+    expect(missionPath(jump, 100, () => 100, { ret: null, level: true }).slice(-3).map((x) => [x.seq, x.lon, x.amsl, x.agl])).toEqual([[3, 10.02, 180, 80], [3, 10.04, 180, 80], [3, 10.04, 100, 0]]);
+  });
+
   it("a VTOL take-off climbs on the spot, a VTOL landing ends on the ground, a package drop goes down and up again", () => {
     const m = [mission()[0], item(1, 84, 0, 0, 50), item(2, 94, 60.0, 10.02, 0), item(3, 85, 60.0, 10.04, 30)];
     const p = missionPath(m, 100, (_lat, lon) => (lon > 10.01 ? 120 : 100));
@@ -121,6 +155,8 @@ describe("airspace mission check", () => {
       [2, 10.02, 150, 30],
       [2, 10.02, 120, 0],
       [2, 10.02, 150, 30],
+      // Level to the landing, then down.
+      [3, 10.04, 150, 30],
       [3, 10.04, 120, 0],
     ]);
   });

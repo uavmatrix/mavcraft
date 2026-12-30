@@ -6236,7 +6236,7 @@
     "rates": "Ascenso / descenso",
     "defaults": "Valores por defecto",
     "ratesVehicle": "De los parámetros del vehículo.",
-    "ratesDefault": "Valores por defecto de multirrotor: conecta un vehículo para usar los suyos.",
+    "ratesDefault": "Valores por defecto: conecta un vehículo para usar los suyos.",
     "useVehicleSpeed": "Usar velocidad del vehículo ({{speed}})",
     "useVehicleSpeedHint": "Fija la velocidad del plan al parámetro de velocidad de crucero del vehículo.",
     "terrainGuessed": "Aún no hay datos de elevación para las alturas en marco de terreno: se cuentan como alturas sobre casa.",

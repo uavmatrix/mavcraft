@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MissionItem } from "./core";
-import { COPTER_RETURN, computeProfile, firstGroundHit, landsLevel, raiseRow, returnFlight, routeVertices } from "./terrainProfile";
+import { computeProfile, firstGroundHit, landsLevel, raiseRow, returnFlight, routeVertices, type ReturnFlight } from "./terrainProfile";
 import { useApp } from "./store";
 import { useSurveyPrefs } from "./surveyState";
 import { legClearance, lowLegAt, lowestClearance, lowSamples, obstacles, samplesKey, topsFor } from "./clearance";
@@ -19,6 +19,9 @@ async function minClearanceAfter(items: MissionItem[], fix: { seq: number; z: nu
   const p = (await computeProfile(next, min, elev))!;
   return legClearance(p, null, min, (s) => next[s].z);
 }
+
+/** The way home of a copter with ArduPilot's defaults. */
+const COPTER_RETURN: ReturnFlight = { alt: 15, slope: false };
 
 describe("clearance", () => {
   it("is clear over flat ground", async () => {
@@ -267,6 +270,20 @@ describe("the flight home after a Return row", () => {
     const on = (firmware: string, cls: string) => ({ firmware, class: cls });
     const none = { vehicleSeen: false, params: {}, t: null, profile: null };
     expect(returnFlight(none)).toEqual({ alt: 15, slope: false });
+    // With none connected: as the vehicle picked to plan for comes home with its autopilot's defaults.
+    const picked = (planFor: string) => {
+      useSurveyPrefs.getState().set({ planFor });
+      return returnFlight(none);
+    };
+    try {
+      expect(picked("ap-plane")).toEqual({ alt: 100, slope: true });
+      expect(picked("ap-quadplane")).toEqual({ alt: 100, slope: true });
+      expect(picked("px4-copter")).toEqual({ alt: 60, slope: false });
+      expect(picked("px4-vtol")).toEqual({ alt: 60, slope: false });
+      expect(picked("ap-rover")).toBeNull();
+    } finally {
+      useSurveyPrefs.getState().set({ planFor: "ap-copter" });
+    }
     expect(returnFlight({ ...none, vehicleSeen: true, t: on("ardupilot", "copter"), params: { RTL_ALT: { value: 3000 } } })).toEqual({ alt: 30, slope: false });
     expect(returnFlight({ ...none, vehicleSeen: true, t: on("ardupilot", "plane"), params: { RTL_ALTITUDE: { value: 120 } } })).toEqual({ alt: 120, slope: true });
     expect(returnFlight({ ...none, vehicleSeen: true, t: on("ardupilot", "plane"), params: { RTL_ALTITUDE: { value: -1 } } })).toEqual({ alt: null, slope: true });

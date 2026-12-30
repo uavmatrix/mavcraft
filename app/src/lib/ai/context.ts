@@ -7,7 +7,7 @@ import { useParamDocs, type Docs } from "../paramDocs";
 import { SETTINGS_INDEX } from "../settingsIndex";
 import { live, useApp } from "../store";
 import { vehicleSpeeds } from "../missionStats";
-import { currentVehicle, useSurvey, useSurveyPrefs } from "../surveyState";
+import { currentVehicle, planVehicle, useSurvey, useSurveyPrefs } from "../surveyState";
 import type { AiContext } from "./tools";
 import { settingRows } from "./settingStores";
 import type { AiShare } from "./settings";
@@ -88,7 +88,8 @@ export function planContext(share: AiShare): PlanContext {
   const planView = useSurvey.getState().view?.() ?? null;
   const fly = live.mapCenter;
   const map = planView ?? (fly ? { center: { lat: fly[0], lon: fly[1] }, size: null } : null);
-  const speeds = vehicleSpeeds(s.vehicleSeen ? s.params : {}, t?.firmware ?? "ardupilot", t?.class ?? "copter", s.profile?.kind.vtol === "yes").model;
+  const pv = planVehicle(s);
+  const speeds = vehicleSpeeds(pv.params, pv.firmware, pv.class, pv.vtol).model;
   return {
     mission,
     home,

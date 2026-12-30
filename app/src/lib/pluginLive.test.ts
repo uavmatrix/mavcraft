@@ -5,9 +5,10 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) })
 
 import type { MissionItem } from "./core";
 import { cleanFindings, cleanPreflight, findingsFor, keepOnly, liveShapes, liveVersion, setFindings, setLiveLayer, setPreflight, usePluginLive } from "./pluginLive";
-import { currentFindings, mapLimit, planEvent, planKey, thin } from "./pluginPlan";
+import { currentFindings, mapLimit, planEvent, planInputs, planKey, thin } from "./pluginPlan";
 import { computeChecklist, pluginRows } from "./preflight";
 import { useApp } from "./store";
+import { useSurveyPrefs } from "./surveyState";
 
 const item = (command: number, p: Partial<MissionItem> = {}): MissionItem => ({ seq: 0, frame: 3, command, autocontinue: true, param1: 0, param2: 0, param3: 0, param4: 0, x: 0, y: 0, z: 0, ...p });
 const plan = [item(16, { frame: 0, x: 59.9, y: 10.7, z: 100 }), item(22, { x: 59.9, y: 10.7, z: 30 }), item(16, { x: 59.91, y: 10.71, z: 30 }), item(20)];
@@ -82,6 +83,20 @@ describe("the plan as plugins get it", () => {
     expect(t).toHaveLength(10);
     expect([t[0], t[9]]).toEqual([0, 999]);
     expect(thin([1, 2])).toEqual([1, 2]);
+  });
+
+  it("times the route for the vehicle picked to plan for while none is connected", async () => {
+    const top = async () => Math.max(...(await planEvent(plan, 0, async () => 80))!.path.map((p) => p.amsl ?? 0));
+    const copter = planInputs();
+    expect(await top()).toBeCloseTo(130, 0);
+    try {
+      useSurveyPrefs.getState().set({ planFor: "ap-plane" });
+      expect(planInputs()).not.toBe(copter);
+      // It comes home at ArduPlane's RTL_ALTITUDE, 100 m over home.
+      expect(await top()).toBeCloseTo(200, 0);
+    } finally {
+      useSurveyPrefs.getState().set({ planFor: "ap-copter" });
+    }
   });
 
   it("sends rows with a position and the route over the ground", async () => {

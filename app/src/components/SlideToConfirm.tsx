@@ -103,9 +103,10 @@ export function SlideToConfirm({ label, releaseLabel, onConfirm, disabled, tone 
         disabled ? "opacity-45 border-line bg-raised" : "border-line bg-raised"
       }`}
     >
-      {/* fill behind the thumb */}
+      {/* Fill behind the thumb: from the left like the thumb, also in Arabic (`start-0` is the right edge there). */}
       <div
-        className="absolute inset-y-0 start-0 rounded-full"
+        data-fill
+        className="absolute inset-y-0 left-0 rounded-full"
         style={{
           width: x + THUMB + 4,
           background: `color-mix(in oklab, ${fill} ${Math.round(25 + pct * 75)}%, transparent)`,

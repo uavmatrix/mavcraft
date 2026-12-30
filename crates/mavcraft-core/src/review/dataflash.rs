@@ -574,6 +574,20 @@ impl DataFlash {
         Some(col)
     }
 
+    /// Whether a field is one whole byte: a mode, a state, a count.
+    pub(crate) fn is_byte(&self, key: &str, field: &str) -> bool {
+        let f = self
+            .by_key
+            .get(key)
+            .and_then(|&g| self.fmts[self.groups[g].typ as usize].as_ref());
+        f.is_some_and(|f| {
+            f.columns
+                .iter()
+                .zip(&f.format)
+                .any(|(c, t)| c == field && matches!(t, b'M' | b'B' | b'b'))
+        })
+    }
+
     pub(crate) fn params(&self, data: &[u8]) -> Vec<(String, f64)> {
         self.each(data, "PARM")
             .filter_map(|(f, p)| Some((Self::get_text(f, p, "Name")?, Self::get(f, p, "Value")?)))

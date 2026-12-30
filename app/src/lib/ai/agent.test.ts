@@ -18,6 +18,7 @@ vi.mock("../core", async (orig) => {
 
 import { ask, clearChat, converse, MAX_ROUNDS, stopAsking, useChat } from "./agent";
 import { stageInParams } from "./apply";
+import { settingRows } from "./settingStores";
 import { useParamStage, takeStaged } from "./stage";
 import { useApp } from "../store";
 import type { AiContext } from "./tools";
@@ -113,6 +114,32 @@ describe("assistant conversation", () => {
     await converse("openai", "gpt-5.5", "", [], "hi", c, m.send, { language: "en", view: "fly" });
     const names = (m.bodies[0] as { tools: { function: { name: string } }[] }).tools.map((t) => t.function.name);
     expect(names.sort()).toEqual(["find_settings", "get_vehicle", "list_vehicles", "open_page", "propose_button", "show_setting", "show_vehicle", "troubleshoot", "vehicle_modes"]);
+  });
+
+  it("changes nothing more once it is stopped while it reads a log", async () => {
+    const m = fakeModel([
+      [
+        { name: "read_log", input: { log: "latest" } },
+        { name: "change_setting", input: { id: "messages.position", value: "top", why: "" } },
+      ],
+    ]);
+    let stopped = false;
+    const digest = vi.fn(async () => {
+      // Stop is pressed while the log is read.
+      stopped = true;
+      return { duration_s: 60 };
+    });
+    const logs = { library: async () => [{ path: "/logs/a.bin", name: "a.bin", kind: "bin" as const, size: 1, modified_us: 1, start_us: 1, duration_s: 60 }], digest, query: async () => ({}), appLog: async () => [] };
+    const applySetting = vi.fn(() => true);
+    const c = () => ({ ...ctx(), appSettings: settingRows() });
+    const r = await converse("anthropic", "claude-sonnet-5-5", "", [], "look at the log and move the messages", c, m.send, { language: "en", view: "fly", applySetting, logs }, () => stopped);
+    expect(digest).toHaveBeenCalled();
+    expect(applySetting).not.toHaveBeenCalled();
+    expect(r.proposals).toEqual([]);
+    // Both calls still have an answer, so the history stays valid.
+    const last = r.turns[r.turns.length - 1];
+    expect(last.role === "tool" && last.results.map((x) => !!x.isError)).toEqual([false, true]);
+    expect(m.send).toHaveBeenCalledTimes(1);
   });
 
   it("still knows the question after an error or Stop", async () => {
