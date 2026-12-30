@@ -515,6 +515,16 @@ impl Fleet {
             .get(&sysid)
             .is_none_or(|e| e.heard_on(link_id))
     }
+
+    /// Whether what `sysid` sends on `link_id` goes into the log. A vehicle
+    /// on two links sends everything twice: a log with both copies has each
+    /// message and photo twice, and where one link is slower, mode changes
+    /// that never happened. Its second link counts once its own is quiet.
+    pub(crate) fn logged_from(&self, sysid: u8, link_id: u32) -> bool {
+        self.vehicles
+            .get(&sysid)
+            .is_none_or(|e| e.heard_on(link_id) || e.on_hl() || e.route_age() > STALE_AFTER)
+    }
 }
 
 /// One vehicle as the fleet list and map show it.

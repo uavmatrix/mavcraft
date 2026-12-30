@@ -1175,7 +1175,7 @@ impl Gcs {
             }
             for raw in conn.take_unread() {
                 self.forward_rx(&raw);
-                self.log_unread(&raw);
+                self.log_unread(&raw, &src);
                 self.on_unread(&raw, &src);
             }
             match got {
@@ -1186,7 +1186,7 @@ impl Gcs {
                     self.transponder_on_raw(&raw);
                     self.remote_id_on_raw(&raw);
                     self.remote_log_on_raw(&raw);
-                    if let Some((hdr, msg)) = self.log_rx(&raw) {
+                    if let Some((hdr, msg)) = self.log_rx(&raw, &src) {
                         let describes =
                             Self::describes_vehicle(raw.message_id()).then(|| msg.clone());
                         self.on_message(hdr, msg, Some(&src));
