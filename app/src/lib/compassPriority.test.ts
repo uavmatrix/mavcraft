@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { busText, compassOrder, decodeDevId, moveEntry, priorityWrites, sensorName } from "./compassPriority";
+import { busText, compassOrder, decodeDevId, moveEntry, needsReboot, priorityWrites, sensorName } from "./compassPriority";
 
 const P = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).map(([k, value]) => [k, { value }]));
 const t = (key: string, o: Record<string, string | number>) => `${key.split(".").pop()} ${Object.values(o).join(" ")}`;
@@ -158,6 +158,16 @@ describe("priorityWrites", () => {
       ["COMPASS_PRIO3_ID", 97283],
       ["COMPASS_USE3", 1],
     ]);
+  });
+});
+
+describe("needsReboot", () => {
+  it("only for a new order: ArduPilot follows the Use switches at once", () => {
+    const o = compassOrder(P(sitl))!;
+    expect(needsReboot(priorityWrites(P(sitl), moveEntry(o.entries, 1, 0)))).toBe(true);
+    const off = priorityWrites(P(sitl), o.entries.map((e, i) => ({ ...e, use: i === 1 ? false : e.use })));
+    expect(off).toEqual([["COMPASS_USE2", 0]]);
+    expect(needsReboot(off)).toBe(false);
   });
 });
 
