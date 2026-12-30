@@ -56,6 +56,14 @@ export function ftpErrorText(detail: string): string | null {
   return i18n.exists(key) ? t(key) : null;
 }
 
+/** What the core waited for (its own English words) when no answer from the
+ *  autopilot is all there is to say. "calibration" is also a motor test. */
+const NO_ANSWER = new Set(["file transfer", "command", "calibration", "compass-motor calibration stop", "parameter read", "parameter write"]);
+
+/** The text a missing answer is muted and silenced by: which one it was. The
+ *  shown sentence is the same for all, and muting one must not hide the others. */
+const noAnswerRaw = (e: unknown) => (isCoreError(e) && e.code === "timeout" && e.detail ? `${t("errors.timeout")}: ${e.detail}` : undefined);
+
 /**
  * What to do about a refusal the vehicle explained in its own, terse words
  * (ArduPilot), as an i18n key under errors.hint, or null.
@@ -113,7 +121,7 @@ export function errorText(e: unknown): string {
     const whatKey = `setupVehicle.what.${what}`;
     return t("errors.active_locked", { name: vehicleLabel(Number(id)), what: i18n.exists(whatKey) ? t(whatKey) : String(what) });
   }
-  if (isCoreError(e) && e.code === "timeout" && e.detail === "file transfer") {
+  if (isCoreError(e) && e.code === "timeout" && NO_ANSWER.has(String(e.detail))) {
     return t("ftpErrors.timeout");
   }
   if (isCoreError(e)) {
@@ -142,7 +150,7 @@ export async function run<T>(p: Promise<T>, okKey?: string, okVars?: Record<stri
     return r;
   } catch (e) {
     // A refusal is the vehicle's answer to a command; anything else is the app's.
-    useApp.getState().toast("error", errorText(e), { source: isCoreError(e) && e.code === "rejected" ? "command" : "app" });
+    useApp.getState().toast("error", errorText(e), { source: isCoreError(e) && e.code === "rejected" ? "command" : "app", raw: noAnswerRaw(e) });
     return undefined;
   }
 }
