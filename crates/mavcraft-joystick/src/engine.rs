@@ -148,6 +148,9 @@ pub struct Live {
     pub range: Vec<(u16, u16)>,
     /// 0-based channels for roll, pitch, throttle, yaw (the vehicle's RCMAP).
     pub roles: [usize; 4],
+    /// The vehicle whose own channel map `roles` is (None: the default one).
+    #[serde(skip)]
+    roles_of: Option<u8>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -179,8 +182,8 @@ struct Session {
     armed: bool,
     /// On, or moved to this vehicle, but not sending to it yet, and why.
     waiting: Option<JoyError>,
-    /// It moved here from another vehicle.
-    moved: bool,
+    /// It has driven a vehicle since it was turned on.
+    drove: bool,
     /// Armed vehicles the user is flying with the joystick: taken over with
     /// a confirmation, or left while armed. Moving back to one of them while
     /// it is still armed needs no new confirmation.
@@ -429,7 +432,8 @@ impl Joystick {
         let (kind, output) = vehicle_check(gcs, profile.output)?;
         // Its channel map says which stick is the throttle: turned on before
         // that has arrived, the joystick waits for it and checks the sticks then.
-        let waiting = map_unknown(gcs, target.0, kind, output).then_some(JoyError::ParamsLoading);
+        let waiting = map_unknown(gcs, target.0, kind, output, sh.live.roles_of)
+            .then_some(JoyError::ParamsLoading);
         let thr = sh.live.norm.get(sh.live.roles[2]).copied().flatten();
         if let (None, Some(e)) = (&waiting, thr.and_then(|v| throttle_off_rest(v, kind.class))) {
             return Err(e);
@@ -447,7 +451,7 @@ impl Joystick {
             last: [None; CHANNELS],
             armed,
             waiting: waiting.clone(),
-            moved: false,
+            drove: waiting.is_none(),
             armed_ok: if armed {
                 HashSet::from([target.0])
             } else {
@@ -506,7 +510,10 @@ impl Joystick {
             .ok()
             .and_then(|v| v.as_str().map(String::from))
             .unwrap_or_default();
-        self.inner.gcs.log_joystick(false, &reason);
+        // Turned off while it still waited for its first vehicle: it was never on.
+        if s.drove {
+            self.inner.gcs.log_joystick(false, &reason);
+        }
         (self.inner.sink)(JoyEvent::Status(st));
     }
 
@@ -535,6 +542,7 @@ impl Joystick {
         let mut ranges: [Option<(u16, u16)>; CHANNELS] = [None; CHANNELS];
         let mut trims: [Option<u16>; CHANNELS] = [None; CHANNELS];
         let mut roles = [0usize, 1, 2, 3];
+        let mut roles_of: Option<u8> = None;
         let mut params_at = Instant::now() - Duration::from_secs(10);
         let mut last_status = Status::default();
         let mut last_target = (0u8, 0u8);
@@ -591,6 +599,10 @@ impl Joystick {
             if params_at.elapsed() > Duration::from_secs(1) {
                 params_at = Instant::now();
                 let g = &self.inner.gcs;
+                // Before the values: one that arrives meanwhile is read next time.
+                let own =
+                    g.param("RCMAP_THROTTLE").is_some() || g.params_owner() == Some(target_now.0);
+                roles_of = own.then_some(target_now.0);
                 for (i, r) in ranges.iter_mut().enumerate() {
                     let n = i + 1;
                     *r = match (
@@ -766,7 +778,6 @@ impl Joystick {
                         s.last = [None; CHANNELS];
                         s.armed = false;
                         s.waiting = Some(JoyError::SticksOff);
-                        s.moved = true;
                         // A gimbal it was turning stops (on the vehicle it left).
                         if gimbal_moving {
                             gimbal_moving = false;
@@ -780,7 +791,9 @@ impl Joystick {
                         let armed = g.telemetry().armed;
                         s.waiting = match vehicle_check(g, profile.output) {
                             Err(e) => Some(e),
-                            Ok((kind, output)) if map_unknown(g, target.0, kind, output) => {
+                            Ok((kind, output))
+                                if map_unknown(g, target.0, kind, output, roles_of) =>
+                            {
                                 Some(JoyError::ParamsLoading)
                             }
                             Ok(_) if armed && !s.armed_ok.contains(&target.0) => {
@@ -796,7 +809,8 @@ impl Joystick {
                             },
                         };
                         if s.waiting.is_none() {
-                            g.log_joystick(true, if s.moved { "vehicle_changed" } else { "user" });
+                            g.log_joystick(true, if s.drove { "vehicle_changed" } else { "user" });
+                            s.drove = true;
                         }
                     }
                     if stop_why.is_none() && s.waiting.is_none() {
@@ -950,6 +964,7 @@ impl Joystick {
                     pwm: pwm.to_vec(),
                     range: range.to_vec(),
                     roles,
+                    roles_of,
                 };
             }
             if let Some((sys, comp)) = stop_gimbal.take() {
@@ -1275,13 +1290,14 @@ fn vehicle_check(gcs: &Gcs, output: OutputMode) -> Result<(Kind, OutputMode), Jo
 }
 
 /// RC override on ArduPilot: whether its channel map and the GCS id it accepts
-/// have yet to arrive. Nothing is sent before they have. A firmware built
-/// without them has its whole list held and goes by the defaults.
-fn map_unknown(gcs: &Gcs, sysid: u8, kind: Kind, output: OutputMode) -> bool {
+/// have yet to arrive, or the map to be read (`roles_of`: the vehicle whose map
+/// the sticks are checked by). Nothing is sent before they have. A firmware
+/// built without them has its whole list held and goes by the defaults.
+fn map_unknown(gcs: &Gcs, sysid: u8, kind: Kind, output: OutputMode, roles_of: Option<u8>) -> bool {
     output == OutputMode::RcOverride
         && kind.firmware == Firmware::ArduPilot
-        && (gcs.param("RCMAP_THROTTLE").is_none() || gcs.param("SYSID_MYGCS").is_none())
-        && gcs.params_owner() != Some(sysid)
+        && (roles_of != Some(sysid)
+            || (gcs.param("SYSID_MYGCS").is_none() && gcs.params_owner() != Some(sysid)))
 }
 
 /// Sticks off centre by more than this hold a handover to another vehicle.

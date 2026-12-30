@@ -78,16 +78,26 @@ fn copter(address: &str, ready: Arc<AtomicBool>) -> Arc<Mutex<Option<u16>>> {
     first
 }
 
-#[test]
-fn turned_on_before_the_parameters_it_waits_for_them() {
+struct Rig {
+    gcs: Gcs,
+    joy: Joystick,
+    dev: FakeDevices,
+    /// Set to let the parameters come.
+    ready: Arc<AtomicBool>,
+    /// The first channel of the last override the copter got.
+    sent: Arc<Mutex<Option<u16>>>,
+}
+
+/// The copter without its parameters, and a joystick with its throttle stick up.
+fn setup(port: u16) -> Rig {
     let gcs = Gcs::new(Arc::new(|_| {}));
     gcs.connect(&LinkConfig::Udp {
         bind: "127.0.0.1".into(),
-        port: 14718,
+        port,
     })
     .unwrap();
     let ready = Arc::new(AtomicBool::new(false));
-    let sent = copter("udpout:127.0.0.1:14718", ready.clone());
+    let sent = copter(&format!("udpout:127.0.0.1:{port}"), ready.clone());
     wait_until("the vehicle", || gcs.vehicle_kind().supported());
 
     let dev = FakeDevices::default();
@@ -113,7 +123,24 @@ fn turned_on_before_the_parameters_it_waits_for_them() {
     }
     joy.set_profile("pad", p);
     wait_until("the joystick", || joy.status().connected);
+    Rig {
+        gcs,
+        joy,
+        dev,
+        ready,
+        sent,
+    }
+}
 
+#[test]
+fn turned_on_before_the_parameters_it_waits_for_them() {
+    let Rig {
+        joy,
+        dev,
+        ready,
+        sent,
+        ..
+    } = setup(14718);
     assert_eq!(joy.enable(false), Ok(()));
     assert_eq!(joy.status().waiting, Some(JoyError::ParamsLoading));
     sleep(Duration::from_millis(500));
@@ -132,4 +159,25 @@ fn turned_on_before_the_parameters_it_waits_for_them() {
     assert_eq!(joy.status().waiting, None);
     assert!(sent.lock().unwrap().unwrap() < 1200);
     joy.shutdown();
+}
+
+/// Turned on in the moment they arrive: the channel map is read once a second,
+/// so the joystick may still go by the default one.
+#[test]
+fn turned_on_as_the_parameters_arrive_it_checks_the_right_stick() {
+    let r = setup(14720);
+    // Long enough for the default map to have been read again just now or a while ago.
+    sleep(Duration::from_millis(1300));
+    r.ready.store(true, Ordering::SeqCst);
+    let t = Instant::now();
+    while r.gcs.param("SYSID_MYGCS").is_none() || r.gcs.param("RCMAP_THROTTLE").is_none() {
+        assert!(t.elapsed() < Duration::from_secs(10), "no parameters");
+        sleep(Duration::from_millis(1));
+    }
+    if let Err(e) = r.joy.enable(false) {
+        assert_eq!(e, JoyError::ThrottleHigh);
+    }
+    sleep(Duration::from_millis(600));
+    assert_eq!(*r.sent.lock().unwrap(), None);
+    r.joy.shutdown();
 }
