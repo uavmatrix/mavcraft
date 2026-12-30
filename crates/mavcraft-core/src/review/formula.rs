@@ -661,9 +661,12 @@ const ROUND: [&str; 21] = [
 const CDEG_TURN: f64 = 36_000.0;
 
 /// A full turn in the unit of `field`, or None when it isn't an angle that
-/// goes round. Without a unit, values beyond ±2π are degrees.
-fn full_turn(field: &str, unit: Option<&str>, v: &[f64]) -> Option<f64> {
-    let name = field.split('[').next().unwrap_or(field);
+/// goes round. `plain` is what a heading without a unit is in: degrees in a
+/// DataFlash log, radians in a ULog, unknown in a telemetry log.
+fn full_turn(msg: &str, field: &str, unit: Option<&str>, plain: Option<f64>) -> Option<f64> {
+    // `current.yaw` and `q_yaw[0]` by their own name.
+    let name = field.rsplit('.').next().unwrap_or(field);
+    let name = name.split('[').next().unwrap_or(name);
     if !ROUND.iter().any(|r| name.eq_ignore_ascii_case(r)) {
         return None;
     }
@@ -672,9 +675,21 @@ fn full_turn(field: &str, unit: Option<&str>, v: &[f64]) -> Option<f64> {
         Some("cdeg" | "centideg") => Some(CDEG_TURN),
         Some("rad") => Some(std::f64::consts::TAU),
         Some(_) => None,
-        None if v.iter().any(|x| x.abs() > std::f64::consts::TAU + 0.01) => Some(360.0),
-        None => Some(std::f64::consts::TAU),
+        // How fast it turns, under the angle's name (vehicle_rates_setpoint.yaw).
+        None if msg.to_ascii_lowercase().contains("rate") => None,
+        None => plain,
     }
+}
+
+/// Whether a field is a set of flags by its name, whatever its size: the
+/// bits between two samples' bits mean nothing.
+fn is_flags(field: &str) -> bool {
+    let f = field.to_ascii_lowercase();
+    // XKF4's filter status and timeouts, SYS_STATUS's sensors.
+    matches!(field, "SS" | "TS")
+        || ["flag", "mask", "onboard_control_sensors"]
+            .iter()
+            .any(|w| f.contains(w))
 }
 
 /// Between the angles `a` and `b`, `k` of the way (0..1) the short way round.
@@ -916,7 +931,7 @@ impl ReviewLog {
     }
 
     /// How the field `field` of message `key` is read between its samples.
-    fn between(&self, key: &str, field: &str, col: &Column) -> Between {
+    fn between(&self, key: &str, field: &str) -> Between {
         let m = self.info().messages.iter().find(|m| m.key == key);
         let name = m.map_or(key, |m| m.name.as_str());
         let state = match &self.inner {
@@ -927,13 +942,18 @@ impl ReviewLog {
                 .iter()
                 .any(|(m, f)| (m.is_empty() || *m == name) && (f.is_empty() || *f == field)),
         };
-        if state {
+        if state || is_flags(field) {
             return Between::Step;
         }
         let unit = m
             .and_then(|m| m.fields.iter().find(|f| f.name == field))
             .and_then(|f| f.unit.as_deref());
-        full_turn(field, unit, &col.v).map_or(Between::Line, Between::Turn)
+        let plain = match &self.inner {
+            Inner::Df(_) => Some(360.0),
+            Inner::Ul(_) => Some(std::f64::consts::TAU),
+            Inner::Tl(_) => None,
+        };
+        full_turn(name, field, unit, plain).map_or(Between::Line, Between::Turn)
     }
 
     /// The columns a parsed formula reads, or the first one the log lacks.
@@ -950,7 +970,7 @@ impl ReviewLog {
             };
             let k = self.formula_key(key).ok_or_else(unknown)?;
             let col = self.column(&k, field).ok_or_else(unknown)?;
-            let how = self.between(&k, field, &col);
+            let how = self.between(&k, field);
             fields.push((format!("{k}.{field}"), col, how));
         }
         let mut params = Vec::new();
@@ -1141,13 +1161,20 @@ mod tests {
         let gap = read([65_535.0, 200.0], CDEG_TURN);
         assert!(gap[..3].iter().all(|v| v.is_nan()) && gap[3] == 200.0);
 
-        assert_eq!(full_turn("GCrs", Some("degheading"), &[]), Some(360.0));
-        assert_eq!(full_turn("hdg", Some("cdeg"), &[]), Some(CDEG_TURN));
-        assert_eq!(full_turn("heading", None, &[-119.0]), Some(360.0));
         let tau = std::f64::consts::TAU;
-        assert_eq!(full_turn("heading", None, &[-3.1]), Some(tau));
-        assert_eq!(full_turn("Pitch", Some("deg"), &[]), None);
-        assert_eq!(full_turn("Alt", Some("m"), &[]), None);
+        let turn = |msg, field, unit| full_turn(msg, field, unit, Some(tau));
+        assert_eq!(turn("GPS", "GCrs", Some("degheading")), Some(360.0));
+        assert_eq!(turn("GPS2_RAW", "cog", Some("cdeg")), Some(CDEG_TURN));
+        assert_eq!(turn("vehicle_local_position", "heading", None), Some(tau));
+        let triplet = "position_setpoint_triplet";
+        assert_eq!(turn(triplet, "current.yaw", None), Some(tau));
+        assert_eq!(turn("vehicle_rates_setpoint", "yaw", None), None);
+        assert_eq!(turn("RATE", "Yaw", Some("deg/s")), None);
+        assert_eq!(turn("ATT", "Pitch", Some("deg")), None);
+        assert_eq!(turn("GPS", "Alt", Some("m")), None);
+        assert_eq!(full_turn("X", "yaw", None, None), None);
+        assert!(is_flags("Flags") && is_flags("SS") && !is_flags("GCrs"));
+        assert!(is_flags("onboard_control_sensors_health"));
     }
 
     #[test]
