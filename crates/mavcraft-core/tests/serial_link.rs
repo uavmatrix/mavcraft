@@ -25,11 +25,15 @@ fn wait_until(what: &str, timeout: Duration, mut f: impl FnMut() -> bool) {
     panic!("timed out waiting for {what}");
 }
 
-fn heartbeat() -> Vec<u8> {
-    heartbeat_of(1)
+fn heartbeat_of(system_id: u8) -> Vec<u8> {
+    heartbeat(system_id, false)
 }
 
-fn heartbeat_of(system_id: u8) -> Vec<u8> {
+fn heartbeat(system_id: u8, armed: bool) -> Vec<u8> {
+    let mut base_mode = apm::MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED;
+    if armed {
+        base_mode |= apm::MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED;
+    }
     let mut raw = MAVLinkV2MessageRaw::new();
     raw.serialize_message(
         MavHeader {
@@ -41,7 +45,7 @@ fn heartbeat_of(system_id: u8) -> Vec<u8> {
             custom_mode: 0,
             mavtype: apm::MavType::MAV_TYPE_QUADROTOR,
             autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
-            base_mode: apm::MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
+            base_mode,
             system_status: apm::MavState::MAV_STATE_STANDBY,
             mavlink_version: 3,
         }),
@@ -119,7 +123,7 @@ fn a_cable_put_back_brings_the_vehicle_back() {
     let gcs = Gcs::new(Arc::new(move |e| ev.lock().unwrap().push(e)));
     let saw = |f: fn(&CoreEvent) -> bool| events.lock().unwrap().iter().any(f);
 
-    let device = Device::plug_in("mavcraft-cable", heartbeat());
+    let device = Device::plug_in("mavcraft-cable", heartbeat_of(1));
     gcs.connect(&device.link()).unwrap();
     wait_until("the vehicle", Duration::from_secs(5), || {
         gcs.fleet().iter().any(|v| v.sysid == 1)
@@ -131,7 +135,7 @@ fn a_cable_put_back_brings_the_vehicle_back() {
     });
     sleep(Duration::from_secs(3));
 
-    let _device = Device::plug_in("mavcraft-cable", heartbeat());
+    let _device = Device::plug_in("mavcraft-cable", heartbeat_of(1));
     wait_until("the port again", Duration::from_secs(5), || {
         saw(|e| matches!(e, CoreEvent::LinkRestored { .. }))
     });
@@ -157,7 +161,7 @@ fn a_waiting_link_leaves_the_port_to_the_bootloader() {
             CoreEvent::LinkRestored { .. } => b.store(true, Ordering::SeqCst),
             _ => {}
         }));
-        let device = Device::plug_in("mavcraft-boot", heartbeat());
+        let device = Device::plug_in("mavcraft-boot", heartbeat_of(1));
         if second {
             let other = LinkConfig::Udp {
                 bind: "127.0.0.1".into(),
@@ -175,7 +179,7 @@ fn a_waiting_link_leaves_the_port_to_the_bootloader() {
         });
 
         let pause = gcs.pause_serial_reopening();
-        let device = Device::plug_in("mavcraft-boot", heartbeat());
+        let device = Device::plug_in("mavcraft-boot", heartbeat_of(1));
         let t = Instant::now();
         while t.elapsed() < Duration::from_secs(4) {
             assert!(!device.held(), "the link took the port");
@@ -209,6 +213,16 @@ fn closing_gives_the_port_back() {
     }
 }
 
+/// Add every vehicle heard to the fleet until there are `n`.
+fn add_all(gcs: &Gcs, n: usize) {
+    wait_until("the vehicles", Duration::from_secs(5), || {
+        for v in gcs.pairing().candidates {
+            let _ = gcs.pair_add(v.sysid, &v.link);
+        }
+        gcs.fleet().len() == n
+    });
+}
+
 /// The firmware page restarts and lets go of the vehicle in use only, on its
 /// own serial link. It used the first link opened, whoever is on it.
 #[test]
@@ -218,10 +232,12 @@ fn the_bootloader_is_for_the_vehicle_in_use() {
         bind: "127.0.0.1".into(),
         port: 14_893,
     };
-    let device = Device::plug_in("mavcraft-usb-board", heartbeat_of(1));
-    let usb = device.link().to_url();
-    gcs.connect(&device.link()).unwrap();
+    let board = Device::plug_in("mavcraft-usb-board", heartbeat_of(1));
+    let radio = Device::plug_in("mavcraft-usb-radio", heartbeat_of(3));
+    let usb = board.link().to_url();
+    gcs.connect(&board.link()).unwrap();
     gcs.add_link(&net).unwrap();
+    gcs.add_link(&radio.link()).unwrap();
     let on_air = Arc::new(AtomicBool::new(true));
     let sending = on_air.clone();
     let other = spawn(move || {
@@ -231,27 +247,28 @@ fn the_bootloader_is_for_the_vehicle_in_use() {
             sleep(Duration::from_millis(100));
         }
     });
-    wait_until("both vehicles", Duration::from_secs(5), || {
-        for v in gcs.pairing().candidates {
-            let _ = gcs.pair_add(v.sysid, &v.link);
-        }
-        gcs.fleet().len() == 2
-    });
+    add_all(&gcs, 3);
 
-    // On the network: nothing to restart over USB, and vehicle 1 keeps its link.
+    // On the network: nothing to restart over USB, and the others keep their links.
     gcs.set_active(2).unwrap();
-    assert_eq!(gcs.usb_board(), None);
+    assert_eq!(gcs.usb_board(None), None);
 
     gcs.set_active(1).unwrap();
-    let (hold, sysid) = gcs.usb_board().unwrap();
-    assert_eq!((hold.url.as_str(), sysid), (usb.as_str(), Some(1)));
+    let b = gcs.usb_board(None).unwrap();
+    assert_eq!((b.hold.url.as_str(), b.restart), (usb.as_str(), Some(1)));
+    assert!(!b.armed);
 
-    // Only that link closes for the bootloader, and it comes back beside the other.
+    // Only that link closes for the bootloader. A second try, after a write
+    // that failed, leaves whoever is in use by then alone.
     gcs.remove_link(&usb).unwrap();
-    assert_eq!(gcs.link_urls(), [net.to_url()]);
-    assert_eq!(gcs.usb_board(), None);
-    gcs.reopen_held(&device.link(), &hold).unwrap();
-    assert_eq!(gcs.link_urls().len(), 2);
+    gcs.set_active(3).unwrap();
+    assert_eq!(gcs.link_urls(), [net.to_url(), radio.link().to_url()]);
+    assert_eq!(gcs.usb_board(Some(&b.hold)), None);
+
+    // The link comes back beside the others, and from then on 3 counts again.
+    gcs.reopen_held(&board.link(), &b.hold).unwrap();
+    assert_eq!(gcs.link_urls().len(), 3);
+    assert_eq!(gcs.usb_board(Some(&b.hold)).unwrap().restart, Some(3));
 
     on_air.store(false, Ordering::SeqCst);
     other.join().unwrap();
@@ -265,8 +282,29 @@ fn a_silent_board_only_gives_up_its_port() {
     let device = Device::plug_in("mavcraft-silent-board", vec![]);
     let gcs = Gcs::new(Arc::new(|_| {}));
     gcs.connect(&device.link()).unwrap();
-    let (hold, sysid) = gcs.usb_board().unwrap();
-    assert_eq!((hold.url, sysid), (device.link().to_url(), None));
+    let b = gcs.usb_board(None).unwrap();
+    assert_eq!((b.hold.url, b.restart), (device.link().to_url(), None));
     gcs.disconnect();
-    assert_eq!(gcs.usb_board(), None);
+    assert_eq!(gcs.usb_board(None), None);
+}
+
+/// Two vehicles on one telemetry radio, and the one that flies was never added.
+#[test]
+fn an_armed_vehicle_on_the_same_radio_is_noticed() {
+    let mut bytes = heartbeat_of(1);
+    bytes.extend(heartbeat(4, true));
+    let radio = Device::plug_in("mavcraft-shared-radio", bytes);
+    let gcs = Gcs::new(Arc::new(|_| {}));
+    gcs.connect(&radio.link()).unwrap();
+    wait_until("both vehicles", Duration::from_secs(5), || {
+        let p = gcs.pairing();
+        if let Some(v) = p.candidates.iter().find(|c| c.sysid == 1) {
+            let _ = gcs.pair_add(1, &v.link);
+        }
+        gcs.fleet().len() == 1 && p.candidates.iter().any(|c| c.sysid == 4)
+    });
+    let b = gcs.usb_board(None).unwrap();
+    assert_eq!(b.restart, Some(1));
+    assert!(b.armed);
+    gcs.disconnect();
 }

@@ -86,7 +86,7 @@ pub mod weather;
 pub mod wifi_bridge;
 
 pub use gcs::vehicle_lock::ActiveLockInfo;
-pub use gcs::{CoreEvent, EventSink, Gcs, LinkHold};
+pub use gcs::{CoreEvent, EventSink, Gcs, LinkHold, UsbBoard};
 pub use link::LinkConfig;
 pub use mavlink;
 

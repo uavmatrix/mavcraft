@@ -13,7 +13,7 @@ use mavcraft_core::ftp::Listing;
 use mavcraft_core::inspector::{BoardInfo as VehicleBoard, Inspector, InspectorSnapshot};
 use mavcraft_core::logs::{LandingWatch, LogEntry};
 use mavcraft_core::scripting::{self, AppletIndex, ScriptsListing};
-use mavcraft_core::{Gcs, LinkConfig, LinkHold};
+use mavcraft_core::{Gcs, LinkConfig, LinkHold, UsbBoard};
 use mavcraft_firmware::bootloader::Bootloader;
 use mavcraft_firmware::dfu::DfuBoard;
 use mavcraft_firmware::flash_image::{FlashImage, FlashImageInfo};
@@ -991,12 +991,17 @@ fn find_board(
     let _pause = g.pause_serial_reopening();
     // Passive: only look (a board just flashed in DFU mode starts its new
     // bootloader by itself); never restart or drop the connected vehicle.
-    let usb = if passive { None } else { g.usb_board() };
-    if let Some((hold, reboot)) = usb {
+    let before = closed_link.lock().unwrap().as_ref().map(|c| c.hold.clone());
+    let usb = (!passive).then(|| g.usb_board(before.as_ref())).flatten();
+    if let Some(UsbBoard {
+        hold,
+        restart: reboot,
+        armed,
+    }) = usb
+    {
         let url = hold.url.clone();
-        // Never restart a flying vehicle, or close the link of one (a
-        // telemetry radio is a serial port too, and can carry several).
-        if g.fleet().iter().any(|v| v.link == url && v.armed) {
+        // Never restart a flying vehicle, or close the link of one.
+        if armed {
             return Err(mavcraft_firmware::Error::Armed);
         }
         if reboot.is_some() {
