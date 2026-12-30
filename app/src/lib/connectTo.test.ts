@@ -3,6 +3,7 @@ import { connectAnother, connectTo, reconnect } from "./connectTo";
 import { core, type FleetVehicle } from "./core";
 import { resetActiveSwitch, useFleet } from "./fleet";
 import { useSavedFleets } from "./savedFleets";
+import { simLinks } from "./simLinks";
 import { useApp } from "./store";
 
 const URL = "serial:COM5:57600";
@@ -96,9 +97,15 @@ describe("reconnecting for new signing settings", () => {
       { sysid: 1, link: TCP, active: true },
     ] as FleetVehicle[];
     useFleet.setState({ links: [URL, TCP], vehicles });
+    // Opened from a saved fleet, and a simulator beside it.
+    const SIM = "tcpout:127.0.0.1:5790";
+    useSavedFleets.getState().set({ loadedId: "f1" });
+    useFleet.setState({ links: [URL, TCP, SIM] });
+    simLinks.set(SIM, 3);
     await reconnect();
-    expect(calls).toEqual(["close", `open ${TCP}`, `add ${URL}`]);
-    expect(useSavedFleets.getState().lastOpen).toEqual([TCP, URL]);
+    simLinks.delete(SIM);
+    expect(calls).toEqual(["close", `open ${TCP}`, `add ${URL}`, `add ${SIM}`]);
+    expect(useSavedFleets.getState()).toMatchObject({ lastOpen: [TCP, URL], loadedId: "f1" });
   });
   it("keeps the drone in use when another one is heard first", async () => {
     resetActiveSwitch();

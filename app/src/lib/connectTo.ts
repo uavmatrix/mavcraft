@@ -43,7 +43,7 @@ export async function reconnect() {
   if (!first) return;
   if (links.length < 2) return connectTo(first, own?.sysid);
   stopWaiting();
-  await openTogether([first, ...links.filter((u) => u !== first)]);
+  await openTogether([first, ...links.filter((u) => u !== first)], true);
   if (own?.link === first) stopWaiting = whenHeard(first, own.sysid);
 }
 

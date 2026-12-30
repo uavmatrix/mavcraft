@@ -446,16 +446,23 @@ async function openAll(fleet: SavedFleet) {
   else st.toast("ok", i18n.t("fleets.opened", { name: fleet.name, count: total }));
 }
 
-/** Open these links together, as last time: the first as the main link. Asks first while any vehicle is armed. */
-export async function openTogether(links: string[]) {
+/**
+ * Open these links together, as last time: the first as the main link. Asks
+ * first while any vehicle is armed. `again`: they are the ones open now, so
+ * they are still the saved fleet they were opened from.
+ */
+export async function openTogether(links: string[], again = false) {
   if (opening) return;
   opening = true;
   try {
     await guardLinkChange(async () => {
+      const { loadedId } = useSavedFleets.getState();
       forgetOpenLinks();
+      if (again) useSavedFleets.getState().set({ loadedId });
       const mine = session;
       // Kept from the start: with every drone still off, the list is there for the next try or the next start.
-      pending = cleanLinks(links);
+      const kept = (l: string[]) => l.filter((u) => !simLinks.has(u));
+      pending = kept(cleanLinks(links));
       useSavedFleets.getState().set({ lastOpen: pending });
       if (useApp.getState().connected) await core.disconnect().catch(() => {});
       useApp.getState().set({ connected: false });
@@ -464,7 +471,7 @@ export async function openTogether(links: string[]) {
       const info = await core.linkInfo().catch(() => null);
       if (mine !== session) return;
       // The ones that didn't open stay on the list for next start: the drone may just be off.
-      pending = failed;
+      pending = kept(failed);
       if (info) noteOpenLinks(info.links ?? [], info.connected, info.demo, info.simLinks);
       if (failed.length) useApp.getState().toast("warn", i18n.t("fleets.restoreFailed", { count: failed.length }));
     });
