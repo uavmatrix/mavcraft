@@ -84,7 +84,7 @@ export function CompassPage() {
       <SectionTitle>{t("setup.compass.title")}</SectionTitle>
       <Lead>{t("setup.compass.lead")}</Lead>
       <div className="mx-3 rounded-lg border border-line bg-panel p-3">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {!mag.running ? (
             <button className="btn btn-primary" disabled={armed} onClick={start}>
               {reports.length ? t("setup.compass.again") : t("setup.compass.start")}
