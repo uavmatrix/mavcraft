@@ -7,6 +7,7 @@
 import type { VehicleProfile } from "./core";
 import { definePrefs } from "./prefs";
 import { CONFIRMS, cleanButton, newButtonId, type ActionButton, type ActionType, type Confirm } from "./actionButtons";
+import { fromDisplay } from "./units";
 import { cleanBtnSize, type BtnSize } from "./gadgetLook";
 
 /** The built-in in-flight controls. Pause turns into Continue while paused. */
@@ -94,6 +95,13 @@ export const useFlightBar = definePrefs<FlightBarPrefs>("flightBar", { layouts: 
 
 /** Steps offered for Altitude and Speed, and the bounds of a stored step. */
 export const MAX_STEP = 500;
+/** A step (m or m/s, up or down) an entry can keep; any other makes its button open the picker again. */
+export const validStep = (step: unknown): step is number => typeof step === "number" && Number.isFinite(step) && step !== 0 && Math.abs(step) <= MAX_STEP;
+/** The step typed in the button's settings, in the unit shown, or null while it isn't one the button can keep. */
+export function typedStep(b: "alt" | "speed", text: string): number | null {
+  const step = fromDisplay(b, Number(text));
+  return validStep(step) ? step : null;
+}
 
 /** A stored entry made safe to use: unknown built-ins and broken buttons dropped, bad values reset. */
 export function cleanEntry(e: unknown): BarEntry | null {
@@ -104,7 +112,7 @@ export function cleanEntry(e: unknown): BarEntry | null {
   if (x.builtin !== undefined) {
     if (!isBuiltin(x.builtin)) return null;
     const out: BarEntry = { id: x.id, builtin: x.builtin, show };
-    if ((x.builtin === "alt" || x.builtin === "speed") && x.press === "step" && typeof x.step === "number" && Number.isFinite(x.step) && x.step !== 0 && Math.abs(x.step) <= MAX_STEP) {
+    if ((x.builtin === "alt" || x.builtin === "speed") && x.press === "step" && validStep(x.step)) {
       out.press = "step";
       out.step = x.step;
     }

@@ -1229,6 +1229,13 @@ impl Gcs {
         })
     }
 
+    /// Restart the board's firmware (MSP_REBOOT without a payload: a normal
+    /// restart on every INAV and Betaflight version). Refused while armed.
+    pub(super) fn msp_reboot(&self) -> Result<(), Error> {
+        let b = self.msp_board()?;
+        self.msp_write(&b, fw::REBOOT, &[]).map(drop)
+    }
+
     /// Restart the board into its chip's ROM bootloader (DFU mode), where
     /// the firmware page writes new firmware. Refused while armed. The
     /// link to the board ends here.

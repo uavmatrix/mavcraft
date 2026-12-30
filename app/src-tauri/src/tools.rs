@@ -13,7 +13,7 @@ use mavcraft_core::ftp::Listing;
 use mavcraft_core::inspector::{BoardInfo as VehicleBoard, Inspector, InspectorSnapshot};
 use mavcraft_core::logs::{LandingWatch, LogEntry};
 use mavcraft_core::scripting::{self, AppletIndex, ScriptsListing};
-use mavcraft_core::{Gcs, LinkConfig};
+use mavcraft_core::{Gcs, LinkConfig, LinkHold, UsbBoard};
 use mavcraft_firmware::bootloader::Bootloader;
 use mavcraft_firmware::dfu::DfuBoard;
 use mavcraft_firmware::flash_image::{FlashImage, FlashImageInfo};
@@ -88,8 +88,16 @@ pub struct ToolsState {
     /// Board waiting in its bootloader for a firmware choice.
     bootloader: Arc<Mutex<Option<SerialBl>>>,
     /// The USB link closed to reach the bootloader, to reopen afterwards.
-    closed_link: Arc<Mutex<Option<String>>>,
+    closed_link: Arc<Mutex<Option<ClosedLink>>>,
     auto: Arc<Mutex<AutoLogs>>,
+}
+
+/// A link closed to reach a board's bootloader.
+#[derive(Clone)]
+struct ClosedLink {
+    hold: LinkHold,
+    /// Other links were open and stayed open.
+    others: bool,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -967,36 +975,40 @@ fn hold(held: &Arc<Mutex<Option<SerialBl>>>, bl: SerialBl) {
     });
 }
 
-/// Find the board in its bootloader. If the vehicle is connected over USB,
-/// ask it to restart into the bootloader first and let go of the port.
-/// Returns the board and the serial link that was closed for it, if any.
+/// Find the board in its bootloader. If the vehicle in use is connected over
+/// USB, ask it to restart into the bootloader first and let go of its port.
+/// Other vehicles and their links are left alone.
 fn find_board(
     g: &Gcs,
     app: &AppHandle,
     cancel: &AtomicBool,
     wait: Duration,
-    closed_link: &Mutex<Option<String>>,
+    closed_link: &Mutex<Option<ClosedLink>>,
     passive: bool,
 ) -> Result<SerialBl, mavcraft_firmware::Error> {
     // A link that waits for its cable could take the bootloader's port first.
     // Once found, the board holds the port itself.
     let _pause = g.pause_serial_reopening();
-    let url = g.link_url();
-    let serial = url
-        .as_deref()
-        .is_some_and(|u| matches!(LinkConfig::parse(u), Ok(LinkConfig::Serial { .. })));
     // Passive: only look (a board just flashed in DFU mode starts its new
     // bootloader by itself); never restart or drop the connected vehicle.
-    if serial && !passive {
-        let reboot = g.target().0 != 0;
-        // Never restart a flying vehicle.
-        if reboot && g.telemetry().armed {
+    let before = closed_link.lock().unwrap().as_ref().map(|c| c.hold.clone());
+    let usb = (!passive).then(|| g.usb_board(before.as_ref())).flatten();
+    if let Some(UsbBoard {
+        hold,
+        restart: reboot,
+        armed,
+    }) = usb
+    {
+        let url = hold.url.clone();
+        // Never restart a flying vehicle, or close the link of one.
+        if armed {
             return Err(mavcraft_firmware::Error::Armed);
         }
-        if reboot {
+        if reboot.is_some() {
             phase(app, "reboot");
         }
-        *closed_link.lock().unwrap() = url;
+        let others = g.link_urls().iter().any(|u| *u != url);
+        *closed_link.lock().unwrap() = Some(ClosedLink { hold, others });
         // On Windows a write to, or the reader on, a USB port whose board
         // just reset can block for a long time. Do the restart and close on
         // a worker and never wait on it for more than a few seconds: the
@@ -1004,10 +1016,10 @@ fn find_board(
         let (tx, rx) = std::sync::mpsc::channel();
         let g2 = g.clone();
         std::thread::spawn(move || {
-            if reboot {
-                let _ = g2.reboot_to_bootloader();
+            if reboot.is_some() {
+                let _ = g2.for_vehicle(reboot).reboot_to_bootloader();
             }
-            g2.disconnect();
+            let _ = g2.remove_link(&url);
             let _ = tx.send(());
         });
         let started = std::time::Instant::now();
@@ -1046,28 +1058,34 @@ fn find_board(
     Ok(bl)
 }
 
-/// Reopen the USB link closed for the bootloader, once the firmware has
-/// started (it takes a few seconds to come up on USB).
-fn reconnect(g: &Gcs, app: &AppHandle, closed_link: &Mutex<Option<String>>) {
-    let Some(url) = closed_link.lock().unwrap().take() else {
+/// Reopen the USB link closed for the bootloader, next to any others, once
+/// the firmware has started (it takes a few seconds to come up on USB).
+fn reconnect(g: &Gcs, app: &AppHandle, closed_link: &Mutex<Option<ClosedLink>>) {
+    let Some(ClosedLink { hold, others }) = closed_link.lock().unwrap().clone() else {
         return;
     };
-    let Ok(cfg) = LinkConfig::parse(&url) else {
+    let url = &hold.url;
+    let Ok(cfg) = LinkConfig::parse(url) else {
         return;
     };
     phase(app, "reconnect");
     let until = std::time::Instant::now() + Duration::from_secs(20);
     std::thread::sleep(Duration::from_secs(3));
     while std::time::Instant::now() < until {
-        // The user connected somewhere else meanwhile.
-        if g.link_url().is_some() {
+        // A new search needs the port, and reopens the link when it is done.
+        if g.serial_paused() {
             return;
         }
-        if g.connect(&cfg).is_ok() {
+        let mut closed = closed_link.lock().unwrap();
+        // The user connected somewhere else, or disconnected, meanwhile.
+        if closed.is_none() || g.has_links() != others || g.reopen_held(&cfg, &hold).is_ok() {
+            *closed = None;
             return;
         }
+        drop(closed);
         std::thread::sleep(Duration::from_secs(1));
     }
+    closed_link.lock().unwrap().take();
     log::info!("could not reopen {url} after the bootloader");
 }
 
@@ -1095,15 +1113,12 @@ pub async fn fw_detect(
         });
     }
     let bl = blocking(move || {
-        find_board(
-            &g,
-            &app,
-            &cancel,
-            Duration::from_secs(wait_s.clamp(1, 120)),
-            &closed,
-            passive,
-        )
-        .map_err(fw_err)
+        let wait = Duration::from_secs(wait_s.clamp(1, 120));
+        find_board(&g, &app, &cancel, wait, &closed, passive).map_err(|e| {
+            // No board: the vehicle gets its link back.
+            std::thread::spawn(move || reconnect(&g, &app, &closed));
+            fw_err(e)
+        })
     })
     .await?;
     let info = bl.info.clone();
