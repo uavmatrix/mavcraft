@@ -4505,6 +4505,7 @@
       "jumpTag": "Meneruskan misi dari tag {{tag}}",
       "jumpTagNow": "Melompat ke tag {{tag}} sekarang dan meneruskan misi",
       "landStart": "Terbang urutan pendaratan misi",
+      "landNone": "Misinya tiada urutan pendaratan, jadi ia akan menolak. Tulis dahulu pelan dengan pendaratan, atau gunakan RTL.",
       "landPlaneCheck": "Semak sama ada ia QuadPlane, kemudian mendarat menegak atau terbang urutan pendaratan",
       "takeoffPlaneCheck": "Semak sama ada ia QuadPlane: ia berlepas secara menegak, kapal terbang menggunakan mod TAKEOFF ({{alt}} m)",
       "takeoffPlane": "Bersenjata, kemudian mod TAKEOFF: memanaskan enjin, naik ke {{alt}} m dan berputar di situ",

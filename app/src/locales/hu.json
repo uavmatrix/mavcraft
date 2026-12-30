@@ -4526,6 +4526,7 @@
       "jumpTag": "Folytatja a missziót a {{tag}} címkétől",
       "jumpTagNow": "Most ugrik a {{tag}} címkére, és folytatja a missziót",
       "landStart": "A misszió leszállási sorozatát repüli",
+      "landNone": "A küldetésében nincs leszállási sorozat, ezért elutasítja. Előbb írjon fel egy leszállást tartalmazó tervet, vagy használja az RTL-t.",
       "landPlaneCheck": "Ellenőrzi, hogy QuadPlane-e, majd függőlegesen száll le, vagy a leszállási sorozatot repüli",
       "takeoffPlaneCheck": "Ellenőrzi, hogy QuadPlane-e: függőlegesen emelkedik fel, a repülőgép TAKEOFF módot használ ({{alt}} m)",
       "takeoffPlane": "Élesítés, majd TAKEOFF mód: felpörög, {{alt}} m-re emelkedik, és ott köröz",

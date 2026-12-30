@@ -4526,6 +4526,7 @@
       "jumpTag": "Görevi {{tag}} etiketinden devam ettirir",
       "jumpTagNow": "Şimdi {{tag}} etiketine atlar ve görevi sürdürür",
       "landStart": "Görevin iniş dizisini uçar",
+      "landNone": "Görevinde iniş dizisi yok, bu yüzden reddedecek. Önce iniş içeren bir plan yazın ya da RTL kullanın.",
       "landPlaneCheck": "QuadPlane olup olmadığını kontrol eder, sonra dikey iner veya iniş dizisini uçar",
       "takeoffPlaneCheck": "QuadPlane olup olmadığını kontrol eder: dikey kalkar; uçak TAKEOFF modunu kullanır ({{alt}} m)",
       "takeoffPlane": "Silahlanır, sonra TAKEOFF modu: ısınır, {{alt}} m'ye tırmanır ve orada daire çizer",

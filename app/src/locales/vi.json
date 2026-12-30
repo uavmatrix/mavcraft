@@ -4505,6 +4505,7 @@
       "jumpTag": "Tiếp tục nhiệm vụ từ thẻ {{tag}}",
       "jumpTagNow": "Nhảy tới thẻ {{tag}} ngay và tiếp tục nhiệm vụ",
       "landStart": "Bay chuỗi hạ cánh của nhiệm vụ",
+      "landNone": "Nhiệm vụ của nó không có trình tự hạ cánh nên nó sẽ từ chối. Hãy ghi kế hoạch có hạ cánh trước, hoặc dùng RTL.",
       "landPlaneCheck": "Kiểm tra có phải QuadPlane không, rồi hạ cánh thẳng đứng hoặc bay chuỗi hạ cánh",
       "takeoffPlaneCheck": "Kiểm tra xem có phải QuadPlane không: nó cất cánh thẳng đứng, máy bay dùng chế độ TAKEOFF ({{alt}} m)",
       "takeoffPlane": "Arm, rồi chuyển chế độ TAKEOFF: chạy đà, leo tới {{alt}} m và bay vòng tại đó",

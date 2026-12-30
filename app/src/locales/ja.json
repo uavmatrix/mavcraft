@@ -4505,6 +4505,7 @@
       "jumpTag": "タグ {{tag}} からミッションを続行します",
       "jumpTagNow": "今すぐタグ {{tag}} へジャンプし、ミッションを続行します",
       "landStart": "ミッションの着陸シーケンスを飛行します",
+      "landNone": "ミッションに着陸シーケンスがないため拒否されます。先に着陸を含むプランを書き込むか、RTL を使ってください。",
       "landPlaneCheck": "QuadPlane かどうかを確認し、垂直着陸するか着陸シーケンスを飛行します",
       "takeoffPlaneCheck": "QuadPlane かどうかを確認します：垂直に離陸すれば QuadPlane、飛行機なら TAKEOFF モードを使います（{{alt}} m）",
       "takeoffPlane": "武装後 TAKEOFF モード：回転を上げ、{{alt}} m まで上昇して、その高度で旋回します",

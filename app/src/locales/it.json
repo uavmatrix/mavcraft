@@ -4570,6 +4570,7 @@
       "jumpTag": "Continua la missione dal tag {{tag}}",
       "jumpTagNow": "Salta ora al tag {{tag}} e continua la missione",
       "landStart": "Esegue la sequenza di atterraggio della missione",
+      "landNone": "La sua missione non ha una sequenza di atterraggio, quindi rifiuterà. Scrivi prima un piano con un atterraggio oppure usa RTL.",
       "landPlaneCheck": "Verifica se è un QuadPlane, poi atterra in verticale o esegue la sequenza di atterraggio",
       "takeoffPlaneCheck": "Verifica se è un QuadPlane: decolla in verticale, un aereo usa la modalità TAKEOFF ({{alt}} m)",
       "takeoffPlane": "Arma, poi modalità TAKEOFF: prende velocità, sale a {{alt}} m e gira lì",

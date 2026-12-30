@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { MissionItem } from "./core";
-import { forgetVehicle, forgetVehicles, holdsPlan, missionRefusalText, planSignature, readFrom, saysNoMission, startWrite, syncView, usePlanOnVehicle, vehiclePlan, writeFailed, wrote } from "./planOnVehicle";
+import { forgetVehicle, forgetVehicles, holdsPlan, lacksLanding, missionRefusalText, planSignature, readFrom, saysNoMission, startWrite, syncView, usePlanOnVehicle, vehiclePlan, writeFailed, wrote } from "./planOnVehicle";
 
 const wp = (seq: number, x: number, y: number, z = 20): MissionItem => ({ seq, frame: 3, command: 16, param1: 0, param2: 0, param3: 0, param4: 0, x, y, z });
 const home = { ...wp(0, 59.9, 10.7, 0), frame: 0 };
@@ -147,6 +147,30 @@ describe("plan on the vehicle", () => {
     expect(planSignature(plan)).toBe(planSignature([home, { ...wp(1, 59.91, 10.71), seq: 7, current: true }, wp(2, 59.92, 10.72)]));
     // A yaw that isn't set comes back from the vehicle as 0.
     expect(planSignature([home, { ...wp(1, 59.91, 10.71), param4: null as unknown as number }, wp(2, 59.92, 10.72)])).toBe(planSignature(plan));
+  });
+});
+
+describe("a mission without a landing sequence", () => {
+  const items = [0, 1, 2].map((seq) => ({ seq, frame: 3, command: 16, param1: 0, param2: 0, param3: 0, param4: 0, x: 60 + seq, y: 10, z: 50 })) as MissionItem[];
+  const landing = [...items, { ...items[1], seq: 3, command: 189 }];
+  const t = (o = {}) => ({ sysid: 1, firmware: "ardupilot", mission_id: 0, mission_total: 2, mission_state: 3, ...o }) as Parameters<typeof lacksLanding>[0];
+  beforeEach(() => forgetVehicles());
+
+  it("is known after a write or a read, also while another plan is on screen", () => {
+    expect(lacksLanding(t())).toBe(false);
+    wrote(1, items, 0, 1000);
+    expect(lacksLanding(t())).toBe(true);
+    readFrom(1, landing, 0, 1000);
+    expect(lacksLanding(t({ mission_total: 3 }))).toBe(false);
+  });
+
+  it("isn't claimed of another vehicle, nor of a mission put there from elsewhere", () => {
+    wrote(1, items, 0, 1000);
+    expect(lacksLanding(null)).toBe(false);
+    expect(lacksLanding(t({ sysid: 2 }))).toBe(false);
+    expect(lacksLanding(t({ mission_total: 5 }))).toBe(false);
+    startWrite(1);
+    expect(lacksLanding(t())).toBe(false);
   });
 });
 

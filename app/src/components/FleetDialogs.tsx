@@ -35,7 +35,8 @@ import {
 import { core } from "../lib/core";
 import { run } from "../lib/actions";
 import { goView } from "../lib/calCancel";
-import { useApp } from "../lib/store";
+import { live, useApp } from "../lib/store";
+import { lacksLanding } from "../lib/planOnVehicle";
 import { planesOf, setTakeoffHeight, useTakeoffHeight } from "../lib/takeoffHeight";
 import { jobLabel,
   PALETTE,
@@ -508,6 +509,7 @@ function PreviewDialog({ action, targets, opts }: { action: ActionKind; targets:
     rtlStep: settings.rtlStep,
     gap: settings.startGap,
     modes: known,
+    noLanding: action === "land" && lacksLanding(live.t) ? [live.t!.sysid] : [],
   });
   const gone = targets.length - vehicles.length;
   // TAKEOFF / AUTO / Start mission on disarmed vehicles: offer "arm and …" instead.
