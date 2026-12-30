@@ -739,7 +739,8 @@ impl FleetAction {
             FleetAction::JumpTag { .. } => "jumpTag",
             FleetAction::LoiterRadius { .. } => "loiterRadius",
             FleetAction::ChangeSpeed { .. } => "changeSpeed",
-            FleetAction::VtolTransition { .. } => "vtolTransition",
+            FleetAction::VtolTransition { forward: true } => "vtolForward",
+            FleetAction::VtolTransition { forward: false } => "vtolHover",
             FleetAction::UploadMission { .. } => "uploadMission",
             FleetAction::FlyMission { .. } => "flyMission",
         }

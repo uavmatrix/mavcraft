@@ -284,6 +284,7 @@ impl Gcs {
         let mut good_fix_at = Instant::now();
         let sys = v.sys;
         let mut seen_mode = v.fw == autopilot::Firmware::ArduPilot;
+        let mut taken_over: Option<Instant> = None;
         while !stop.load(Ordering::SeqCst) {
             thread::sleep(Duration::from_millis(100));
             if stop.load(Ordering::SeqCst) {
@@ -313,7 +314,11 @@ impl Gcs {
             // shows no mode change.
             if !self.is_current(job, sys) {
                 let command = self.last_steer(sys, job).unwrap_or_default();
-                return self.follow_end(sys, StopReason::OtherCommand { command });
+                let since = *taken_over.get_or_insert_with(Instant::now);
+                // One that picks a mode ends it below, with the mode's name.
+                if command != "mode" || since.elapsed() > MODE_GRACE {
+                    return self.follow_end(sys, StopReason::OtherCommand { command });
+                }
             }
             if !tel.armed {
                 return self.follow_end(sys, StopReason::Disarmed);
@@ -329,6 +334,9 @@ impl Gcs {
                         mode: tel.mode.clone(),
                     },
                 );
+            }
+            if taken_over.is_some() {
+                continue;
             }
             // The ground position: fresh, and not a jump no one could make.
             let fix = self.ground_fix().filter(|f| match last_fix {
@@ -380,7 +388,9 @@ impl Gcs {
                             || at.elapsed() >= Duration::from_secs(5))
                 }
             };
-            if !due {
+            // Asked again right here: a point sent after another command's own
+            // would undo it.
+            if !due || !self.is_current(job, sys) {
                 continue;
             }
             if let Err(e) = self.follow_send(&v, how, &tel, &t) {

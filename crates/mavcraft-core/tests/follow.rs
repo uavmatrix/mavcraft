@@ -35,6 +35,15 @@ fn wait_until(gcs: &Gcs, what: &str, timeout: Duration, mut f: impl FnMut() -> b
     panic!("timed out waiting for {what}");
 }
 
+fn near() -> Settings {
+    Settings {
+        placement: Placement::Behind,
+        distance: 20.0,
+        height: 10.0,
+        ..Default::default()
+    }
+}
+
 fn copter(gcs: &Gcs) -> FleetVehicle {
     gcs.fleet().into_iter().find(|v| v.sysid == 1).unwrap()
 }
@@ -71,16 +80,7 @@ fn a_command_that_keeps_the_mode_ends_following() {
     gcs.fleet_run(up, vec![1]).unwrap();
     wait_until(&gcs, "airborne", secs(30), || copter(&gcs).alt_rel > 9.0);
 
-    gcs.follow_start(
-        1,
-        Settings {
-            placement: Placement::Behind,
-            distance: 20.0,
-            height: 10.0,
-            ..Default::default()
-        },
-    )
-    .unwrap();
+    gcs.follow_start(1, near()).unwrap();
     let from_me = || geo::distance(copter(&gcs).lat, copter(&gcs).lon, home.0, home.1);
     wait_until(&gcs, "in place", secs(30), || {
         gcs.follow_status().state == State::Following && (from_me() - 20.0).abs() < 2.0
@@ -108,6 +108,25 @@ fn a_command_that_keeps_the_mode_ends_following() {
         gcs.follow_status().state,
         State::Stopped(StopReason::OtherCommand {
             command: "flyTo".into()
+        })
+    );
+
+    // A mode picked for the fleet is named, as one picked by the pilot is.
+    gcs.follow_start(1, near()).unwrap();
+    wait_until(&gcs, "following again", secs(5), || {
+        gcs.follow_status().state == State::Following
+    });
+    let mode = FleetAction::Mode {
+        mode: "LOITER".into(),
+    };
+    gcs.fleet_run(mode, vec![1]).unwrap();
+    wait_until(&gcs, "stopped by the mode", secs(6), || {
+        gcs.follow_status().state != State::Following
+    });
+    assert_eq!(
+        gcs.follow_status().state,
+        State::Stopped(StopReason::ModeChanged {
+            mode: "LOITER".into()
         })
     );
 }
