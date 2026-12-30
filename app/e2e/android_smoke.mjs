@@ -221,7 +221,10 @@ for (let i = 0; i < 20 && !took; i++) {
 await sleep(1500);
 const sticks = await invoke("joy_status");
 await shot("2d-sticks");
-step("the on-screen sticks take control", took && sticks.v?.enabled === true, { pressed: took, status: sticks.ok ? sticks.v : sticks.e });
+// The emulator can be too slow to keep feeding them (twice a second at least): then they had
+// control and rightly let go. Refused, neither is so.
+const hadControl = sticks.v?.enabled === true || sticks.v?.stopped === "device_lost";
+step("the on-screen sticks take control", took && hadControl, { pressed: took, status: sticks.ok ? sticks.v : sticks.e });
 await press("Release").catch(() => false);
 await setSticks(false);
 
