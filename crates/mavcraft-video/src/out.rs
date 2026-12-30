@@ -370,10 +370,12 @@ impl Output {
         let io = |what: &str, e: std::io::Error| VideoError::Source(format!("{what}: {e}"));
         let udp = match opts.udp.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
             Some(target) => {
+                // Players listen on IPv4 (`udp://@:5600`), while `localhost`
+                // is `::1` first on most computers.
                 let to = tokio::net::lookup_host(target)
                     .await
                     .map_err(|e| io(target, e))?
-                    .next()
+                    .min_by_key(SocketAddr::is_ipv6)
                     .ok_or_else(|| VideoError::Source(format!("{target}: no address")))?;
                 let bind: SocketAddr = if to.is_ipv6() {
                     "[::]:0".parse().unwrap()
@@ -561,6 +563,11 @@ impl Output {
         }
     }
 
+    /// The file being recorded to.
+    pub fn recording(&self) -> Option<PathBuf> {
+        Some(self.recorder.as_ref()?.path().to_path_buf())
+    }
+
     pub fn stats(&self) -> OutputStats {
         OutputStats {
             frames: self.frames.load(Ordering::Relaxed),
@@ -569,10 +576,7 @@ impl Output {
             width: self.track.as_ref().map(|t| t.width).unwrap_or(0),
             height: self.track.as_ref().map(|t| t.height).unwrap_or(0),
             codec: self.track.as_ref().map(|t| t.codec.clone()),
-            recording: self
-                .recorder
-                .as_ref()
-                .map(|r| r.path().display().to_string()),
+            recording: self.recording().map(|p| p.display().to_string()),
             error: self.error.clone(),
             live: self.live.as_ref().map(|l| l.status()),
         }

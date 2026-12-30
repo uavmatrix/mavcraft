@@ -2,9 +2,10 @@
 // settings (kept between surveys), and putting its items into the mission.
 // The survey stays editable after it is inserted: while its rows in the
 // mission are untouched, "Update" replaces them in place.
+import { useMemo } from "react";
 import { create } from "zustand";
 import type { MissionItem } from "./core";
-import { CMD, isNavWithPosition, isRoutePoint, renumber, spliceRows } from "./mission";
+import { CMD, ignoresAltitude, isNavWithPosition, isRoutePoint, renumber, spliceRows } from "./mission";
 import { definePrefs } from "./prefs";
 import { live, useApp } from "./store";
 import { useGeo } from "./geofence";
@@ -35,6 +36,7 @@ import {
 import { homeItem, vehicleHome } from "./homeItem";
 import { FollowError, followTerrain, type Elevation, type FollowResult } from "./terrainFollow";
 import { DEFAULT_MODEL, missionStats } from "./missionStats";
+import type { Params } from "./paramNames";
 
 export const useSurveyPrefs = definePrefs<SurveySettings & { planFor: string }>("survey", { ...SURVEY_DEFAULTS, planFor: "ap-copter" });
 
@@ -73,6 +75,51 @@ export function currentVehicle(): { v: SurveyVehicle | null; connected: boolean 
   if (s.vehicleSeen) return { v: null, connected: true };
   const id = useSurveyPrefs.getState().planFor;
   return { v: (PLAN_VEHICLES.find((p) => p.id === id) ?? PLAN_VEHICLES[0]).v, connected: false };
+}
+
+/** What a plan's heights and times are worked out for, as the telemetry names it. */
+export interface PlanVehicle {
+  firmware: string | null | undefined;
+  class: string | null | undefined;
+  vtol: boolean;
+  params: Params;
+}
+
+/** ArduPlane's own RTL altitude, m: without a parameter the way home would be read as "at the height it has". */
+const PLANE_DEFAULTS: Params = { RTL_ALTITUDE: { value: 100 } };
+
+/** What planVehicle reads of the app's state: the vehicle and its parameters. */
+export interface FlownBy {
+  vehicleSeen: boolean;
+  params: Params;
+  t: { firmware?: string | null; class?: string | null } | null | undefined;
+  profile: { kind: { vtol: string } } | null | undefined;
+}
+
+/** The connected vehicle with its parameters; with none, the one picked to plan for with its autopilot's defaults. */
+export function planVehicle(s: FlownBy = useApp.getState()): PlanVehicle {
+  if (s.vehicleSeen) return { firmware: s.t?.firmware, class: s.t?.class, vtol: s.profile?.kind.vtol === "yes", params: s.params };
+  const id = useSurveyPrefs.getState().planFor;
+  const { firmware, family, vtol } = (PLAN_VEHICLES.find((p) => p.id === id) ?? PLAN_VEHICLES[0]).v;
+  const cls = family === "multirotor" ? "copter" : family === "ground" ? "rover" : "plane";
+  return { firmware, class: cls, vtol: vtol === true, params: firmware === "ardupilot" && cls === "plane" ? PLANE_DEFAULTS : {} };
+}
+
+/** planVehicle for a component: a new one when the vehicle, its parameters or the pick changes. */
+export function usePlanVehicle(): PlanVehicle {
+  const planFor = useSurveyPrefs((p) => p.planFor);
+  const vehicleSeen = useApp((s) => s.vehicleSeen);
+  const params = useApp((s) => s.params);
+  const firmware = useApp((s) => s.t?.firmware);
+  const cls = useApp((s) => s.t?.class);
+  const profile = useApp((s) => s.profile);
+  return useMemo(() => planVehicle(), [planFor, vehicleSeen, params, firmware, cls, profile]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+/** Whether a plan's heights are shown and counted: not for a rover or boat, connected or picked to plan for. */
+export function useSurfaceVehicle(): boolean {
+  const v = usePlanVehicle();
+  return ignoresAltitude(v.firmware, v.class);
 }
 
 /** Start a survey; `pts` is a polygon (grid), a line (corridor), or a structure's middle and a point on its edge. */

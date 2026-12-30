@@ -6175,7 +6175,7 @@
     "rates": "Steig- / Sinkrate",
     "defaults": "Standardwerte",
     "ratesVehicle": "Aus den Parametern des Fluggeräts.",
-    "ratesDefault": "Standard-Copter-Raten: Verbinden Sie ein Fluggerät, um dessen eigene zu verwenden.",
+    "ratesDefault": "Standard-Raten: Verbinden Sie ein Fluggerät, um dessen eigene zu verwenden.",
     "useVehicleSpeed": "Geschwindigkeit des Fluggeräts verwenden ({{speed}})",
     "useVehicleSpeedHint": "Setzt die Plangeschwindigkeit auf den Reisegeschwindigkeits-Parameter des Fluggeräts.",
     "terrainGuessed": "Noch keine Höhendaten für die Höhen im Terrain-Bezug: Sie werden als Höhen über Home gezählt."

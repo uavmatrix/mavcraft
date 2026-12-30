@@ -15,7 +15,7 @@ import { joy, joyTakeOver, joyWaitText, sticksIgnored, useJoy } from "../lib/joy
 import { paramValue } from "../lib/paramNames";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { openSetup } from "../views/SetupView";
-import { activeVehicleColor, useFleet, useFleetShown, vehicleColor, vehicleMetaOf, vehicleName } from "../lib/fleet";
+import { activeVehicleColor, useFleet, useFleetShown, useVehicleLink, vehicleColor, vehicleMetaOf, vehicleName } from "../lib/fleet";
 import { TerrainChip } from "./TerrainChip";
 import { TransponderChip } from "./TransponderChip";
 import { SetupChip, useIdentifyVehicle } from "../views/setup/Wizard";
@@ -111,8 +111,7 @@ export function TopBar() {
   useEffect(() => watchUavlinks(onUavlink), [onUavlink]);
   // With several links open, the chip names the one the shown vehicle is heard on,
   // not the first one opened (which may be an idle UDP port), by the name the user gave it.
-  const vehicleLink = useFleet((f) => (tel ? f.vehicles.find((v) => v.sysid === tel.sysid)?.link : undefined));
-  const linkUrl = (vehicleLink && links.includes(vehicleLink) ? vehicleLink : null) ?? s.linkUrl;
+  const linkUrl = useVehicleLink();
   const uav = useUavLinkFor(s.connected && isUavlink(linkUrl) ? uavlinkId(linkUrl) : null);
   const uavSum = s.connected && isUavlink(linkUrl) ? linkSummary(uav) : null;
   const linkText = uavSum ? t("uavlink.chip", { brand: droneBrand(isUavlink(linkUrl) ? uavlinkId(linkUrl) : null), state: uavSum.text }) : (linkUrl && linkName(linkUrl)) || linkUrl;

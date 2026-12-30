@@ -7,6 +7,7 @@ import "../i18n";
 import type { Listing, Manifest } from "../lib/plugins";
 import { useNative } from "../lib/pluginNative";
 import { PluginInstallDialog, useInstallAsk } from "./PluginInstall";
+import { PluginDriver } from "./PluginDriver";
 import { PluginNative } from "./PluginNative";
 import { PluginSettings } from "./PluginAdds";
 import { usePluginSettings } from "../lib/pluginSettings";
@@ -100,5 +101,11 @@ describe("full-access plugins", () => {
     const key = (id: string) => PluginSettings({ m: { ...helper, id }, installed: true }).key;
     expect(key("dev.example.a")).toBe(key("dev.example.a"));
     expect(key("dev.example.a")).not.toBe(key("dev.example.b"));
+  });
+
+  it("start a driver's port afresh for another plugin, so an address typed for one isn't given to it", () => {
+    const key = (id: string) => PluginDriver({ m: { ...helper, id, kind: "driver" }, installed: true })?.key;
+    expect(key("dev.example.a")).toBe("dev.example.a");
+    expect(key("dev.example.b")).toBe("dev.example.b");
   });
 });

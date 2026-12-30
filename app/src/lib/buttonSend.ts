@@ -8,7 +8,7 @@ import { core } from "./core";
 import { run } from "./actions";
 import { guard } from "./safety";
 import { useApp } from "./store";
-import { runPlan, useFleet } from "./fleet";
+import { runPlanQuiet, runQuiet, useFleet } from "./fleet";
 import { planAction } from "./fleetPlan";
 import {
   availability,
@@ -107,7 +107,7 @@ function command(a: ButtonAction): Promise<boolean> {
       // Only the active vehicle: a button acts on the vehicle on the link.
       // Sent as a fleet job so the result (accepted or refused) is reported.
       const plan = planAction("changeSpeed", useFleet.getState().vehicles.filter((x) => x.sysid === s.t?.sysid), { speed: a.speed });
-      return plan.sends ? runPlan(plan, true).then(() => true) : Promise.resolve(false);
+      return plan.sends ? runPlanQuiet(plan).then((took) => took.length > 0) : Promise.resolve(false);
     }
     case "arm":
       return sent(run(core.arm(true).then(ok), "actions.armed"));
@@ -123,7 +123,7 @@ function command(a: ButtonAction): Promise<boolean> {
       return sent(run(core.auxFunction(a.fn, a.position).then(ok)));
     case "camera": {
       const sysid = s.t?.sysid;
-      return sysid ? sent(run(core.fleetRun({ kind: "triggerCamera" }, [sysid]).then(ok))) : Promise.resolve(false);
+      return sysid ? sent(run(runQuiet("triggerCamera", { kind: "triggerCamera" }, [sysid]).then((r) => r[sysid] === "done" || undefined))) : Promise.resolve(false);
     }
   }
 }

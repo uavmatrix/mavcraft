@@ -167,23 +167,15 @@ pub(crate) async fn hud_out_start(
                 .map_err(io_err)?
                 .join(&product);
             if let Some(mb) = opts.max_mb.filter(|&m| m > 0) {
-                crate::prune_recordings(&dir, &product, mb.saturating_mul(1024 * 1024));
+                let streams = state.video.lock().unwrap();
+                let running: Vec<_> = crate::recordings_running(&streams).collect();
+                let max = mb.saturating_mul(1024 * 1024);
+                crate::prune_recordings(&dir, &product, max, &running);
             }
             let stem = format!("{product}-HUD");
             first = Some(dir.join(recording_name(&stem, &ext)).display().to_string());
-            Some(Box::new(move || {
-                // H.265 is always written as MKV whatever was picked, so
-                // check that name too, or a quick restart could overwrite it.
-                let taken = |p: &std::path::Path| p.exists() || p.with_extension("mkv").exists();
-                let mut p = dir.join(recording_name(&stem, &ext));
-                let mut n = 2;
-                while taken(&p) {
-                    let base = recording_name(&stem, &ext).replace(&format!(".{ext}"), "");
-                    p = dir.join(format!("{base}-{n}.{ext}"));
-                    n += 1;
-                }
-                p
-            }))
+            // A name that is taken gets a number when the file is opened.
+            Some(Box::new(move || dir.join(recording_name(&stem, &ext))))
         }
         None => None,
     };
@@ -309,6 +301,11 @@ pub(crate) fn hud_out_status() -> Option<Status> {
         stats: r.out.stats(),
         sdp: r.out.udp_sdp(),
     })
+}
+
+/// The file the output is recorded to now.
+pub(crate) fn recording() -> Option<std::path::PathBuf> {
+    OUT.lock().unwrap().as_ref()?.out.recording()
 }
 
 /// This computer's addresses on other networks, for the RTSP link others open.

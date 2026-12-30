@@ -685,6 +685,11 @@ impl Gcs {
         SerialPause(self.clone())
     }
 
+    /// Someone holds a [`SerialPause`].
+    pub fn serial_paused(&self) -> bool {
+        *self.inner.serial_pauses.lock().unwrap() > 0
+    }
+
     /// `open_link` for a link that is being reopened.
     fn reopen_link(&self, cfg: &LinkConfig) -> Option<ActiveLink> {
         // Held while the port opens: no pause can start in between.
@@ -705,6 +710,42 @@ impl Gcs {
             pin: self.link_pin(url),
             sim: self.is_sim_link(url),
         }
+    }
+
+    /// The serial link to close to reach the bootloader of a board on USB, and
+    /// who to restart: the vehicle in use, when it is on a serial link. Else a
+    /// serial link without a vehicle in the fleet (a board without working
+    /// firmware). Never another vehicle's link: with several open, the first
+    /// may be anyone's. `closed` is the link closed for an earlier try: as long
+    /// as it isn't back the board is known, and whoever is in use since then
+    /// has nothing to do with it.
+    pub fn usb_board(&self, closed: Option<&LinkHold>) -> Option<UsbBoard> {
+        if closed.is_some_and(|c| !self.link_urls().contains(&c.url)) {
+            return None;
+        }
+        let serial = |url: &str| {
+            matches!(LinkConfig::parse(url), Ok(LinkConfig::Serial { .. }))
+                && self.link_is_open(url)
+        };
+        let (fleet, waiting) = (self.fleet(), self.pairing().candidates);
+        let armed = |url: &str| {
+            fleet.iter().any(|v| v.link == url && v.armed)
+                || waiting.iter().any(|c| c.link == url && c.armed)
+        };
+        let own = fleet.iter().find(|v| v.sysid == self.target().0);
+        let (url, restart) = match own.filter(|v| serial(&v.link)) {
+            Some(v) => (v.link.clone(), Some(v.sysid)),
+            None => {
+                let taken = |url: &str| fleet.iter().any(|v| v.link == url) || armed(url);
+                let mut urls = self.link_urls().into_iter();
+                (urls.find(|u| serial(u) && !taken(u))?, None)
+            }
+        };
+        Some(UsbBoard {
+            armed: armed(&url),
+            hold: self.link_hold(&url),
+            restart,
+        })
     }
 
     /// Open a link again that was closed for a moment, with the pin and
@@ -3048,6 +3089,10 @@ impl Gcs {
     /// Reboot the autopilot. Refused while armed.
     pub fn reboot(&self) -> Result<(), Error> {
         self.require_disarmed()?;
+        // INAV and Betaflight take it over MSP, not as a MAVLink command.
+        if self.firmware().is_msp() {
+            return self.msp_reboot();
+        }
         self.command_long(
             MavCmd::MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN,
             [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
@@ -5294,6 +5339,18 @@ impl Drop for SerialPause {
     fn drop(&mut self) {
         *self.0.inner.serial_pauses.lock().unwrap() -= 1;
     }
+}
+
+/// What to do to reach the bootloader of a board on USB (`Gcs::usb_board`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UsbBoard {
+    /// The link that has its port.
+    pub hold: LinkHold,
+    /// The vehicle to restart into the bootloader, when its firmware runs.
+    pub restart: Option<u8>,
+    /// A vehicle on that link is armed: leave it alone. A telemetry radio is a
+    /// serial port too, and can carry several.
+    pub armed: bool,
 }
 
 /// A link's pin and simulator mark, kept while it is closed for a moment

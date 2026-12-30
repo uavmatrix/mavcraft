@@ -4,7 +4,7 @@
 // run in the main window, which owns the plan: from the map's own window they
 // are sent there, and the changed mission comes back (lib/mapWindow.ts).
 import type { MissionItem } from "./core";
-import { CMD, heightRow, isRoutePoint, moveRows, newWaypoint, newWaypointAlt, renumber, surfaceAlt, usesAlt, waypointAfter, withCommand } from "./mission";
+import { changeCommand, CMD, heightRow, isRoutePoint, moveRows, newWaypoint, newWaypointAlt, renumber, surfaceAlt, usesAlt, waypointAfter, withCommand } from "./mission";
 import { commandDef, defaultFrameFor } from "./missionCommands";
 import { appendWaypoint } from "./planClick";
 import { mainOnly } from "./popout";
@@ -148,10 +148,10 @@ export const setItemCommand = mainOnly("wp.type", (i: number, command: number) =
   const s = useApp.getState();
   const it = s.mission[i];
   if (!it || it.command === command || blockAt(deliveryBlocks(s.mission), i)) return;
-  const next = withCommand(it, command, undefined, s.t?.firmware);
-  // Every choice has a place: only the kind of item changes, not where or how high.
+  const next = changeCommand(s.mission, i, command, newWaypointAlt(s.settings.defaultWpAlt, s.t?.firmware, s.t?.class), undefined, s.t?.firmware);
+  // Every choice has a place: the item stays where it is.
   commit(
-    s.mission.map((x, j) => (j === i ? { ...next, x: it.x, y: it.y, z: it.z } : x)),
+    s.mission.map((x, j) => (j === i ? { ...next, x: it.x, y: it.y } : x)),
     i,
   );
 });

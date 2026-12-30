@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { busText, compassOrder, decodeDevId, moveEntry, priorityWrites, sensorName } from "./compassPriority";
+import { busText, compassOrder, decodeDevId, moveEntry, needsReboot, priorityWrites, rowAt, sensorName } from "./compassPriority";
 
 const P = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).map(([k, value]) => [k, { value }]));
 const t = (key: string, o: Record<string, string | number>) => `${key.split(".").pop()} ${Object.values(o).join(" ")}`;
@@ -161,6 +161,16 @@ describe("priorityWrites", () => {
   });
 });
 
+describe("needsReboot", () => {
+  it("only for a new order: ArduPilot follows the Use switches at once", () => {
+    const o = compassOrder(P(sitl))!;
+    expect(needsReboot(priorityWrites(P(sitl), moveEntry(o.entries, 1, 0)))).toBe(true);
+    const off = priorityWrites(P(sitl), o.entries.map((e, i) => ({ ...e, use: i === 1 ? false : e.use })));
+    expect(off).toEqual([["COMPASS_USE2", 0]]);
+    expect(needsReboot(off)).toBe(false);
+  });
+});
+
 describe("moveEntry", () => {
   it("moves a row and leaves the input alone", () => {
     const a = [1, 2, 3, 4];
@@ -168,5 +178,20 @@ describe("moveEntry", () => {
     expect(moveEntry(a, 0, 9)).toEqual([2, 3, 4, 1]);
     expect(moveEntry(a, 5, 0)).toBe(a);
     expect(a).toEqual([1, 2, 3, 4]);
+  });
+});
+
+describe("dragging a row", () => {
+  it("lands on the row under the pointer, or the nearest one", () => {
+    const rows = [
+      { top: 10, bottom: 50 },
+      { top: 50, bottom: 90 },
+      // The "not used" line sits between the third slot and the spares.
+      { top: 110, bottom: 150 },
+    ];
+    expect(rowAt(rows, 60)).toBe(1);
+    expect(rowAt(rows, -5)).toBe(0);
+    expect(rowAt(rows, 100)).toBe(2);
+    expect(rowAt(rows, 999)).toBe(2);
   });
 });

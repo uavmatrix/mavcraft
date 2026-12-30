@@ -6,9 +6,11 @@ import { Save, Undo2 } from "lucide-react";
 import { core, type MspRxSetup, type MspSetting } from "../../../lib/core";
 import { errorText } from "../../../lib/actions";
 import { BF_RX_TYPES, MAP_PRESETS, isSerialRx, mapToString, presetString, receiverSettingNames, stringToMap } from "../../../lib/mspReceiver";
+import { noteMspRestart } from "../../../lib/mspRestart";
 import { useApp, useVehicle } from "../../../lib/store";
 import { SectionTitle } from "../../../components/ParamControls";
 import { Lead, pct, useLiveFrame } from "../common";
+import { RestartNote } from "./RestartNote";
 
 type Msg = { ok: boolean; text: string } | null;
 type Edit = { settings: Record<string, string | null>; map: number[]; rxType: string | null };
@@ -29,7 +31,6 @@ export function MspReceiverPage() {
   const [busy, setBusy] = useState(false);
   // A save that failed part way: changes may be in the board's memory only.
   const [pending, setPending] = useState(false);
-  const [restart, setRestart] = useState(false);
   // A boot-time change written before a save failed: the reload makes it the
   // baseline, so remember that the board still needs a restart once saved.
   const [bootPending, setBootPending] = useState(false);
@@ -76,6 +77,7 @@ export function MspReceiverPage() {
   const setSetting = (n: string, v: string) => set({ settings: { ...edit.settings, [n]: v } });
 
   const save = async () => {
+    const sysid = useApp.getState().t?.sysid;
     setBusy(true);
     setMsg(null);
     const want = edit;
@@ -89,7 +91,7 @@ export function MspReceiverPage() {
       setPending(false);
       const got = toEdit(back);
       const kept = sent.every((n) => got.settings[n] === want.settings[n]) && (!mapChanged || got.map.join() === want.map.join()) && (!typeChanged || got.rxType === want.rxType);
-      if (boot && kept) setRestart(true);
+      if (boot && kept && sysid !== undefined) noteMspRestart(sysid, "radio");
       setBootPending(boot && !kept);
       setMsg(kept ? { ok: true, text: t("setup.msp.rx.saved") } : { ok: false, text: t("setup.msp.rx.notKept") });
     } catch (e) {
@@ -122,7 +124,7 @@ export function MspReceiverPage() {
         </button>
       </div>
       {msg && <p className={`px-3 pb-2 text-[11px] ${msg.ok ? "text-ok" : "text-bad"}`}>{msg.text}</p>}
-      {restart && <p className="px-3 pb-2 text-[11px] text-warn">{t("setup.msp.rx.restart")}</p>}
+      <RestartNote page="radio" text={t("setup.msp.rx.restart")} />
 
       <SectionTitle>{t("setup.msp.rx.receiver")}</SectionTitle>
       <Rows>

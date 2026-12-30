@@ -9,12 +9,14 @@ import { BatteryMedium, ChevronDown, ChevronRight } from "lucide-react";
 import type { MissionItem } from "../../lib/core";
 import { useApp } from "../../lib/store";
 import { fmtDist, fmtUnit, unitOf, toDisplay, useUnits } from "../../lib/units";
-import { fmtDuration, ignoresAltitude } from "../../lib/mission";
+import { fmtDuration } from "../../lib/mission";
 import { batteryEstimate, batteryParams, heightOverGround, missionStats, newTrack, vehicleSpeeds, type BatteryEstimate } from "../../lib/missionStats";
 import { useEnergy, vehicleKey } from "../../lib/energyLearn";
-import { computeProfile, useFlightKey, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
+import { returnPlace, useReturnTo } from "../../lib/returnTo";
+import { computeProfile, returnFlight, useFlightKey, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
 import { groundElevation } from "../../lib/offline";
 import { useVehicleHomeKey, withVehicleHome } from "../../lib/homeItem";
+import { usePlanVehicle, useSurfaceVehicle } from "../../lib/surveyState";
 import { isolate } from "../../lib/bidi";
 import { lowestClearance, useLowLegs } from "../../lib/clearance";
 
@@ -24,10 +26,11 @@ export function useMissionStats() {
   const planSpeed = useApp((s) => s.settings.planSpeed);
   const params = useApp((s) => s.params);
   const vehicleSeen = useApp((s) => s.vehicleSeen);
+  // Its speeds and way home: of the vehicle picked to plan for while none is connected.
+  const flown = usePlanVehicle();
   const firmware = useApp((s) => s.t?.firmware ?? null);
   const cls = useApp((s) => s.t?.class ?? null);
   const sysid = useApp((s) => s.t?.sysid ?? 0);
-  const vtol = useApp((s) => s.profile?.kind.vtol === "yes");
   const armed = useApp((s) => s.t?.armed ?? false);
   const remaining = useApp((s) => s.t?.battery_remaining ?? -1);
   // A home row planned with no drone measures from the vehicle's home once one is known (lib/homeItem.ts).
@@ -38,16 +41,18 @@ export function useMissionStats() {
   const profile = useStatsProfile((p) => (p.items === items ? p.profile : null));
   const groundAt = useMemo(() => groundLookup(profile), [profile]);
   // A rover or boat drives at the height of the ground or water: no climb, descent or heights.
-  const surface = ignoresAltitude(firmware, cls);
-  const speeds = useMemo(() => (vehicleSeen ? vehicleSpeeds(params, firmware, cls, vtol) : null), [vehicleSeen, params, firmware, cls, vtol]);
+  const surface = useSurfaceVehicle();
+  const own = useMemo(() => vehicleSpeeds(flown.params, flown.firmware, flown.class, flown.vtol), [flown]);
+  const speeds = vehicleSeen ? own : null;
+  const backTo = useReturnTo();
   const { stats, track } = useMemo(() => {
-    const model = { ...(speeds?.model ?? (surface ? vehicleSpeeds({}, firmware, cls) : vehicleSpeeds({}, "ardupilot", "copter")).model), cruise: planSpeed };
+    const model = { ...own.model, cruise: planSpeed };
     // The same walk gives the preview's timeline (MissionPreview.tsx).
     const track = newTrack();
     const [lat, lon, alt] = vHome.split(",").map(Number);
     const plan = withVehicleHome(items, vHome ? { lat, lon, alt } : null);
-    return { stats: missionStats(plan, model, { groundAt, track, surface }), track };
-  }, [items, vHome, speeds, planSpeed, groundAt, surface, firmware, cls]);
+    return { stats: missionStats(plan, model, { groundAt, track, surface, returnPlace: returnPlace(backTo, returnFlight(), plan) }), track };
+  }, [items, vHome, own, planSpeed, groundAt, surface, backTo]);
 
   const learned = vehicleSeen && firmware ? learnedAll[vehicleKey({ firmware, class: cls, sysid })] : undefined;
   const amps = manualA > 0 ? manualA : (learned?.amps ?? null);

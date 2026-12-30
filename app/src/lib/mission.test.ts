@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { distanceM } from "./geo";
-import { CMD, isNavWithPosition, jumpLegs, returnLeg, missingTakeoff, newWaypoint, pathLength, px4MissionNeeds, renumber, spliceRows, withCommand, withTakeoff } from "./mission";
+import { changeCommand, CMD, isNavWithPosition, jumpLegs, returnLeg, missingTakeoff, newWaypoint, pathLength, px4MissionNeeds, renumber, spliceRows, withCommand, withTakeoff } from "./mission";
 import type { MissionItem } from "./core";
 
 describe("mission helpers", () => {
@@ -145,6 +145,26 @@ describe("waypoint grid", () => {
     expect(missingPosition(a)).toBe(false);
     expect(missingPosition(withCommand(newWaypoint(1, 0, 0, 0), CMD.NAV_LAND))).toBe(false);
     expect(missingPosition(withCommand(newWaypoint(1, 0, 0, 0), CMD.NAV_RETURN_TO_LAUNCH))).toBe(false);
+  });
+
+  it("gives a landing the height of the ground, on every firmware that flares or slows by it", () => {
+    for (const cmd of [CMD.NAV_LAND, 85]) {
+      expect(withCommand(newWaypoint(1, 59.9, 10.7, 80), cmd, undefined, "ardupilot")).toMatchObject({ z: 0, frame: 3 });
+      expect(withCommand(newWaypoint(1, 59.9, 10.7, 80, 10), cmd, undefined, "ardupilot")).toMatchObject({ z: 0, frame: 10 });
+      // Above sea level 0 would be far under the ground: from home instead.
+      expect(withCommand(newWaypoint(1, 59.9, 10.7, 680, 0), cmd, undefined, "px4")).toMatchObject({ z: 0, frame: 3 });
+    }
+    // INAV flies to the landing at its height; one landing turned into the other keeps its ground level.
+    expect(withCommand(newWaypoint(1, 59.9, 10.7, 80), CMD.NAV_LAND, undefined, "inav").z).toBe(80);
+    expect(withCommand({ ...newWaypoint(1, 59.9, 10.7, 12), command: CMD.NAV_LAND }, 85).z).toBe(12);
+  });
+  it("gives a landing turned into a place to fly to a height to fly at", () => {
+    const land = { ...newWaypoint(2, 59.91, 10.7, 0), command: CMD.NAV_LAND };
+    const home = newWaypoint(0, 59.9, 10.7, 600, 0);
+    expect(changeCommand([home, newWaypoint(1, 59.9, 10.7, 90, 10), land], 2, CMD.NAV_WAYPOINT, 30)).toMatchObject({ z: 90, frame: 10 });
+    expect(changeCommand([home, land], 1, CMD.NAV_WAYPOINT, 30)).toMatchObject({ z: 30, frame: 3 });
+    expect(changeCommand([home, newWaypoint(1, 59.9, 10.7, 90), land], 1, CMD.NAV_LOITER_TIME, 30).z).toBe(90);
+    expect(changeCommand([home, land], 1, CMD.NAV_RETURN_TO_LAUNCH, 30)).toMatchObject({ z: 0, frame: 2 });
   });
   it("puts a waypoint with nothing to go by at the fallback, never 0,0", () => {
     const bare = newWaypoint(0, 0, 0, 0);

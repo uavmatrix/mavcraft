@@ -7,6 +7,8 @@ import { definePrefs } from "./prefs";
 import type { MissionItem } from "./core";
 import { distanceM } from "./geo";
 import { CMD, FRAME_GLOBAL, isLanding, isNavWithPosition, isRoutePoint, jumpLegs, keepsHeight } from "./mission";
+import { rallyOverHome, returnHeight } from "./returnTo";
+import { levelLanding, type ReturnFlight } from "./terrainProfile";
 
 export type Category = "prohibited" | "restricted" | "danger" | "controlled" | "other";
 export const CATEGORIES: Category[] = ["prohibited", "restricted", "danger", "controlled", "other"];
@@ -158,14 +160,23 @@ const FRAME_TERRAIN = 10;
 const FRAME_GLOBAL_INT = 5;
 const FRAME_TERRAIN_INT = 11;
 
+/** How the vehicle flies the parts of a plan whose height no row gives. */
+export interface PathFlight {
+  /** Its way home on a Return row (terrainProfile.ts returnFlight). Null: at the height it has. */
+  ret: ReturnFlight | null;
+  /** It flies to a Land row with a place level and comes down over it (terrainProfile.ts landsLevel). */
+  level: boolean;
+}
+
 /**
  * The flown path: home, then every item it flies to (not a camera target), with take-off,
  * land and RTL placed where the vehicle does them. `homeAmsl` turns
  * relative heights into AMSL; `ground` gives the terrain under a point
- * (AMSL), for floors measured from the ground. The legs flown by a jump come
- * last, each on its own, under the jump's row.
+ * (AMSL), for floors measured from the ground. `flight`: how the vehicle comes
+ * home and flies to a landing. The legs flown by a jump come last, each on its
+ * own, under the jump's row.
  */
-export function missionPath(items: MissionItem[], homeAmsl: number | null, ground: (lat: number, lon: number) => number | null = () => null): PathPoint[] {
+export function missionPath(items: MissionItem[], homeAmsl: number | null, ground: (lat: number, lon: number) => number | null = () => null, flight: PathFlight = { ret: null, level: false }): PathPoint[] {
   const out: PathPoint[] = [];
   const h = items[0];
   if (!h) return out;
@@ -181,9 +192,26 @@ export function missionPath(items: MissionItem[], homeAmsl: number | null, groun
     const cmd = it.command;
     if (cmd === CMD.NAV_RETURN_TO_LAUNCH) {
       if (!home || !last) continue;
-      // Comes back at its height, then lands at home.
-      out.push({ ...last, seq: i, lat: home.lat, lon: home.lon, agl: last.amsl !== null && homeA !== null ? last.amsl - homeA : last.agl });
-      out.push({ seq: i, lat: home.lat, lon: home.lon, amsl: homeA, agl: 0 });
+      // Comes back at its height, or at its return height, then lands at home or at the rally point it picks.
+      // After a landing it stays where it is: no climb.
+      const landed = items.slice(1, i).some(isLanding);
+      const rally = landed ? null : (flight.ret?.to?.(last, home) ?? null);
+      // While the vehicle doesn't have the rally points it flies home: there and back the same way, then home.
+      const from = out.length;
+      for (const to of rally && flight.ret?.unsent ? [rally, null] : [rally]) {
+        const [dest, gd] = to ? [to, ground(to.lat, to.lon)] : [home, g0];
+        const back = landed || !flight.ret ? null : returnHeight(flight.ret, to && rallyOverHome(to, gd, homeA));
+        const over = last.amsl !== null && homeA !== null ? last.amsl - homeA : last.agl;
+        const at = back === null || over === null ? over : flight.ret!.slope ? back : Math.max(over, back);
+        const lift = at !== null && over !== null ? at - over : 0;
+        if (rally && !to) out.push(...out.slice(from, -1).reverse(), { ...last, seq: i });
+        // Climbs to it where it is, unless it flies there in a straight line.
+        if (lift > 0 && !flight.ret!.slope) out.push({ ...last, seq: i, amsl: last.amsl === null ? null : last.amsl + lift, agl: last.agl === null ? null : last.agl + lift });
+        const amsl = last.amsl === null ? null : last.amsl + lift;
+        const { lat, lon } = dest;
+        out.push({ ...last, seq: i, lat, lon, amsl, agl: to && amsl !== null && gd !== null ? amsl - gd : at });
+        out.push({ seq: i, lat, lon, amsl: to ? gd : homeA, agl: 0 });
+      }
       continue;
     }
     const hasPos = isRoutePoint(it) && (it.x !== 0 || it.y !== 0);
@@ -195,6 +223,7 @@ export function missionPath(items: MissionItem[], homeAmsl: number | null, groun
     let amsl: number | null;
     let agl: number | null;
     if (isLanding(it)) {
+      if (last && levelLanding(it, flight.level)) out.push({ seq: i, lat, lon, amsl: last.amsl, agl: last.amsl !== null && g !== null ? last.amsl - g : last.agl });
       amsl = g;
       agl = 0;
     } else if (keepsHeight(it)) {
@@ -222,11 +251,13 @@ export function missionPath(items: MissionItem[], homeAmsl: number | null, groun
     const from = out.filter((p) => p.seq === j.from).at(-1)!;
     const to = { ...out.find((p) => p.seq === j.to)! };
     // Flown to at the height before it: the height this leg starts at.
-    if (keepsHeight(items[j.to])) {
+    const level = keepsHeight(items[j.to]) || levelLanding(items[j.to], flight.level);
+    if (level) {
       to.agl = to.agl === null || to.amsl === null || from.amsl === null ? null : to.agl + from.amsl - to.amsl;
       to.amsl = from.amsl;
     }
-    return [{ ...from, seq: j.row, start: true }, { ...to, seq: j.row }];
+    const down = level && isLanding(items[j.to]) ? [{ ...out.filter((p) => p.seq === j.to).at(-1)!, seq: j.row }] : [];
+    return [{ ...from, seq: j.row, start: true }, { ...to, seq: j.row }, ...down];
   });
   return [...out, ...jumps];
 }

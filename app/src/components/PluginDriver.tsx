@@ -29,7 +29,12 @@ function stateText(t: TFunction, st: DriverStatus): string {
   }
 }
 
-export function PluginDriver({ m, installed }: { m: Manifest; installed: boolean }) {
+/** One state per driver: a port typed for one never shows on the page of the next. */
+export function PluginDriver(p: { m: Manifest; installed: boolean }) {
+  return <Driver key={p.m.id} {...p} />;
+}
+
+function Driver({ m, installed }: { m: Manifest; installed: boolean }) {
   const { t } = useTranslation();
   const def = m.driver;
   const st = useDrivers((s) => s.status[m.id]) ?? emptyStatus(m.id);

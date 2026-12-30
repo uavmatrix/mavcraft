@@ -90,6 +90,12 @@ export function withCommand(it: MissionItem, command: number, fallbackPos?: { la
   const hasAlt = def ? def.pos || !!def.alt : true;
   if (!hasPos && !hasAlt) return { ...next, frame: FRAME_MISSION, x: def?.p5?.def ?? 0, y: 0, z: 0 };
   if (next.frame === FRAME_MISSION) next.frame = FRAME_RELATIVE;
+  // A landing's height is where the ground is, not a height to fly at: a plane flares and cuts
+  // the motor that far up. On the ground at home's level, like the landing tool. INAV flies to it first.
+  if (isLanding(next) && !isLanding(it) && firmware !== "inav") {
+    next.z = 0;
+    if (!RELATIVE_FRAMES.includes(next.frame)) next.frame = FRAME_RELATIVE;
+  }
   // A frame this vehicle can't use (terrain on INAV) becomes relative to home.
   if (firmware) next.frame = defaultFrameFor(next.frame, firmware);
   if (!hasPos) return { ...next, x: 0, y: 0 };
@@ -101,6 +107,16 @@ export function withCommand(it: MissionItem, command: number, fallbackPos?: { la
     next.y = fallbackPos.lon;
   }
   return next;
+}
+
+/** Row `i` turned into another command. A landing's height is the ground's, so one turned into a
+ *  place to fly to gets the height of the row before it (in that row's frame), else `alt`. */
+export function changeCommand(items: MissionItem[], i: number, command: number, alt: number, fallbackPos?: { lat: number; lon: number }, firmware?: string | null): MissionItem {
+  const it = items[i];
+  const next = withCommand(it, command, fallbackPos, firmware);
+  if (!isLanding(it) || isLanding(next) || !usesAlt(next) || firmware === "inav") return next;
+  const like = heightRow(items, i - 1);
+  return like === null ? { ...next, z: alt } : { ...next, z: items[like].z, frame: items[like].frame };
 }
 
 /** Total horizontal path length in metres, home first. A camera target (ROI) is not flown to. */

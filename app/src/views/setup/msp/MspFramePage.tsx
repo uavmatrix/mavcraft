@@ -10,9 +10,11 @@ import { Plus, Save, Trash2, Undo2 } from "lucide-react";
 import { core, type MspMixer, type MspMotorRule, type MspSetting } from "../../../lib/core";
 import { errorText } from "../../../lib/actions";
 import { isReversed, mixerSettingNames, motorSpots, parseWeight, sameRules, spin } from "../../../lib/mspMixer";
+import { noteMspRestart } from "../../../lib/mspRestart";
 import { useApp, useVehicle } from "../../../lib/store";
 import { SectionTitle } from "../../../components/ParamControls";
 import { Lead } from "../common";
+import { RestartNote, useRestartWaits } from "./RestartNote";
 
 type Msg = { ok: boolean; text: string } | null;
 type Edit = { settings: Record<string, string | null>; rules: MspMotorRule[]; bfMode: number | null };
@@ -31,7 +33,7 @@ export function MspFramePage() {
   const [busy, setBusy] = useState(false);
   // A save that failed part way: changes may be in the board's memory only.
   const [pending, setPending] = useState(false);
-  const [restart, setRestart] = useState(false);
+  const waits = useRestartWaits("frame");
   // Weight boxes holding text that isn't a weight ("motor:axis"): Save waits.
   const [bad, setBad] = useState<Set<string>>(new Set());
   // Bumped when rows are replaced or removed: the boxes start again from the values.
@@ -98,6 +100,7 @@ export function MspFramePage() {
     });
 
   const save = async () => {
+    const sysid = useApp.getState().t?.sysid;
     setBusy(true);
     setMsg(null);
     const want = edit;
@@ -112,7 +115,7 @@ export function MspFramePage() {
       setPending(false);
       const got = toEdit(back);
       const kept = sent.every((n) => got.settings[n] === want.settings[n]);
-      setRestart(true);
+      if (sysid !== undefined) noteMspRestart(sysid, "frame");
       setMsg(kept ? { ok: true, text: t("setup.msp.frame.saved") } : { ok: false, text: t("setup.msp.frame.notKept") });
     } catch (e) {
       const err = errorText(e);
@@ -135,7 +138,7 @@ export function MspFramePage() {
       <Lead>{t(bf ? "setup.msp.frame.leadBf" : "setup.msp.frame.leadInav")}</Lead>
       <div className="px-3 pb-2 flex items-center gap-3 text-[11px] text-dim">
         <span className="flex-1">{t("setup.msp.frame.note")}</span>
-        {armed && <span className="text-warn">{t("setup.msp.rx.armedNoEdit")}</span>}
+        {armed && <span className="text-warn">{t("setup.disarmFirst")}</span>}
         <button className="btn h-7 px-3" disabled={!(dirty || bad.size > 0) || busy} onClick={() => (setMsg(null), setRows(from.rules), setEdit(from))}>
           <Undo2 size={13} /> {t("setup.msp.ports.undo")}
         </button>
@@ -143,8 +146,9 @@ export function MspFramePage() {
           <Save size={13} /> {t("setup.msp.ports.save")}
         </button>
       </div>
-      {msg && <p className={`px-3 pb-2 text-[11px] ${msg.ok ? "text-ok" : "text-bad"}`}>{msg.text}</p>}
-      {restart && <p className="px-3 pb-2 text-[11px] text-warn">{t("setup.msp.frame.restart")}</p>}
+      {/* "Saved, restart it" goes once it has restarted. */}
+      {msg && (waits || !msg.ok) && <p className={`px-3 pb-2 text-[11px] ${msg.ok ? "text-ok" : "text-bad"}`}>{msg.text}</p>}
+      <RestartNote page="frame" text={t("setup.msp.frame.restart")} />
 
       <SectionTitle>
         {t("setup.msp.frame.frame")}

@@ -6174,7 +6174,7 @@
     "rates": "Emelkedés / süllyedés",
     "defaults": "Alapértékek",
     "ratesVehicle": "A jármű paramétereiből.",
-    "ratesDefault": "Alapértelmezett multikopter-értékek: csatlakoztass járművet a sajátjuk használatához.",
+    "ratesDefault": "Alapértelmezett értékek: csatlakoztass járművet a sajátjuk használatához.",
     "useVehicleSpeed": "Jármű sebességének használata ({{speed}})",
     "useVehicleSpeedHint": "A tervezett sebességet a jármű utazósebesség-paraméteréhez állítja.",
     "terrainGuessed": "A terep-keret magasságaihoz még nincs domborzati adat: otthon feletti magasságként számítjuk őket."

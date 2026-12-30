@@ -6140,7 +6140,7 @@
     "rates": "爬升 / 下降速率",
     "defaults": "預設值",
     "ratesVehicle": "來自飛行器的參數。",
-    "ratesDefault": "預設多旋翼速率：連線飛行器即可使用其自身數值。",
+    "ratesDefault": "預設速率：連線飛行器即可使用其自身數值。",
     "useVehicleSpeed": "使用飛行器速度（{{speed}}）",
     "useVehicleSpeedHint": "將規劃速度設為飛行器的巡航速度參數。",
     "terrainGuessed": "地形坐標系高度尚無高程資料：暫以起飛點高度計算。"

@@ -267,6 +267,11 @@ export function setVehicleMeta(sysid: number, p: { name?: string; color?: string
   s.setSettings({ vehicleMeta: next });
 }
 
+/** What the "Name and colour" dialog saves: the name, and the colour only when one was picked. */
+export function nameVehicle(sysid: number, name: string, picked?: string) {
+  setVehicleMeta(sysid, { name: name.trim() || undefined, ...(picked ? { color: picked } : {}) });
+}
+
 /** The drone on this link got a new MAVLink id: its name, colour and icon size go with it. */
 export function moveVehicleMeta(sysid: number, link: string, to: number) {
   const s = useApp.getState();
@@ -324,6 +329,18 @@ export function useFleetShown() {
   const one = useFleet((f) => f.vehicles.length >= 1);
   const ground = useFollow((s) => s.o.ground.state !== "off" || s.o.trackers.length > 0);
   return fleet || (one && ground);
+}
+
+/** The open link the shown vehicle is heard on, else the first link: with several open, that one can be another vehicle's. */
+export const vehicleLinkOf = (sysid: number | undefined, f: Pick<FleetStore, "vehicles" | "links">, first: string | null): string | null => {
+  const own = f.vehicles.find((v) => v.sysid === sysid)?.link;
+  return own && f.links.includes(own) ? own : first;
+};
+
+export function useVehicleLink(): string | null {
+  const sysid = useApp((s) => s.t?.sysid);
+  const first = useApp((s) => s.linkUrl);
+  return useFleet((f) => vehicleLinkOf(sysid, f, first));
 }
 
 // ------------------------------------------------------------------ selection and groups
@@ -593,8 +610,15 @@ export const stillOrbits = (v: FleetVehicle | undefined, o: ActiveOrbit) => !!v 
 
 /** Send a planned command; opens the progress view unless `quiet` (a toast reports it; "answer": one that always shows). True once it was sent. */
 export async function runPlan(plan: Plan, quiet: boolean | "answer" = false): Promise<boolean> {
-  const targets = plan.rows.filter((r) => r.impact).map((r) => r.sysid);
-  if (targets.length === 0) return false;
+  return (await startPlan(plan, quiet)) !== null;
+}
+
+const goingOf = (plan: Plan) => plan.rows.filter((r) => r.impact).map((r) => r.sysid);
+
+/** Starts the plan's job: its number, or null when nothing was sent. */
+async function startPlan(plan: Plan, quiet: boolean | "answer"): Promise<number | null> {
+  const targets = goingOf(plan);
+  if (targets.length === 0) return null;
   try {
     const id = await core.fleetRun(plan.action, targets, plan.gap || undefined);
     registerJob(id, plan.kind, jobLabel(plan.action), targets, plan.action, undefined, quiet === "answer");
@@ -606,10 +630,10 @@ export async function runPlan(plan: Plan, quiet: boolean | "answer" = false): Pr
       if (!r.impact && r.skip) job.rows[r.sysid] = { sysid: r.sysid, state: "skipped", text: r.skip, notes: [], attempt: 0, started: Date.now(), ended: Date.now() };
     }
     useFleet.getState().set({ dialog: quiet ? useFleet.getState().dialog : { kind: "job", id }, jobs: { ...useFleet.getState().jobs } });
-    return true;
+    return id;
   } catch (e) {
     useApp.getState().toast("error", errorText(e));
-    return false;
+    return null;
   }
 }
 
@@ -804,6 +828,22 @@ const ENDED: RowState[] = ["done", "skipped", "failed"];
 export async function runQuiet(kind: Job["kind"], action: FleetAction, targets: number[], timeoutMs = 60_000): Promise<Record<number, RowState>> {
   const id = await core.fleetRun(action, targets);
   registerJob(id, kind, jobLabel(action), targets, action);
+  return jobEnd(id, targets, timeoutMs);
+}
+
+/**
+ * Run a plan without opening the job dialog: the vehicles that took it, once
+ * all have answered. What went wrong is shown as for any fleet job.
+ */
+export async function runPlanQuiet(plan: Plan, timeoutMs = 60_000): Promise<number[]> {
+  const id = await startPlan(plan, true);
+  if (id === null) return [];
+  const r = await jobEnd(id, goingOf(plan), timeoutMs);
+  return goingOf(plan).filter((s) => r[s] === "done");
+}
+
+/** How a registered job ended for each vehicle; one that hasn't by then counts as failed. */
+function jobEnd(id: number, targets: number[], timeoutMs: number): Promise<Record<number, RowState>> {
   return new Promise((resolve) => {
     const result = () => {
       const job = useFleet.getState().jobs[id];

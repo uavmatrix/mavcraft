@@ -6297,7 +6297,7 @@
     "rates": "Wznoszenie / opadanie",
     "defaults": "Domyślne",
     "ratesVehicle": "Z parametrów pojazdu.",
-    "ratesDefault": "Domyślne prędkości wielowirnika: połącz pojazd, aby użyć jego własnych.",
+    "ratesDefault": "Domyślne prędkości: połącz pojazd, aby użyć jego własnych.",
     "useVehicleSpeed": "Użyj prędkości pojazdu ({{speed}})",
     "useVehicleSpeedHint": "Ustaw prędkość planu na parametr prędkości przelotowej pojazdu.",
     "terrainGuessed": "Brak danych wysokości dla wysokości w układzie terenu: liczone są jako wysokości nad domem.",

@@ -6175,7 +6175,7 @@
     "rates": "Stijging / daling",
     "defaults": "Standaardwaarden",
     "ratesVehicle": "Uit de parameters van het voertuig.",
-    "ratesDefault": "Standaard copter-snelheden: verbind een voertuig om de eigen waarden te gebruiken.",
+    "ratesDefault": "Standaardsnelheden: verbind een voertuig om de eigen waarden te gebruiken.",
     "useVehicleSpeed": "Voertuigsnelheid gebruiken ({{speed}})",
     "useVehicleSpeedHint": "Zet de plansnelheid op de kruissnelheidparameter van het voertuig.",
     "terrainGuessed": "Nog geen hoogtedata voor de hoogten in terreinframe: ze tellen mee als hoogten boven thuis."

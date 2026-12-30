@@ -6145,7 +6145,7 @@
     "rates": "Tốc độ leo / hạ",
     "defaults": "Mặc định",
     "ratesVehicle": "Lấy từ tham số của phương tiện.",
-    "ratesDefault": "Tốc độ mặc định của copter: kết nối phương tiện để dùng số của nó.",
+    "ratesDefault": "Tốc độ mặc định: kết nối phương tiện để dùng số của nó.",
     "useVehicleSpeed": "Dùng tốc độ của phương tiện ({{speed}})",
     "useVehicleSpeedHint": "Đặt tốc độ kế hoạch bằng tham số tốc độ bay ngang của phương tiện.",
     "terrainGuessed": "Chưa có dữ liệu độ cao địa hình cho các độ cao theo khung địa hình: chúng được tính như độ cao so với nhà."

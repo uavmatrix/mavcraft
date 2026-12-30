@@ -98,6 +98,7 @@ import { buttonCtx, buttonOn, condText, kindName, lastPress, onRunning, runningS
 import { MAX_RULES, OP_SIGN, SOURCE_KINDS, fromSample, fromShown, newCond, opsFor, shownUnit, sourceIndex, sourceKind, toShown, type Cond, type SourceKind } from "../lib/buttonRules";
 import { CONFIRM_WINDOW_MS, confirmPress } from "../lib/confirmTwice";
 import { FieldPicker } from "./FieldPicker";
+import { alsoOnKey, groupOf, useFlightBar } from "../lib/flightBar";
 import { closeFromOutside } from "../lib/closeFromOutside";
 import { renameTemplate } from "../lib/panelTemplates";
 import { usePanelRequest } from "../lib/panelRequest";
@@ -1158,15 +1159,12 @@ function KeyInput({ b, onChange }: { b: ActionButton; onChange: (key: string | u
   const { t } = useTranslation();
   const [listening, setListening] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
-  // Other buttons on any panel with the same key: both would fire.
+  // Other buttons on any panel or in Flight controls with the same key: both would fire.
+  const layouts = useFlightBar((p) => p.layouts);
   const clash = useApp((s) =>
-    b.key
-      ? s.settings.gadgets
-          .flatMap((g) => g.buttons ?? [])
-          .filter((x) => x.id !== b.id && x.key === b.key)
-          .map((x) => buttonLabel(t, x))
-          .join(", ")
-      : "",
+    alsoOnKey(b, s.settings.gadgets, layouts, groupOf(s.profile))
+      .map((x) => buttonLabel(t, x))
+      .join(", "),
   );
   return (
     <span className="grid gap-1">

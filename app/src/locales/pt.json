@@ -6236,7 +6236,7 @@
     "rates": "Subida / descida",
     "defaults": "Padrões",
     "ratesVehicle": "A partir dos parâmetros do veículo.",
-    "ratesDefault": "Taxas padrão de multirrotor: conecte um veículo para usar as próprias.",
+    "ratesDefault": "Taxas padrão: conecte um veículo para usar as próprias.",
     "useVehicleSpeed": "Usar velocidade do veículo ({{speed}})",
     "useVehicleSpeedHint": "Ajusta a velocidade do plano para o parâmetro de velocidade de cruzeiro do veículo.",
     "terrainGuessed": "Ainda não há dados de elevação para as alturas em referencial de terreno: elas são contadas como alturas sobre home.",

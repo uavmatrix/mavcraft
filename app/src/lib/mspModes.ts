@@ -6,8 +6,14 @@ import type { MspModeRange, MspModeSetup } from "./core";
 export const RANGE_MIN = 900;
 export const RANGE_MAX = 2100;
 export const RANGE_STEP = 25;
-/** AUX channels offered: AUX 1-12 (channels 5-16), which both firmwares take. */
-export const AUX_COUNT = 12;
+/** AUX channels offered: AUX 1-14 (channels 5-18), all that Betaflight takes and all whose live value MavCraft gets. INAV takes up to AUX 30. */
+export const AUX_COUNT = 14;
+
+/** The AUX channels a range can pick from (0 = AUX 1), with the one it already uses when that is a higher one, so a range set elsewhere shows its own channel. */
+export function auxChoices(current: number): number[] {
+  const all = Array.from({ length: AUX_COUNT }, (_, i) => i);
+  return current < AUX_COUNT ? all : [...all, current];
+}
 
 export const UNUSED: MspModeRange = { mode: 0, aux: 0, start_us: RANGE_MIN, end_us: RANGE_MIN, linked: null };
 

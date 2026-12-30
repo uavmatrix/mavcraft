@@ -6145,7 +6145,7 @@
     "rates": "Naik / turun",
     "defaults": "Bawaan",
     "ratesVehicle": "Dari parameter wahana.",
-    "ratesDefault": "Kecepatan naik/turun copter bawaan: hubungkan wahana untuk memakai nilainya sendiri.",
+    "ratesDefault": "Kecepatan naik/turun bawaan: hubungkan wahana untuk memakai nilainya sendiri.",
     "useVehicleSpeed": "Pakai kecepatan wahana ({{speed}})",
     "useVehicleSpeedHint": "Atur kecepatan rencana sesuai parameter kecepatan jelajah wahana.",
     "terrainGuessed": "Belum ada data elevasi untuk ketinggian berbasis terrain: dihitung sebagai ketinggian di atas home."

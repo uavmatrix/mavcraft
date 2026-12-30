@@ -6174,7 +6174,7 @@
     "rates": "Climb / descent",
     "defaults": "Defaults",
     "ratesVehicle": "From the vehicle's parameters.",
-    "ratesDefault": "Default copter rates: connect a vehicle to use its own.",
+    "ratesDefault": "Default rates: connect a vehicle to use its own.",
     "useVehicleSpeed": "Use vehicle speed ({{speed}})",
     "useVehicleSpeedHint": "Set the plan speed to the vehicle's cruise speed parameter.",
     "terrainGuessed": "No elevation data for the terrain-frame heights yet: they are counted as heights over home."

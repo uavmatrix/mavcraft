@@ -8,6 +8,7 @@ import { useApp, live } from "../../lib/store";
 import { inTauri, isCoreError, type MissionItem, type Opened, type PlanFence, type RallyPoint } from "../../lib/core";
 import { rallyForFile } from "../../lib/geofenceImport";
 import { errorText } from "../../lib/actions";
+import { showsFolders } from "../../lib/device";
 import { tools } from "../../lib/tools";
 import { fmtDist, useUnits } from "../../lib/units";
 import { useLogbook, startLogbook } from "../../lib/logbook";
@@ -231,11 +232,11 @@ export function MissionLibraryPanel({ plan, onOpen }: { plan: () => PlanNow; onO
                     </div>
                     {sure === `open:${m.path}` && <div className="text-warn text-[10.5px]">{t("missionLibrary.replacePlan")}</div>}
                   </button>
-                  <button className="btn btn-ghost h-6 w-6 p-0 opacity-0 group-hover:opacity-100 focus:opacity-100" title={t("missionLibrary.rename")} aria-label={t("missionLibrary.rename")} onClick={() => setEditing(m.path)}>
+                  <button className="btn btn-ghost h-6 w-6 p-0 opacity-0 group-hover:opacity-100 focus:opacity-100 pointer-coarse:opacity-100" title={t("missionLibrary.rename")} aria-label={t("missionLibrary.rename")} onClick={() => setEditing(m.path)}>
                     <Pencil size={12} />
                   </button>
                   <button
-                    className={`btn btn-ghost h-6 p-0 ${sure === `del:${m.path}` ? "px-1.5 text-bad" : "w-6 opacity-0 group-hover:opacity-100 focus:opacity-100 text-dim"}`}
+                    className={`btn btn-ghost h-6 p-0 ${sure === `del:${m.path}` ? "px-1.5 text-bad" : "w-6 opacity-0 group-hover:opacity-100 focus:opacity-100 pointer-coarse:opacity-100 text-dim"}`}
                     title={t("missionLibrary.delete")}
                     aria-label={t("missionLibrary.delete")}
                     onClick={() => void remove(m)}
@@ -255,9 +256,11 @@ export function MissionLibraryPanel({ plan, onOpen }: { plan: () => PlanNow; onO
           <span className="flex-1 truncate" title={lib.root}>
             {t("missionLibrary.count", { count: total })}
           </span>
-          <button className="btn btn-ghost h-6 px-1.5" onClick={() => void tools.reveal(lib.root)} title={lib.root}>
-            <FolderOpen size={12} /> {t("missionLibrary.openFolder")}
-          </button>
+          {showsFolders && (
+            <button className="btn btn-ghost h-6 px-1.5" onClick={() => void tools.reveal(lib.root)} title={lib.root}>
+              <FolderOpen size={12} /> {t("missionLibrary.openFolder")}
+            </button>
+          )}
         </div>
       )}
     </Card>

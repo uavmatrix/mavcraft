@@ -11,10 +11,12 @@ import { distanceM } from "./geo";
 import { CMD, ignoresAltitude, isLanding, isNavWithPosition, isRoutePoint, jumpLegs, keepsHeight, returnLeg } from "./mission";
 import { withVehicleHome } from "./homeItem";
 import { vehicleSpeeds } from "./missionStats";
-import { paramValue, type Params } from "./paramNames";
+import { paramValue } from "./paramNames";
+import { rallyOverHome, rallyUnsent, returnHeight, returnToKey, returnToRule, type ReturnTo } from "./returnTo";
+import { useGeo } from "./geofence";
 import { definePrefs } from "./prefs";
 import { useApp } from "./store";
-import { currentVehicle, useSurveyPrefs } from "./surveyState";
+import { currentVehicle, planVehicle, useSurveyPrefs, type FlownBy } from "./surveyState";
 
 export type ProfileFrame = "amsl" | "rel" | "agl";
 
@@ -170,8 +172,8 @@ export interface Profile {
   warnings: { seq: number; clearance: number; d: number }[];
   /** The legs flown by jumps, and the flight home after a Return row, each a profile of its own: they are not on the route, so not on its chart. Their `d` go on after its end. */
   jumps?: Profile[];
-  /** This profile is the flight home after a Return row, which ends over home at the row's number. `lift`: metres the vehicle climbs to its return height before it sets off. */
-  ret?: { lift: number };
+  /** This profile is the flight home after a Return row, which ends over home (or a rally point) at the row's number. `lift`: metres the vehicle climbs to its return height before it sets off. */
+  ret?: { lift: number; /** The way home flown only while the plan's rally points are not on the vehicle: checked, not drawn. */ unsent?: true };
 }
 
 /**
@@ -185,41 +187,38 @@ export interface Profile {
 export interface ReturnFlight {
   alt: number | null;
   slope: boolean;
+  /** `alt` counts from the place it returns to, not from home (PX4 over a rally point). */
+  over?: boolean;
+  /** The rally point it returns to instead of home, if any. */
+  to?: ReturnTo;
+  /** The rally points are not written to the vehicle: until they are it flies home, which is checked too. */
+  unsent?: boolean;
 }
 
-/** What returnFlight reads of the app's state: the vehicle and its parameters. */
-export interface FlownBy {
-  vehicleSeen: boolean;
-  params: Params;
-  t: { firmware?: string | null; class?: string | null } | null | undefined;
-  profile: { kind: { vtol: string } } | null | undefined;
-}
-
-/** As a copter with ArduPilot's defaults does it: what Plan takes the vehicle for while none is connected. */
-export const COPTER_RETURN: ReturnFlight = { alt: 15, slope: false };
-
-/** The connected vehicle's way home, from its own parameters as mission stats read them. Null: its heights are not checked (a rover or boat). */
-export function returnFlight(s: FlownBy = useApp.getState()): ReturnFlight | null {
-  if (!s.vehicleSeen) return COPTER_RETURN;
-  const [firmware, cls] = [s.t?.firmware, s.t?.class];
+/** The way home of the connected vehicle from its own parameters, else of the one picked to plan for (planVehicle). Null: its heights are not checked (a rover or boat). */
+export function returnFlight(s: FlownBy = useApp.getState(), rally = useGeo.getState().rally): ReturnFlight | null {
+  const v = planVehicle(s);
+  const { firmware, class: cls, vtol, params } = v;
   if (ignoresAltitude(firmware, cls)) return null;
   const ardu = firmware === "ardupilot";
   // A QuadPlane comes home as a plane (its RTL altitude, not Q_RTL_ALT), whatever it does once there.
-  const m = vehicleSpeeds(s.params, firmware, cls, !(ardu && cls === "plane") && s.profile?.kind.vtol === "yes").model;
+  const m = vehicleSpeeds(params, firmware, cls, !(ardu && cls === "plane") && vtol).model;
   // ArduCopter's RTL_ALT 0 is "at the height it has", which mission stats read as the default.
-  const own = ardu && cls === "copter" ? paramValue(s.params, "RTL_ALT", firmware) : undefined;
-  return { alt: own !== undefined && own <= 0 ? null : m.rtlAlt, slope: m.fixedWing && ardu };
+  const own = ardu && cls === "copter" ? paramValue(params, "RTL_ALT", firmware) : undefined;
+  return { alt: own !== undefined && own <= 0 ? null : m.rtlAlt, slope: m.fixedWing && ardu, ...(rally.length ? { over: !ardu, to: returnToRule(rally, v), unsent: rallyUnsent() } : {}) };
 }
 
 /** The same as text, with how it flies to a landing, to check the ground again when the vehicle, its return height or the vehicle planned for changes. */
 export const returnFlightKey = (s?: FlownBy): string => {
   const r = returnFlight(s);
-  return `${r ? `${r.alt},${r.slope}` : ""}|${landsLevel()}`;
+  return `${r ? `${r.alt},${r.slope}` : ""}|${landsLevel()}|${returnToKey()}`;
 };
 
 /** returnFlightKey for a component: it also follows the vehicle picked to plan for while none is connected. */
 export function useFlightKey(): string {
   useSurveyPrefs((p) => p.planFor);
+  useGeo((g) => g.rally);
+  useGeo((g) => g.rallyDirty);
   return useApp(returnFlightKey);
 }
 
@@ -377,18 +376,25 @@ export async function computeProfile(
   const r = ret && v[0].seq === 0 ? returnLeg(items, v.map((x) => x.seq)) : null;
   const a = r ? v.findIndex((x) => x.seq === r.from) : -1;
   const start = a < 0 ? null : p.vertices[a].amsl;
-  const len = a < 0 ? 0 : distanceM(v[a].lat, v[a].lon, v[0].lat, v[0].lon);
-  if (r && ret && start !== null && p.homeGround !== null && len >= 1) {
-    const floor = ret.alt === null ? null : p.homeGround + ret.alt;
+  const rally = a < 0 ? null : (ret?.to?.(v[a], v[0]) ?? null);
+  for (const to of rally && ret?.unsent ? [rally, null] : [rally]) {
+    if (!r || !ret || start === null || p.homeGround === null) break;
+    const dest = to ?? v[0];
+    const len = distanceM(v[a].lat, v[a].lon, dest.lat, dest.lon);
+    if (len < 1) continue;
+    const under = to ? await elev(to.lat, to.lon).catch(() => null) : vertexGround[0];
+    const back = returnHeight(ret, to && rallyOverHome(to, under, p.homeGround));
+    const floor = back === null ? null : p.homeGround + back;
     const slope = ret.slope && floor !== null;
     // Level: at the height it has, or at its return height when that is higher.
     const at = slope ? start : Math.max(start, floor ?? start);
     const from: Vertex = { ...v[a], z: at, frame: 0, d: end + 1 };
-    const over = { seq: r.row, lat: v[0].lat, lon: v[0].lon, frame: 0, d: from.d + len, land: false };
-    const to: Vertex = slope ? { ...over, z: floor! } : { ...over, z: at, holds: true };
-    const s = sampleRoute([from, to], stepFor(len));
+    const over = { seq: r.row, lat: dest.lat, lon: dest.lon, frame: 0, d: from.d + len, land: false };
+    const last: Vertex = slope ? { ...over, z: floor! } : { ...over, z: at, holds: true };
+    const s = sampleRoute([from, last], stepFor(len));
     const g = await Promise.all(s.map((x) => elev(x.lat, x.lon).catch(() => null)));
-    jumps.push({ ...buildProfile([from, to], s, g, [vertexGround[a], vertexGround[0]], minClearance, [], p.homeGround), ret: { lift: at - start } });
+    jumps.push({ ...buildProfile([from, last], s, g, [vertexGround[a], under], minClearance, [], p.homeGround), ret: { lift: at - start, ...(rally && !to ? { unsent: true } : {}) } });
+    end = last.d;
   }
   return jumps.length ? { ...p, jumps } : p;
 }

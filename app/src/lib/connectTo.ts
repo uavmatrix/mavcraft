@@ -3,7 +3,7 @@ import { makeActive, useFleet } from "./fleet";
 import { run, rememberLink } from "./actions";
 import { guardLinkChange } from "./safety";
 import { useApp } from "./store";
-import { closeIfRemoved, forgetOpenLinks } from "./savedFleets";
+import { closeIfRemoved, forgetOpenLinks, openTogether } from "./savedFleets";
 
 /** "cancelled": the user disconnected or picked another link while this one was opening, and that counts. */
 const quietIfCancelled = (e: unknown) => (isCoreError(e) && e.code === "cancelled" ? undefined : Promise.reject(e));
@@ -32,13 +32,28 @@ export async function connectTo(url: string, sysid?: number) {
   });
 }
 
+/**
+ * Close every open link and open it again, for settings that count from the
+ * next connect (signing). The drone in use stays the one in use.
+ */
+export async function reconnect() {
+  const { links, vehicles } = useFleet.getState();
+  const own = vehicles.find((v) => v.active);
+  const first = own && links.includes(own.link) ? own.link : (links[0] ?? useApp.getState().linkUrl);
+  if (!first) return;
+  if (links.length < 2) return connectTo(first, own?.sysid);
+  stopWaiting();
+  await openTogether([first, ...links.filter((u) => u !== first)], true);
+  if (own?.link === first) stopWaiting = whenHeard(first, own.sysid);
+}
+
 const WAIT_MS = 60_000;
 let stopWaiting = () => {};
 
 /**
- * Several drones can share one link, and the first one heard becomes the one in
- * use: switch to `sysid` when it is heard there. Not once the user picked
- * another drone or link in the meantime.
+ * The first drone heard becomes the one in use, and several can share a link or
+ * open together: switch to `sysid` when it is heard on `url`. Not once the user
+ * picked another drone or link in the meantime.
  */
 function whenHeard(url: string, sysid: number): () => void {
   let first: number | null = null;
@@ -47,11 +62,11 @@ function whenHeard(url: string, sysid: number): () => void {
     // The address comes a moment after the connect; another one after that is another link.
     if (useApp.getState().linkUrl === url) open = true;
     else if (open) return stop();
-    const vehicles = useFleet.getState().vehicles.filter((v) => v.link === url);
+    const { vehicles } = useFleet.getState();
     const active = vehicles.find((v) => v.active)?.sysid ?? null;
     if (active === sysid || (first !== null && active !== null && active !== first)) return stop();
     first ??= active;
-    if (active === null || !vehicles.some((v) => v.sysid === sysid)) return;
+    if (active === null || !vehicles.some((v) => v.sysid === sysid && v.link === url)) return;
     stop();
     void makeActive(sysid);
   };

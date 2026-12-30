@@ -6235,7 +6235,7 @@
     "rates": "Urcare / coborâre",
     "defaults": "Implicite",
     "ratesVehicle": "Din parametrii vehiculului.",
-    "ratesDefault": "Viteze implicite pentru multicopter: conectează un vehicul pentru a folosi ale lui.",
+    "ratesDefault": "Viteze implicite: conectează un vehicul pentru a folosi ale lui.",
     "useVehicleSpeed": "Folosește viteza vehiculului ({{speed}})",
     "useVehicleSpeedHint": "Setează viteza planului la parametrul de viteză de croazieră al vehiculului.",
     "terrainGuessed": "Încă nu există date de altitudine pentru înălțimile în cadrul terenului: sunt numărate ca înălțimi față de punctul de start.",

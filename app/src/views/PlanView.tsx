@@ -20,7 +20,7 @@ import { PlanSyncChip } from "../components/plan/PlanSyncChip";
 import { flyPlanInSim } from "../lib/sitl";
 import { fmtDistance } from "../lib/geo";
 import { fieldText, fmtNum, fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
-import { bulkValues, CMD, fmtDuration, heightRow, ignoresAltitude, legs, missingPosition, missingTakeoff, movedTo, moveRows, newWaypointAlt, px4MissionNeeds, renumber, surfaceAlt, usesAlt, waypointAfter, withCommand, withTakeoff } from "../lib/mission";
+import { bulkValues, changeCommand, CMD, fmtDuration, heightRow, legs, missingPosition, missingTakeoff, movedTo, moveRows, newWaypointAlt, px4MissionNeeds, renumber, surfaceAlt, usesAlt, waypointAfter, withTakeoff } from "../lib/mission";
 import { insertRow, prevPos, removeRows, withCommandRow, withTakeoffRow } from "../lib/missionEdit";
 import { CATEGORIES, FRAMES, commandDef, commandsFor, defaultFrameFor, framesFor, paramField } from "../lib/missionCommands";
 import { useFieldKeys } from "../lib/fieldKeys";
@@ -38,7 +38,7 @@ import { rallyForFile, replacesGeo } from "../lib/geofenceImport";
 import "../lib/surveyImport";
 import { deletePickedGeo, openGeoItems, placedZones, useGeo } from "../lib/geofence";
 import { planExtent } from "../lib/planExtent";
-import { useSurvey } from "../lib/surveyState";
+import { usePlanVehicle, useSurfaceVehicle, useSurvey } from "../lib/surveyState";
 import { useLanding } from "../lib/landingState";
 import { useDelivery } from "../lib/deliveryState";
 import { GeoList, GeoToolbar, LayerSwitch } from "../components/plan/GeoPanel";
@@ -395,14 +395,14 @@ export function PlanView() {
     update(withCommandRow(b, at, command, planCenter()), [at]);
   };
 
-  const vtol = s.profile?.kind.vtol === "yes";
-  // Climb and descent rates for the ETA column: the vehicle's own when one is connected.
+  // Climb and descent rates for the ETA column: the vehicle's own when one is connected, else of the one picked to plan for.
+  const flown = usePlanVehicle();
   const rates = useMemo(() => {
-    const m = vehicleSpeeds(s.vehicleSeen ? s.params : {}, s.vehicleSeen ? firmware : "ardupilot", s.vehicleSeen ? vehicleClass : "copter", s.vehicleSeen && vtol).model;
+    const m = vehicleSpeeds(flown.params, flown.firmware, flown.class, flown.vtol).model;
     return { up: m.up, down: m.down };
-  }, [s.vehicleSeen, s.params, firmware, vehicleClass, vtol]);
+  }, [flown]);
   // A rover or boat ignores waypoint altitude: no gradient, no climb time, no default height to pick.
-  const surface = ignoresAltitude(firmware, vehicleClass);
+  const surface = useSurfaceVehicle();
   // The first leg starts at the home the home row shows.
   const vHome = useVehicleHomeKey();
   const L = useMemo(() => legs(withVehicleHome(items), s.settings.planSpeed, rates, surface), [items, vHome, s.settings.planSpeed, rates, surface]);
@@ -548,7 +548,8 @@ export function PlanView() {
     setSel(withWholeBlocks([i], blocks));
     s.set({ selectedWp: i });
   };
-  const command = (i: number, c: number) => update(items.map((x, j) => (j === i ? withCommand(x, c, prevPos(items, i) ?? planCenter(), firmware) : x)));
+  const wpAlt = newWaypointAlt(s.settings.defaultWpAlt, firmware, vehicleClass);
+  const command = (i: number, c: number) => update(items.map((x, j) => (j === i ? changeCommand(items, i, c, wpAlt, prevPos(items, i) ?? planCenter(), firmware) : x)));
   const speedTo = (i: number, v: number) => {
     const plane = s.profile ? s.profile.commands.speed === "air" : vehicleClass === "plane";
     const r = withSpeedOn(items, i, v, plane ? 0 : 1);
@@ -1266,7 +1267,7 @@ const Row = memo(function Row({ i, it, leg, selected, act, dragging, inner = fal
   const pkeys = ["param1", "param2", "param3", "param4"] as const;
   // The leg into this row comes too close to the ground or buildings.
   // Not on a rover or boat: it drives on the ground or water, whatever the row's altitude says.
-  const surface = useApp((a) => ignoresAltitude(a.t?.firmware, a.t?.class));
+  const surface = useSurfaceVehicle();
   const low = useLowLegs((s) => (surface ? undefined : lowLegAt(s.legs, i)));
   return (
     <div
@@ -1407,6 +1408,7 @@ function HomeRow({ it, blocked, onInsert }: { it: MissionItem; blocked: boolean;
 /** Edit several rows at once: altitude, frame, command, delete. */
 function BulkBar({ items, sel, count, onApply, onDelete }: { items: MissionItem[]; sel: number[]; count: number; onApply: (next: MissionItem[]) => void; onDelete: () => void }) {
   const firmware = useApp((a) => a.t?.firmware);
+  const wpAlt = useApp((a) => newWaypointAlt(a.settings.defaultWpAlt, a.t?.firmware, a.t?.class));
   const { t } = useTranslation();
   const set = new Set(sel);
   // What the selected rows have now: their height starts from the first with one, never from home's.
@@ -1432,7 +1434,7 @@ function BulkBar({ items, sel, count, onApply, onDelete }: { items: MissionItem[
         ))}
       </select>
       <span className="text-dim ms-2">{t("plan.command")}</span>
-      <CommandSelect value={has.command} onChange={(c) => apply((it, i) => (it.command === c ? it : withCommand(it, c, prevPos(items, i) ?? planCenter(), firmware)))} className="w-44" />
+      <CommandSelect value={has.command} onChange={(c) => apply((it, i) => (it.command === c ? it : changeCommand(items, i, c, wpAlt, prevPos(items, i) ?? planCenter(), firmware)))} className="w-44" />
       <span className="flex-1" />
       <button className="btn h-6 px-2 text-bad" onClick={onDelete}>
         <Trash2 size={12} /> {t("plan.deleteSelected")}

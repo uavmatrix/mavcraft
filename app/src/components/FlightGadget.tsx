@@ -17,13 +17,13 @@ import { openPreview, useFleet } from "../lib/fleet";
 import { mapTargets } from "../lib/mapTools";
 import { useApp, type GadgetCfg } from "../lib/store";
 import { takeoffHeight } from "../lib/takeoffHeight";
-import { fmtUnit, fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
+import { fmtUnit, toDisplay, unitOf, useUnits } from "../lib/units";
 import { changeSpeed } from "../lib/speedControl";
 import { ACTION_GROUPS, HOLD_MS, newAction, newButtonId, needsRemap, pressActions, type ActionType, type Confirm } from "../lib/actionButtons";
 import { buttonOn, runningStep, whyText } from "../lib/buttonSend";
 import { cleanTitle, titleStyleOf } from "../lib/groupTitle";
 import { btnSizes, btnStyle, flightOwnH, flightRowH, ownSizeStyle } from "../lib/gadgetLook";
-import { SHOWS, entrySize, builtinConfirm, confirmable, confirmsFor, entriesFor, flightButtonConfirm, groupOf, missingBuiltins, moveEntry, newEntry, resetGroup, setEntries, showsFor, stepTo, useFlightBar, type BarEntry, type Builtin, type Group, type Show } from "../lib/flightBar";
+import { MAX_STEP, SHOWS, typedStep, entrySize, builtinConfirm, confirmable, confirmsFor, entriesFor, flightButtonConfirm, groupOf, missingBuiltins, moveEntry, newEntry, resetGroup, setEntries, showsFor, stepTo, useFlightBar, type BarEntry, type Builtin, type Group, type Show } from "../lib/flightBar";
 import { FLIGHT_STRIP, targetSpeed, type StripCtx, type StripItem } from "./FlightStrip";
 import { ButtonEditor, PanelButton, bindTo, buttonState, dangerous, describe, faceLabel, useButtonPresser, useButtonStates, useCtx } from "./ButtonPanel";
 import { Item, MenuBox, MoveItems, Sep, type MoveTo } from "./GadgetMenu";
@@ -761,6 +761,7 @@ function BuiltinEditor({ e, anchor, onChange, onRemove, onClose }: { e: BarEntry
   const steppable = b === "alt" || b === "speed";
   const unit = steppable ? unitOf(b) : "";
   const step = e.step ?? (b === "alt" ? 10 : 1);
+  const shownStep = steppable ? Math.round(toDisplay(b, step) * 10) / 10 : 0;
   return createPortal(
     <div
       ref={box}
@@ -793,11 +794,17 @@ function BuiltinEditor({ e, anchor, onChange, onRemove, onClose }: { e: BarEntry
               <input
                 className="input h-7 w-[80px] num text-end"
                 type="number"
+                min={-Math.floor(toDisplay(b, MAX_STEP))}
+                max={Math.floor(toDisplay(b, MAX_STEP))}
                 aria-label={t("flightBar.stepInput", { unit })}
-                defaultValue={Math.round(toDisplay(b, step) * 10) / 10}
+                defaultValue={shownStep}
                 onChange={(ev) => {
-                  const n = Number(ev.target.value);
-                  if (Number.isFinite(n) && n !== 0) onChange((x) => ({ ...x, step: fromDisplay(b, n) }));
+                  const n = typedStep(b, ev.target.value);
+                  if (n !== null) onChange((x) => ({ ...x, step: n }));
+                }}
+                // Left with a number the button can't keep: back to the step it has.
+                onBlur={(ev) => {
+                  if (typedStep(b, ev.target.value) === null) ev.target.value = String(shownStep);
                 }}
               />
               <span className="text-dim">{t(b === "alt" ? "flightBar.stepAltUnit" : "flightBar.stepSpeedUnit", { unit })}</span>

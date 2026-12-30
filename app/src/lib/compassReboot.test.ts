@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), Channel: class {} }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
 
-import { noteCompassCal, resetCompassCal, setCompassRebooting, stillWaiting, useCompassCalReboot, watchCompassReboots } from "./compassReboot";
+import { clearCompassCal, noteCompassCal, noteCompassOrder, resetCompassCal, setCompassRebooting, stillWaiting, useCompassCalReboot, watchCompassReboots } from "./compassReboot";
 import type { FleetVehicle } from "./core";
 import { useFleet } from "./fleet";
 import { rebootSent } from "./rebootWatch";
@@ -55,5 +55,36 @@ describe("a compass calibration waits for a reboot", () => {
     expect(useCompassCalReboot.getState().rebooting).toEqual([1]);
     setCompassRebooting(1, false);
     expect(useCompassCalReboot.getState().rebooting).toEqual([]);
+  });
+
+  describe("and so does a saved priority order", () => {
+    const orders = () => useCompassCalReboot.getState().orders;
+    beforeEach(() => {
+      noteCompassOrder(1);
+      noteCompassOrder(2);
+    });
+
+    it("ends with a reboot sent from any page, or a restart nobody sent", async () => {
+      rebootSent(Promise.reject(new Error("armed")));
+      await Promise.resolve();
+      expect(orders()).toEqual([1, 2]);
+      rebootSent(Promise.resolve());
+      await Promise.resolve();
+      expect(orders()).toEqual([2]);
+      clearCompassCal(2);
+      expect(orders()).toEqual([]);
+    });
+
+    it("ends when another vehicle was away, not when one armed or the one in use lost its link", () => {
+      useFleet.setState({ vehicles: [v(1, false, "lost"), v(2, true)] });
+      expect(orders()).toEqual([1, 2]);
+      useFleet.setState({ vehicles: [v(1), v(2, false, "lost")] });
+      expect(orders()).toEqual([1]);
+    });
+
+    it("is gone in the next session", () => {
+      resetCompassCal();
+      expect(orders()).toEqual([]);
+    });
   });
 });

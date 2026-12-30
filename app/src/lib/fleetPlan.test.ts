@@ -224,6 +224,24 @@ describe("map commands", () => {
     expect((p1[1] + p2[1]) / 2).toBeCloseTo(pt.lat, 6);
   });
 
+  it("fly to centres the group on the vehicles that go, not on those left behind", () => {
+    const a = flying(1, { lat: 59.9, lon: 10.7 });
+    const b = flying(2, { lat: 59.902, lon: 10.7 });
+    // Disarmed on the ground 400 m away, and armed but not flying: neither is sent.
+    const plan = planAction("flyTo", [a, b, veh(3, { lat: 59.9, lon: 10.71 }), veh(4, { armed: true, lat: 59.91, lon: 10.7 })], { point: pt, flyAlt: 30 });
+    if (plan.action.kind !== "flyTo") throw new Error("kind");
+    const pts = plan.action.points!;
+    expect(pts.map((p) => p[0])).toEqual([1, 2]);
+    expect((pts[0][1] + pts[1][1]) / 2).toBeCloseTo(pt.lat, 6);
+    expect(pts[0][2]).toBeCloseTo(pt.lon, 6);
+  });
+
+  it("fly to sends the only vehicle of the group that flies to the point itself", () => {
+    const plan = planAction("flyTo", [flying(1, { lat: 59.9, lon: 10.7 }), veh(2, { lat: 59.904, lon: 10.7 })], { point: pt, flyAlt: 30 });
+    if (plan.action.kind !== "flyTo") throw new Error("kind");
+    expect(plan.action.points).toEqual([[1, pt.lat, pt.lon, 30]]);
+  });
+
   it("fly to one spot warns when several vehicles go there", () => {
     const plan = planAction("flyTo", [flying(1), flying(2, { lat: 59.901 })], { point: pt, formation: false, flyAlt: 30 });
     expect(plan.rows.every((r) => r.warnings.some((w) => w.key === "fleet.warn.sameSpot"))).toBe(true);

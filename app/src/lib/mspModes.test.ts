@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { freeSlot, inRange, isLinked, isUsed, newRange, snap, trackPct, UNUSED, usedSlots } from "./mspModes";
+import { auxChoices, freeSlot, inRange, isLinked, isUsed, newRange, snap, trackPct, UNUSED, usedSlots } from "./mspModes";
 
 const setup = {
   modes: [
@@ -36,6 +36,13 @@ describe("MSP mode ranges", () => {
     expect(newRange(setup)).toEqual({ mode: 2, aux: 2, start_us: 1700, end_us: 2100, linked: null });
     const noArm = { ...setup, ranges: [UNUSED] };
     expect(newRange(noArm).mode).toBe(0);
+  });
+
+  it("offers the channel a range already uses, however high", () => {
+    // Betaflight has AUX 1-14 (18 channels), INAV AUX 1-30 (34).
+    expect(auxChoices(0)).toHaveLength(14);
+    expect(auxChoices(13)).toEqual(auxChoices(0));
+    expect(auxChoices(29)).toEqual([...auxChoices(0), 29]);
   });
 
   it("checks a channel like each firmware does", () => {

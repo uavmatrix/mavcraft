@@ -92,6 +92,8 @@ pub fn sps_pps_from_avcc(avcc: &[u8]) -> Option<(Vec<u8>, Vec<u8>)> {
 
 impl Recorder {
     /// Start a file for an H.264 stream with the given avcC record and size.
+    /// A name that is taken gets a number ([`Recorder::path`] says which file it
+    /// became), so a recording never replaces another one.
     pub fn create(
         path: &Path,
         codec: &str,
@@ -115,14 +117,13 @@ impl Recorder {
         }
         // H.265 is always written as MKV: the MP4 writer can't store its parameter sets.
         if ext == "mkv" || hevc {
-            let path = path.with_extension("mkv");
-            let f = File::create(&path).map_err(|e| VideoError::Source(e.to_string()))?;
+            let (f, path) = create_free(&path.with_extension("mkv")).map_err(io)?;
             let w = MkvWriter::create(f, hevc, avcc, width, height).map_err(io)?;
             return Ok(Self::new(Sink::Mkv(w), path));
         }
         let (sps, pps) = sps_pps_from_avcc(avcc)
             .ok_or_else(|| VideoError::Source("no SPS/PPS to record".into()))?;
-        let f = File::create(path).map_err(|e| VideoError::Source(e.to_string()))?;
+        let (f, path) = create_free(path).map_err(io)?;
         let qt = ext == "mov";
         let cfg = Mp4Config {
             major_brand: str::parse(if qt { "qt  " } else { "isom" }).unwrap(),
@@ -148,7 +149,7 @@ impl Recorder {
             }),
         })
         .map_err(err)?;
-        Ok(Self::new(Sink::Mp4(w), path.to_path_buf()))
+        Ok(Self::new(Sink::Mp4(w), path))
     }
 
     fn new(w: Sink, path: PathBuf) -> Self {
@@ -271,6 +272,26 @@ impl Recorder {
     }
 }
 
+/// Make a new file at `path`, or at `name-2.ext`, `name-3.ext`... when it is
+/// taken: names have seconds, and two cameras can start in the same one. The
+/// file system decides, so two that start at once never share a file.
+fn create_free(path: &Path) -> std::io::Result<(File, PathBuf)> {
+    let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("video");
+    let ext = path.extension().and_then(|s| s.to_str()).unwrap_or("mp4");
+    let mut to = path.to_path_buf();
+    let mut n = 2;
+    loop {
+        match File::create_new(&to) {
+            Ok(f) => return Ok((f, to)),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                to = path.with_file_name(format!("{stem}-{n}.{ext}"));
+                n += 1;
+            }
+            Err(e) => return Err(e),
+        }
+    }
+}
+
 fn io(e: std::io::Error) -> VideoError {
     VideoError::Source(e.to_string())
 }
@@ -293,6 +314,39 @@ mod tests {
     fn avcc_roundtrip() {
         let avcc = avcc_from_sps_pps(&SPS, &PPS);
         assert_eq!(sps_pps_from_avcc(&avcc), Some((SPS.to_vec(), PPS.to_vec())));
+    }
+
+    /// Two H.265 cameras that start in the same second are given one name.
+    #[test]
+    fn a_taken_name_gets_a_number() {
+        let dir = std::env::temp_dir().join(format!("mavcraft-taken-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = dir.join("MavCraft-2026-12-30-120000.mp4");
+        let avcc = avcc_from_sps_pps(&SPS, &PPS);
+        let start = |codec: &str| Recorder::create(&path, codec, &avcc, 1280, 720).unwrap();
+        let name = |r: &Recorder| r.path().file_name().unwrap().to_str().unwrap().to_string();
+        for (codec, ext) in [("hvc1.1.6.L93.B0", "mkv"), ("avc1.42c01f", "mp4")] {
+            let mut all: Vec<Recorder> = (0..3).map(|_| start(codec)).collect();
+            for (n, r) in (1u8..).zip(&mut all) {
+                r.push(true, 0, &[0, 0, 0, 3, 0x65, 0x88, n]).unwrap();
+            }
+            let names: Vec<_> = all.iter().map(name).collect();
+            let stem = "MavCraft-2026-12-30-120000";
+            assert_eq!(
+                names,
+                ["", "-2", "-3"].map(|n| format!("{stem}{n}.{ext}")),
+                "{codec}"
+            );
+            // Each file has its own camera's picture.
+            for (n, r) in (1u8..).zip(all) {
+                let (p, frames) = r.finish().unwrap();
+                assert_eq!(frames, 1);
+                let bytes = std::fs::read(p).unwrap();
+                let frame = [0x65, 0x88, n];
+                assert!(bytes.windows(3).any(|w| w == frame), "{codec} {n}");
+            }
+        }
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

@@ -6175,7 +6175,7 @@
     "rates": "Tırmanma / alçalma",
     "defaults": "Varsayılanlar",
     "ratesVehicle": "Aracın parametrelerinden.",
-    "ratesDefault": "Varsayılan çok rotorlu hızları: kendi değerleri için bir araç bağlayın.",
+    "ratesDefault": "Varsayılan hızlar: kendi değerleri için bir araç bağlayın.",
     "useVehicleSpeed": "Aracın hızını kullan ({{speed}})",
     "useVehicleSpeedHint": "Planlanan hızı aracın seyir hızı parametresine ayarlar.",
     "terrainGuessed": "Arazi çerçevesindeki yükseklikler için henüz yükseklik verisi yok: ev noktası üzerindeki yükseklik olarak sayılırlar."

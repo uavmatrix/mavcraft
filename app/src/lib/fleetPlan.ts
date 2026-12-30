@@ -226,8 +226,10 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
   const rtlStep = o.rtlStep ?? 5;
   const pt = o.point ?? { lat: 0, lon: 0 };
   const follows = followingLeader(kind, vehicles, o.wingmen);
+  // The group's centre is that of the vehicles that go: one left on the ground,
+  // or following its leader, must not push the others off the point.
   const flyPoints = flyToPoints(
-    vehicles.filter((v) => !follows.has(v.sysid)),
+    vehicles.filter((v) => !follows.has(v.sysid) && v.commands?.supported && !cantFlyTo(v)),
     pt,
     o.formation ?? true,
     o.flyAlt ?? null,
@@ -433,15 +435,13 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
         break;
       }
       case "flyTo": {
-        const flies = v.class !== "rover" && v.class !== "boat" && v.class !== "sub";
         const p = flyPoints.get(v.sysid);
-        if (!v.armed) skip("fleet.skip.disarmed");
-        else if (flies && !v.airborne) skip("fleet.skip.notFlying");
-        else if (!p || !v.has_position) skip("fleet.skip.noPosition");
+        const no = cantFlyTo(v);
+        if (no || !p) skip(no ?? "fleet.skip.noPosition");
         else {
           const dist = fmtDist(haversine([v.lat, v.lon], [p[0], p[1]]));
           row.alt = p[2];
-          row.impact = flies ? m("fleet.impact.flyTo", { dist, alt: Math.round(p[2]) }) : m("fleet.impact.driveTo", { dist });
+          row.impact = flies(v) ? m("fleet.impact.flyTo", { dist, alt: Math.round(p[2]) }) : m("fleet.impact.driveTo", { dist });
           if (haversine([v.lat, v.lon], [p[0], p[1]]) > 1000) warnings.push(m("fleet.warn.far"));
           if (v.firmware !== "px4" && v.mode !== "GUIDED") warnings.push(m("fleet.warn.toGuided", { mode: v.mode }));
         }
@@ -667,6 +667,15 @@ export function armFirstOffer(plan: Plan, vehicles: FleetVehicle[], mode: string
     if (w === intent) count++;
   }
   return intent ? { intent, count } : null;
+}
+
+const flies = (v: FleetVehicle) => v.class !== "rover" && v.class !== "boat" && v.class !== "sub";
+
+/** Why a vehicle can't be sent to a point now, or null when it can. */
+function cantFlyTo(v: FleetVehicle): string | null {
+  if (!v.armed) return "fleet.skip.disarmed";
+  if (flies(v) && !v.airborne) return "fleet.skip.notFlying";
+  return v.has_position ? null : "fleet.skip.noPosition";
 }
 
 /**
