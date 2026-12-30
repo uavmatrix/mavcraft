@@ -20,6 +20,7 @@ import {
   linkRole,
   needsReboot,
   notes,
+  offeredBits,
   OPTION_BITS,
   portRows,
   PROTOCOLS,
@@ -198,7 +199,7 @@ export function SerialPage() {
               {open === r.n && r.options !== undefined && (
                 <OptionsEditor
                   value={r.options}
-                  bits={bits}
+                  bits={offeredBits(bits, r.options, params)}
                   locked={linkRole(r.n, r.protocol, gcs) === "this" && unlocked !== r.n}
                   onFlip={(bit, on) => void write({ n: r.n, field: "options", value: withBit(r.options!, bit, on) }, { bit, on })}
                 />

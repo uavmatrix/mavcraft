@@ -4158,6 +4158,8 @@
     "buttonN": "Knapp {{n}}",
     "cal": {
       "start": "Kalibrera",
+      "stopFirst": "Sluta skicka för att kalibrera",
+      "interrupted": "Kalibreringen avbröts eftersom joysticken började skicka. Inget sparades.",
       "next": "Nästa",
       "finish": "Spara",
       "travelHelp": "Flytta varje spak, reglage och avtryckare till båda ändarna, några gånger.",
@@ -5109,6 +5111,7 @@
     "stickHelp": "{{y}} (upp och ner) och {{x}} (vänster och höger)",
     "role": {
       "roll": "roll",
+      "steering": "styrning",
       "pitch": "pitch",
       "throttle": "gas",
       "yaw": "gir",

@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { Crosshair, X } from "lucide-react";
 import { actionLabel, CHANNELS, defaultHold, detectAxis, type ButtonBinding, type ChannelMap, type InputView, type Profile, type Source } from "../../../lib/joystick";
 import { channelButtonUses, channelOfAxis, gimbalUse, inputOn, normalizeAxis, partsFor, setAxisTarget, shapeValue, type Drawing, type PartMap } from "../../../lib/joystickLayout";
+import { STICKS, useStickName } from "../../../lib/stickName";
 import { ActionParams, ActionSelect, ButtonsSource, NumInput, PctInput, uniq, useCalibration, useFrame, type LiveApi } from "./shared";
 
 type Update = (fn: (p: Profile) => Profile) => void;
@@ -40,9 +41,10 @@ export function ControllerView({ api, profile, update, label, drawing, axes, but
   const roles = api.snap?.roles ?? [0, 1, 2, 3];
   const hatIds = useMemo(() => new Set(axes.filter((a) => HAT.has(a.label)).map((a) => a.id)), [axes]);
 
+  const stickName = useStickName();
   const roleName = (ch: number) => {
     const r = roles.indexOf(ch);
-    return r >= 0 ? t(`setup.radio.role.${["roll", "pitch", "throttle", "yaw"][r]}`) : "";
+    return r >= 0 ? stickName(STICKS[r]) : "";
   };
   const chName = (ch: number) => (roleName(ch) ? `${roleName(ch)} · CH${ch + 1}` : `CH${ch + 1}`);
 
@@ -176,7 +178,7 @@ export function ControllerView({ api, profile, update, label, drawing, axes, but
           <h6 className="text-[10.5px] font-semibold uppercase tracking-wider text-dim flex-1">{t("joystick.map.controller")}</h6>
           {cal.phase !== "idle" && <span className="text-[11px] text-primary">{t(cal.phase === "travel" ? "joystick.cal.travelHelp" : "joystick.cal.centerHelp")}</span>}
           {cal.phase === "idle" && (
-            <button className="btn h-6 px-2 text-[11px]" disabled={!axes.length} onClick={cal.start}>
+            <button className="btn h-6 px-2 text-[11px]" disabled={!axes.length || cal.sending} title={cal.sending ? t("joystick.cal.stopFirst") : undefined} onClick={cal.start}>
               {t("joystick.cal.start")}
             </button>
           )}

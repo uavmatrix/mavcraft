@@ -4159,6 +4159,8 @@
     "buttonN": "Knop {{n}}",
     "cal": {
       "start": "Kalibreren",
+      "stopFirst": "Stop met verzenden om te kalibreren",
+      "interrupted": "Kalibreren is gestopt omdat de joystick begon te verzenden. Er is niets opgeslagen.",
       "next": "Volgende",
       "finish": "Opslaan",
       "travelHelp": "Beweeg elke stick, schuifregelaar en trigger een paar keer naar beide uiteinden.",
@@ -5111,6 +5113,7 @@
     "stickHelp": "{{y}} (omhoog en omlaag) en {{x}} (links en rechts)",
     "role": {
       "roll": "roll",
+      "steering": "besturing",
       "pitch": "pitch",
       "throttle": "gas",
       "yaw": "yaw",

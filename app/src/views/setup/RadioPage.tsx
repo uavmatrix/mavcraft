@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { core } from "../../lib/core";
 import { run } from "../../lib/actions";
 import { captureRc, px4RadioIgnored, rcResults, setTrims, throttleTrim, type RcRange } from "../../lib/calibration";
+import { STICKS, useStickName } from "../../lib/stickName";
 import { live, useApp, useVehicle } from "../../lib/store";
 import { ParamSelect, SectionTitle } from "../../components/ParamControls";
 import { Lead, pct, Step, useLiveFrame } from "./common";
@@ -18,6 +19,7 @@ const RC_MSG = 65; // RC_CHANNELS
 
 export function RadioPage() {
   const { t } = useTranslation();
+  const stickName = useStickName();
   const params = useApp((s) => s.params);
   const count = useVehicle((v) => v.rc_count, 0);
   const armed = useVehicle((v) => v.armed, false);
@@ -33,12 +35,12 @@ export function RadioPage() {
   const [saving, setSaving] = useState(false);
 
   const roles: Record<number, string> = {};
-  (["ROLL", "PITCH", "THROTTLE", "YAW"] as const).forEach((r) => {
-    const ch = params[`${map}${r}`]?.value;
-    if (ch) roles[ch] = t(`setup.radio.role.${r.toLowerCase()}`);
+  STICKS.forEach((r) => {
+    const ch = params[`${map}${r.toUpperCase()}`]?.value;
+    if (ch) roles[ch] = stickName(r);
   });
   const modeCh = params[px4 ? "RC_MAP_FLTMODE" : modeParams(cls).chParam]?.value;
-  if (modeCh && !roles[modeCh]) roles[modeCh] = t("setup.radio.role.mode");
+  if (modeCh && !roles[modeCh]) roles[modeCh] = stickName("mode");
   const throttleCh = params[`${map}THROTTLE`]?.value ?? 3;
   const throttle = throttleTrim(fw, cls, params, throttleCh);
   // PX4 ignores the radio until it is calibrated (RC_CHAN_CNT > 0) and at
@@ -216,11 +218,11 @@ export function RadioPage() {
 
       <SectionTitle>{t("setup.radio.mapping")}</SectionTitle>
       {px4Ignored === "noSticks" && <p className="px-3 pb-1 text-[11px] text-warn">{t("setup.radio.px4NoSticks")}</p>}
-      {(["ROLL", "PITCH", "THROTTLE", "YAW"] as const).map((r) => (
+      {STICKS.map((r) => (
         <ParamSelect
           key={r}
-          name={`${map}${r}`}
-          label={t(`setup.radio.role.${r.toLowerCase()}`)}
+          name={`${map}${r.toUpperCase()}`}
+          label={stickName(r)}
           // RCMAP_* and PX4's RC_MAP_* take channels 1-16, and 18 on PX4. PX4
           // starts with every stick unassigned (0), which it can be set back to.
           options={[

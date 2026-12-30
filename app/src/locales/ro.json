@@ -4203,6 +4203,8 @@
     "buttonN": "Butonul {{n}}",
     "cal": {
       "start": "Calibrează",
+      "stopFirst": "Opriți trimiterea pentru a calibra",
+      "interrupted": "Calibrarea s-a oprit deoarece joystickul a început să trimită. Nu s-a salvat nimic.",
       "next": "Înainte",
       "finish": "Salvează",
       "travelHelp": "Mișcați fiecare manșă, glisor și trăgaci până la ambele capete, de câteva ori.",
@@ -5165,6 +5167,7 @@
     "stickHelp": "{{y}} (sus și jos) și {{x}} (stânga și dreapta)",
     "role": {
       "roll": "ruliu",
+      "steering": "direcție",
       "pitch": "tangaj",
       "throttle": "accelerație",
       "yaw": "yaw",

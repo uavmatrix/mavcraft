@@ -4203,6 +4203,8 @@
     "buttonN": "Taster {{n}}",
     "cal": {
       "start": "Kalibriši",
+      "stopFirst": "Zaustavite slanje da biste kalibrisali",
+      "interrupted": "Kalibracija je prekinuta jer je džojstik počeo da šalje. Ništa nije sačuvano.",
       "next": "Dalje",
       "finish": "Sačuvaj",
       "travelHelp": "Pomerite svaku palicu, klizač i okidač do oba kraja, nekoliko puta.",
@@ -5165,6 +5167,7 @@
     "stickHelp": "{{y}} (gore i dole) i {{x}} (levo i desno)",
     "role": {
       "roll": "valjanje",
+      "steering": "upravljanje",
       "pitch": "propinjanje",
       "throttle": "gas",
       "yaw": "skretanje",

@@ -130,6 +130,19 @@ export const OPTION_BITS: [number, string][] = [
   [12, "Ignore Streamrate"],
 ];
 
+/** "Don't forward mavlink" and "Ignore Streamrate": ArduPilot 4.7 moved them to MAVn_OPTIONS. */
+const MOVED_BITS = [10, 12];
+
+/**
+ * The option bits to offer for a port. ArduPilot 4.7 ignores the two it moved
+ * and won't arm while one is set ("SERIAL2_OPTIONS bit 10 … must not be set"),
+ * so there they are listed only where they are on, to be turned off.
+ */
+export function offeredBits<B extends { bit: number }>(bits: B[], value: number | undefined, p: Params): B[] {
+  if (p.MAV1_OPTIONS === undefined) return bits;
+  return bits.filter((b) => !MOVED_BITS.includes(b.bit) || Math.floor((value ?? 0) / 2 ** b.bit) % 2 === 1);
+}
+
 /** Names of the bits set in an options value. */
 export function setBits(value: number, bits: [number, string][] = OPTION_BITS): string[] {
   return bits.filter(([b]) => Math.floor(value / 2 ** b) % 2 === 1).map(([, n]) => n);

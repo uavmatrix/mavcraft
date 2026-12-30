@@ -4203,6 +4203,8 @@
     "buttonN": "Bouton {{n}}",
     "cal": {
       "start": "Calibrer",
+      "stopFirst": "Arrêtez l'envoi pour calibrer",
+      "interrupted": "L'étalonnage s'est arrêté car la manette a commencé à envoyer. Rien n'a été enregistré.",
       "next": "Suivant",
       "finish": "Enregistrer",
       "travelHelp": "Déplacez chaque manche, curseur et gâchette jusqu'aux deux extrémités, plusieurs fois.",
@@ -5166,6 +5168,7 @@
     "stickHelp": "{{y}} (haut et bas) et {{x}} (gauche et droite)",
     "role": {
       "roll": "roulis",
+      "steering": "direction",
       "pitch": "tangage",
       "throttle": "gaz",
       "yaw": "lacet",

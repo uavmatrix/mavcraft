@@ -4159,6 +4159,8 @@
     "buttonN": "Painike {{n}}",
     "cal": {
       "start": "Kalibroi",
+      "stopFirst": "Lopeta lähettäminen kalibroidaksesi",
+      "interrupted": "Kalibrointi keskeytyi, koska ohjain alkoi lähettää. Mitään ei tallennettu.",
       "next": "Seuraava",
       "finish": "Tallenna",
       "travelHelp": "Siirrä jokaista sauvaa, liukusäädintä ja liipaisinta molempiin ääriasentoihin muutaman kerran.",
@@ -5111,6 +5113,7 @@
     "stickHelp": "{{y}} (ylös ja alas) ja {{x}} (vasemmalle ja oikealle)",
     "role": {
       "roll": "kallistus",
+      "steering": "ohjaus",
       "pitch": "nousu",
       "throttle": "kaasu",
       "yaw": "kääntö",

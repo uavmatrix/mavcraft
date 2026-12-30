@@ -4138,6 +4138,8 @@
     "buttonN": "Butang {{n}}",
     "cal": {
       "start": "Tentukur",
+      "stopFirst": "Henti hantar untuk menentukur",
+      "interrupted": "Penentukuran berhenti kerana alat kawalan mula menghantar. Tiada apa-apa disimpan.",
       "next": "Seterusnya",
       "finish": "Simpan",
       "travelHelp": "Gerakkan setiap kayu, gelangsar dan picu ke kedua-dua hujung, beberapa kali.",
@@ -5086,6 +5088,7 @@
     "stickHelp": "{{y}} (naik dan turun) dan {{x}} (kiri dan kanan)",
     "role": {
       "roll": "roll",
+      "steering": "stereng",
       "pitch": "pitch",
       "throttle": "throttle",
       "yaw": "yaw",

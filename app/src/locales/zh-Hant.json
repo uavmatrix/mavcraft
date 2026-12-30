@@ -4135,6 +4135,8 @@
     "buttonN": "按鈕 {{n}}",
     "cal": {
       "start": "校正",
+      "stopFirst": "停止傳送後才能校正",
+      "interrupted": "搖桿開始傳送，校正已停止。未儲存任何內容。",
       "next": "下一步",
       "finish": "儲存",
       "travelHelp": "將每根搖桿、滑桿與扳機都撥到兩端，重複數次。",
@@ -5083,6 +5085,7 @@
     "stickHelp": "{{y}}（上下）與 {{x}}（左右）",
     "role": {
       "roll": "橫滾",
+      "steering": "轉向",
       "pitch": "俯仰",
       "throttle": "油門",
       "yaw": "偏航",

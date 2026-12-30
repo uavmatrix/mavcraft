@@ -4138,6 +4138,8 @@
     "buttonN": "Tombol {{n}}",
     "cal": {
       "start": "Kalibrasi",
+      "stopFirst": "Hentikan pengiriman untuk mengalibrasi",
+      "interrupted": "Kalibrasi berhenti karena joystick mulai mengirim. Tidak ada yang disimpan.",
       "next": "Berikutnya",
       "finish": "Simpan",
       "travelHelp": "Gerakkan setiap stik, slider, dan pemicu ke kedua ujungnya, beberapa kali.",
@@ -5086,6 +5088,7 @@
     "stickHelp": "{{y}} (atas dan bawah) dan {{x}} (kiri dan kanan)",
     "role": {
       "roll": "roll",
+      "steering": "kemudi",
       "pitch": "pitch",
       "throttle": "throttle",
       "yaw": "yaw",

@@ -4158,6 +4158,8 @@
     "buttonN": "Knap {{n}}",
     "cal": {
       "start": "Kalibrer",
+      "stopFirst": "Stop afsendelsen for at kalibrere",
+      "interrupted": "Kalibreringen stoppede, fordi joysticket begyndte at sende. Intet blev gemt.",
       "next": "Næste",
       "finish": "Gem",
       "travelHelp": "Flyt hver styrepind, skyder og trigger til begge ender, et par gange.",
@@ -5109,6 +5111,7 @@
     "stickHelp": "{{y}} (op og ned) og {{x}} (venstre og højre)",
     "role": {
       "roll": "roll",
+      "steering": "styring",
       "pitch": "pitch",
       "throttle": "gas",
       "yaw": "gir",

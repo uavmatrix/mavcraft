@@ -4246,6 +4246,8 @@
     "buttonN": "Tlačítko {{n}}",
     "cal": {
       "start": "Kalibrovat",
+      "stopFirst": "Pro kalibraci zastavte odesílání",
+      "interrupted": "Kalibrace skončila, protože joystick začal odesílat. Nic se neuložilo.",
       "next": "Další",
       "finish": "Uložit",
       "travelHelp": "Několikrát přesuňte každou páku, posuvník a spoušť na oba konce.",
@@ -5219,6 +5221,7 @@
     "stickHelp": "{{y}} (nahoru a dolů) a {{x}} (doleva a doprava)",
     "role": {
       "roll": "roll",
+      "steering": "řízení",
       "pitch": "pitch",
       "throttle": "plyn",
       "yaw": "yaw",

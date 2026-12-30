@@ -4138,6 +4138,8 @@
     "buttonN": "Nút {{n}}",
     "cal": {
       "start": "Hiệu chuẩn",
+      "stopFirst": "Dừng gửi để hiệu chuẩn",
+      "interrupted": "Đã dừng hiệu chuẩn vì cần điều khiển bắt đầu gửi. Chưa lưu gì.",
       "next": "Tiếp",
       "finish": "Lưu",
       "travelHelp": "Di chuyển mọi cần gạt, thanh trượt và cò về hai đầu, vài lần.",
@@ -5086,6 +5088,7 @@
     "stickHelp": "{{y}} (lên và xuống) và {{x}} (trái và phải)",
     "role": {
       "roll": "roll",
+      "steering": "lái",
       "pitch": "pitch",
       "throttle": "ga",
       "yaw": "yaw",

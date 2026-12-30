@@ -4247,6 +4247,8 @@
     "buttonN": "Przycisk {{n}}",
     "cal": {
       "start": "Kalibruj",
+      "stopFirst": "Zatrzymaj wysyłanie, aby skalibrować",
+      "interrupted": "Kalibrację przerwano, bo joystick zaczął wysyłać. Nic nie zapisano.",
       "next": "Dalej",
       "finish": "Zapisz",
       "travelHelp": "Przesuń każdy drążek, suwak i spust na oba końce, kilka razy.",
@@ -5221,6 +5223,7 @@
     "stickHelp": "{{y}} (góra i dół) oraz {{x}} (lewo i prawo)",
     "role": {
       "roll": "roll",
+      "steering": "skręt",
       "pitch": "pitch",
       "throttle": "przepustnica",
       "yaw": "yaw",

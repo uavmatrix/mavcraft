@@ -4203,6 +4203,8 @@
     "buttonN": "Botón {{n}}",
     "cal": {
       "start": "Calibrar",
+      "stopFirst": "Deja de enviar para calibrar",
+      "interrupted": "La calibración se detuvo porque el joystick empezó a enviar. No se guardó nada.",
       "next": "Siguiente",
       "finish": "Guardar",
       "travelHelp": "Mueve cada stick, deslizador y gatillo hasta ambos extremos, varias veces.",
@@ -5166,6 +5168,7 @@
     "stickHelp": "{{y}} (arriba y abajo) y {{x}} (izquierda y derecha)",
     "role": {
       "roll": "alabeo",
+      "steering": "dirección",
       "pitch": "cabeceo",
       "throttle": "acelerador",
       "yaw": "guiñada",

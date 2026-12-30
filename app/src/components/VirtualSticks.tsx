@@ -16,6 +16,7 @@ import type { TFunction } from "i18next";
 import { EyeOff, Gamepad2, Settings2, X } from "lucide-react";
 import { inTauri } from "../lib/core";
 import { run } from "../lib/actions";
+import { rollSteers } from "../lib/stickName";
 import { useApp } from "../lib/store";
 import { joy, joyEnable, joyWaitText, stickAxisUse, stickMode, STICK_MODES, throttleStick, useJoy, useStickRoles, VIRTUAL_KEY, withStickMode, type Profile, type Roles, type StickMode } from "../lib/joystick";
 import { openSetup } from "../views/SetupView";
@@ -51,6 +52,7 @@ export function VirtualSticks({ bottom }: { bottom: number }) {
   }, []);
   useEffect(loadProfile, [loadProfile]);
   const roles = useStickRoles(profile?.output);
+  const steers = useApp((s) => rollSteers(s.t?.firmware, s.t?.class));
   const thrStick = profile ? throttleStick(profile, roles) : "left";
   const openMenu = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -105,7 +107,7 @@ export function VirtualSticks({ bottom }: { bottom: number }) {
         style={leftAt ? { left: leftAt.x, top: leftAt.y } : anchorCss(leftA)}
         size={SIZE}
         opacity={opacity}
-        help={profile ? stickHelp(t, profile, "left", roles) : t("vjoy.leftHelp")}
+        help={profile ? stickHelp(t, profile, "left", roles, steers) : t("vjoy.leftHelp")}
         onMenu={openMenu}
         active={sending}
         holdY={!throttleCentre && thrStick === "left"}
@@ -119,7 +121,7 @@ export function VirtualSticks({ bottom }: { bottom: number }) {
         style={rightAt ? { left: rightAt.x, top: rightAt.y } : anchorCss(rightA)}
         size={SIZE}
         opacity={opacity}
-        help={profile ? stickHelp(t, profile, "right", roles) : t("vjoy.rightHelp")}
+        help={profile ? stickHelp(t, profile, "right", roles, steers) : t("vjoy.rightHelp")}
         onMenu={openMenu}
         active={sending}
         holdY={!throttleCentre && thrStick === "right"}
@@ -204,12 +206,12 @@ export function VirtualSticks({ bottom }: { bottom: number }) {
 }
 
 
-/** "Throttle (up and down) and yaw (left and right)", from the profile. */
-export function stickHelp(t: TFunction, p: Profile, side: "left" | "right", roles: Roles): string {
+/** "Throttle (up and down) and yaw (left and right)", from the profile. `steers`: the roll stick steers (rovers, boats). */
+export function stickHelp(t: TFunction, p: Profile, side: "left" | "right", roles: Roles, steers = false): string {
   const name = (axis: string) => {
     const u = stickAxisUse(p, axis, roles);
     if (!u) return t("vjoy.role.none");
-    return u.startsWith("ch") ? t("vjoy.role.ch", { n: u.slice(2) }) : t(`vjoy.role.${u}`);
+    return u.startsWith("ch") ? t("vjoy.role.ch", { n: u.slice(2) }) : t(`vjoy.role.${steers && u === "roll" ? "steering" : u}`);
   };
   const [x, y] = side === "left" ? ["a0", "a1"] : ["a2", "a3"];
   const s = t("vjoy.stickHelp", { y: name(y), x: name(x) });

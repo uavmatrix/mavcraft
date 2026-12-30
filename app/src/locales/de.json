@@ -4159,6 +4159,8 @@
     "buttonN": "Taste {{n}}",
     "cal": {
       "start": "Kalibrieren",
+      "stopFirst": "Zum Kalibrieren das Senden stoppen",
+      "interrupted": "Kalibrierung beendet, weil der Joystick zu senden begann. Nichts wurde gespeichert.",
       "next": "Weiter",
       "finish": "Speichern",
       "travelHelp": "Bewege jeden Knüppel, Schieberegler und Auslöser ein paarmal an beide Enden.",
@@ -5111,6 +5113,7 @@
     "stickHelp": "{{y}} (auf und ab) und {{x}} (links und rechts)",
     "role": {
       "roll": "Roll",
+      "steering": "Lenkung",
       "pitch": "Nick",
       "throttle": "Gas",
       "yaw": "Gier",
