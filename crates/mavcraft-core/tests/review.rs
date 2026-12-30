@@ -1507,11 +1507,15 @@ fn armed_from_when_it_armed_without_the_arm_message() {
         mode(&mut w, 60.0, 4);
         for i in 0..300u32 {
             let t = 60.0 + f64::from(i) / 10.0;
+            // A slow card drops data in flight, and another mode follows.
+            if (180..200).contains(&i) {
+                continue;
+            }
             w.msg("CTUN", &[at(t), V::F(f64::from(i.min(100)) / 10.0)]);
             if copter && i == 10 {
                 w.msg("EV", &[at(t), V::U(15)]);
             }
-            // Another mode in flight is no arming.
+            // That is no arming.
             if i == 200 {
                 mode(&mut w, t, 9);
             }

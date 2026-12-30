@@ -688,7 +688,8 @@ impl DataFlash {
         let up = self.each(data, "EV").find_map(|(f, p)| {
             matches!(Self::get(f, p, "Id")? as u32, 15 | 28).then(|| self.time_s(f, p))?
         });
-        let before = off.or(up)?;
+        // It armed before it took off, so a break in flight is none of this.
+        let before = up.filter(|t| *t < before).or(off)?;
         // A log that an attempt to arm started stops again after 15 seconds,
         // and goes on where the vehicle arms, with the flight mode first.
         // Without such a break it was armed from the start.
@@ -700,10 +701,14 @@ impl DataFlash {
         Some(resumed.unwrap_or(0.0))
     }
 
-    /// Whether the log went on at `t` after a second or more without data.
+    /// Whether the log went on at `t` after a second or more without data. A
+    /// vehicle that arms while the log runs has the message about it.
     fn resumes_at(&self, data: &[u8], t: f64) -> bool {
         // What is written on its own, also while nothing else is.
-        const ONCE: [&str; 6] = ["ARM", "ERR", "EV", "MODE", "MSG", "PARM"];
+        const ONCE: [&str; 13] = [
+            "ARM", "CMD", "ERR", "EV", "FMTU", "FNCE", "MODE", "MSG", "MULT", "PARM", "RALY",
+            "UNIT", "VER",
+        ];
         // Logged together with the mode, not before it.
         const TOGETHER_S: f64 = 0.2;
         let last = self
