@@ -6,6 +6,8 @@ import { windowTitle } from "./windowTitle";
 import { core } from "./core";
 import { useApp, type Cockpit, type GadgetCfg } from "./store";
 import { leaveGroups, loadGroups, membersOf, pruneGroups, stripGroup, type GadgetGroup } from "./gadgetGroups";
+import { fileUnits, limitsIn } from "./gadgetUnits";
+import { prefs } from "./units";
 import { cleanButton, type ActionButton } from "./actionButtons";
 import { WINDOW, mainOnly } from "./popout";
 import { detachMap } from "./mapWindow";
@@ -435,7 +437,7 @@ export function deleteCockpit(id: string) {
 export async function exportCockpit(id: string) {
   const c = useApp.getState().settings.cockpits.find((x) => x.id === id);
   if (!c) return;
-  const doc = { type: "cockpit", version: 1, name: c.name, w: c.w, h: c.h, gadgets: c.gadgets.map(strip), ...(c.groups?.length ? { groups: c.groups.map(stripGroup) } : {}) };
+  const doc = { type: "cockpit", version: 1, name: c.name, w: c.w, h: c.h, units: prefs(), gadgets: c.gadgets.map(strip), ...(c.groups?.length ? { groups: c.groups.map(stripGroup) } : {}) };
   const safe = c.name.replace(/[^\w.-]+/g, "_") || "cockpit";
   await core.jsonSave(`${safe}.json`, JSON.stringify(doc, null, 2));
 }
@@ -446,13 +448,16 @@ export async function importCockpit(): Promise<string | null> {
   if (!text) return null;
   const d = JSON.parse(text);
   if (d?.type !== "cockpit" || !Array.isArray(d.gadgets)) throw new Error(i18n.t("gadget.notCockpit"));
+  // Its gadgets' limits are in the units of who saved it.
+  const units = fileUnits(d.units);
+  const own = (g: GadgetCfg) => (units ? limitsIn(g, units, prefs()) : g);
   // Groups name their gadgets by the file's ids: keep them in step with the fresh ones.
   const ids = new Map<string, string>();
   const gadgets: GadgetCfg[] = d.gadgets
     .filter((g: GadgetCfg) => g && typeof g.kind === "string" && typeof g.field === "string")
     .filter((g: GadgetCfg) => g.kind !== "buttons" || Array.isArray(g.buttons))
     .map((g: GadgetCfg) => ({
-      ...strip(g),
+      ...strip(own(g)),
       id: typeof g.id === "string" ? (ids.set(g.id, newId()), ids.get(g.id)!) : newId(),
       x: +g.x || 0,
       y: +g.y || 0,

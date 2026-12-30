@@ -28,6 +28,7 @@ import { startSafeArea } from "./lib/safeArea";
 import { startBackButton } from "./lib/backButton";
 import { startLongPress } from "./lib/longPress";
 import { restoreWindows, startLayout } from "./lib/layout";
+import { startGadgetUnits } from "./lib/gadgetUnits";
 import { startTemplateSync } from "./lib/panelTemplates";
 import { serveMapWindow } from "./lib/mapWindow";
 import { joinMission, serveMission } from "./lib/missionShare";
@@ -71,6 +72,8 @@ if (!POPOUT) {
   startPlanHistory();
   // Every control panel is kept as a template, so a closed one can be added again.
   startTemplateSync();
+  // Gadget limits follow the units when these are switched.
+  startGadgetUnits();
 }
 // Plugin gadgets can live in the main window, the pop-out map and gadget boards,
 // and every window's Ctrl+K lists plugin commands and pages.
