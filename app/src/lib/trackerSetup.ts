@@ -103,6 +103,14 @@ export function limitsProblem(min: number, max: number, trim: number): "order" |
   return null;
 }
 
+/** The page's label for a setting that waits for the tracker to restart (TrackerView.waiting). */
+export function waitingLabel(name: string): string {
+  if (name === "YAW_RANGE") return "tracker.setup.yawRange";
+  if (name === "PITCH_MIN") return "tracker.setup.pitchMin";
+  if (name === "PITCH_MAX") return "tracker.setup.pitchMax";
+  return "tracker.setup.output";
+}
+
 type Limits = { min: number; max: number; trim: number };
 
 /** The writes that bring an output's limits from `was` to `now`: only those that changed. */

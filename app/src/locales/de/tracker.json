@@ -75,6 +75,7 @@
       "2": "GPS, nur Drohne"
     },
     "startupDelay": "Warten vor der ersten Bewegung",
+    "restart": "Starten Sie den Tracker neu, damit er Folgendes verwendet: {{names}}. Bis dahin können sich die Servos an die falsche Stelle drehen.",
     "saved": "{{name}} gespeichert",
     "live": "Jetzt {{pwm}} µs"
   },

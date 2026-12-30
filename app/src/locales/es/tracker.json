@@ -75,6 +75,7 @@
       "2": "GPS, solo dron"
     },
     "startupDelay": "Esperar antes del primer movimiento",
+    "restart": "Reinicia el seguidor para que use: {{names}}. Hasta entonces, los servos pueden girar a una posición incorrecta.",
     "saved": "Guardado {{name}}",
     "live": "Ahora {{pwm}} µs"
   },

@@ -75,6 +75,7 @@
       "2": "GPS, chỉ drone"
     },
     "startupDelay": "Chờ trước khi di chuyển lần đầu",
+    "restart": "Khởi động lại bộ theo dõi để dùng giá trị mới của: {{names}}. Cho đến lúc đó, servo có thể quay sai vị trí.",
     "saved": "Đã lưu {{name}}",
     "live": "Hiện {{pwm}} µs"
   },

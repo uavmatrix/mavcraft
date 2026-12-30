@@ -75,6 +75,7 @@
       "2": "GPS, yalnızca drone"
     },
     "startupDelay": "İlk harekete kadar bekle",
+    "restart": "Şunları kullanması için takipçiyi yeniden başlatın: {{names}}. O zamana kadar servolar yanlış yere dönebilir.",
     "saved": "{{name}} kaydedildi",
     "live": "Şu an {{pwm}} µs"
   },

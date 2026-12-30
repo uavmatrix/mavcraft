@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changedLimits, limitsProblem, moveOutput, outputOf, outputsOf, pwmLimits, testPwm, testRange, TRACKER_PARAMS, writeInTurn } from "./trackerSetup";
+import { changedLimits, limitsProblem, moveOutput, outputOf, outputsOf, pwmLimits, testPwm, testRange, TRACKER_PARAMS, waitingLabel, writeInTurn } from "./trackerSetup";
 
 const p = { SERVO1_FUNCTION: 71, SERVO2_FUNCTION: 72, SERVO3_FUNCTION: 0, SERVO1_MIN: 1100, SERVO1_MAX: 1900, SERVO1_TRIM: 1500, SERVO1_REVERSED: 1 };
 
@@ -35,6 +35,15 @@ describe("tracker setup", () => {
     expect(testPwm(600, { min: 500, max: 700 })).toBeNull();
     expect(testPwm(2400, { min: 2300, max: 2500 })).toBeNull();
     expect(testRange({ min: 2300, max: 2500 })).toBeNull();
+  });
+
+  it("names the settings that wait for a restart", () => {
+    expect(["YAW_RANGE", "PITCH_MIN", "PITCH_MAX", "SERVO3_FUNCTION"].map(waitingLabel)).toEqual([
+      "tracker.setup.yawRange",
+      "tracker.setup.pitchMin",
+      "tracker.setup.pitchMax",
+      "tracker.setup.output",
+    ]);
   });
 
   it("writes only the limits that changed", () => {

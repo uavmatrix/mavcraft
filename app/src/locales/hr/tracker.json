@@ -75,6 +75,7 @@
       "2": "GPS, samo dron"
     },
     "startupDelay": "Čekaj prije prvog pomaka",
+    "restart": "Ponovno pokrenite tragač da počne koristiti: {{names}}. Do tada se servoi mogu okrenuti na pogrešno mjesto.",
     "saved": "Spremljeno: {{name}}",
     "live": "Sad {{pwm}} µs"
   },

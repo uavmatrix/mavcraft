@@ -75,6 +75,7 @@
       "2": "GPS, kun dronen"
     },
     "startupDelay": "Vent før første bevægelse",
+    "restart": "Genstart trackeren, så den bruger: {{names}}. Indtil da kan servoerne dreje til det forkerte sted.",
     "saved": "Gemt {{name}}",
     "live": "Nu {{pwm}} µs"
   },

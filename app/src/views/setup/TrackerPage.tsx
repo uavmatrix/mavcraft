@@ -13,7 +13,7 @@ import { useFleet, vehicleName } from "../../lib/fleet";
 import { useApp } from "../../lib/store";
 import { openTools } from "../../lib/tools";
 import { linkLabel } from "../../lib/linkLabel";
-import { AXES, AXIS_PARAMS, changedLimits, limitsProblem, moveOutput, outputOf, outputParams, outputsOf, pwmLimits, testPwm, testRange, TRACKER_PARAMS, writeInTurn, type Axis, type TrackerParams } from "../../lib/trackerSetup";
+import { AXES, type Axis, AXIS_PARAMS, changedLimits, limitsProblem, moveOutput, outputOf, outputParams, outputsOf, pwmLimits, testPwm, testRange, TRACKER_PARAMS, type TrackerParams, waitingLabel, writeInTurn } from "../../lib/trackerSetup";
 import { SectionTitle } from "../../components/ParamControls";
 import { ConfirmButton } from "../../components/VehicleActions";
 import { Dial } from "../../components/TrackerDial";
@@ -301,6 +301,7 @@ function Setup({ tr }: { tr: TrackerView }) {
   return (
     <>
       <SectionTitle>{t("tracker.setup.title")}</SectionTitle>
+      <RestartNote tr={tr} />
       {!p ? (
         <div className="mx-3 rounded-md border border-line p-3 flex items-center gap-3">
           <p className="flex-1 text-[12px] text-muted">{loading ? t("tracker.setup.loading") : failed ? t("tracker.setup.missing") : t("tracker.setup.notLoaded")}</p>
@@ -348,6 +349,42 @@ function Setup({ tr }: { tr: TrackerView }) {
         </div>
       )}
     </>
+  );
+}
+
+/** Some settings are used only after the tracker starts again: says which wait, with a button that restarts it. */
+function RestartNote({ tr }: { tr: TrackerView }) {
+  const { t } = useTranslation();
+  const { busy, msg, run, clear } = useRunner();
+  // "Rebooting…" for a while; a failure stays.
+  useEffect(() => {
+    if (!msg?.ok) return;
+    const timer = setTimeout(clear, 10_000);
+    return () => clearTimeout(timer);
+  }, [msg, clear]);
+  // While it starts the antenna points nowhere, and with it may go the drone's link.
+  const flying = useFleet((f) => f.vehicles.some((v) => v.sysid === tr.target && v.armed));
+  const waits = tr.waiting.length > 0;
+  if (!waits && !msg) return null;
+  const names = [...new Set(tr.waiting.map((n) => t(waitingLabel(n))))].join(", ");
+  return (
+    <div className="mx-3 mb-2 px-3 py-2 rounded-md border border-line flex items-center gap-3 text-[11.5px]" data-testid="tracker-restart">
+      <div className="flex-1">
+        {waits && <p className="text-warn">{t("tracker.setup.restart", { names })}</p>}
+        {waits && flying && <p className="text-dim">{t("setup.disarmFirst")}</p>}
+        {msg && !(waits && msg.ok) && <p className={msg.ok ? "text-ok" : "text-bad"}>{msg.text}</p>}
+      </div>
+      {waits && (
+        <ConfirmButton
+          className="btn h-7 shrink-0"
+          disabled={!!busy || tr.lost || flying}
+          confirmText={t("frameReboot.confirm")}
+          onConfirm={() => void run("restart", () => core.trackerRestart(tr.sysid), t("frameReboot.rebooting"))}
+        >
+          {t("frameReboot.reboot")}
+        </ConfirmButton>
+      )}
+    </div>
   );
 }
 

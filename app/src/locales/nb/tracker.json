@@ -75,6 +75,7 @@
       "2": "GPS, bare drone"
     },
     "startupDelay": "Vent før første bevegelse",
+    "restart": "Start sporeren på nytt for å ta i bruk: {{names}}. Til da kan servoene dreie til feil sted.",
     "saved": "Lagret {{name}}",
     "live": "Nå {{pwm}} µs"
   },

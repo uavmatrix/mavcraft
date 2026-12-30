@@ -75,6 +75,7 @@
       "2": "GPS, csak a drón"
     },
     "startupDelay": "Várakozás az első mozgás előtt",
+    "restart": "Indítsa újra a követőt, hogy használja ezeket: {{names}}. Addig a szervók rossz helyre fordulhatnak.",
     "saved": "{{name}} mentve",
     "live": "Most {{pwm}} µs"
   },

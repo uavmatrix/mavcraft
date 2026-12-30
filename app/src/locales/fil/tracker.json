@@ -75,6 +75,7 @@
       "2": "GPS, drone lang"
     },
     "startupDelay": "Maghintay bago ang unang galaw",
+    "restart": "I-restart ang tracker para magamit ang bagong: {{names}}. Hangga't hindi pa, puwedeng pumihit sa maling puwesto ang mga servo.",
     "saved": "Na-save ang {{name}}",
     "live": "Ngayon {{pwm}} µs"
   },

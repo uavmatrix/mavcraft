@@ -75,6 +75,7 @@
       "2": "GPS, tylko dron"
     },
     "startupDelay": "Czekaj przed pierwszym ruchem",
+    "restart": "Uruchom tracker ponownie, aby zaczął używać: {{names}}. Do tego czasu serwa mogą obracać się w niewłaściwe miejsce.",
     "saved": "Zapisano {{name}}",
     "live": "Teraz {{pwm}} µs"
   },

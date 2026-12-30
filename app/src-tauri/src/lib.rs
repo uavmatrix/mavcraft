@@ -3192,6 +3192,7 @@ pub fn run() {
             follow::formation_dismiss,
             follow::tracker_set_target,
             follow::tracker_mode,
+            follow::tracker_restart,
             follow::tracker_set_position,
             follow::tracker_read_params,
             follow::tracker_set_param,

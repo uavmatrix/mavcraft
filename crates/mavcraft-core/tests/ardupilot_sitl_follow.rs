@@ -236,6 +236,12 @@ fn ardupilot_follow_me_and_tracker_sitl() {
     assert_eq!(gcs.target().0, 1);
 
     // Setup › Antenna tracker: read its servo setup, write a limit, test-move.
+    // It gives its outputs their functions while it starts: not before that.
+    wait_until("tracker started", Duration::from_secs(30), || {
+        gcs.trackers()
+            .iter()
+            .any(|t| t.sysid == 2 && t.mode == "AUTO")
+    });
     let names: Vec<String> = [
         "YAW_RANGE",
         "PITCH_MAX",
@@ -263,7 +269,24 @@ fn ardupilot_follow_me_and_tracker_sitl() {
         .tracker_read_params(2, &["YAW_RANGE".to_string()])
         .unwrap();
     assert_eq!(again.get("YAW_RANGE"), Some(&350.0));
+    // It turns the range into servo travel only when it starts: the setting
+    // waits, until it has the old value again or the tracker restarted.
+    let waiting = || {
+        let t = gcs.trackers().into_iter().find(|t| t.sysid == 2);
+        t.map(|t| t.waiting).unwrap_or_default()
+    };
+    assert_eq!(waiting(), ["YAW_RANGE"]);
     gcs.tracker_set_param(2, "YAW_RANGE", range).unwrap();
+    assert!(waiting().is_empty());
+    gcs.tracker_set_param(2, "PITCH_MAX", 80.0).unwrap();
+    assert_eq!(waiting(), ["PITCH_MAX"]);
+    gcs.tracker_restart(2).unwrap();
+    assert!(waiting().is_empty());
+    wait_until("tracker back", Duration::from_secs(30), || {
+        gcs.trackers()
+            .iter()
+            .any(|t| t.sysid == 2 && !t.lost && t.mode == "AUTO")
+    });
     // Out of the safe range: refused before anything is sent.
     assert!(gcs.tracker_test_servo(2, "yaw", 3000).is_err());
     assert!(gcs.tracker_test_servo(2, "roll", 1500).is_err());

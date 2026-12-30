@@ -1626,6 +1626,8 @@ export interface TrackerView {
   forwardAgeMs: number | null;
   /** PWM on outputs 1..16 (SERVO_OUTPUT_RAW); empty when the tracker doesn't say. */
   servoOut: number[];
+  /** Settings written that it uses only after a restart. */
+  waiting: string[];
 }
 export type FormationShape = "vee" | "lineAbreast" | "column" | "echelonRight" | "echelonLeft" | "diamond" | "box" | "circle";
 export interface FormationSettings {
@@ -2042,6 +2044,8 @@ export const core = {
   formationDismiss: (leader: number) => invoke<void>("formation_dismiss", { leader }),
   trackerSetTarget: (sysid: number, target: number | null) => invoke<void>("tracker_set_target", { sysid, target }),
   trackerMode: (sysid: number, mode: "AUTO" | "STOP") => invoke<void>("tracker_mode", { sysid, mode }),
+  /** Stops it first (it refuses while armed); it starts in its own start mode, usually AUTO. */
+  trackerRestart: (sysid: number) => invoke<void>("tracker_restart", { sysid }),
   trackerSetPosition: (sysid: number, lat: number, lon: number, alt: number) => invoke<void>("tracker_set_position", { sysid, lat, lon, alt }),
   trackerReadParams: (sysid: number, names: string[]) => invoke<Record<string, number>>("tracker_read_params", { sysid, names }),
   trackerSetParam: (sysid: number, name: string, value: number) => invoke<number>("tracker_set_param", { sysid, name, value }),

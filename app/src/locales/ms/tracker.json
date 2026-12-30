@@ -75,6 +75,7 @@
       "2": "GPS, drone sahaja"
     },
     "startupDelay": "Tunggu sebelum gerakan pertama",
+    "restart": "Mulakan semula penjejak supaya ia menggunakan: {{names}}. Sehingga itu servo mungkin berpusing ke kedudukan yang salah.",
     "saved": "{{name}} disimpan",
     "live": "Kini {{pwm}} µs"
   },
