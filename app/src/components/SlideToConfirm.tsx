@@ -25,6 +25,24 @@ export function shouldSpringBack(s: { dragging: boolean; keyed: boolean; x: numb
   return !s.dragging && !s.keyed && s.x > 0 && !s.busy;
 }
 
+/**
+ * Follow a slide on `el` until it ends. `letGo`: the operator released it, the
+ * only end that may confirm. A slide the system took over (a notification
+ * swipe, a second finger, another app) is cancelled: nobody released it.
+ */
+export function trackSlide(el: EventTarget, on: { move: (clientX: number) => void; end: (letGo: boolean) => void }) {
+  const move = (e: Event) => on.move((e as PointerEvent).clientX);
+  const end = (e: Event) => {
+    el.removeEventListener("pointermove", move);
+    el.removeEventListener("pointerup", end);
+    el.removeEventListener("pointercancel", end);
+    on.end(e.type === "pointerup");
+  };
+  el.addEventListener("pointermove", move);
+  el.addEventListener("pointerup", end);
+  el.addEventListener("pointercancel", end);
+}
+
 export function SlideToConfirm({ label, releaseLabel, onConfirm, disabled, tone = "primary", busy, local = false }: Props) {
   const track = useRef<HTMLDivElement>(null);
   const [x, setX] = useState(0);
@@ -58,20 +76,13 @@ export function SlideToConfirm({ label, releaseLabel, onConfirm, disabled, tone 
     const el = e.currentTarget as HTMLElement;
     el.setPointerCapture(e.pointerId);
     let last = x;
-    const move = (ev: PointerEvent) => {
-      last = Math.max(0, Math.min(max(), ev.clientX - x0));
-      setX(last);
-    };
-    const up = () => {
-      el.removeEventListener("pointermove", move);
-      el.removeEventListener("pointerup", up);
-      el.removeEventListener("pointercancel", up);
-      setDragging(false);
-      if (last >= max() - 2) onConfirm();
-    };
-    el.addEventListener("pointermove", move);
-    el.addEventListener("pointerup", up);
-    el.addEventListener("pointercancel", up);
+    trackSlide(el, {
+      move: (clientX) => setX((last = Math.max(0, Math.min(max(), clientX - x0)))),
+      end: (letGo) => {
+        setDragging(false);
+        if (letGo && last >= max() - 2) onConfirm();
+      },
+    });
   };
 
   const pct = max() > 0 ? x / max() : 0;
