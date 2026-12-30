@@ -5,11 +5,12 @@
 // for editing one at a time.
 import { create } from "zustand";
 import type { MissionItem } from "./core";
-import { CMD, spliceRows } from "./mission";
+import { spliceRows } from "./mission";
 import { definePrefs } from "./prefs";
 import { useApp } from "./store";
 import { useGeo } from "./geofence";
 import { currentVehicle, useSurvey } from "./surveyState";
+import { routeEnd } from "./landing";
 import { useLanding } from "./landingState";
 import { DELIVERY_SETTINGS, blockAt, defaultDelivery, deliveryBlocks, deliveryItems, methodsFor, winchTiming, type Delivery, type DeliverySettings, type DropMethod } from "./delivery";
 import type { LatLon, SurveyVehicle } from "./survey";
@@ -108,7 +109,7 @@ useLanding.subscribe((s, prev) => {
   if (s.pattern && !prev.pattern) cancelDelivery();
 });
 
-/** Where the delivery's rows go: in place of its own untouched rows, else at the end (before a closing Return). */
+/** Where the delivery's rows go: in place of its own untouched rows, else at the end (before a closing Return or landing). */
 export function deliveryInsertion(mission: MissionItem[], block: Block | null): { at: number; remove: number } {
   if (block) {
     const n = (JSON.parse(block.rows) as unknown[]).length;
@@ -119,9 +120,7 @@ export function deliveryInsertion(mission: MissionItem[], block: Block | null): 
     for (let i = 1; i + n <= mission.length; i++) if (rowsOf(mission.slice(i, i + n)) === block.rows) at.push(i);
     if (at.length === 1) return { at: at[0], remove: n };
   }
-  const last = mission[mission.length - 1];
-  if (mission.length > 1 && last && (last.command === CMD.NAV_RETURN_TO_LAUNCH || last.command === CMD.NAV_LAND)) return { at: mission.length - 1, remove: 0 };
-  return { at: Math.max(1, mission.length), remove: 0 };
+  return { at: routeEnd(mission), remove: 0 };
 }
 
 /** The delivery placed in the mission. */

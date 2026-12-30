@@ -225,6 +225,27 @@ export function landingItems(p: LandingPattern, s: LandingSettings, v: SurveyVeh
 
 // ------------------------------------------------------------------ reading a mission
 
+const CLOSERS = new Set<number>([CMD.NAV_RETURN_TO_LAUNCH, CMD.NAV_LAND, CMD_VTOL_LAND]);
+
+/**
+ * Where a new part of the route goes: before what closes the mission, else at
+ * the end. A landing is closed off as a whole, from its DO_LAND_START (or the
+ * loiter straight before it) on: Return jumps to that row and flies everything
+ * after it, so a survey between the loiter and the landing would be flown then.
+ */
+export function routeEnd(mission: MissionItem[]): number {
+  let at = mission.length;
+  while (at > 1 && CLOSERS.has(mission[at - 1].command)) {
+    at--;
+    if (mission[at].command === CMD.NAV_RETURN_TO_LAUNCH) continue;
+    let s = at - 1;
+    while (s >= 1 && mission[s].command !== CMD_DO_LAND_START && !CLOSERS.has(mission[s].command)) s--;
+    if (s >= 1 && mission[s].command === CMD_DO_LAND_START) at = s;
+    else if (at > 1 && mission[at - 1].command === CMD_LOITER_TO_ALT) at--;
+  }
+  return Math.max(1, at);
+}
+
 export interface FoundLanding {
   /** First row (DO_LAND_START, or the loiter when there is none) and the number of rows. */
   start: number;
