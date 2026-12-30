@@ -25,7 +25,7 @@ function Header({ dirty, busy, msg, onSave, onUndo }: { dirty: boolean; busy: bo
     <>
       <div className="px-3 pb-2 flex items-center gap-3 text-[11px] text-dim">
         <span className="flex-1">{t("setup.msp.ports.linkNote")}</span>
-        {armed && <span className="text-warn">{t("setup.msp.armedNoEdit")}</span>}
+        {armed && <span className="text-warn">{t("setup.disarmFirst")}</span>}
         <button className="btn h-7 px-3" disabled={!dirty || busy} onClick={onUndo}>
           <Undo2 size={13} /> {t("setup.msp.ports.undo")}
         </button>

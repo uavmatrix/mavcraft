@@ -101,7 +101,7 @@ export function MspServosPage() {
       <Lead>{t("setup.msp.servos.lead")}</Lead>
       <div className="px-3 pb-2 flex items-center gap-3 text-[11px] text-dim">
         <span className="flex-1">{t("setup.msp.servos.note")}</span>
-        {armed && <span className="text-warn">{t("setup.msp.rx.armedNoEdit")}</span>}
+        {armed && <span className="text-warn">{t("setup.disarmFirst")}</span>}
         <button className="btn h-7 px-3" disabled={!dirty || busy} onClick={() => (setMsg(null), setEdit({ configs: board.configs, rules: board.rules }))}>
           <Undo2 size={13} /> {t("setup.msp.ports.undo")}
         </button>
