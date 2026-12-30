@@ -62,6 +62,8 @@ it("knows which changes take our heartbeat away from the vehicles", () => {
   expect(stopsHeartbeat(now, { ...now, gcsHeartbeat: false })).toBe(true);
   expect(stopsHeartbeat(now, { ...now, gcsSysid: 254 })).toBe(true);
   expect(stopsHeartbeat(now, now)).toBe(false);
+  // PX4 follows the view-only heartbeat as well.
+  expect(stopsHeartbeat({ ...now, viewOnly: true }, { ...now, viewOnly: true, gcsHeartbeat: false })).toBe(true);
   // Turning them back brings it back.
   expect(stopsHeartbeat({ ...now, viewOnly: true }, now)).toBe(false);
   expect(stopsHeartbeat({ ...now, gcsHeartbeat: false }, now)).toBe(false);

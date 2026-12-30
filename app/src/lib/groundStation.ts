@@ -21,7 +21,10 @@ type Identity = Pick<Settings, "gcsSysid" | "gcsHeartbeat" | "viewOnly">;
  */
 export function stopsHeartbeat(now: Identity, next: Identity): boolean {
   const from = (s: Identity) => (!s.gcsHeartbeat ? null : s.viewOnly ? VIEW_ONLY_SYSID : s.gcsSysid);
-  return !now.viewOnly && from(now) !== null && from(next) !== from(now);
+  if (from(now) === null) return false;
+  // PX4 takes any ground station's heartbeat, so it misses the view-only one too.
+  if (from(next) === null) return true;
+  return !now.viewOnly && from(next) !== from(now);
 }
 
 /** Push the saved ground station settings to the core. Forwarding errors reject. */
