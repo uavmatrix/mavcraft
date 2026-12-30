@@ -1472,6 +1472,45 @@ fn errors_after_the_flight_are_not_the_flights() {
     assert_ne!(gps(1136), Status::Fail);
 }
 
+/// Every EKF core logs its test ratios; the report is about the one flown on.
+#[test]
+fn the_ekf_check_reads_the_core_flown_on() {
+    // Core 0's and core 1's velocity ratio and the primary core, by time.
+    let ekf = |f: fn(f64) -> (f64, f64, u64)| {
+        let mut w = DfWriter::new();
+        w.fmt(141, "XKF4", "QBcccccb", "TimeUS,C,SV,SP,SH,SM,SVT,PI");
+        w.fmt(130, "FMTU", "QBNN", "TimeUS,FmtType,UnitIds,MultIds");
+        let units = [V::U(1), V::U(141), V::S("s#------"), V::S("F-------")];
+        w.msg("FMTU", &units);
+        for i in 0..600u64 {
+            let (a, b, pi) = f(i as f64 / 10.0);
+            for (c, sv) in [(0, a), (1, b)] {
+                let (t, low) = (V::U(1_000_000 + i * 100_000), || V::F(0.1));
+                let row = [t, V::U(c), V::F(sv), low(), low(), low(), low(), V::U(pi)];
+                w.msg("XKF4", &row);
+            }
+        }
+        let r = analyze(&open(w.buf, "lanes.bin"));
+        r.checks.into_iter().find(|c| c.id == "ekf").unwrap()
+    };
+    // Its IMU went bad at 20 s, the EKF changed to core 1 and stayed there.
+    let c = ekf(|t| {
+        if t < 20.0 {
+            (0.2, 0.1, 0)
+        } else {
+            (2.5, 0.1, 1)
+        }
+    });
+    assert_eq!((c.status, c.reason), (Status::Pass, "ok"), "{c:?}");
+    // Core 1 has trouble while it is flown on; core 0 knows nothing of it.
+    let c = ekf(|t| (0.1, if t > 40.0 { 1.5 } else { 0.1 }, (t > 10.0) as u64));
+    assert_eq!((c.status, c.reason), (Status::Fail, "rejected"), "{c:?}");
+    assert_eq!(c.fields, [["XKF4[1]".to_string(), "SV".into()]]);
+    // And while it isn't.
+    let c = ekf(|_| (0.1, 1.5, 0));
+    assert_eq!(c.status, Status::Pass, "{c:?}");
+}
+
 /// The parameters a flight changed, with when and from what.
 #[test]
 fn parameter_changes_in_a_dataflash_log() {
