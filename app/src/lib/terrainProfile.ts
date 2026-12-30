@@ -9,7 +9,7 @@ import { useEffect } from "react";
 import { create } from "zustand";
 import type { MissionItem } from "./core";
 import { distanceM } from "./geo";
-import { CMD, ignoresAltitude, isLanding, isNavWithPosition, isRoutePoint, jumpLegs, keepsHeight, returnLeg } from "./mission";
+import { CMD, ignoresAltitude, isLanding, isNavWithPosition, isRoutePoint, jumpLegs, keepsHeight, returnLeg, PLACE_HEIGHT } from "./mission";
 import { withVehicleHome } from "./homeItem";
 import { vehicleSpeeds } from "./missionStats";
 import { paramValue } from "./paramNames";
@@ -392,8 +392,8 @@ export async function computeProfile(
   surface = drivesRoute(),
 ): Promise<Profile | null> {
   if (surface) {
-    // On the ground all the way: at no height over it, and with no clearance to keep.
-    const p = await computeProfile(items.map((it, i) => (i > 0 ? { ...it, z: 0, frame: 10 } : it)), 0, elev, null, false, false);
+    // On the ground all the way: at no height over it, and with no clearance to keep. A camera target keeps its own height.
+    const p = await computeProfile(items.map((it, i) => (i > 0 && !PLACE_HEIGHT.has(it.command) ? { ...it, z: 0, frame: 10 } : it)), 0, elev, null, false, false);
     return p && { ...p, surface: true, warnings: [], ...(p.jumps ? { jumps: p.jumps.map((j) => ({ ...j, surface: true as const, warnings: [] })) } : {}) };
   }
   const v = routeVertices(withVehicleHome(items), copter);

@@ -31,6 +31,13 @@ describe("a rover's route over a hill", () => {
     expect(await firstGroundHit(plan, hill)).toBeNull();
   });
 
+  it("leaves a camera target at its own height", async () => {
+    vehicle("rover");
+    const p = (await computeProfile([...plan, row(10.002, 30, 3, 195)], 20, hill))!;
+    // 30 m over home, which is at 100 m.
+    expect(p.looks!.map((x) => x.amsl)).toEqual([130]);
+  });
+
   it("is still checked for an aircraft", async () => {
     vehicle("copter");
     const p = (await computeProfile(plan, 20, hill))!;
