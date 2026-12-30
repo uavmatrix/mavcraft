@@ -340,7 +340,7 @@ export function breachAt(zones: FenceZone[], p: LatLon, union: boolean): "outsid
   return !union && inside < keepIn.length ? "overlap" : null;
 }
 
-/** Parts of a leg shorter than this outside the fence are left out, m: a leg along its edge. */
+/** Parts of a leg outside the fence that are shorter than this, or less than half of it over the edge, are left out, m. */
 const EDGE_M = 1;
 
 /** Whether the straight way from `a` to `b` breaks the fence (breachAt) anywhere, also between its ends. */
@@ -371,8 +371,10 @@ export function legBreaches(zones: FenceZone[], a: LatLon, b: LatLon, union: boo
   const at = cuts.filter((t) => t >= 0 && t <= 1).sort((x, y) => x - y);
   return at.some((t, i) => {
     if (!i || (t - at[i - 1]) * len < EDGE_M) return false;
+    // On an edge itself it is neither in nor out: look a little to both sides.
     const m = (t + at[i - 1]) / 2;
-    return breachAt(zones, { lat: a.lat + (b.lat - a.lat) * m, lon: a.lon + (b.lon - a.lon) * m }, union) !== null;
+    const k = EDGE_M / 2 / len;
+    return [k, -k].every((s) => breachAt(zones, fromLocal(a, m * bx - s * by, m * by + s * bx), union) !== null);
   });
 }
 

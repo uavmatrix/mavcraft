@@ -350,7 +350,16 @@ describe("legBreaches", () => {
     expect(legBreaches([two[0], circle(true, 250, 0, 100)], p(0, 0), p(250, 0), true)).toBe(true);
   });
   it("lets a leg run along the edge, and a point stand still", () => {
-    expect(legBreaches([poly(false, [0, 0], [0, 100], [100, 100], [100, 0])], p(0, -50), p(200, -50), false)).toBe(false);
+    const square = (inclusion: boolean) => [poly(inclusion, [0, 0], [0, 100], [100, 100], [100, 0])];
+    for (const e of [0, 100]) {
+      expect(legBreaches(square(false), p(-50, e), p(200, e), false)).toBe(false);
+      expect(legBreaches(square(false), p(e, -50), p(e, 200), false)).toBe(false);
+      expect(legBreaches(square(true), p(0, e), p(100, e), false)).toBe(false);
+      expect(legBreaches(square(true), p(e, 0), p(e, 100), false)).toBe(false);
+    }
+    // 2 m over it is.
+    expect(legBreaches(square(false), p(-50, 2), p(200, 2), false)).toBe(true);
+    expect(legBreaches(square(true), p(0, -2), p(100, -2), false)).toBe(true);
     expect(legBreaches([circle(true, 0, 0, 100)], p(10, 0), p(10, 0), false)).toBe(false);
   });
 });
