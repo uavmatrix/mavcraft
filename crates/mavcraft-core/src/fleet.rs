@@ -2972,7 +2972,7 @@ impl Gcs {
                 // mission and hang there. A mission written a moment ago shows
                 // in the next MISSION_CURRENT (about one a second).
                 let holds = |t: &Telemetry| t.mission_state != autopilot::MISSION_STATE_NO_MISSION;
-                if !holds(&tel) && !self.wait_tel(sys, Duration::from_secs(3), holds) {
+                if !holds(&tel) && !self.wait_tel(sys, crate::gcs::MISSION_SEEN, holds) {
                     return Ok(Outcome::Skipped("noMission"));
                 }
                 // A fixed-wing plane takes off with its mission's own takeoff item.
