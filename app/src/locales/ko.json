@@ -6145,7 +6145,7 @@
     "rates": "상승 / 하강 속도",
     "defaults": "기본값",
     "ratesVehicle": "기체 파라미터에서 가져온 값입니다.",
-    "ratesDefault": "기본 코프터 속도입니다. 기체를 연결하면 해당 기체의 값을 사용합니다.",
+    "ratesDefault": "기본 속도입니다. 기체를 연결하면 해당 기체의 값을 사용합니다.",
     "useVehicleSpeed": "기체 속도 사용 ({{speed}})",
     "useVehicleSpeedHint": "계획 속도를 기체의 순항 속도 파라미터 값으로 설정합니다.",
     "terrainGuessed": "지형 프레임 고도용 표고 데이터가 아직 없어 홈 기준 고도로 계산합니다."

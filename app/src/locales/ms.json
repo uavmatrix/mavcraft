@@ -6145,7 +6145,7 @@
     "rates": "Naik / turun",
     "defaults": "Lalai",
     "ratesVehicle": "Daripada parameter kenderaan.",
-    "ratesDefault": "Kadar copter lalai: sambungkan kenderaan untuk guna kadarnya sendiri.",
+    "ratesDefault": "Kadar lalai: sambungkan kenderaan untuk guna kadarnya sendiri.",
     "useVehicleSpeed": "Guna kelajuan kenderaan ({{speed}})",
     "useVehicleSpeedHint": "Tetapkan kelajuan rancangan kepada parameter kelajuan jelajah kenderaan.",
     "terrainGuessed": "Belum ada data ketinggian untuk ketinggian bingkai rupa bumi: ia dikira sebagai ketinggian di atas titik asal."

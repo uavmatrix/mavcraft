@@ -6175,7 +6175,7 @@
     "rates": "Nousu / lasku",
     "defaults": "Oletukset",
     "ratesVehicle": "Ajoneuvon parametreista.",
-    "ratesDefault": "Oletus-kopterin arvot: yhdistä ajoneuvo käyttääksesi sen omia.",
+    "ratesDefault": "Oletusarvot: yhdistä ajoneuvo käyttääksesi sen omia.",
     "useVehicleSpeed": "Käytä ajoneuvon nopeutta ({{speed}})",
     "useVehicleSpeedHint": "Aseta suunnitelman nopeus ajoneuvon risteilynopeusparametriin.",
     "terrainGuessed": "Maastokorkeusdataa ei vielä ole maanpinta-kehyksen korkeuksille: ne lasketaan kodin yläpuolen korkeuksiksi."

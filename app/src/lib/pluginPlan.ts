@@ -8,6 +8,7 @@ import { useApp } from "./store";
 import { isNavWithPosition } from "./mission";
 import { missionStats, newTrack, TERRAIN_FRAMES, vehicleSpeeds } from "./missionStats";
 import { withVehicleHome } from "./homeItem";
+import { planVehicle } from "./surveyState";
 import { homeAmsl } from "./airspaceCheck";
 import { groundElevation } from "./offline";
 import { ignoresAltitude } from "./mission";
@@ -126,10 +127,9 @@ export function planInputs(st = useApp.getState()): string {
 
 /** The speeds the walk times the plan with, as Plan's mission stats use them. */
 function walkModel(s = useApp.getState()) {
-  const fw = s.t?.firmware ?? null;
-  const cls = s.t?.class ?? null;
-  const surface = ignoresAltitude(fw, cls);
-  const model = { ...(s.vehicleSeen ? vehicleSpeeds(s.params, fw, cls, s.profile?.kind.vtol === "yes") : vehicleSpeeds({}, "ardupilot", "copter")).model, cruise: s.settings.planSpeed };
+  const v = planVehicle(s);
+  const surface = ignoresAltitude(v.firmware, v.class);
+  const model = { ...vehicleSpeeds(v.params, v.firmware, v.class, v.vtol).model, cruise: s.settings.planSpeed };
   return { model, surface };
 }
 

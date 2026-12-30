@@ -5,13 +5,14 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { useTranslation } from "react-i18next";
 import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2, X } from "lucide-react";
 import type { MissionItem } from "../../lib/core";
-import { ignoresAltitude, isRoutePoint, missingPosition, usesAlt } from "../../lib/mission";
+import { isRoutePoint, missingPosition, usesAlt } from "../../lib/mission";
 import { commandDef, FRAMES, framesFor, paramField } from "../../lib/missionCommands";
 import { speedOn } from "../../lib/missionSpeed";
 import { useLowLegs } from "../../lib/clearance";
 import { closePoint, pinOnMap, planMap, usePointCard } from "../../lib/planMap";
 import { besideOf, type Placed } from "../../lib/besidePoint";
 import { live, useApp } from "../../lib/store";
+import { useSurfaceVehicle } from "../../lib/surveyState";
 import { unitOf } from "../../lib/units";
 import { wpKind, wpSvg } from "../../lib/wpLook";
 import { CommandSelect, NumInput } from "../../views/PlanView";
@@ -46,7 +47,7 @@ export function PointCard({ i, ...p }: PointEdits & { i: number }) {
   const it = items[i];
   const open = usePointCard((c) => c.open);
   const firmware = useApp((a) => a.t?.firmware);
-  const surface = useApp((a) => ignoresAltitude(a.t?.firmware, a.t?.class));
+  const surface = useSurfaceVehicle();
   const [more, setMore] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState<Placed | null>(null);

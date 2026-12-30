@@ -6298,7 +6298,7 @@
     "rates": "Kilimas / nusileidimas",
     "defaults": "Numatytieji",
     "ratesVehicle": "Pagal aparato parametrus.",
-    "ratesDefault": "Numatytieji sraigtasparnio greičiai: prijunkite aparatą, kad būtų naudojami jo greičiai.",
+    "ratesDefault": "Numatytieji greičiai: prijunkite aparatą, kad būtų naudojami jo greičiai.",
     "useVehicleSpeed": "Naudoti aparato greitį ({{speed}})",
     "useVehicleSpeedHint": "Nustatyti plano greitį pagal aparato skrydžio greičio parametrą.",
     "terrainGuessed": "Reljefo aukščio duomenų dar nėra, todėl aukščiai reljefo sistemoje skaičiuojami kaip aukščiai virš namų padėties."

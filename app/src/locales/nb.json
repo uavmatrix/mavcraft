@@ -6174,7 +6174,7 @@
     "rates": "Stig / synk",
     "defaults": "Standardverdier",
     "ratesVehicle": "Fra fartøyets parametere.",
-    "ratesDefault": "Standard kopterhastigheter: koble til et fartøy for å bruke dens egne.",
+    "ratesDefault": "Standardhastigheter: koble til et fartøy for å bruke dens egne.",
     "useVehicleSpeed": "Bruk fartøyets fart ({{speed}})",
     "useVehicleSpeedHint": "Sett planlagt fart til fartøyets krysshastighetsparameter.",
     "terrainGuessed": "Ingen høydedata for terrenghøydene ennå: de regnes som høyder over hjem."
