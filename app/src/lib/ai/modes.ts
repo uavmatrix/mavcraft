@@ -118,7 +118,8 @@ const SYNONYMS: [string, string[]][] = [
   ["headless simple", ["HEADLESS", "HEADLESS_AVOID"]],
   ["avoid avoidance obstacle", ["POSCTL_AVOID", "HEADLESS_AVOID"]],
   ["takeoff take off", ["TAKEOFF"]],
-  ["bottom seafloor seabed distance surface tracking", ["SURFTRAK"]],
+  ["surface come go up ascend", ["SURFACE"]],
+  ["bottom seafloor seabed distance tracking", ["SURFTRAK"]],
 ];
 
 export interface ModeRow {

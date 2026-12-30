@@ -55,6 +55,7 @@ describe("mode matching", () => {
     const rows = modeRows(modes, false, "sub");
     expect(matchModes("depth hold", rows).exact?.name).toBe("ALT_HOLD");
     expect(matchModes("hold the distance to the bottom", rows).likely.map((r) => r.name)).toContain("SURFTRAK");
+    expect(matchModes("go up to the surface", rows).likely[0].name).toBe("SURFACE");
     expect(rows.filter((r) => !r.what)).toEqual([]);
     expect(rows.find((r) => r.name === "ALT_HOLD")?.what).not.toMatch(/altitude|wind/);
   });
