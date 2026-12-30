@@ -138,6 +138,7 @@ export function TopBar() {
       )}
       <span
         hidden={phone || isIOS}
+        data-squeeze="4"
         className="shrink-0 border border-primary/70 text-primary rounded-[4px] px-1.5 text-[9.5px] leading-[15px] font-semibold uppercase tracking-[0.12em]"
         title={t("top.alphaBadgeTitle")}
       >
@@ -213,7 +214,9 @@ export function TopBar() {
         <span className="flex-1" />
         {/* The Fly or Plan map's 2D/3D chip, glued into the bar. Phones show the 2D map only. While the
             Fly map is in its own window, that window has the chip: here it would steer a map not shown. */}
-        {!phone && !start && ((s.view === "fly" && !s.mapDetached) || s.view === "plan") && <View3DBar key={s.view} editable={s.view === "plan"} />}
+        {!phone && !start && ((s.view === "fly" && !s.mapDetached) || s.view === "plan") && (
+          <View3DBar key={s.view} editable={s.view === "plan"} />
+        )}
         {/* A phone keeps only what flying needs; the rest is in the drawers. */}
         {!phone && (
           <span className="contents" data-squeeze="2">
@@ -556,7 +559,7 @@ function JoyChip() {
           : t("joystick.chipTitle");
   return (
     // One line, or the bar can't tell that it is full (useSqueeze). Still too long when all else is hidden: ends in "…", after the link's address.
-    <div ref={box} className="relative shrink-0 [[data-squeeze-level='3']_&]:shrink-[0.0001] [[data-squeeze-level='3']_&]:min-w-0">
+    <div ref={box} className="relative shrink-0 [[data-squeeze-level='5']_&]:shrink-[0.0001] [[data-squeeze-level='5']_&]:min-w-0">
       <button
         className={`max-w-full inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[5px] text-xs font-semibold num whitespace-nowrap hover:brightness-110 ${cls}`}
         title={title}

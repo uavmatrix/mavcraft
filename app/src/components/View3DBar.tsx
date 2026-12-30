@@ -60,8 +60,8 @@ export function View3DBar({ editable = false, windowed = false }: { editable?: b
           data-testid="view3d-chip"
         >
           {on ? <Box size={12} className="text-primary" /> : <MapIcon size={12} className="text-muted" />}
-          <span className="text-fg">{label}</span>
-          <ChevronDown size={11} className={`text-muted transition-transform ${open ? "rotate-180" : ""}`} />
+          <span className="text-fg" data-squeeze="5">{label}</span>
+          <ChevronDown size={11} data-squeeze="5" className={`text-muted transition-transform ${open ? "rotate-180" : ""}`} />
         </button>
         {on && (
           <button type="button" className={`${windowed ? "inline-flex" : "hidden xl:inline-flex"} items-center gap-1 px-2 border-s border-line/80 text-muted num hover:bg-line hover:text-fg`} title={t("map3d.layersTitle")} onClick={openLayers}>
