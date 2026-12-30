@@ -108,6 +108,7 @@ const r2 = (x: number) => Math.round(x * 100) / 100;
 export function healthOf(t: Telemetry, modes: { custom_mode: number; name: string }[]): AiHealth {
   const view = t.firmware === "px4" ? fromPx4(useHealth.getState().status, t.custom_mode, modes) : t.firmware === "ardupilot" ? fromArduPilot(freshPrearmTexts(), t) : null;
   const rows = sensorRows(t.sensors_present, t.sensors_enabled, t.sensors_health);
+  // null: the vehicle doesn't say (the core has 0 V and an HDOP of 99.99 for that).
   return {
     canArm: view?.canArm ?? null,
     checks: (view?.groups ?? []).flatMap((g) => g.items.map((i) => ({ component: g.component, level: i.level, text: i.text, ...(i.detail ? { detail: i.detail } : {}), ...(i.params.length ? { params: i.params } : {}) }))),
@@ -116,8 +117,8 @@ export function healthOf(t: Telemetry, modes: { custom_mode: number; name: strin
     sensorsOff: rows.filter((r) => r.state === "off").map((r) => r.key),
     ekf: t.has_ekf ? { flags: t.ekf_flags, velocity: r2(t.ekf_vel_var), posHoriz: r2(t.ekf_pos_var), posVert: r2(t.ekf_hgt_var), compass: r2(t.ekf_compass_var) } : null,
     vibration: t.vibe_x || t.vibe_y || t.vibe_z ? { x: r2(t.vibe_x), y: r2(t.vibe_y), z: r2(t.vibe_z) } : null,
-    gps: { fix: t.gps_fix, sats: t.gps_sats, hdop: r2(t.gps_hdop) },
-    battery: { voltage: r2(t.battery_voltage), current: r2(t.battery_current), remaining: t.battery_remaining >= 0 ? t.battery_remaining : null, ...(t.has_cells ? { cellMin: r2(t.battery_cell_min) } : {}) },
+    gps: { fix: t.gps_fix, sats: t.gps_sats, hdop: t.gps_hdop < 99 ? r2(t.gps_hdop) : null },
+    battery: { voltage: r2(t.battery_voltage) || null, current: t.battery_voltage ? r2(t.battery_current) : null, remaining: t.battery_remaining >= 0 ? t.battery_remaining : null, ...(t.has_cells ? { cellMin: r2(t.battery_cell_min) } : {}) },
     link: {
       lossPct: r2(t.link_loss_pct),
       msgsPerS: Math.round(t.link_msgs_per_s),

@@ -94,8 +94,8 @@ export interface AiHealth {
   sensorsOff: string[];
   ekf: { flags: number; velocity: number; posHoriz: number; posVert: number; compass: number } | null;
   vibration: { x: number; y: number; z: number } | null;
-  gps: { fix: number; sats: number; hdop: number };
-  battery: { voltage: number; current: number; remaining: number | null; cellMin?: number };
+  gps: { fix: number; sats: number; hdop: number | null };
+  battery: { voltage: number | null; current: number | null; remaining: number | null; cellMin?: number };
   link: { lossPct: number; msgsPerS: number; rssi?: number; remRssi?: number; rcRssi?: number; heartbeatAgeMs?: number; highLatency?: boolean };
   cpuLoad?: number;
   systemStatus?: number;
@@ -675,7 +675,9 @@ export function runTool(name: string, input: Record<string, unknown>, ctx: AiCon
       // The gadgets' own fields: attitude in degrees (the link has radians), each value with its unit, and an unknown one said to be unknown.
       for (const k of LIVE_FIELDS) {
         const f = FIELDS.find((x) => x.key === k)!;
-        const v = f.get(t);
+        // The core has 0 V and an HDOP of 99.99 for "not sent": no reading, not a flat battery or a bad fix.
+        const none = (k === "gps_hdop" && t.gps_hdop >= 99) || ((k === "battery_voltage" || k === "battery_current") && !t.battery_voltage);
+        const v = none ? NaN : f.get(t);
         out[k] = Number.isFinite(v) ? `${+v.toFixed(Math.max(1, f.decimals))}${f.unit && ` ${f.unit}`}` : "unknown";
       }
       out.position = t.has_position ? { lat: t.lat, lon: t.lon } : "unknown";
