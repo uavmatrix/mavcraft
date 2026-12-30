@@ -4570,6 +4570,7 @@
       "jumpTag": "Continua la missione dal tag {{tag}}",
       "jumpTagNow": "Salta ora al tag {{tag}} e continua la missione",
       "landStart": "Esegue la sequenza di atterraggio della missione",
+      "landNone": "La sua missione non ha una sequenza di atterraggio, quindi rifiuterà. Scrivi prima un piano con un atterraggio oppure usa RTL.",
       "landPlaneCheck": "Verifica se è un QuadPlane, poi atterra in verticale o esegue la sequenza di atterraggio",
       "takeoffPlaneCheck": "Verifica se è un QuadPlane: decolla in verticale, un aereo usa la modalità TAKEOFF ({{alt}} m)",
       "takeoffPlane": "Arma, poi modalità TAKEOFF: prende velocità, sale a {{alt}} m e gira lì",
@@ -5265,6 +5266,11 @@
       "title": "Contrassegnare come satellitare il collegamento a un veicolo armato?",
       "body": "Il veicolo è armato. Su un collegamento satellitare vengono inviati solo i comandi, nessun heartbeat, il che può attivare il suo failsafe GCS (ritorno o atterraggio).",
       "ok": "Contrassegna come satellitare"
+    },
+    "ownHeartbeatArmed": {
+      "title": "Interrompere l'heartbeat verso un veicolo armato?",
+      "body": "Il veicolo è armato. Con questa modifica non riceve più l'heartbeat di questa stazione di terra, il che può attivare il suo failsafe GCS (ritorno o atterraggio).",
+      "ok": "Cambia comunque"
     },
     "quitArmed": {
       "title": "Chiudere l'app con un veicolo armato?",

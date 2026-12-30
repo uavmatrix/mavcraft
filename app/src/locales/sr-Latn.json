@@ -4570,6 +4570,7 @@
       "jumpTag": "Nastavlja misiju od oznake {{tag}}",
       "jumpTagNow": "Odmah skače na oznaku {{tag}} i nastavlja misiju",
       "landStart": "Leti sekvencu sletanja iz misije",
+      "landNone": "Njegova misija nema sekvencu sletanja, pa će odbiti. Prvo upišite plan sa sletanjem ili koristite RTL.",
       "landPlaneCheck": "Proverava da li je QuadPlane, pa sleće vertikalno ili leti sekvencu sletanja",
       "takeoffPlaneCheck": "Proverava da li je QuadPlane: poleće vertikalno, a avion koristi režim TAKEOFF ({{alt}} m)",
       "takeoffPlane": "Armuje se, pa ide u režim TAKEOFF: zagreva se, penje do {{alt}} m i kruži tamo",
@@ -5264,6 +5265,11 @@
       "title": "Označiti vezu sa armovanim vozilom kao satelitsku?",
       "body": "Vozilo je armovano. Preko satelitske veze šalju se samo komande, bez heartbeata, što može da aktivira njegov GCS failsafe (povratak ili sletanje).",
       "ok": "Označi kao satelitsku"
+    },
+    "ownHeartbeatArmed": {
+      "title": "Zaustaviti heartbeat ka armovanom vozilu?",
+      "body": "Vozilo je armovano. Posle ove promene više ne prima heartbeat ove zemaljske stanice, što može da aktivira njegov GCS failsafe (povratak ili sletanje).",
+      "ok": "Ipak promeni"
     },
     "quitArmed": {
       "title": "Zatvoriti aplikaciju dok je vozilo armovano?",

@@ -4570,6 +4570,7 @@
       "jumpTag": "Poursuit la mission depuis le repère {{tag}}",
       "jumpTagNow": "Saute au repère {{tag}} maintenant et poursuit la mission",
       "landStart": "Vole la séquence d'atterrissage de la mission",
+      "landNone": "Sa mission n'a pas de séquence d'atterrissage, il refusera donc. Envoyez d'abord un plan avec un atterrissage, ou utilisez RTL.",
       "landPlaneCheck": "Vérifie s'il s'agit d'un QuadPlane, puis atterrit verticalement ou vole la séquence d'atterrissage",
       "takeoffPlaneCheck": "Vérifie s'il s'agit d'un QuadPlane : il décolle verticalement, un avion utilise le mode TAKEOFF ({{alt}} m)",
       "takeoffPlane": "Arme, puis mode TAKEOFF : accélère, monte à {{alt}} m et tourne à cette altitude",
@@ -5265,6 +5266,11 @@
       "title": "Marquer la liaison d'un véhicule armé comme liaison satellite ?",
       "body": "Le véhicule est armé. Sur une liaison satellite, seules les commandes sont envoyées, pas de heartbeat, ce qui peut déclencher sa sécurité GCS (retour ou atterrissage).",
       "ok": "Marquer comme liaison satellite"
+    },
+    "ownHeartbeatArmed": {
+      "title": "Arrêter le heartbeat vers un véhicule armé ?",
+      "body": "Le véhicule est armé. Avec ce changement, il ne reçoit plus le heartbeat de cette station sol, ce qui peut déclencher sa sécurité GCS (retour ou atterrissage).",
+      "ok": "Changer quand même"
     },
     "quitArmed": {
       "title": "Fermer l'application alors qu'un véhicule est armé ?",

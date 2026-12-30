@@ -4526,6 +4526,7 @@
       "jumpTag": "Continues the mission from tag {{tag}}",
       "jumpTagNow": "Jumps to tag {{tag}} now and continues the mission",
       "landStart": "Flies the mission's landing sequence",
+      "landNone": "Its mission has no landing sequence, so it will refuse. Write a plan with a landing first, or use RTL.",
       "landPlaneCheck": "Checks whether it is a QuadPlane, then lands vertically or flies the landing sequence",
       "takeoffPlaneCheck": "Checks whether it is a QuadPlane: it lifts off vertically, a plane uses TAKEOFF mode ({{alt}} m)",
       "takeoffPlane": "Arms, then TAKEOFF mode: runs up, climbs to {{alt}} m and circles there",
@@ -5209,6 +5210,11 @@
       "title": "Mark the link to an armed vehicle as a satellite link?",
       "body": "The vehicle is armed. On a satellite link only commands are sent, no heartbeat, which can trigger its GCS failsafe (return or land).",
       "ok": "Mark as satellite link"
+    },
+    "ownHeartbeatArmed": {
+      "title": "Stop the heartbeat to an armed vehicle?",
+      "body": "The vehicle is armed. With this change it no longer hears this ground station's heartbeat, which can trigger its GCS failsafe (return or land).",
+      "ok": "Change anyway"
     },
     "quitArmed": {
       "title": "Close the app while armed?",

@@ -4526,6 +4526,7 @@
       "jumpTag": "Fortsetter oppdraget fra merke {{tag}}",
       "jumpTagNow": "Hopper til merke {{tag}} nå og fortsetter oppdraget",
       "landStart": "Flyr oppdragets landingssekvens",
+      "landNone": "Oppdraget har ingen landingssekvens, så det vil nekte. Skriv først en plan med en landing, eller bruk RTL.",
       "landPlaneCheck": "Sjekker om det er en QuadPlane, og lander deretter vertikalt eller flyr landingssekvensen",
       "takeoffPlaneCheck": "Sjekker om det er en QuadPlane: den løfter vertikalt, et fly bruker TAKEOFF-modus ({{alt}} m)",
       "takeoffPlane": "Armeres, deretter TAKEOFF-modus: går opp i fart, stiger til {{alt}} m og sirkler der",
@@ -5209,6 +5210,11 @@
       "title": "Merk forbindelsen til et armert fartøy som satellittlink?",
       "body": "Fartøyet er armert. Over en satellittlink sendes bare kommandoer, ingen heartbeat, og det kan utløse GCS-failsafen (retur eller landing).",
       "ok": "Merk som satellittlink"
+    },
+    "ownHeartbeatArmed": {
+      "title": "Stoppe heartbeat til et armert fartøy?",
+      "body": "Fartøyet er armert. Med denne endringen hører det ikke lenger heartbeat fra denne bakkestasjonen, og det kan utløse GCS-failsafen (retur eller landing).",
+      "ok": "Endre likevel"
     },
     "quitArmed": {
       "title": "Lukke appen mens et fartøy er armert?",

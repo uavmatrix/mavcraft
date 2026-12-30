@@ -100,7 +100,7 @@ export function heightChart(p: Profile, o: { w: number; h: number; pad: Pad; fra
 
   const ground = runs(s.length, pt(g)).filter((r) => r.length > 1).map((r) => `${path(r)}L${r[r.length - 1][0].toFixed(1)},${base}L${r[0][0].toFixed(1)},${base}Z`).join("");
   const route = runs(s.length, pt(a)).map(path).join("");
-  const floor = o.minClearance > 0 ? runs(s.length, pt(g.map((x, i) => (x === null ? null : (top[i] ?? x))), o.minClearance)).map(path).join("") : "";
+  const floor = o.minClearance > 0 && !p.surface ? runs(s.length, pt(g.map((x, i) => (x === null ? null : (top[i] ?? x))), o.minClearance)).map(path).join("") : "";
   /** The shape between the route and the ground over samples from..to; `inside`: also where the ground is over the route. */
   const between = (from: number, to: number, inside = false) => {
     const idx = Array.from({ length: to - from + 1 }, (_, k) => from + k).filter((i) => a[i] !== null && g[i] !== null);

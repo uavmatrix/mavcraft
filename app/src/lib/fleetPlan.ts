@@ -97,6 +97,8 @@ export interface PlanOptions {
   /** Jump to: the mission item (app numbering, 0 = home) or a JUMP_TAG tag. */
   seq?: number;
   tag?: number;
+  /** The vehicles whose mission is known to have no landing sequence (planOnVehicle.ts lacksLanding). */
+  noLanding?: number[];
   /** Loiter radius, m; negative circles anticlockwise. */
   loiterRadius?: number;
   /** Change speed: the new speed, m/s. */
@@ -338,7 +340,8 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
         else {
           row.impact =
             land?.type === "land_start"
-              ? m("fleet.impact.landStart")
+              ? // Still sent when asked for: what the vehicle holds is its own to say.
+                m(o.noLanding?.includes(v.sysid) ? "fleet.impact.landNone" : "fleet.impact.landStart")
               : !land
                 ? m("fleet.impact.landPlaneCheck")
                 : m("fleet.impact.land", { alt: Math.round(v.alt_rel) });

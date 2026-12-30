@@ -4526,6 +4526,7 @@
       "jumpTag": "Jatkaa tehtävää tunnisteesta {{tag}}",
       "jumpTagNow": "Hyppää nyt tunnisteeseen {{tag}} ja jatkaa tehtävää",
       "landStart": "Lentää tehtävän laskeutumisjakson",
+      "landNone": "Sen tehtävässä ei ole laskeutumissarjaa, joten se kieltäytyy. Kirjoita ensin suunnitelma, jossa on laskeutuminen, tai käytä RTL:ää.",
       "landPlaneCheck": "Tarkistaa, onko se QuadPlane, ja laskeutuu sitten pystysuoraan tai lentää laskeutumisjakson",
       "takeoffPlaneCheck": "Tarkistaa, onko se QuadPlane: se nousee pystysuoraan, lentokone käyttää TAKEOFF-tilaa ({{alt}} m)",
       "takeoffPlane": "Aseistuu, sitten TAKEOFF-tila: pyörähtää käyntiin, nousee {{alt}} m ja kiertää siellä",
@@ -5210,6 +5211,11 @@
       "title": "Merkitäänkö yhteys lukitsemattomaan kulkuneuvoon satelliittiyhteydeksi?",
       "body": "Kulkuneuvo on lukitsematon. Satelliittiyhteydellä lähetetään vain komentoja, ei heartbeat-viestiä, mikä voi laukaista sen GCS-failsafen (paluu tai lasku).",
       "ok": "Merkitse satelliittiyhteydeksi"
+    },
+    "ownHeartbeatArmed": {
+      "title": "Lopetetaanko heartbeat lukitsemattomalle kulkuneuvolle?",
+      "body": "Kulkuneuvo on lukitsematon. Tämän muutoksen jälkeen se ei enää kuule tämän maa-aseman heartbeat-viestiä, mikä voi laukaista sen GCS-failsafen (paluu tai lasku).",
+      "ok": "Muuta silti"
     },
     "quitArmed": {
       "title": "Suljetaanko sovellus, kun kulkuneuvo on lukitsematon?",

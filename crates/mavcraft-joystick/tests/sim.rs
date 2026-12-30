@@ -41,6 +41,13 @@ fn pad(dev: &FakeDevices) {
     });
 }
 
+/// Until the vehicle's channel map is here, the joystick waits to drive it.
+fn channel_map(gcs: &Gcs) {
+    wait_until("the channel map", Duration::from_secs(20), || {
+        gcs.param("RCMAP_THROTTLE").is_some() && gcs.param("SYSID_MYGCS").is_some()
+    });
+}
+
 struct Rig {
     _sim: Sim,
     gcs: Gcs,
@@ -69,6 +76,9 @@ fn setup(port: u16, px4: bool) -> Rig {
     wait_until("vehicle type", Duration::from_secs(5), || {
         gcs.vehicle_kind().supported()
     });
+    if !px4 {
+        channel_map(&gcs);
+    }
     let dev = FakeDevices::default();
     pad(&dev);
     let events = Arc::new(Mutex::new(Vec::new()));
@@ -391,6 +401,7 @@ fn two_vehicles(port: u16) -> (Gcs, Joystick, FakeDevices, [Sim; 2]) {
     wait_until("vehicle 1 type", Duration::from_secs(5), || {
         gcs.target().0 == 1 && gcs.vehicle_kind().supported()
     });
+    channel_map(&gcs);
     let dev = FakeDevices::default();
     pad(&dev);
     let joy = Joystick::with_backend(gcs.clone(), None, Arc::new(|_| {}), dev.factory(false));

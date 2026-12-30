@@ -4526,6 +4526,7 @@
       "jumpTag": "Zet de missie voort vanaf tag {{tag}}",
       "jumpTagNow": "Springt nu naar tag {{tag}} en zet de missie voort",
       "landStart": "Vliegt de landingsreeks van de missie",
+      "landNone": "De missie heeft geen landingsreeks, dus het zal weigeren. Schrijf eerst een plan met een landing, of gebruik RTL.",
       "landPlaneCheck": "Controleert of het een QuadPlane is, landt daarna verticaal of vliegt de landingsreeks",
       "takeoffPlaneCheck": "Controleert of het een QuadPlane is: het stijgt verticaal op, een vliegtuig gebruikt de TAKEOFF-modus ({{alt}} m)",
       "takeoffPlane": "Arm, daarna TAKEOFF-modus: draait op toeren, klimt naar {{alt}} m en cirkelt daar",
@@ -5210,6 +5211,11 @@
       "title": "De verbinding met een gescherpt voertuig als satellietlink markeren?",
       "body": "Het voertuig is gescherpt. Over een satellietlink gaan alleen commando's, geen heartbeat, wat zijn GCS-failsafe kan activeren (terugkeren of landen).",
       "ok": "Als satellietlink markeren"
+    },
+    "ownHeartbeatArmed": {
+      "title": "Heartbeat naar een gescherpt voertuig stoppen?",
+      "body": "Het voertuig is gescherpt. Met deze wijziging ontvangt het de heartbeat van dit grondstation niet meer, wat zijn GCS-failsafe kan activeren (terugkeren of landen).",
+      "ok": "Toch wijzigen"
     },
     "quitArmed": {
       "title": "App sluiten terwijl een voertuig gescherpt is?",

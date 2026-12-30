@@ -15,6 +15,7 @@ import { heightAboveHome } from "./missionSync";
 import { MAX_GAP } from "./fleetPlan";
 import { SYNC_DEFAULTS, planSync, returnModel, returnParams, type SyncOptions, type SyncPlan, type SyncRow } from "./missionSync";
 import { errorText } from "./actions";
+import { forgetVehicle } from "./planOnVehicle";
 import { useSurvey } from "./surveyState";
 import { useLanding } from "./landingState";
 import { useDelivery } from "./deliveryState";
@@ -195,6 +196,8 @@ export async function uploadAll() {
   try {
     const id = await core.fleetRun(action, rows.map((r) => r.sysid));
     registerJob(id, "uploadMission", i18nLabel("uploadMission"), rows.map((r) => r.sysid), action);
+    // What Plan wrote there before is being replaced.
+    for (const r of rows) forgetVehicle(r.sysid);
     useFleetMission.getState().set({ uploadJob: id, startJob: null, sent: planKey(plan) });
   } catch (e) {
     useApp.getState().toast("error", errorText(e));

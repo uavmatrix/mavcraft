@@ -4502,6 +4502,7 @@
       "jumpTag": "从标签 {{tag}} 继续任务",
       "jumpTagNow": "立即跳转到标签 {{tag}} 并继续任务",
       "landStart": "执行任务中的降落程序",
+      "landNone": "其任务没有降落程序，因此会拒绝。请先写入带降落的计划，或使用 RTL。",
       "landPlaneCheck": "检查是否为 QuadPlane，然后垂直降落或执行降落程序",
       "takeoffPlaneCheck": "检查是否为 QuadPlane：若是，则垂直起飞；固定翼则使用 TAKEOFF 模式（{{alt}} m）",
       "takeoffPlane": "解锁后进入 TAKEOFF 模式：加速滑跑，爬升到 {{alt}} m 并在该高度盘旋",
@@ -5182,6 +5183,11 @@
       "title": "将已解锁飞行器的链路标记为卫星链路?",
       "body": "飞行器已解锁。卫星链路上只发送指令,不发送心跳,可能触发其 GCS 失控保护(返航或降落)。",
       "ok": "标记为卫星链路"
+    },
+    "ownHeartbeatArmed": {
+      "title": "停止向已解锁的飞行器发送心跳?",
+      "body": "飞行器已解锁。更改后它将收不到本地面站的心跳,可能触发其 GCS 失控保护(返航或降落)。",
+      "ok": "仍要更改"
     },
     "quitArmed": {
       "title": "在已解锁时关闭应用?",

@@ -4526,6 +4526,7 @@
       "jumpTag": "Ipagpapatuloy ang misyon mula sa tag {{tag}}",
       "jumpTagNow": "Tatalon sa tag {{tag}} ngayon at ipagpapatuloy ang misyon",
       "landStart": "Susundan ang landing sequence ng misyon",
+      "landNone": "Walang landing sequence ang misyon nito, kaya tatanggi ito. Magsulat muna ng plano na may landing, o gamitin ang RTL.",
       "landPlaneCheck": "Susuriin kung QuadPlane ito, saka lalapag nang patayo o susundan ang landing sequence",
       "takeoffPlaneCheck": "Sinusuri kung QuadPlane ito: umaangat itong patayo, ginagamit ng eroplano ang TAKEOFF mode ({{alt}} m)",
       "takeoffPlane": "Mag-aarm, saka TAKEOFF mode: nagpapaandar, umaakyat sa {{alt}} m at umiikot doon",
@@ -5210,6 +5211,11 @@
       "title": "Markahan bilang satellite link ang link sa sasakyang naka-arm?",
       "body": "Naka-arm ang sasakyan. Sa satellite link, mga command lang ang ipinapadala, walang heartbeat, na maaaring mag-trigger ng GCS failsafe nito (bumalik o lumapag).",
       "ok": "Markahan bilang satellite link"
+    },
+    "ownHeartbeatArmed": {
+      "title": "Ihinto ang heartbeat sa sasakyang naka-arm?",
+      "body": "Naka-arm ang sasakyan. Sa pagbabagong ito, hindi na nito maririnig ang heartbeat ng ground station na ito, na maaaring mag-trigger ng GCS failsafe nito (bumalik o lumapag).",
+      "ok": "Baguhin pa rin"
     },
     "quitArmed": {
       "title": "Isara ang app habang naka-arm?",

@@ -4505,6 +4505,7 @@
       "jumpTag": "Tiếp tục nhiệm vụ từ thẻ {{tag}}",
       "jumpTagNow": "Nhảy tới thẻ {{tag}} ngay và tiếp tục nhiệm vụ",
       "landStart": "Bay chuỗi hạ cánh của nhiệm vụ",
+      "landNone": "Nhiệm vụ của nó không có trình tự hạ cánh nên nó sẽ từ chối. Hãy ghi kế hoạch có hạ cánh trước, hoặc dùng RTL.",
       "landPlaneCheck": "Kiểm tra có phải QuadPlane không, rồi hạ cánh thẳng đứng hoặc bay chuỗi hạ cánh",
       "takeoffPlaneCheck": "Kiểm tra xem có phải QuadPlane không: nó cất cánh thẳng đứng, máy bay dùng chế độ TAKEOFF ({{alt}} m)",
       "takeoffPlane": "Arm, rồi chuyển chế độ TAKEOFF: chạy đà, leo tới {{alt}} m và bay vòng tại đó",
@@ -5185,6 +5186,11 @@
       "title": "Đánh dấu kết nối tới phương tiện đang arm là liên kết vệ tinh?",
       "body": "Phương tiện đang arm. Trên liên kết vệ tinh chỉ có lệnh được gửi, không có heartbeat, và có thể kích hoạt failsafe GCS (quay về hoặc hạ cánh).",
       "ok": "Đánh dấu là liên kết vệ tinh"
+    },
+    "ownHeartbeatArmed": {
+      "title": "Dừng heartbeat tới phương tiện đang arm?",
+      "body": "Phương tiện đang arm. Với thay đổi này, phương tiện không còn nhận heartbeat của trạm mặt đất này, và có thể kích hoạt failsafe GCS (quay về hoặc hạ cánh).",
+      "ok": "Vẫn thay đổi"
     },
     "quitArmed": {
       "title": "Đóng ứng dụng khi đang arm?",

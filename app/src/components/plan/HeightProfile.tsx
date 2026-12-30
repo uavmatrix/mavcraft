@@ -12,6 +12,7 @@ import { fmtDistance } from "../../lib/geo";
 import { heightChart, ticksFor, type Chart, type Mark } from "../../lib/heightChart";
 import { useVehicleHomeKey, withVehicleHome } from "../../lib/homeItem";
 import { usesAlt } from "../../lib/mission";
+import { useSurfaceVehicle } from "../../lib/surveyState";
 import { groundMissing, raiseRow, routeVertices, useProfileCursor, useProfilePrefs, type Profile, type ProfileFrame } from "../../lib/terrainProfile";
 import { fmtNum, fromDisplay, toDisplay, unitOf, useUnits } from "../../lib/units";
 import { actionGroups, tellingGroups } from "../../lib/heightActions";
@@ -71,10 +72,11 @@ export function HeightProfile({ onSelect, onOpen, lead, empty }: { onSelect: (se
     () => (profile ? heightChart(profile, { ...size, pad: PAD, frame, minClearance, tops, markW: items.length > 1000 ? 34 : items.length > 100 ? 27 : 22, lane, range: moving?.range }) : null),
     [profile, size, frame, minClearance, tops, lane, moving, items.length],
   );
+  const surface = useSurfaceVehicle();
   const blocks = useMemo(() => deliveryBlocks(items), [items]);
   const holds = useMemo(() => new Set(found?.vertices.filter((v) => v.holds).map((v) => v.seq)), [found]);
   /** Whether a row's height can be changed here. */
-  const movable = useCallback((seq: number) => !!items[seq] && usesAlt(items[seq]) && !blockAt(blocks, seq) && !holds.has(seq), [items, blocks, holds]);
+  const movable = useCallback((seq: number) => !!items[seq] && !surface && usesAlt(items[seq]) && !blockAt(blocks, seq) && !holds.has(seq), [items, blocks, holds, surface]);
 
   const setZ = (seq: number, z: number) => {
     const s = useApp.getState();
@@ -189,7 +191,7 @@ export function HeightProfile({ onSelect, onOpen, lead, empty }: { onSelect: (se
       <div className="flex items-center gap-3 ps-3 pe-4 pt-2 text-xs whitespace-nowrap shrink-0">
         {lead}
         <span className="flex-1" />
-        {chart && found && groundMissing(found) && hv === null && (
+        {chart && !surface && found && groundMissing(found) && hv === null && (
           <span className="text-warn truncate min-w-0" title={t("planList.height.unchecked")}>
             {t("planList.height.unchecked")}
           </span>
@@ -198,9 +200,11 @@ export function HeightProfile({ onSelect, onOpen, lead, empty }: { onSelect: (se
         {hv !== null && !moving && chart && (
           <div className="num text-[11px] flex gap-2.5 truncate max-lg:hidden">
             <span>{fmtDistance(profile!.samples[hv].d)}</span>
-            <span>
-              <span className="text-dim">{t("profile.clearance")}</span> <span className={hp !== null && hg !== null && hp - hg < minClearance ? "text-warn" : ""}>{hp !== null && hg !== null ? height(hp - hg) : "—"}</span>
-            </span>
+            {!surface && (
+              <span>
+                <span className="text-dim">{t("profile.clearance")}</span> <span className={hp !== null && hg !== null && hp - hg < minClearance ? "text-warn" : ""}>{hp !== null && hg !== null ? height(hp - hg) : "—"}</span>
+              </span>
+            )}
             <span>
               <span className="text-dim">{t("profile.ground")}</span> {hg !== null ? height(frame === "rel" ? hg - (profile!.homeGround ?? 0) : hg) : "—"}
             </span>
@@ -213,13 +217,15 @@ export function HeightProfile({ onSelect, onOpen, lead, empty }: { onSelect: (se
             </button>
           ))}
         </div>
-        <label className="flex items-center gap-1.5 text-muted self-center" title={t("profile.minClearanceHint")}>
-          <svg width="26" height="8" aria-hidden>
-            <line x1="1" x2="25" y1="4" y2="4" stroke="currentColor" strokeWidth="1.6" strokeDasharray="4 4" />
-          </svg>
-          <NumInput className="w-11" dim="alt" digits={0} value={minClearance} onCommit={(v) => v >= 0 && useProfilePrefs.getState().set({ minClearance: v })} />
-          {unitOf("alt")} <span className="max-xl:hidden">{t("planList.height.minimum")}</span>
-        </label>
+        {!surface && (
+          <label className="flex items-center gap-1.5 text-muted self-center" title={t("profile.minClearanceHint")}>
+            <svg width="26" height="8" aria-hidden>
+              <line x1="1" x2="25" y1="4" y2="4" stroke="currentColor" strokeWidth="1.6" strokeDasharray="4 4" />
+            </svg>
+            <NumInput className="w-11" dim="alt" digits={0} value={minClearance} onCommit={(v) => v >= 0 && useProfilePrefs.getState().set({ minClearance: v })} />
+            {unitOf("alt")} <span className="max-xl:hidden">{t("planList.height.minimum")}</span>
+          </label>
+        )}
       </div>
       <div ref={box} className="relative flex-1 min-h-0 overflow-hidden" dir="ltr">
         {items.length < 2 && empty ? (

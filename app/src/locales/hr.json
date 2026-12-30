@@ -4570,6 +4570,7 @@
       "jumpTag": "Nastavlja misiju od oznake {{tag}}",
       "jumpTagNow": "Odmah skače na oznaku {{tag}} i nastavlja misiju",
       "landStart": "Leti slijedom slijetanja iz misije",
+      "landNone": "Njegova misija nema slijed slijetanja, pa će odbiti. Najprije zapišite plan sa slijetanjem ili upotrijebite RTL.",
       "landPlaneCheck": "Provjerava je li QuadPlane, zatim sleti okomito ili leti slijedom slijetanja",
       "takeoffPlaneCheck": "Provjerava je li QuadPlane: polijeće okomito, a avion koristi način TAKEOFF ({{alt}} m)",
       "takeoffPlane": "Armira se, zatim način TAKEOFF: zagrijava se, penje na {{alt}} m i kruži tamo",
@@ -5264,6 +5265,11 @@
       "title": "Označiti vezu s armiranim vozilom kao satelitsku?",
       "body": "Vozilo je armirano. Preko satelitske veze šalju se samo naredbe, bez heartbeata, što može aktivirati njegov GCS failsafe (povratak ili slijetanje).",
       "ok": "Označi kao satelitsku"
+    },
+    "ownHeartbeatArmed": {
+      "title": "Zaustaviti heartbeat prema armiranom vozilu?",
+      "body": "Vozilo je armirano. Nakon ove promjene više ne prima heartbeat ove zemaljske stanice, što može aktivirati njegov GCS failsafe (povratak ili slijetanje).",
+      "ok": "Svejedno promijeni"
     },
     "quitArmed": {
       "title": "Zatvoriti aplikaciju dok je vozilo armirano?",

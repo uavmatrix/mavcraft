@@ -4613,6 +4613,7 @@
       "jumpTag": "Pokračuje v misi od značky {{tag}}",
       "jumpTagNow": "Hned skočí na značku {{tag}} a pokračuje v misi",
       "landStart": "Letí sekvencí přistání z mise",
+      "landNone": "Jeho mise nemá přistávací sekvenci, takže odmítne. Nejdřív zapište plán s přistáním, nebo použijte RTL.",
       "landPlaneCheck": "Ověří, zda jde o QuadPlane, a pak přistane svisle nebo letí sekvencí přistání",
       "takeoffPlaneCheck": "Ověří, zda jde o QuadPlane: svisle se odlepí, letadlo používá režim TAKEOFF ({{alt}} m)",
       "takeoffPlane": "Zbrojí se, pak režim TAKEOFF: rozjede se, vystoupá do {{alt}} m a tam kroužkuje",
@@ -5318,6 +5319,11 @@
       "title": "Označit spojení se zbrojeným vozidlem jako satelitní?",
       "body": "Vozidlo je zbrojené. Po satelitním spoji se posílají jen příkazy, žádný heartbeat, což může spustit jeho GCS failsafe (návrat nebo přistání).",
       "ok": "Označit jako satelitní"
+    },
+    "ownHeartbeatArmed": {
+      "title": "Zastavit heartbeat pro zbrojené vozidlo?",
+      "body": "Vozidlo je zbrojené. Po této změně už neuslyší heartbeat této pozemní stanice, což může spustit jeho GCS failsafe (návrat nebo přistání).",
+      "ok": "Přesto změnit"
     },
     "quitArmed": {
       "title": "Zavřít aplikaci při zbrojeném vozidle?",

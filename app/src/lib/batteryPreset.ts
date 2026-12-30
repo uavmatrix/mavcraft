@@ -9,7 +9,8 @@ import { useEffect } from "react";
 import { create } from "zustand";
 import { run } from "./actions";
 import { core } from "./core";
-import { refreshLogbook, useLogbook } from "./logbook";
+import { boardKey, RETRY_MS } from "./boardKey";
+import { useLogbook } from "./logbook";
 import { fleetKey } from "./setupWizard";
 import { useApp } from "./store";
 
@@ -64,27 +65,6 @@ export function dropBattPreset(of: string, pre: string) {
   if (list.length !== useBattPresets.getState().list.length) save(list);
 }
 
-const serialKey = (sysid: number) => {
-  const key = fleetKey(useLogbook.getState().view, sysid);
-  return key?.startsWith("fc:") ? key : null;
-};
-
-/** The key of the flight controller on this system id, asked for now; null when it doesn't say, "asking" while its answer is on its way. */
-export async function boardKey(sysid: number): Promise<string | null> {
-  await refreshLogbook();
-  return useLogbook.getState().view?.asking?.includes(sysid) ? "asking" : serialKey(sysid);
-}
-
-/** The same, waiting a few seconds for the answer. */
-export async function boardKeySoon(sysid: number, tries = 10): Promise<string | null> {
-  for (let i = 0; i < tries; i++) {
-    const key = await boardKey(sysid);
-    if (key !== "asking") return key;
-    await new Promise((r) => setTimeout(r, RETRY_MS));
-  }
-  return null;
-}
-
 /** The sensor whose scales wait for a reboot of the vehicle shown, if any. */
 export function useWaitingPreset(sysid: number | undefined, pre: string): BattPreset | undefined {
   const of = useLogbook((s) => (sysid === undefined ? undefined : fleetKey(s.view, sysid)));
@@ -93,7 +73,6 @@ export function useWaitingPreset(sysid: number | undefined, pre: string): BattPr
 
 const has = (p: BattPreset, params: Record<string, unknown>) => p.writes.every(([k]) => params[k] !== undefined);
 
-const RETRY_MS = 500;
 let busy = false;
 /** Write the scales that waited for the vehicle shown. Returns "again" when it hasn't said yet who it is, or another call is at it. */
 export async function finishBattPresets(): Promise<"again" | void> {

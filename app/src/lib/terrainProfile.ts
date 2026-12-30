@@ -9,8 +9,9 @@ import { useEffect } from "react";
 import { create } from "zustand";
 import type { MissionItem } from "./core";
 import { distanceM } from "./geo";
-import { CMD, ignoresAltitude, isLanding, isNavWithPosition, isRoutePoint, jumpLegs, keepsHeight, returnLeg } from "./mission";
+import { CMD, ignoresAltitude, isLanding, isNavWithPosition, isRoutePoint, jumpLegs, keepsHeight, returnLeg, PLACE_HEIGHT } from "./mission";
 import { withVehicleHome } from "./homeItem";
+import { groundElevation, quickGround } from "./offline";
 import { vehicleSpeeds } from "./missionStats";
 import { paramValue } from "./paramNames";
 import { rallyOverHome, rallyUnsent, returnHeight, returnToKey, returnToRule, type ReturnTo } from "./returnTo";
@@ -183,9 +184,70 @@ export function sampleRoute(v: Vertex[], step: number): Sample[] {
   return out;
 }
 
-/** A sensible spacing: about 300 samples over the route, no finer than 10 m. */
+/** A sensible spacing: about 300 samples over the route, no finer than 10 m. withHighGround looks between them. */
 export function stepFor(total: number) {
   return Math.max(10, total / 300);
+}
+
+type Elevation = (lat: number, lon: number) => Promise<number | null>;
+
+/** How far apart the ground is looked at between two samples, m: about as far as its data has heights. */
+const LOOK_M = 30;
+/** And how often over a route at most: a very long one is looked at less closely. */
+const MAX_LOOKS = 10_000;
+/** Ground that stands out less than this between two samples is left out, m. */
+const BUMP_M = 2;
+
+/**
+ * The samples with the high ground between them added. On a long route they are
+ * hundreds of metres apart (a survey of 95 km: 318 m), and a ridge between two
+ * of them went unseen. Each stretch gets its highest spot, and the one that
+ * stands out most from a slope. `look` is asked often, so it must be quick.
+ */
+export async function withHighGround(samples: Sample[], look: Elevation): Promise<Sample[]> {
+  const total = samples.length ? samples[samples.length - 1].d - samples[0].d : 0;
+  const step = Math.max(LOOK_M, total / MAX_LOOKS);
+  if (!samples.some((s, i) => i > 0 && s.d - samples[i - 1].d > step)) return samples;
+  const at = (s: { lat: number; lon: number }) => look(s.lat, s.lon).catch(() => null);
+  const between = samples.map((b, i) => {
+    const a = samples[i - 1];
+    const n = a ? Math.ceil((b.d - a.d) / step) : 0;
+    return Array.from({ length: Math.max(0, n - 1) }, (_, k): Sample => {
+      const f = (k + 1) / n;
+      return { d: a.d + (b.d - a.d) * f, lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + (b.lon - a.lon) * f, to: b.to };
+    });
+  });
+  // Along the route in one go, so that it asks for each map tile of heights once.
+  const looked = await Promise.all(samples.map((b, i) => Promise.all([...between[i], b].map(at))));
+  const ends = looked.map((x) => x.at(-1)!);
+  return samples.flatMap((b, i) => {
+    const from = ends[i - 1] ?? null;
+    const to = ends[i];
+    if (from === null || to === null) return [b];
+    /** The spot of this stretch that is highest over `base` (part of the way → height), -1 for none. */
+    const highest = (base: (f: number) => number) => {
+      let best = -1;
+      let most = BUMP_M;
+      looked[i].slice(0, -1).forEach((h, k) => {
+        const over = h === null ? 0 : h - base((k + 1) / looked[i].length);
+        if (over > most) [best, most] = [k, over];
+      });
+      return best;
+    };
+    const picked = new Set([highest(() => Math.max(from, to)), highest((f) => from + (to - from) * f)]);
+    return [...between[i].filter((_, k) => picked.has(k)), b];
+  });
+}
+
+/** The samples of a route with its high ground, and the ground under each. */
+async function groundAlong(v: Vertex[], elev: Elevation): Promise<{ samples: Sample[]; ground: (number | null)[] }> {
+  const under = (s: Sample) => elev(s.lat, s.lon).catch(() => null);
+  const even = sampleRoute(v, stepFor(v[v.length - 1].d - v[0].d));
+  // Asked for at once: they can take a while, and the check before a write waits a few seconds only.
+  const known = new Map(even.map((s) => [s, under(s)]));
+  // A height from Kartverket is a request of its own: there the high spots are found with the terrain tiles.
+  const samples = await withHighGround(even, elev === groundElevation ? quickGround : elev);
+  return { samples, ground: await Promise.all(samples.map((s) => known.get(s) ?? under(s))) };
 }
 
 export interface Profile {
@@ -205,6 +267,8 @@ export interface Profile {
   warnings: { seq: number; clearance: number; d: number }[];
   /** The legs flown by jumps, and the flight home after a Return row, each a profile of its own: they are not on the route, so not on its chart. Their `d` go on after its end. */
   jumps?: Profile[];
+  /** Driven by a rover or boat: the route lies on the ground whatever heights its rows have, so nothing is too low. */
+  surface?: true;
   /** This profile is the flight home after a Return row, which ends over home (or a rally point) at the row's number. `lift`: metres the vehicle climbs to its return height before it sets off. */
   ret?: { lift: number; /** The way home flown only while the plan's rally points are not on the vehicle: checked, not drawn. */ unsent?: true };
 }
@@ -250,6 +314,12 @@ export function useFlightKey(): string {
   useGeo((g) => g.rally);
   useGeo((g) => g.rallyDirty);
   return useApp(returnFlightKey);
+}
+
+/** Whether the route is driven, not flown: by the connected vehicle, else by the one picked to plan for. */
+export function drivesRoute(): boolean {
+  const v = planVehicle();
+  return ignoresAltitude(v.firmware, v.class);
 }
 
 /** Combine the route with ground heights. `ground[i]` belongs to `samples[i]`; `vertexGround[k]` to vertex k. */
@@ -373,18 +443,24 @@ export async function looksProfile(items: MissionItem[], elev: (lat: number, lon
 
 /** Fetch ground heights and build the profile. `elev` is offline.groundElevation (injected for tests).
  *  A home row without a spot (planned with no drone) is the vehicle's home once it has one.
- *  `ret`: how the vehicle flies home on a Return row (null: not checked). `copter`: it flies to a Land row level (landsLevel). */
+ *  `ret`: how the vehicle flies home on a Return row (null: not checked). `copter`: it flies to a Land row level (landsLevel).
+ *  `surface`: it drives the route. */
 export async function computeProfile(
   items: MissionItem[],
   minClearance: number,
   elev: (lat: number, lon: number) => Promise<number | null>,
   ret: ReturnFlight | null = returnFlight(),
   copter = landsLevel(),
+  surface = drivesRoute(),
 ): Promise<Profile | null> {
+  if (surface) {
+    // On the ground all the way: at no height over it, and with no clearance to keep. A camera target keeps its own height.
+    const p = await computeProfile(items.map((it, i) => (i > 0 && !PLACE_HEIGHT.has(it.command) ? { ...it, z: 0, frame: 10 } : it)), 0, elev, null, false, false);
+    return p && { ...p, surface: true, warnings: [], ...(p.jumps ? { jumps: p.jumps.map((j) => ({ ...j, surface: true as const, warnings: [] })) } : {}) };
+  }
   const v = routeVertices(withVehicleHome(items), copter);
   if (v.length < 2) return null;
-  const samples = sampleRoute(v, stepFor(v[v.length - 1].d));
-  const ground = await Promise.all(samples.map((s) => elev(s.lat, s.lon).catch(() => null)));
+  const { samples, ground } = await groundAlong(v, elev);
   const vertexGround = await Promise.all(v.map((x) => elev(x.lat, x.lon).catch(() => null)));
   const looks = await Promise.all(lookVertices(items).map(async (x) => ({ v: x, ground: await elev(x.lat, x.lon).catch(() => null) })));
   const p = buildProfile(v, samples, ground, vertexGround, minClearance, looks);
@@ -397,8 +473,7 @@ export async function computeProfile(
     // From a row flown to at the height before it: at that height. To one: at the height of this leg's start.
     const from = { ...v[a], ...(v[a].holds && p.vertices[a].amsl !== null ? { z: p.vertices[a].amsl!, frame: 0 } : {}), d: end + 1 };
     const to = { ...v[b], d: from.d + distanceM(v[a].lat, v[a].lon, v[b].lat, v[b].lon) };
-    const s = sampleRoute([from, to], stepFor(to.d - from.d));
-    const g = await Promise.all(s.map((x) => elev(x.lat, x.lon).catch(() => null)));
+    const { samples: s, ground: g } = await groundAlong([from, to], elev);
     jumps.push(buildProfile([from, to], s, g, [vertexGround[a], vertexGround[b]], minClearance, [], p.homeGround));
     end = to.d;
   }
@@ -421,8 +496,7 @@ export async function computeProfile(
     const from: Vertex = { ...v[a], z: at, frame: 0, d: end + 1 };
     const over = { seq: r.row, lat: dest.lat, lon: dest.lon, frame: 0, d: from.d + len, land: false };
     const last: Vertex = slope ? { ...over, z: floor! } : { ...over, z: at, holds: true };
-    const s = sampleRoute([from, last], stepFor(len));
-    const g = await Promise.all(s.map((x) => elev(x.lat, x.lon).catch(() => null)));
+    const { samples: s, ground: g } = await groundAlong([from, last], elev);
     jumps.push({ ...buildProfile([from, last], s, g, [vertexGround[a], under], minClearance, [], p.homeGround), ret: { lift: at - start, ...(rally && !to ? { unsent: true } : {}) } });
     end = last.d;
   }
@@ -433,15 +507,16 @@ export async function computeProfile(
  * The first leg that runs into the ground (planned altitude below the
  * terrain), from home on: its mission row, how far below, and where. Null
  * when none does, or when heights aren't known. The climb out of home doesn't
- * count, and the descent into a landing only where it is under the ground (see buildProfile). `ret`, `copter`: as for computeProfile.
+ * count, and the descent into a landing only where it is under the ground (see buildProfile). `ret`, `copter`, `surface`: as for computeProfile.
  */
 export async function firstGroundHit(
   items: MissionItem[],
   elev: (lat: number, lon: number) => Promise<number | null>,
   ret: ReturnFlight | null = returnFlight(),
   copter = landsLevel(),
+  surface = drivesRoute(),
 ): Promise<{ seq: number; clearance: number } | null> {
-  const p = await computeProfile(items, 0, elev, ret, copter).catch(() => null);
+  const p = await computeProfile(items, 0, elev, ret, copter, surface).catch(() => null);
   const w = p && [p, ...(p.jumps ?? [])].flatMap((x) => x.warnings)[0];
   return w ? { seq: w.seq, clearance: w.clearance } : null;
 }

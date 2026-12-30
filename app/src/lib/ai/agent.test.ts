@@ -232,5 +232,22 @@ describe("assistant conversation", () => {
       expect(JSON.stringify(m.sent[2])).not.toContain("declined");
       expect(JSON.stringify(m.sent[2])).toContain("first");
     });
+
+    it("doesn't run half a tool call when the answer is cut off", async () => {
+      const c = () => ({ ...ctx(), appSettings: settingRows() });
+      const args = { id: "messages.position", value: "top", why: "" };
+      const claude = { content: [{ type: "text", text: "Moving it" }, { type: "tool_use", id: "t9", name: "change_setting", input: args }], stop_reason: "max_tokens" };
+      const openai = { choices: [{ message: { content: "Moving it", tool_calls: [{ id: "c1", type: "function", function: { name: "change_setting", arguments: JSON.stringify(args).slice(0, -9) } }] }, finish_reason: "length" }] };
+      for (const [provider, cut, next] of [["anthropic", claude, said], ["openai", openai, { choices: [{ message: { content: "It is in Loiter." }, finish_reason: "stop" }] }]] as const) {
+        const m = model(cut, next);
+        const applySetting = vi.fn(() => true);
+        const a = await converse(provider, "m", "", [], "move the messages", c, m.send, { ...meta, applySetting });
+        expect([a.stop, a.text, a.proposals, applySetting.mock.calls.length, m.sent.length]).toEqual(["length", "Moving it", [], 0, 1]);
+        // The next question still works: the cut call has its answer.
+        const b = await converse(provider, "m", "", a.turns, "and its mode?", c, m.send, meta);
+        expect(b.text).toBe("It is in Loiter.");
+        expect(JSON.stringify(m.sent[1])).toContain("cut off at the length limit");
+      }
+    });
   });
 });

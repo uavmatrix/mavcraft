@@ -4505,6 +4505,7 @@
       "jumpTag": "Melanjutkan misi dari tag {{tag}}",
       "jumpTagNow": "Melompat ke tag {{tag}} sekarang dan melanjutkan misi",
       "landStart": "Menjalankan urutan pendaratan misi",
+      "landNone": "Misinya tidak memiliki urutan pendaratan, jadi akan menolak. Tulis dulu rencana dengan pendaratan, atau gunakan RTL.",
       "landPlaneCheck": "Memeriksa apakah ini QuadPlane, lalu mendarat vertikal atau menjalankan urutan pendaratan",
       "takeoffPlaneCheck": "Memeriksa apakah ini QuadPlane: ia lepas landas secara vertikal, pesawat memakai mode TAKEOFF ({{alt}} m)",
       "takeoffPlane": "Di-arm, lalu mode TAKEOFF: memanaskan mesin, naik ke {{alt}} m dan berputar di sana",
@@ -5185,6 +5186,11 @@
       "title": "Tandai tautan ke kendaraan yang armed sebagai link satelit?",
       "body": "Kendaraan sedang armed. Pada link satelit hanya perintah yang dikirim, tanpa heartbeat, yang bisa memicu failsafe GCS-nya (kembali atau mendarat).",
       "ok": "Tandai sebagai link satelit"
+    },
+    "ownHeartbeatArmed": {
+      "title": "Hentikan heartbeat ke kendaraan yang armed?",
+      "body": "Kendaraan sedang armed. Dengan perubahan ini, kendaraan tidak lagi menerima heartbeat stasiun darat ini, yang bisa memicu failsafe GCS-nya (kembali atau mendarat).",
+      "ok": "Tetap ubah"
     },
     "quitArmed": {
       "title": "Tutup aplikasi saat armed?",

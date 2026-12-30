@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { FleetVehicle, Firmware, VehicleClass, VehicleCommands, Vtol } from "./core";
 import { planAction } from "./fleetPlan";
 import {
@@ -16,6 +16,7 @@ import {
   useLoiterPrefs,
 } from "./loiterRadius";
 import { distanceM } from "./geo";
+import { useLogbook } from "./logbook";
 // Written by the core's own tests from its per-vehicle tables (autopilot.rs).
 import table from "./vehicleCommands.fixture.json";
 
@@ -87,34 +88,81 @@ describe("loiter radius", () => {
     expect(p.sends).toBe(2);
   });
 
-  it("remembers the first old value for only this flight and puts it back on disarm", () => {
+  it("remembers the first old value for only this flight and puts it back on disarm", async () => {
     // Not asked for: nothing remembered.
-    onLoiterParam(1, "WP_LOITER_RAD", 60);
+    await onLoiterParam(1, "WP_LOITER_RAD", 60);
     expect(useLoiterPrefs.getState().restore).toEqual({});
     rememberOldRadius([1]);
-    onLoiterParam(1, "RTL_ALTITUDE", 100);
-    onLoiterParam(1, "WP_LOITER_RAD", 60);
+    await onLoiterParam(1, "RTL_ALTITUDE", 100);
+    await onLoiterParam(1, "WP_LOITER_RAD", 60);
     rememberOldRadius([1]);
-    onLoiterParam(1, "WP_LOITER_RAD", 150);
-    expect(useLoiterPrefs.getState().restore).toEqual({ 1: 60 });
+    await onLoiterParam(1, "WP_LOITER_RAD", 150);
+    expect(useLoiterPrefs.getState().restore).toEqual({ "id:1": 60 });
     const r = useLoiterPrefs.getState().restore;
     expect(restoresDue(r, [{ sysid: 1, armed: true, health: "ok" }])).toEqual([]);
     expect(restoresDue(r, [{ sysid: 1, armed: false, health: "lost" }])).toEqual([]);
-    expect(restoresDue(r, [{ sysid: 1, armed: false, health: "ok" }])).toEqual([[1, 60]]);
+    expect(restoresDue(r, [{ sysid: 1, armed: false, health: "ok" }])).toEqual([[1, "id:1", 60]]);
   });
 
-  it("forgets a request whose write failed or never came", () => {
+  it("belongs to one flight controller, not to its id", async () => {
+    rememberOldRadius([1]);
+    await onLoiterParam(1, "WP_LOITER_RAD", 60, undefined, async () => "fc:aa");
+    const r = useLoiterPrefs.getState().restore;
+    expect(r).toEqual({ "fc:aa": 60 });
+    const down = [{ sysid: 1, armed: false, health: "ok" as const }];
+    expect(restoresDue(r, down, () => "fc:bb")).toEqual([]);
+    expect(restoresDue(r, down, () => null)).toEqual([]);
+    expect(restoresDue(r, down, () => "fc:aa")).toEqual([[1, "fc:aa", 60]]);
+    // It moved to another id: still its own.
+    expect(restoresDue(r, [{ ...down[0], sysid: 5 }], () => "fc:aa")).toEqual([[5, "fc:aa", 60]]);
+  });
+
+  it("waits for the serial of a plane that just took over the id", async () => {
+    vi.useFakeTimers();
+    try {
+      useLogbook.setState({ view: { fleet: { "1": "fc:aa" }, asking: [1], unsure: [] } as never });
+      rememberOldRadius([1]);
+      const kept = onLoiterParam(1, "WP_LOITER_RAD", 200);
+      await vi.advanceTimersByTimeAsync(700);
+      expect(useLoiterPrefs.getState().restore).toEqual({});
+      useLogbook.setState({ view: { fleet: { "1": "fc:bb" }, asking: [], unsure: [] } as never });
+      await vi.advanceTimersByTimeAsync(700);
+      await kept;
+      expect(useLoiterPrefs.getState().restore).toEqual({ "fc:bb": 200 });
+    } finally {
+      vi.useRealTimers();
+      useLogbook.setState({ view: null });
+    }
+  });
+
+  it("asks who it is before the write: the last answer can be the plane's before it", async () => {
+    useLogbook.setState({ view: { fleet: { "1": "fc:aa" }, asking: [], unsure: [] } as never });
+    useLoiterPrefs.getState().set({ restore: { "fc:aa": 60 } });
+    const send = vi.fn(async () => true);
+    const down = [{ sysid: 1, armed: false, health: "ok" as const }];
+    checkLoiterRestore(down, send, 1000, async () => "fc:bb");
+    await new Promise((r) => setTimeout(r, 0));
+    expect(send).not.toHaveBeenCalled();
+    expect(useLoiterPrefs.getState().restore).toEqual({ "fc:aa": 60 });
+    checkLoiterRestore(down, send, Date.now() + 20_000, async () => "fc:aa");
+    await new Promise((r) => setTimeout(r, 0));
+    expect(send).toHaveBeenCalledWith(1, 60);
+    expect(useLoiterPrefs.getState().restore).toEqual({});
+    useLogbook.setState({ view: null });
+  });
+
+  it("forgets a request whose write failed or never came", async () => {
     rememberOldRadius([2], 0);
     forgetOldRadius(2);
-    onLoiterParam(2, "WP_LOITER_RAD", 60, 1);
+    await onLoiterParam(2, "WP_LOITER_RAD", 60, 1);
     rememberOldRadius([3], 0);
     // Long after: an unrelated later write is not undone.
-    onLoiterParam(3, "WP_LOITER_RAD", 60, 60_000);
+    await onLoiterParam(3, "WP_LOITER_RAD", 60, 60_000);
     expect(useLoiterPrefs.getState().restore).toEqual({});
   });
 
   it("keeps the old value until the vehicle took it back, and retries later", async () => {
-    useLoiterPrefs.getState().set({ restore: { 4: 0 } });
+    useLoiterPrefs.getState().set({ restore: { "id:4": 0 } });
     const down = [{ sysid: 4, armed: false, health: "ok" as const }];
     const sent: number[] = [];
     let ok = false;
@@ -124,7 +172,7 @@ describe("loiter radius", () => {
     checkLoiterRestore(down, send, 1001);
     await new Promise((r) => setTimeout(r, 0));
     expect(sent).toEqual([0]);
-    expect(useLoiterPrefs.getState().restore).toEqual({ 4: 0 });
+    expect(useLoiterPrefs.getState().restore).toEqual({ "id:4": 0 });
     // Failed: waits before the next try, then succeeds and forgets it.
     checkLoiterRestore(down, send, Date.now());
     expect(sent).toEqual([0]);

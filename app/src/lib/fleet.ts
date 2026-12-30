@@ -777,7 +777,7 @@ function applyJobEvent(e: FleetJobEvent) {
       const key = paramNoteKey(e.name);
       const r = (x: number) => Math.round(x * 10) / 10;
       row.notes.push({ key, vars: { from: e.from === null ? "?" : key === "fleet.note.param" ? r(e.from) : Math.round(e.from), to: key === "fleet.note.param" ? r(e.to) : Math.round(e.to), name: e.name } });
-      onLoiterParam(e.sysid, e.name, e.from);
+      void onLoiterParam(e.sysid, e.name, e.from);
       break;
     }
     case "note": {

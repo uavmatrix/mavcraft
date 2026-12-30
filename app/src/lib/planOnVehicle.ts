@@ -21,7 +21,12 @@ export interface Synced {
   /** The vehicle's id for the plan (MISSION_ACK opaque_id / MISSION_CURRENT.mission_id), 0 = not known. */
   missionId: number;
   how: "written" | "read";
+  /** It has a landing sequence (DO_LAND_START): ArduPlane's Land flies that one, and is refused without. */
+  landing: boolean;
 }
+
+/** MAV_CMD_DO_LAND_START */
+const LAND_START = 189;
 
 /** A write that the vehicle refused or that did not finish. */
 export interface WriteFailure {
@@ -139,6 +144,14 @@ export function syncView(items: MissionItem[], sysid: number | null | undefined,
   return { kind: "onVehicle", count: s.count, at: s.at, how: s.how };
 }
 
+/** Whether the mission `t`'s vehicle holds is known to have no landing sequence. Not when it was replaced from elsewhere, or isn't known, and not when the vehicle says nothing about its mission: a swap from elsewhere wouldn't show. */
+export function lacksLanding(t: (Pick<Telemetry, "sysid"> & Parameters<typeof vehiclePlan>[0]) | null | undefined, st = usePlanOnVehicle.getState(), now = Date.now()): boolean {
+  const s = t ? st.synced[t.sysid] : undefined;
+  if (!t || !s?.count || s.landing || st.writing === t.sysid) return false;
+  const vp = vehiclePlan(t);
+  return (vp.total != null || vp.missionId !== 0) && syncView([], t.sysid, vp, { ...st, failed: null }, now).kind === "edited";
+}
+
 /** Start a write to `sysid`; pass what it returns to `wrote` or `writeFailed`. */
 export function startWrite(sysid: number): number {
   usePlanOnVehicle.setState({ writing: sysid, failed: null });
@@ -167,7 +180,7 @@ export function wrote(sysid: number, items: MissionItem[], missionId: number, at
   usePlanOnVehicle.setState({
     writing: st.writing === sysid ? null : st.writing,
     failed: st.failed?.sysid === sysid ? null : st.failed,
-    synced: { ...st.synced, [sysid]: { sig: planSignature(items), count: Math.max(0, items.length - 1), at, missionId, how: "written" } },
+    synced: { ...st.synced, [sysid]: { sig: planSignature(items), count: Math.max(0, items.length - 1), at, missionId, how: "written", landing: items.some((it) => it.command === LAND_START) } },
   });
 }
 
@@ -183,7 +196,7 @@ export function readFrom(sysid: number, items: MissionItem[], missionId: number,
   if (epoch !== st.epoch) return;
   usePlanOnVehicle.setState({
     failed: st.failed?.sysid === sysid ? null : st.failed,
-    synced: { ...st.synced, [sysid]: { sig: planSignature(items), count: Math.max(0, items.length - 1), at, missionId, how: "read" } },
+    synced: { ...st.synced, [sysid]: { sig: planSignature(items), count: Math.max(0, items.length - 1), at, missionId, how: "read", landing: items.some((it) => it.command === LAND_START) } },
   });
 }
 

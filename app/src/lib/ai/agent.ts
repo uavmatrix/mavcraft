@@ -188,7 +188,9 @@ export async function converse(
     turns.push({ role: "assistant", text: a.raw === null ? NOTHING_SAID : a.text, calls: a.calls, raw: a.raw });
     if (a.text) text = text ? `${text}\n\n${a.text}` : a.text;
     stop = a.stop;
-    if (!a.calls.length || round === MAX_ROUNDS) break;
+    // Cut off at the length limit: a tool call in it can be half of what the model
+    // meant (3 of 150 waypoints), so none runs and the user hears it was cut off.
+    if (!a.calls.length || a.stop === "length" || round === MAX_ROUNDS) break;
     const results = [];
     for (const call of a.calls) {
       // Stopped while an earlier one was still reading a log: the rest don't run, so no setting changes after Stop.
@@ -215,7 +217,7 @@ export async function converse(
   }
   // A last request for tools that never ran gets an answer, so the next question is valid.
   const last = turns[turns.length - 1];
-  if (last.role === "assistant" && last.calls.length) turns.push({ role: "tool", results: last.calls.map((c) => ({ id: c.id, content: JSON.stringify({ error: "stopped" }), isError: true })) });
+  if (last.role === "assistant" && last.calls.length) turns.push({ role: "tool", results: last.calls.map((c) => ({ id: c.id, content: JSON.stringify({ error: stop === "length" ? "not run: your answer was cut off at the length limit" : "stopped" }), isError: true })) });
   return { turns, text, looked, proposals, stop };
 }
 

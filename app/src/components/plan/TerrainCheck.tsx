@@ -13,7 +13,7 @@ import { useApp } from "../../lib/store";
 import type { MissionItem } from "../../lib/core";
 import { groundElevation } from "../../lib/offline";
 import { useVehicleHomeKey, vehicleHomeKey } from "../../lib/homeItem";
-import { computeProfile, groundMissing, returnFlightKey, sameGround, useFlightKey, useMissingGround, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
+import { computeProfile, drivesRoute, groundMissing, returnFlightKey, sameGround, useFlightKey, useMissingGround, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
 import { legClearance, topsFor, useBuildingTops, useLowLegs, type LegClearance } from "../../lib/clearance";
 import { useMap3d } from "../../lib/map3d";
 import { fmtNum, unitOf, useUnits } from "../../lib/units";
@@ -25,7 +25,7 @@ export const hitsGround = (legs: LegClearance[]) => legs.filter((l) => l.clearan
  *  very mission, else checks now (a check still running must not let Write through unwarned).
  *  Null when the ground isn't known in time, or not everywhere and no leg goes into what is known. */
 export async function groundHits(mission: MissionItem[], waitMs = 3000): Promise<number | null> {
-  if (useApp.getState().settings.elevationProvider === "off" || mission.length < 2) return 0;
+  if (useApp.getState().settings.elevationProvider === "off" || mission.length < 2 || drivesRoute()) return 0;
   const low = useLowLegs.getState();
   if (low.mission === mission && low.home === vehicleHomeKey() && low.ret === returnFlightKey()) return hitsGround(low.legs).length || (low.profile && groundMissing(low.profile) ? null : 0);
   const minClearance = useProfilePrefs.getState().minClearance;

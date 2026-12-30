@@ -5,7 +5,7 @@ const invoke = vi.hoisted(() => vi.fn());
 vi.mock("./vehicleInvoke", () => ({ invoke }));
 
 import { useApp } from "./store";
-import { applyGroundStationOrSay } from "./groundStation";
+import { applyGroundStationOrSay, stopsHeartbeat } from "./groundStation";
 
 const forward = () => useApp.getState().settings.mavForward;
 
@@ -54,4 +54,20 @@ it("shows forwarding off, and why, when the target can't be used", async () => {
   await applyGroundStationOrSay();
   expect(forward()).toBe(false);
   expect(useApp.getState().toasts.map((x) => x.text).join()).toContain("tablet.invalid:14445");
+});
+
+it("knows which changes take our heartbeat away from the vehicles", () => {
+  const now = { gcsSysid: 255, gcsHeartbeat: true, viewOnly: false };
+  expect(stopsHeartbeat(now, { ...now, viewOnly: true })).toBe(true);
+  expect(stopsHeartbeat(now, { ...now, gcsHeartbeat: false })).toBe(true);
+  expect(stopsHeartbeat(now, { ...now, gcsSysid: 254 })).toBe(true);
+  expect(stopsHeartbeat(now, now)).toBe(false);
+  // PX4 follows the view-only heartbeat as well.
+  expect(stopsHeartbeat({ ...now, viewOnly: true }, { ...now, viewOnly: true, gcsHeartbeat: false })).toBe(true);
+  // Turning them back brings it back.
+  expect(stopsHeartbeat({ ...now, viewOnly: true }, now)).toBe(false);
+  expect(stopsHeartbeat({ ...now, gcsHeartbeat: false }, now)).toBe(false);
+  // No heartbeat went out, or it goes on with the same ID.
+  expect(stopsHeartbeat({ ...now, gcsHeartbeat: false }, { ...now, gcsHeartbeat: false, viewOnly: true })).toBe(false);
+  expect(stopsHeartbeat({ ...now, gcsSysid: 253 }, { ...now, gcsSysid: 253, viewOnly: true })).toBe(false);
 });

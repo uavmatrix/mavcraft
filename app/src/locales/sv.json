@@ -4525,6 +4525,7 @@
       "jumpTag": "Fortsätter uppdraget från tagg {{tag}}",
       "jumpTagNow": "Hoppar till tagg {{tag}} nu och fortsätter uppdraget",
       "landStart": "Flyger uppdragets landningssekvens",
+      "landNone": "Dess uppdrag har ingen landningssekvens, så det kommer att vägra. Skriv först en plan med en landning, eller använd RTL.",
       "landPlaneCheck": "Kontrollerar om det är en QuadPlane, landar sedan lodrätt eller flyger landningssekvensen",
       "takeoffPlaneCheck": "Kontrollerar om det är en QuadPlane: lyfter lodrätt, ett flygplan använder TAKEOFF-läge ({{alt}} m)",
       "takeoffPlane": "Armeras, sedan TAKEOFF-läge: går upp i fart, klättrar till {{alt}} m och kretsar där",
@@ -5208,6 +5209,11 @@
       "title": "Markera länken till en armerad farkost som satellitlänk?",
       "body": "Farkosten är armerad. Över en satellitlänk skickas bara kommandon, ingen heartbeat, vilket kan utlösa dess GCS-failsafe (återvändning eller landning).",
       "ok": "Markera som satellitlänk"
+    },
+    "ownHeartbeatArmed": {
+      "title": "Stoppa heartbeat till en armerad farkost?",
+      "body": "Farkosten är armerad. Med den här ändringen hör den inte längre den här markstationens heartbeat, vilket kan utlösa dess GCS-failsafe (återvändning eller landning).",
+      "ok": "Ändra ändå"
     },
     "quitArmed": {
       "title": "Stänga appen medan en farkost är armerad?",

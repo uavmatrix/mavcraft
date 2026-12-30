@@ -4502,6 +4502,7 @@
       "jumpTag": "從標籤 {{tag}} 繼續任務",
       "jumpTagNow": "立即跳至標籤 {{tag}} 並繼續任務",
       "landStart": "執行任務的降落程序",
+      "landNone": "其任務沒有降落程序，因此會拒絕。請先寫入含降落的計畫，或使用 RTL。",
       "landPlaneCheck": "檢查是否為 QuadPlane，然後垂直降落或執行降落程序",
       "takeoffPlaneCheck": "檢查是否為 QuadPlane：多旋翼垂直起飛，固定翼則使用 TAKEOFF 模式（{{alt}} m）",
       "takeoffPlane": "武裝後切換至 TAKEOFF 模式：暖車、爬升至 {{alt}} m 並在該處盤旋",
@@ -5182,6 +5183,11 @@
       "title": "要將已解鎖載具的連線標記為衛星連線嗎？",
       "body": "載具已解鎖。衛星連線上只傳送指令，不傳送心跳，可能觸發其 GCS 失效保護（返航或降落）。",
       "ok": "標記為衛星連線"
+    },
+    "ownHeartbeatArmed": {
+      "title": "要停止向已解鎖的載具傳送心跳嗎？",
+      "body": "載具已解鎖。變更後它將收不到此地面站的心跳，可能觸發其 GCS 失效保護（返航或降落）。",
+      "ok": "仍要變更"
     },
     "quitArmed": {
       "title": "在已解鎖時關閉應用程式？",

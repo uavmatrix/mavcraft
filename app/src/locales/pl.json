@@ -4614,6 +4614,7 @@
       "jumpTag": "Kontynuuje misję od znacznika {{tag}}",
       "jumpTagNow": "Skacze teraz do znacznika {{tag}} i kontynuuje misję",
       "landStart": "Wykonuje sekwencję lądowania misji",
+      "landNone": "Jego misja nie ma sekwencji lądowania, więc odmówi. Najpierw zapisz plan z lądowaniem albo użyj RTL.",
       "landPlaneCheck": "Sprawdza, czy to QuadPlane, a następnie ląduje pionowo albo wykonuje sekwencję lądowania",
       "takeoffPlaneCheck": "Sprawdza, czy to QuadPlane: startuje pionowo, samolot używa trybu TAKEOFF ({{alt}} m)",
       "takeoffPlane": "Uzbraja, następnie tryb TAKEOFF: rozpędza się, wznosi do {{alt}} m i krąży tam",
@@ -5320,6 +5321,11 @@
       "title": "Oznaczyć łącze z uzbrojonym pojazdem jako satelitarne?",
       "body": "Pojazd jest uzbrojony. Przez łącze satelitarne wysyłane są tylko polecenia, bez heartbeatu, co może uruchomić jego failsafe GCS (powrót lub lądowanie).",
       "ok": "Oznacz jako satelitarne"
+    },
+    "ownHeartbeatArmed": {
+      "title": "Zatrzymać heartbeat do uzbrojonego pojazdu?",
+      "body": "Pojazd jest uzbrojony. Po tej zmianie nie odbiera już heartbeatu tej stacji naziemnej, co może uruchomić jego failsafe GCS (powrót lub lądowanie).",
+      "ok": "Zmień mimo to"
     },
     "quitArmed": {
       "title": "Zamknąć aplikację przy uzbrojonym pojeździe?",

@@ -4570,6 +4570,7 @@
       "jumpTag": "Continuă misiunea de la eticheta {{tag}}",
       "jumpTagNow": "Sare acum la eticheta {{tag}} și continuă misiunea",
       "landStart": "Zboară secvența de aterizare a misiunii",
+      "landNone": "Misiunea sa nu are secvență de aterizare, așa că va refuza. Scrieți mai întâi un plan cu aterizare sau folosiți RTL.",
       "landPlaneCheck": "Verifică dacă este QuadPlane, apoi aterizează vertical sau zboară secvența de aterizare",
       "takeoffPlaneCheck": "Verifică dacă este QuadPlane: decolează vertical, un avion folosește modul TAKEOFF ({{alt}} m)",
       "takeoffPlane": "Se armează, apoi modul TAKEOFF: pornește motorul, urcă la {{alt}} m și circulă acolo",
@@ -5264,6 +5265,11 @@
       "title": "Marcați legătura cu un vehicul armat ca legătură prin satelit?",
       "body": "Vehiculul este armat. Pe o legătură prin satelit se trimit doar comenzi, fără heartbeat, ceea ce poate declanșa failsafe-ul GCS (revenire sau aterizare).",
       "ok": "Marchează ca legătură prin satelit"
+    },
+    "ownHeartbeatArmed": {
+      "title": "Opriți heartbeat-ul către un vehicul armat?",
+      "body": "Vehiculul este armat. Cu această modificare nu mai primește heartbeat-ul acestei stații de sol, ceea ce poate declanșa failsafe-ul GCS (revenire sau aterizare).",
+      "ok": "Schimbă oricum"
     },
     "quitArmed": {
       "title": "Închizi aplicația cu un vehicul armat?",

@@ -4526,6 +4526,7 @@
       "jumpTag": "Görevi {{tag}} etiketinden devam ettirir",
       "jumpTagNow": "Şimdi {{tag}} etiketine atlar ve görevi sürdürür",
       "landStart": "Görevin iniş dizisini uçar",
+      "landNone": "Görevinde iniş dizisi yok, bu yüzden reddedecek. Önce iniş içeren bir plan yazın ya da RTL kullanın.",
       "landPlaneCheck": "QuadPlane olup olmadığını kontrol eder, sonra dikey iner veya iniş dizisini uçar",
       "takeoffPlaneCheck": "QuadPlane olup olmadığını kontrol eder: dikey kalkar; uçak TAKEOFF modunu kullanır ({{alt}} m)",
       "takeoffPlane": "Silahlanır, sonra TAKEOFF modu: ısınır, {{alt}} m'ye tırmanır ve orada daire çizer",
@@ -5210,6 +5211,11 @@
       "title": "Kilidi açık bir araca olan bağlantı uydu bağlantısı olarak işaretlensin mi?",
       "body": "Araç kilidi açık. Uydu bağlantısında yalnızca komutlar gönderilir, heartbeat gönderilmez; bu, aracın YKİ failsafe'ini (dönüş veya iniş) tetikleyebilir.",
       "ok": "Uydu bağlantısı olarak işaretle"
+    },
+    "ownHeartbeatArmed": {
+      "title": "Kilidi açık araca giden heartbeat durdurulsun mu?",
+      "body": "Araç kilidi açık. Bu değişiklikle araç bu yer istasyonunun heartbeat'ini artık almaz; bu, aracın YKİ failsafe'ini (dönüş veya iniş) tetikleyebilir.",
+      "ok": "Yine de değiştir"
     },
     "quitArmed": {
       "title": "Araç kilidi açıkken uygulama kapatılsın mı?",

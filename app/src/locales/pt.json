@@ -4570,6 +4570,7 @@
       "jumpTag": "Continua a missão a partir da tag {{tag}}",
       "jumpTagNow": "Salta agora para a tag {{tag}} e continua a missão",
       "landStart": "Executa a sequência de pouso da missão",
+      "landNone": "A missão dele não tem sequência de pouso, então ele vai recusar. Grave primeiro um plano com pouso ou use RTL.",
       "landPlaneCheck": "Verifica se é um QuadPlane, depois pousa na vertical ou executa a sequência de pouso",
       "takeoffPlaneCheck": "Verifica se é um QuadPlane: decola na vertical; um avião usa o modo TAKEOFF ({{alt}} m)",
       "takeoffPlane": "Arma, depois modo TAKEOFF: acelera, sobe a {{alt}} m e gira em círculos ali",
@@ -5265,6 +5266,11 @@
       "title": "Marcar o link de um veículo armado como enlace por satélite?",
       "body": "O veículo está armado. Em um enlace por satélite só vão comandos, sem heartbeat, o que pode acionar o failsafe de GCS (retorno ou pouso).",
       "ok": "Marcar como enlace por satélite"
+    },
+    "ownHeartbeatArmed": {
+      "title": "Parar o heartbeat para um veículo armado?",
+      "body": "O veículo está armado. Com esta mudança, ele deixa de receber o heartbeat desta estação de controle em solo, o que pode acionar o failsafe de GCS (retorno ou pouso).",
+      "ok": "Mudar mesmo assim"
     },
     "quitArmed": {
       "title": "Fechar o aplicativo com um veículo armado?",

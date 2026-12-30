@@ -4526,6 +4526,7 @@
       "jumpTag": "Folytatja a missziót a {{tag}} címkétől",
       "jumpTagNow": "Most ugrik a {{tag}} címkére, és folytatja a missziót",
       "landStart": "A misszió leszállási sorozatát repüli",
+      "landNone": "A küldetésében nincs leszállási sorozat, ezért elutasítja. Előbb írjon fel egy leszállást tartalmazó tervet, vagy használja az RTL-t.",
       "landPlaneCheck": "Ellenőrzi, hogy QuadPlane-e, majd függőlegesen száll le, vagy a leszállási sorozatot repüli",
       "takeoffPlaneCheck": "Ellenőrzi, hogy QuadPlane-e: függőlegesen emelkedik fel, a repülőgép TAKEOFF módot használ ({{alt}} m)",
       "takeoffPlane": "Élesítés, majd TAKEOFF mód: felpörög, {{alt}} m-re emelkedik, és ott köröz",
@@ -5209,6 +5210,11 @@
       "title": "Műholdas kapcsolatnak jelöli az élesített jármű kapcsolatát?",
       "body": "A jármű élesítve van. Műholdas kapcsolaton csak parancsok mennek ki, heartbeat nem, ami kiválthatja a GCS failsafe-jét (visszatérés vagy leszállás).",
       "ok": "Megjelölés műholdasként"
+    },
+    "ownHeartbeatArmed": {
+      "title": "Leállítja a heartbeatet egy élesített jármű felé?",
+      "body": "A jármű élesítve van. Ezzel a módosítással már nem kapja meg ennek a földi állomásnak a heartbeatjét, ami kiválthatja a GCS failsafe-jét (visszatérés vagy leszállás).",
+      "ok": "Módosítás mindenképp"
     },
     "quitArmed": {
       "title": "Bezárja az alkalmazást élesített járműnél?",

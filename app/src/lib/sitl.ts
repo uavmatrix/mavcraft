@@ -11,6 +11,7 @@ import { create } from "zustand";
 import i18n from "../i18n";
 import { core, type FleetAction, type MissionItem } from "./core";
 import { errorText } from "./actions";
+import { forgetVehicle } from "./planOnVehicle";
 import { definePrefs } from "./prefs";
 import { guarded, guardLinkChange } from "./safety";
 import { fleetLive, jobLabel, registerJob, useFleet, vehicleMetaOf, vehicleName } from "./fleet";
@@ -438,6 +439,7 @@ async function uploadWhenReady(items: MissionItem[], target: SimInstance) {
     try {
       const id = await core.fleetRun(action, [target.sysid]);
       registerJob(id, "uploadMission", jobLabel(action), [target.sysid], action);
+      forgetVehicle(target.sysid);
       let state = "pending";
       const until = Date.now() + 30_000;
       while (Date.now() < until && still()) {
@@ -680,7 +682,7 @@ export function prepareSimPlan(plan: MissionItem[], cls: SimClass | null, autopi
     t: { firmware: autopilot, class: plane ? "plane" : "copter" },
     profile: null,
   }, []);
-  void firstGroundHit(out, groundElevation, ret, cls === "multirotor" || cls === "heli" || (cls === "vtol" && autopilot === "ardupilot")).then((hit) => {
+  void firstGroundHit(out, groundElevation, ret, cls === "multirotor" || cls === "heli" || (cls === "vtol" && autopilot === "ardupilot"), false).then((hit) => {
     if (hit) useApp.getState().toast("warn", i18n.t("sim.intoTerrain", { n: hit.seq, m: Math.max(1, Math.round(-hit.clearance)) }));
   });
   return out;
