@@ -6,13 +6,14 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Cable, ChevronDown, FlaskConical, ListChecks, LoaderCircle, Map as MapIcon, Play, Plus, Route, ScrollText, Search, Usb, X } from "lucide-react";
 import { Drone3D, DronePicture } from "../components/drone3d";
+import { AddVehicleButton } from "../components/NewVehicles";
 import { autoDetect } from "../lib/actions";
 import { isolate } from "../lib/bidi";
 import { connectTo } from "../lib/connectTo";
 import { core } from "../lib/core";
 import { startDemoMode } from "../lib/demo";
 import type { DroneModel } from "../lib/droneModel";
-import { ACTIVE_COLOR, candidateKey, newVehicles, pairAdd, useFleet } from "../lib/fleet";
+import { ACTIVE_COLOR, candidateKey, newVehicles, useFleet } from "../lib/fleet";
 import { fmtDistance } from "../lib/geo";
 import { fleetDrones, inOrder, numberedName, startEntries, useKnownDrones, type StartEntry } from "../lib/knownDrones";
 import { linkAddress, linkLabel, linkText } from "../lib/linkLabel";
@@ -165,16 +166,15 @@ export function StartView() {
             {heard.length ? (
               <div className="grid gap-1.5 justify-items-start" role="status" data-testid="start-new">
                 {heard.map((c) => {
-                  const name = `${t(`vehicleClass.${c.class}`)} ${c.sysid}`;
                   return (
                     <div key={candidateKey(c)} className="flex items-center gap-2.5 text-[14px] font-medium text-ok">
                       <i className="w-2 h-2 rounded-full shrink-0 bg-ok" />
                       <span>
-                        {t("pair.newTitle", { count: 1 })}: {isolate(name)}
+                        {t("pair.newTitle", { count: 1 })}: {isolate(`${t(`vehicleClass.${c.class}`)} ${c.sysid}`)}
                       </span>
-                      <button className="btn btn-primary h-7 px-3" aria-label={`${t("pair.add")}: ${name}`} onClick={() => void pairAdd(c.sysid, c.link)}>
-                        <Plus size={13} /> {t("pair.add")}
-                      </button>
+                      <AddVehicleButton c={c} className="h-7 px-3">
+                        <Plus size={13} />
+                      </AddVehicleButton>
                     </div>
                   );
                 })}

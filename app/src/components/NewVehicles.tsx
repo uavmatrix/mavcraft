@@ -1,5 +1,5 @@
 // New vehicles waiting to be added to the fleet.
-import { memo, useState } from "react";
+import { memo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Loader2, Radio, RotateCcw, X } from "lucide-react";
 import { run } from "../lib/actions";
@@ -48,17 +48,36 @@ export const NewVehicles = memo(function NewVehicles() {
   );
 });
 
+/** Adds a vehicle that waits. While one in the fleet is armed it takes a second tap, so nothing joins a flight by a slip. */
+export function AddVehicleButton({ c, className, children }: { c: PairCandidate; className: string; children?: ReactNode }) {
+  const { t } = useTranslation();
+  const flying = useFleet((f) => f.vehicles.some((v) => v.armed));
+  const add = () => void pairAdd(c.sysid, c.link);
+  const cls = `btn btn-primary ${className}`;
+  if (!flying)
+    return (
+      <button className={cls} onClick={add}>
+        {children}
+        {t("pair.add")}
+      </button>
+    );
+  return (
+    <ConfirmButton className={cls} confirmText={t("pair.confirmAdd")} onConfirm={add}>
+      {children}
+      <span title={t("pair.armedAdd")}>{t("pair.add")}</span>
+    </ConfirmButton>
+  );
+}
+
 function NewVehicleRow({ c }: { c: PairCandidate }) {
   const { t } = useTranslation();
   const vehicles = useFleet((f) => f.vehicles);
   const jobs = useFleet((f) => f.jobs);
   const [job, setJob] = useState<{ id: number; to: number } | null>(null);
-  const flying = vehicles.some((v) => v.armed);
   const other = c.clash ? vehicles.find((v) => v.sysid === c.sysid) : undefined;
   const free = useFleet((f) => f.pairing.free_sysid);
   const to = job?.to ?? free;
   const counts = job && jobs[job.id] ? jobCounts(jobs[job.id]) : null;
-  const add = () => void pairAdd(c.sysid, c.link);
   return (
     <div className="flex items-center gap-2 ps-2.5 pe-2 py-1 min-h-[34px]" data-new-vehicle={c.sysid}>
       <i className={`w-[7px] h-[7px] rounded-full shrink-0 ${c.age_ms < 2000 ? "bg-ok" : "bg-warn"}`} title={t("pair.heard", { s: Math.round(c.age_ms / 1000) })} />
@@ -96,15 +115,8 @@ function NewVehicleRow({ c }: { c: PairCandidate }) {
             <RotateCcw size={11} /> {t("pair.giveId", { to })}
           </button>
         )
-      ) : flying ? (
-        // A vehicle in the fleet is armed: a second tap, so nothing joins by a slip.
-        <ConfirmButton className="btn btn-primary h-6 px-2 text-[11px]" confirmText={t("pair.confirmAdd")} onConfirm={add}>
-          <span title={t("pair.armedAdd")}>{t("pair.add")}</span>
-        </ConfirmButton>
       ) : (
-        <button className="btn btn-primary h-6 px-2 text-[11px]" onClick={add}>
-          {t("pair.add")}
-        </button>
+        <AddVehicleButton c={c} className="h-6 px-2 text-[11px]" />
       )}
       <button className="btn btn-ghost h-6 w-6 p-0" title={t("pair.hide")} onClick={() => hideCandidate(c)}>
         <X size={11} />
