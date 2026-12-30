@@ -23,14 +23,37 @@ async function load(label: string) {
   return { ...(await import("./mapWindow")), ...(await import("./mapTools")), ...(await import("./store")) };
 }
 
-it("lets a click in the map window be the one a payload panel in the main window waits for", async () => {
+const arrived = () => new Promise((r) => setTimeout(r, 60));
+
+async function twoWindows() {
   const main = await load("main");
   await main.serveMapWindow();
   main.useApp.setState({ mapDetached: true });
   const map = await load(main.MAP_LABEL);
+  return { main, map };
+}
+
+it("keeps the footprints of the pictures taken when the map moves to its window and back", async () => {
+  const { main, map } = await twoWindows();
+  const shot = (n: number): [number, number][] => [[n, 0], [n, 1], [n + 1, 1], [n + 1, 0]];
+  main.useMapTools.getState().set({ footprints: [shot(1)] });
+  await map.joinMainWindow();
+  expect(map.useMapTools.getState().footprints).toEqual([shot(1)]);
+  // One more there: the main window has it when the map comes back.
+  map.useMapTools.getState().set({ footprints: [shot(1), shot(2)] });
+  await arrived();
+  expect(main.useMapTools.getState().footprints).toEqual([shot(1), shot(2)]);
+  // Cleared there: gone here too.
+  map.useMapTools.getState().set({ footprints: [] });
+  await arrived();
+  expect(main.useMapTools.getState().footprints).toEqual([]);
+}, 60_000);
+
+it("lets a click in the map window be the one a payload panel in the main window waits for", async () => {
+  const { main, map } = await twoWindows();
   await map.joinMainWindow();
   const picking = async () => {
-    await new Promise((r) => setTimeout(r, 60));
+    await arrived();
     return [main, map].map((w) => w.useMapTools.getState().roiPick);
   };
   const set = (w: typeof main, roiPick: boolean) => w.useMapTools.getState().set({ roiPick });

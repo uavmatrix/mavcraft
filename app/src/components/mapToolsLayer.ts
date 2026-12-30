@@ -156,6 +156,8 @@ export function mapToolsLayer(map: L.Map, openMenu: (at: MapMenuAt) => void) {
     if (v[0] === lastImg) return;
     lastImg = v[0];
     const f = footprint(v[1] / 1e7, v[2] / 1e7, v[3] ?? live.t?.alt_rel ?? 0, v[4] ?? live.t?.heading ?? 0, s.hfov, s.vfov);
+    // The Plan map and the map window both see the picture taken: one footprint.
+    if (s.footprints.slice(-5).some((o) => String(o) === String(f))) return;
     s.set({ footprints: [...s.footprints.slice(-499), f] });
   }, 1000);
 
