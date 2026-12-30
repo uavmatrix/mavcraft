@@ -221,19 +221,56 @@ export function footprint(lat: number, lon: number, alt: number, heading: number
   });
 }
 
-/** Leave the footprint of a picture the vehicle reported. The Plan map and the map window both see it: that is one footprint. */
+/** The footprint left for a picture just asked of the active vehicle, until the vehicle reports that picture. */
+let asked: { f: string; sysid: number; at: number } | null = null;
+/** When the active vehicle last reported a picture: with several asked at once, that can be before the last has answered. */
+let reported: { sysid: number; at: number } | null = null;
+/** How long after asking a report can be of that picture, ms. */
+const REPORT_MS = 5_000;
+
+/**
+ * Leave the footprint of a picture the active vehicle reported. It takes the
+ * place of the one left when the picture was asked for: the vehicle knows where
+ * it was taken. The Plan map and the map window both see it: that is one footprint.
+ */
 export function addFootprint(f: Footprint) {
   const s = useMapTools.getState();
-  if (s.footprints.slice(-5).some((o) => String(o) === String(f))) return;
-  s.set({ footprints: [...s.footprints, f].slice(-500) });
+  const was = asked && asked.sysid === live.t?.sysid && Date.now() - asked.at < REPORT_MS ? asked.f : null;
+  asked = null;
+  if (live.t?.sysid) reported = { sysid: live.t.sysid, at: Date.now() };
+  const others = was === null ? s.footprints : s.footprints.filter((o) => String(o) !== was);
+  const known = others.slice(-5).some((o) => String(o) === String(f));
+  if (known && others.length === s.footprints.length) return;
+  s.set({ footprints: known ? others : [...others, f].slice(-500) });
+}
+
+/**
+ * Tells the pictures a vehicle reports apart: whether `img`, the number of the
+ * last one reported (null: none yet), is of a picture taken since the last call.
+ * The first call for a vehicle, or after `reset`, only notes what is there.
+ */
+export function pictureWatch() {
+  let seen: { sysid: number; img: number | null } | null = null;
+  return {
+    reset: () => void (seen = null),
+    isNew(sysid: number, img: number | null): boolean {
+      const first = seen?.sysid !== sysid;
+      const was = seen?.img;
+      seen = { sysid, img };
+      return !first && img !== null && img !== was;
+    },
+  };
 }
 
 /** Leave a footprint under each vehicle that took a picture, where it was when it was asked for one. */
-export function stampFootprints(at: Pick<FleetVehicle, "lat" | "lon" | "alt_rel" | "heading" | "has_position">[]) {
+export function stampFootprints(at: Pick<FleetVehicle, "sysid" | "lat" | "lon" | "alt_rel" | "heading" | "has_position">[]) {
   const s = useMapTools.getState();
   const seen = at.filter((v) => v.has_position);
   if (!seen.length || !s.footprint) return;
-  s.set({ footprints: [...s.footprints, ...seen.map((v) => footprint(v.lat, v.lon, v.alt_rel, v.heading, s.hfov, s.vfov))].slice(-500) });
+  const left = seen.map((v) => footprint(v.lat, v.lon, v.alt_rel, v.heading, s.hfov, s.vfov));
+  const i = seen.findIndex((v) => v.sysid === live.t?.sysid);
+  if (i >= 0) asked = { f: String(left[i]), sysid: seen[i].sysid, at: Date.now() };
+  s.set({ footprints: [...s.footprints, ...left].slice(-500) });
 }
 
 // ------------------------------------------------------------------ fence
@@ -370,8 +407,10 @@ export function mapCommand(kind: ActionKind, opts: PlanOptions, preview = false,
     s.toast("info", r?.skip ? t(r.skip.key, { ...r.skip.vars }) : t("fleet.preview.nothing"));
     return;
   }
-  if (kind === "triggerCamera") void runPlanQuiet(plan).then((took) => stampFootprints(vs.filter((v) => took.includes(v.sysid))));
-  else void runPlan(plan, true);
+  if (kind === "triggerCamera") {
+    const sent = Date.now();
+    void runPlanQuiet(plan).then((took) => stampFootprints(vs.filter((v) => took.includes(v.sysid) && !(reported?.sysid === v.sysid && reported.at >= sent))));
+  } else void runPlan(plan, true);
 }
 
 /** Ground height at a point, or null when the map doesn't know it within 2 s. */
