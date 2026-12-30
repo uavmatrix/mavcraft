@@ -4027,7 +4027,7 @@
     "downloading": "Descargando {{version}}…",
     "ready": "La versión {{version}} está descargada. Se instala al cerrar la app o reinicia ahora.",
     "restartNow": "Reiniciar ahora",
-    "armed": "No mientras el vehículo está armado. La actualización se instala al cerrar tras aterrizar.",
+    "armed": "No mientras haya un vehículo armado. La actualización se instala al cerrar tras aterrizar.",
     "unsupported": "Esta compilación no se actualiza sola.",
     "mobileDownload": "La descarga se abre en su navegador. Abra el archivo para instalarlo.",
     "railAvailable": "Actualizar",

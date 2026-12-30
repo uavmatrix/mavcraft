@@ -4027,7 +4027,7 @@
     "downloading": "Téléchargement de {{version}}…",
     "ready": "La version {{version}} est téléchargée. Elle s'installe à la fermeture, ou redémarrez maintenant.",
     "restartNow": "Redémarrer maintenant",
-    "armed": "Impossible tant que le véhicule est armé. La mise à jour s'installe à la fermeture après l'atterrissage.",
+    "armed": "Impossible tant qu'un véhicule est armé. La mise à jour s'installe à la fermeture après l'atterrissage.",
     "unsupported": "Cette version ne se met pas à jour toute seule.",
     "mobileDownload": "Le téléchargement s'ouvre dans votre navigateur. Ouvrez le fichier pour l'installer.",
     "railAvailable": "Mise à jour",

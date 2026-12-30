@@ -9,7 +9,7 @@
   "downloading": "Laster ned…",
   "downloadingPct": "Laster ned… {{pct}} %",
   "installing": "Installerer, {{appName}} starter på nytt…",
-  "armed": "Ikke mens fartøyet er armert. Desarmer det først, eller oppdater etter landing.",
+  "armed": "Ikke mens et fartøy er armert. Desarmer det først, eller oppdater etter landing.",
   "download": "Last ned",
   "mobileHint": "Det lastes ned i nettleseren din. Åpne filen for å installere den over denne versjonen; innstillingene dine beholdes."
 }

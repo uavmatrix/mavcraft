@@ -1,21 +1,21 @@
 // "New version available": a small centred dialog shown once per launch when
 // a check finds an update. It waits for the beta notice to close, is never
-// shown while a vehicle is armed (it waits until disarmed), and "Do not show
+// shown while any vehicle is armed (it waits until disarmed), and "Do not show
 // again" hides it for that version only, so a newer version shows it again.
 // "Update now" downloads, installs and restarts, with progress shown here; it
-// is disabled while a vehicle is armed (the core refuses then too).
+// is disabled while any is armed (the core refuses then too).
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Sparkles } from "lucide-react";
 import { betaNoticePending, useBeta, useBetaClosed } from "../lib/betaNotice";
-import { useApp, useVehicle } from "../lib/store";
-import { dismissUpdateNotice, downloadUpdate, installUpdateNow, useUpdates } from "../lib/updates";
+import { useApp } from "../lib/store";
+import { dismissUpdateNotice, downloadUpdate, installUpdateNow, useUpdateBlocked, useUpdates } from "../lib/updates";
 import { isMobile } from "../lib/platform";
 
 export function UpdateNotice() {
   const { t } = useTranslation();
   const showDrawer = useApp((s) => s.showDrawer);
-  const armed = useVehicle((v) => v.armed, false);
+  const armed = useUpdateBlocked();
   const phase = useUpdates((s) => s.phase);
   const info = useUpdates((s) => s.info);
   const dismissed = useUpdates((s) => s.noticeDismissed);

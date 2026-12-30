@@ -3986,7 +3986,7 @@
     "downloading": "Laddar ner {{version}}…",
     "ready": "Version {{version}} är hämtad. Den installeras när du avslutar, eller starta om nu.",
     "restartNow": "Starta om nu",
-    "armed": "Inte medan farkosten är armerad. Uppdateringen installeras när du avslutar efter landning.",
+    "armed": "Inte medan en farkost är armerad. Uppdateringen installeras när du avslutar efter landning.",
     "unsupported": "Den här versionen uppdaterar sig inte själv.",
     "mobileDownload": "Hämtningen öppnas i webbläsaren. Öppna filen för att installera.",
     "railAvailable": "Uppdatera",

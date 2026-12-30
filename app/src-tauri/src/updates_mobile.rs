@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{ipc::Channel, AppHandle, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
-use crate::{AppState, CmdError, CmdResult};
+use crate::{CmdError, CmdResult};
 
 #[derive(Default)]
 pub struct Updates {
@@ -154,9 +154,7 @@ pub async fn update_check(
 
 /// True while a live vehicle is armed (a replayed log doesn't count), as on desktop.
 fn vehicle_armed(app: &AppHandle) -> bool {
-    app.try_state::<AppState>()
-        .map(|s| s.gcs.is_connected() && !s.gcs.is_replaying() && s.gcs.telemetry().armed)
-        .unwrap_or(false)
+    crate::quit::any_armed(app)
 }
 
 /// Open the found APK in the browser: it downloads there and Android offers to install it.

@@ -3986,7 +3986,7 @@
     "downloading": "Henter {{version}}…",
     "ready": "Version {{version}} er hentet. Den installeres, når du lukker programmet, eller genstart nu.",
     "restartNow": "Genstart nu",
-    "armed": "Ikke mens køretøjet er armeret. Opdateringen installeres, når du lukker efter landing.",
+    "armed": "Ikke mens et køretøj er armeret. Opdateringen installeres, når du lukker efter landing.",
     "unsupported": "Denne version opdaterer sig ikke selv.",
     "mobileDownload": "Downloaden åbnes i din browser. Åbn filen for at installere den.",
     "railAvailable": "Opdatering",

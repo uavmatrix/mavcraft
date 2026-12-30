@@ -14,7 +14,7 @@ use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
-use crate::{io_err, AppState, CmdError, CmdResult};
+use crate::{io_err, CmdError, CmdResult};
 
 #[derive(Default)]
 pub struct Updates {
@@ -79,12 +79,10 @@ fn endpoints(app: &AppHandle, channel: &str) -> Option<Vec<url::Url>> {
     (!list.is_empty()).then_some(list)
 }
 
-/// True while a live vehicle is armed: no installing then. A replayed log
-/// that shows an armed vehicle doesn't count.
+/// True while a live vehicle is armed, the one in use or another of the fleet:
+/// no installing then. A replayed log that shows an armed vehicle doesn't count.
 fn vehicle_armed(app: &AppHandle) -> bool {
-    app.try_state::<AppState>()
-        .map(|s| s.gcs.is_connected() && !s.gcs.is_replaying() && s.gcs.telemetry().armed)
-        .unwrap_or(false)
+    crate::quit::any_armed(app)
 }
 
 /// Whether this build can update itself at all (has a feed and a key).

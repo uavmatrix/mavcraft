@@ -10,7 +10,7 @@ vi.mock("./core", () => ({ core, inTauri: false }));
 vi.mock("./actions", () => ({ errorText: (e: unknown) => String((e as { code?: string }).code ?? e) }));
 
 import { useApp } from "./store";
-import { checkForUpdate, dismissUpdateNotice, downloadUpdate, installUpdateNow, setUpdateChannel, shouldCheck, useUpdates } from "./updates";
+import { checkForUpdate, dismissUpdateNotice, downloadUpdate, installUpdateNow, setUpdateChannel, shouldCheck, updateBlocked, useUpdates } from "./updates";
 
 const info = { version: "0.2.0", current: "0.1.0", notes: "Faster HUD", date: null };
 
@@ -25,6 +25,15 @@ describe("updates", () => {
     await checkForUpdate();
     expect(useUpdates.getState().phase).toBe("available");
     expect(core.updateDownload).not.toHaveBeenCalled();
+  });
+
+  it("waits while any vehicle of the fleet is armed, not only the one in use", () => {
+    const app = { connected: true, t: { armed: false } };
+    expect(updateBlocked(app, [{ armed: false }, { armed: false }], false)).toBe(false);
+    expect(updateBlocked(app, [{ armed: false }, { armed: true }], false)).toBe(true);
+    expect(updateBlocked({ connected: true, t: { armed: true } }, [], false)).toBe(true);
+    // A replayed log doesn't block.
+    expect(updateBlocked({ connected: true, t: { armed: true } }, [{ armed: true }], true)).toBe(false);
   });
 
   it("stays quiet when a background check fails", async () => {
