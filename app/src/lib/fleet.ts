@@ -267,6 +267,11 @@ export function setVehicleMeta(sysid: number, p: { name?: string; color?: string
   s.setSettings({ vehicleMeta: next });
 }
 
+/** What the "Name and colour" dialog saves: the name, and the colour only when one was picked. */
+export function nameVehicle(sysid: number, name: string, picked?: string) {
+  setVehicleMeta(sysid, { name: name.trim() || undefined, ...(picked ? { color: picked } : {}) });
+}
+
 /** The drone on this link got a new MAVLink id: its name, colour and icon size go with it. */
 export function moveVehicleMeta(sysid: number, link: string, to: number) {
   const s = useApp.getState();
