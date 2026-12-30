@@ -402,13 +402,11 @@ impl Gcs {
                 b.function()
             ))
         })?;
-        if let Some(my) = self.param("SYSID_MYGCS") {
+        if let Some(my) = self.controlled_by() {
             let ours = crate::gcs::our_sysid();
-            if my.round() as i64 != ours as i64 {
-                return Err(Error::Rejected(format!(
-                    "the sub takes control only from ground station id {my} (SYSID_MYGCS), this is {ours}"
-                )));
-            }
+            return Err(Error::Rejected(format!(
+                "the sub takes control only from ground station id {my} (SYSID_MYGCS), this is {ours}"
+            )));
         }
         let bit = 1u32 << n;
         let buttons = &self.inner.sub_buttons.inner;

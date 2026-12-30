@@ -63,6 +63,15 @@ pub fn our_sysid() -> u8 {
     OUR_SYSID.load(Ordering::Relaxed)
 }
 
+/// The ground station a vehicle takes control from instead of `ours`: `id` is
+/// its SYSID_MYGCS and `hi` its MAV_GCS_SYSID_HI, the end of the range from
+/// `id` (below it: no range).
+fn controlled_by(firmware: Firmware, id: f64, hi: f64, ours: u8) -> Option<u32> {
+    let (id, ours) = (id.round(), f64::from(ours));
+    (firmware == Firmware::ArduPilot && id != ours && !(id..=hi.round()).contains(&ours))
+        .then_some(id as u32)
+}
+
 /// Events pushed to the UI. Every user-facing text is a code plus data; the UI translates.
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
@@ -3399,6 +3408,16 @@ impl Gcs {
         self.inner.params.lock().unwrap().value(name)
     }
 
+    /// The ground station an ArduPilot vehicle takes RC override and
+    /// MANUAL_CONTROL from, when that isn't this one: it drops ours without a
+    /// word. `None` when it takes ours, or its parameters aren't here yet.
+    pub fn controlled_by(&self) -> Option<u32> {
+        // MAV_GCS_SYSID from 4.7, which can also take a range up to MAV_GCS_SYSID_HI.
+        let id = self.param("SYSID_MYGCS")?;
+        let hi = self.param("MAV_GCS_SYSID_HI").unwrap_or(0.0);
+        controlled_by(self.firmware(), id, hi, our_sysid())
+    }
+
     /// Write a parameter and wait for the vehicle to echo it back. Returns the
     /// stored value, in the unit of `name` (which may be the other ArduPilot
     /// release's name for the one the vehicle has, like [`Gcs::param`]).
@@ -5392,4 +5411,27 @@ pub struct LinkHold {
     pub url: String,
     pub pin: Option<u8>,
     pub sim: bool,
+}
+
+#[cfg(test)]
+mod controlled_by_tests {
+    use super::{controlled_by, Firmware};
+
+    #[test]
+    fn ardupilot_takes_control_from_its_station_or_its_range() {
+        let ap = Firmware::ArduPilot;
+        assert_eq!(controlled_by(ap, 255.0, 0.0, 255), None);
+        assert_eq!(controlled_by(ap, 245.0, 0.0, 255), Some(245));
+        // 4.7's range, its ends included.
+        for ours in [240, 245, 250] {
+            assert_eq!(controlled_by(ap, 240.0, 250.0, ours), None, "{ours}");
+        }
+        assert_eq!(controlled_by(ap, 240.0, 250.0, 239), Some(240));
+        assert_eq!(controlled_by(ap, 240.0, 250.0, 251), Some(240));
+        // An end below the ID is no range.
+        assert_eq!(controlled_by(ap, 240.0, 230.0, 235), Some(240));
+        assert_eq!(controlled_by(ap, 240.0, 230.0, 240), None);
+        // Others have no such parameter.
+        assert_eq!(controlled_by(Firmware::Px4, 245.0, 0.0, 255), None);
+    }
 }

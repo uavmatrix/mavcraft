@@ -3000,7 +3000,7 @@
     "no_device": "Velg en joystick og koble den til først",
     "throttle_high": "Flytt gassen til lav eller midt først",
     "armed_needs_confirm": "Fartøyet er armert: bekreft for å ta kontroll",
-    "my_gcs": "Fartøyet godtar bare RC-overstyring fra bakkestasjon-ID (MAV_GCS_SYSID / SYSID_MYGCS)",
+    "my_gcs": "Fartøyet godtar bare joystickstyring fra bakkestasjon-ID (MAV_GCS_SYSID / SYSID_MYGCS)",
     "unknown_vehicle": "Det fartøyet er ikke i flåten",
     "cancelled": "Avbrutt",
     "pair_while_armed": "Et flåtefartøy er armert. Bekreft for å koble til likevel",
@@ -4249,7 +4249,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM per kanal, opptil 18 kanaler (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: rull, stamp, gass, gir, ekstra akser og knapper (PX4, ArduSub)."
     },
-    "myGcsWarn": "Dette fartøyet godtar bare RC-overstyring fra bakkestasjon-ID {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). Denne appen er {{ours}}: sett MAV_GCS_SYSID / SYSID_MYGCS til {{ours}}.",
+    "myGcsWarn": "Dette fartøyet godtar bare joystickstyring fra bakkestasjon-ID {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). Denne appen er {{ours}}: sett MAV_GCS_SYSID / SYSID_MYGCS til {{ours}}.",
     "px4InputWarn": "PX4 ignorerer joystick-inndata når COM_RC_IN_MODE er satt slik.",
     "px4Allow": "Tillat RC og joystick",
     "rate": "Hastighet",
@@ -4295,7 +4295,7 @@
       "sticks_off": "midtstill spakene for å styre {{name}}",
       "throttle_high": "flytt gassen til lav eller midt for å styre {{name}}",
       "unsupported_vehicle": "typen til {{name}} er ukjent, så den kan ikke styres",
-      "my_gcs": "{{name}} godtar bare RC-overstyring fra bakkestasjon-ID {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
+      "my_gcs": "{{name}} godtar bare joystickstyring fra bakkestasjon-ID {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
       "other": "den kan ikke styre {{name}} ennå",
       "params_loading": "venter på parameterne til {{name}}"
     },

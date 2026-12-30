@@ -1,5 +1,5 @@
-//! ArduPilot takes RC override only from the ground station named in
-//! SYSID_MYGCS. The app's own system ID is a setting for the whole process,
+//! ArduPilot takes RC override and MANUAL_CONTROL only from the ground station
+//! named in SYSID_MYGCS. The app's own system ID is a setting for the whole process,
 //! so this has a test binary to itself.
 
 use std::sync::Arc;
@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 
 use mavcraft_core::{Gcs, LinkConfig};
 use mavcraft_joystick::input::{FakeDevices, RawDevice};
+use mavcraft_joystick::profile::OutputMode;
 use mavcraft_joystick::{JoyError, Joystick};
 use mavcraft_sim::Sim;
 
@@ -23,7 +24,7 @@ fn wait_until(what: &str, mut f: impl FnMut() -> bool) {
 }
 
 #[test]
-fn override_needs_the_vehicle_to_accept_the_id_the_app_uses() {
+fn the_sticks_need_the_vehicle_to_accept_the_id_the_app_uses() {
     let gcs = Gcs::new(Arc::new(|_| {}));
     gcs.set_identity(245, true);
     let link = LinkConfig::Udp {
@@ -49,9 +50,21 @@ fn override_needs_the_vehicle_to_accept_the_id_the_app_uses() {
     wait_until("the joystick", || joy.status().connected);
 
     // The vehicle listens to 255, the app sends as 245.
-    assert_eq!(joy.enable(false), Err(JoyError::MyGcs(255)));
+    let output = |o| {
+        let mut p = joy.profile("pad");
+        p.output = o;
+        joy.set_profile("pad", p);
+    };
+    for o in [OutputMode::RcOverride, OutputMode::ManualControl] {
+        output(o);
+        assert_eq!(joy.enable(false), Err(JoyError::MyGcs(255)), "{o:?}");
+    }
     gcs.set_param("SYSID_MYGCS", 245.0).unwrap();
     wait_until("the new value", || gcs.param("SYSID_MYGCS") == Some(245.0));
-    assert_eq!(joy.enable(false), Ok(()));
+    for o in [OutputMode::RcOverride, OutputMode::ManualControl] {
+        output(o);
+        assert_eq!(joy.enable(false), Ok(()), "{o:?}");
+        joy.disable();
+    }
     joy.shutdown();
 }

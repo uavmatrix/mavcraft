@@ -3070,7 +3070,7 @@
     "no_device": "Pirmiausia pasirinkite vairasvirtę ir prijunkite ją",
     "throttle_high": "Pirmiausia perkelkite droselį į žemą arba centrą",
     "armed_needs_confirm": "Aparatas armuotas: patvirtinkite, kad perimtumėte valdymą",
-    "my_gcs": "Aparatas priima RC perrašymą tik iš antžeminės stoties id (MAV_GCS_SYSID / SYSID_MYGCS)",
+    "my_gcs": "Aparatas priima joystick valdymą tik iš antžeminės stoties id (MAV_GCS_SYSID / SYSID_MYGCS)",
     "unknown_vehicle": "Tokio aparato parke nėra",
     "cancelled": "Atšaukta",
     "pair_while_armed": "Parke esantis aparatas armuotas. Patvirtinkite, kad vis tiek susietumėte",
@@ -4337,7 +4337,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM kiekvienam kanalui, iki 18 kanalų (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: posvyris, polinkis, droselis, posūkis, papildomos ašys ir mygtukai (PX4, ArduSub)."
     },
-    "myGcsWarn": "Šis aparatas priima RC perrašymą tik iš antžeminės stoties ID {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). Ši programa yra {{ours}}: nustatykite MAV_GCS_SYSID / SYSID_MYGCS į {{ours}}.",
+    "myGcsWarn": "Šis aparatas priima joystick valdymą tik iš antžeminės stoties ID {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). Ši programa yra {{ours}}: nustatykite MAV_GCS_SYSID / SYSID_MYGCS į {{ours}}.",
     "px4InputWarn": "PX4 ignoruoja joystick įvestį, kai COM_RC_IN_MODE nustatytas taip.",
     "px4Allow": "Leisti RC ir joystick",
     "rate": "Dažnis",
@@ -4383,7 +4383,7 @@
       "sticks_off": "centruokite svirteles, kad valdytumėte {{name}}",
       "throttle_high": "perkelkite droselį į žemą ar centrą, kad valdytumėte {{name}}",
       "unsupported_vehicle": "{{name}} tipas nežinomas, todėl jo valdyti negalima",
-      "my_gcs": "{{name}} priima RC perrašymą tik iš antžeminės stoties ID {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
+      "my_gcs": "{{name}} priima joystick valdymą tik iš antžeminės stoties ID {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
       "other": "dar negali valdyti {{name}}",
       "params_loading": "laukiama {{name}} parametrų"
     },

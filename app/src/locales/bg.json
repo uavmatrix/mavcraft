@@ -3000,7 +3000,7 @@
     "no_device": "Първо изберете джойстик и го включете",
     "throttle_high": "Първо преместете газа на ниско или в средата",
     "armed_needs_confirm": "Апаратът е армиран: потвърдете, за да поемете управлението",
-    "my_gcs": "Апаратът приема RC override само от наземна станция с ID (MAV_GCS_SYSID / SYSID_MYGCS)",
+    "my_gcs": "Апаратът приема управление с джойстик само от наземна станция с ID (MAV_GCS_SYSID / SYSID_MYGCS)",
     "unknown_vehicle": "Този апарат не е във флота",
     "cancelled": "Отказано",
     "pair_while_armed": "Апарат от флота е армиран. Потвърдете, за да се сдвои въпреки това",
@@ -4249,7 +4249,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM за всеки канал, до 18 канала (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: крен, тангаж, газ, рискане, допълнителни оси и бутони (PX4, ArduSub)."
     },
-    "myGcsWarn": "Този апарат приема RC override само от наземна станция с ID {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). Това приложение е {{ours}}: задайте MAV_GCS_SYSID / SYSID_MYGCS на {{ours}}.",
+    "myGcsWarn": "Този апарат приема управление с джойстик само от наземна станция с ID {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). Това приложение е {{ours}}: задайте MAV_GCS_SYSID / SYSID_MYGCS на {{ours}}.",
     "px4InputWarn": "PX4 игнорира входа от джойстика, когато COM_RC_IN_MODE е настроен така.",
     "px4Allow": "Разрешаване на RC и джойстик",
     "rate": "Честота",
@@ -4295,7 +4295,7 @@
       "sticks_off": "центрирайте стиковете, за да управлявате {{name}}",
       "throttle_high": "преместете газта на ниско или в центъра, за да управлявате {{name}}",
       "unsupported_vehicle": "типът на {{name}} не е известен, затова не може да се управлява",
-      "my_gcs": "{{name}} приема RC override само от наземна станция с ID {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
+      "my_gcs": "{{name}} приема управление с джойстик само от наземна станция с ID {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
       "other": "още не може да управлява {{name}}",
       "params_loading": "чака се параметрите на {{name}}"
     },

@@ -3034,7 +3034,7 @@
     "no_device": "בחר ג׳ויסטיק וחבר אותו קודם",
     "throttle_high": "הזז קודם את הגז לנמוך או למרכז",
     "armed_needs_confirm": "כלי הטיס חמוש: אשר כדי לקחת שליטה",
-    "my_gcs": "כלי הטיס מקבל דריסת RC רק מתחנת קרקע עם מזהה (MAV_GCS_SYSID / SYSID_MYGCS)",
+    "my_gcs": "כלי הטיס מקבל שליטה מג'ויסטיק רק מתחנת קרקע עם מזהה (MAV_GCS_SYSID / SYSID_MYGCS)",
     "unknown_vehicle": "כלי הטיס הזה לא נמצא בצי",
     "cancelled": "בוטל",
     "pair_while_armed": "כלי טיס בצי חמוש. אשר כדי לשייך בכל זאת",
@@ -4292,7 +4292,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM לכל ערוץ, עד 18 ערוצים (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: roll, pitch, throttle, yaw, צירים נוספים וכפתורים (PX4, ArduSub)."
     },
-    "myGcsWarn": "כלי טיס זה מקבל RC override רק מתחנת קרקע עם מזהה {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). היישום הזה הוא {{ours}}: הגדר את MAV_GCS_SYSID / SYSID_MYGCS ל-{{ours}}.",
+    "myGcsWarn": "כלי טיס זה מקבל שליטה מג'ויסטיק רק מתחנת קרקע עם מזהה {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). היישום הזה הוא {{ours}}: הגדר את MAV_GCS_SYSID / SYSID_MYGCS ל-{{ours}}.",
     "px4InputWarn": "PX4 מתעלם מקלט ג'ויסטיק כשמוגדר COM_RC_IN_MODE כך.",
     "px4Allow": "אפשר RC וג'ויסטיק",
     "rate": "קצב",
@@ -4338,7 +4338,7 @@
       "sticks_off": "החזר את המקלות למרכז כדי להניע את {{name}}",
       "throttle_high": "הזז את המצערת לנמוך או למרכז כדי להניע את {{name}}",
       "unsupported_vehicle": "סוג {{name}} לא ידוע, לכן לא ניתן להניע אותו",
-      "my_gcs": "{{name}} מקבל RC override רק מתחנת קרקע עם מזהה {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
+      "my_gcs": "{{name}} מקבל שליטה מג'ויסטיק רק מתחנת קרקע עם מזהה {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
       "other": "הוא עדיין לא יכול להניע את {{name}}",
       "params_loading": "ממתין לפרמטרים של {{name}}"
     },

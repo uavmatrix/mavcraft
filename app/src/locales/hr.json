@@ -3035,7 +3035,7 @@
     "no_device": "Prvo odaberite joystick i priključite ga",
     "throttle_high": "Prvo postavite gas na nisko ili u sredinu",
     "armed_needs_confirm": "Vozilo je armirano: potvrdite za preuzimanje upravljanja",
-    "my_gcs": "Vozilo prihvaća RC nadjačavanje samo od zemaljske stanice s ID-om (MAV_GCS_SYSID / SYSID_MYGCS)",
+    "my_gcs": "Vozilo prihvaća upravljanje joystickom samo od zemaljske stanice s ID-om (MAV_GCS_SYSID / SYSID_MYGCS)",
     "unknown_vehicle": "Ovo vozilo nije u floti",
     "cancelled": "Otkazano",
     "pair_while_armed": "Vozilo iz flote je armirano. Potvrdite za svejedno uparivanje",
@@ -4293,7 +4293,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM po kanalu, do 18 kanala (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: valjanje, propinjanje, gas, skretanje, dodatne osi i gumbi (PX4, ArduSub)."
     },
-    "myGcsWarn": "Ovo vozilo prihvaća RC nadjačavanje samo od zemaljske stanice s ID-om {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). Ova aplikacija je {{ours}}: postavite MAV_GCS_SYSID / SYSID_MYGCS na {{ours}}.",
+    "myGcsWarn": "Ovo vozilo prihvaća upravljanje joystickom samo od zemaljske stanice s ID-om {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). Ova aplikacija je {{ours}}: postavite MAV_GCS_SYSID / SYSID_MYGCS na {{ours}}.",
     "px4InputWarn": "PX4 ignorira unos s joysticka kad je COM_RC_IN_MODE postavljen ovako.",
     "px4Allow": "Dopusti RC i joystick",
     "rate": "Brzina",
@@ -4339,7 +4339,7 @@
       "sticks_off": "centrirajte palice za upravljanje vozilom {{name}}",
       "throttle_high": "pomaknite gas na nisko ili u sredinu za upravljanje vozilom {{name}}",
       "unsupported_vehicle": "tip vozila {{name}} nije poznat, pa se njime ne može upravljati",
-      "my_gcs": "{{name}} prihvaća RC nadjačavanje samo od zemaljske stanice s ID-om {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
+      "my_gcs": "{{name}} prihvaća upravljanje joystickom samo od zemaljske stanice s ID-om {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
       "other": "još ne može upravljati vozilom {{name}}",
       "params_loading": "čeka se parametre vozila {{name}}"
     },

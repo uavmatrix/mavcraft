@@ -3070,7 +3070,7 @@
     "no_device": "Najprv vyberte joystick a zapojte ho",
     "throttle_high": "Najprv presuňte plyn do nízkej alebo strednej polohy",
     "armed_needs_confirm": "Vozidlo je armované: potvrďte, aby ste prevzali ovládanie",
-    "my_gcs": "Vozidlo prijíma RC prepísanie iba od pozemnej stanice s ID (MAV_GCS_SYSID / SYSID_MYGCS)",
+    "my_gcs": "Vozidlo prijíma ovládanie joystickom iba od pozemnej stanice s ID (MAV_GCS_SYSID / SYSID_MYGCS)",
     "unknown_vehicle": "Toto vozidlo nie je vo flotile",
     "cancelled": "Zrušené",
     "pair_while_armed": "Vozidlo vo flotile je armované. Potvrďte, ak chcete aj tak spárovať",
@@ -4337,7 +4337,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM na kanál, až 18 kanálov (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: náklon, sklon, plyn, bočenie, ďalšie osi a tlačidlá (PX4, ArduSub)."
     },
-    "myGcsWarn": "Toto vozidlo prijíma RC override iba od pozemnej stanice s ID {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). Táto aplikácia je {{ours}}: nastavte MAV_GCS_SYSID / SYSID_MYGCS na {{ours}}.",
+    "myGcsWarn": "Toto vozidlo prijíma ovládanie joystickom iba od pozemnej stanice s ID {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). Táto aplikácia je {{ours}}: nastavte MAV_GCS_SYSID / SYSID_MYGCS na {{ours}}.",
     "px4InputWarn": "PX4 ignoruje vstup z joysticku, keď je COM_RC_IN_MODE nastavený takto.",
     "px4Allow": "Povoliť RC a joystick",
     "rate": "Frekvencia",
@@ -4383,7 +4383,7 @@
       "sticks_off": "vycentrujte páčky, aby ste ovládali {{name}}",
       "throttle_high": "presuňte plyn na nízko alebo do stredu, aby ste ovládali {{name}}",
       "unsupported_vehicle": "typ {{name}} nie je známy, takže ho nemožno ovládať",
-      "my_gcs": "{{name}} prijíma RC override iba od pozemnej stanice s ID {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
+      "my_gcs": "{{name}} prijíma ovládanie joystickom iba od pozemnej stanice s ID {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
       "other": "zatiaľ nemôže ovládať {{name}}",
       "params_loading": "čaká sa na parametre {{name}}"
     },

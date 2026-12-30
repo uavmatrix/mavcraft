@@ -3035,7 +3035,7 @@
     "no_device": "Choisissez une manette et branchez-la d'abord",
     "throttle_high": "Placez d'abord les gaz au minimum ou au centre",
     "armed_needs_confirm": "Le véhicule est armé : confirmez pour prendre le contrôle",
-    "my_gcs": "Le véhicule n'accepte la surcharge RC que depuis l'ID de station sol (MAV_GCS_SYSID / SYSID_MYGCS)",
+    "my_gcs": "Le véhicule n'accepte le pilotage à la manette que depuis l'ID de station sol (MAV_GCS_SYSID / SYSID_MYGCS)",
     "unknown_vehicle": "Ce véhicule ne fait pas partie de la flotte",
     "cancelled": "Annulé",
     "pair_while_armed": "Un véhicule de la flotte est armé. Confirmez pour appairer quand même",
@@ -4293,7 +4293,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE : PWM par canal, jusqu'à 18 canaux (ArduPilot).",
       "manual_control": "MANUAL_CONTROL : roulis, tangage, gaz, lacet, axes supplémentaires et boutons (PX4, ArduSub)."
     },
-    "myGcsWarn": "Ce véhicule n'accepte la surcharge RC que depuis l'ID de station sol {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). Cette application est {{ours}} : réglez MAV_GCS_SYSID / SYSID_MYGCS à {{ours}}.",
+    "myGcsWarn": "Ce véhicule n'accepte le pilotage à la manette que depuis l'ID de station sol {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). Cette application est {{ours}} : réglez MAV_GCS_SYSID / SYSID_MYGCS à {{ours}}.",
     "px4InputWarn": "PX4 ignore l'entrée manette lorsque COM_RC_IN_MODE est réglé ainsi.",
     "px4Allow": "Autoriser RC et manette",
     "rate": "Débit",
@@ -4339,7 +4339,7 @@
       "sticks_off": "centrez les manches pour piloter {{name}}",
       "throttle_high": "mettez les gaz en bas ou au centre pour piloter {{name}}",
       "unsupported_vehicle": "le type de {{name}} est inconnu, il ne peut pas être piloté",
-      "my_gcs": "{{name}} n'accepte le RC override que de l'ID de station {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
+      "my_gcs": "{{name}} n'accepte le pilotage à la manette que de l'ID de station {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
       "other": "il ne peut pas encore piloter {{name}}",
       "params_loading": "attente des paramètres de {{name}}"
     },

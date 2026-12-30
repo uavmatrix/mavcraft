@@ -2983,7 +2983,7 @@
     "no_device": "Pilih joystick dan colokkan terlebih dahulu",
     "throttle_high": "Pindahkan throttle ke rendah atau tengah dulu",
     "armed_needs_confirm": "Kendaraan armed: konfirmasi untuk mengambil kendali",
-    "my_gcs": "Kendaraan hanya menerima RC override dari ID stasiun darat (MAV_GCS_SYSID / SYSID_MYGCS)",
+    "my_gcs": "Kendaraan hanya menerima kendali joystick dari ID stasiun darat (MAV_GCS_SYSID / SYSID_MYGCS)",
     "unknown_vehicle": "Kendaraan itu tidak ada di armada",
     "cancelled": "Dibatalkan",
     "pair_while_armed": "Kendaraan armada sedang armed. Konfirmasi untuk tetap memasangkan",
@@ -4228,7 +4228,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM per channel, hingga 18 channel (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: roll, pitch, throttle, yaw, sumbu tambahan dan tombol (PX4, ArduSub)."
     },
-    "myGcsWarn": "Kendaraan ini hanya menerima RC override dari ID stasiun darat {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). Aplikasi ini memakai {{ours}}: atur MAV_GCS_SYSID / SYSID_MYGCS ke {{ours}}.",
+    "myGcsWarn": "Kendaraan ini hanya menerima kendali joystick dari ID stasiun darat {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). Aplikasi ini memakai {{ours}}: atur MAV_GCS_SYSID / SYSID_MYGCS ke {{ours}}.",
     "px4InputWarn": "PX4 mengabaikan input joystick dengan COM_RC_IN_MODE yang diatur seperti ini.",
     "px4Allow": "Izinkan RC dan joystick",
     "rate": "Rate",
@@ -4274,7 +4274,7 @@
       "sticks_off": "tengahkan stik untuk mengendalikan {{name}}",
       "throttle_high": "turunkan throttle ke bawah atau tengah untuk mengendalikan {{name}}",
       "unsupported_vehicle": "jenis {{name}} tidak diketahui, jadi tidak bisa dikendalikan",
-      "my_gcs": "{{name}} hanya menerima RC override dari ID stasiun {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
+      "my_gcs": "{{name}} hanya menerima kendali joystick dari ID stasiun {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
       "other": "belum bisa mengendalikan {{name}}",
       "params_loading": "menunggu parameter {{name}}"
     },
