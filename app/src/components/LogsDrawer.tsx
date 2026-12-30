@@ -30,6 +30,7 @@ import {
   type OpEntry,
 } from "../lib/logs";
 import { isolate } from "../lib/bidi";
+import { showsFolders } from "../lib/device";
 import { ExportMenu } from "./ReplayBar";
 import { Row, SectionTitle } from "./ParamControls";
 
@@ -105,9 +106,11 @@ export function LogsDrawer() {
         >
           {t("logs.change")}
         </button>
-        <button className="btn btn-ghost h-6 w-6 p-0" title={t("logs.showFolder")} onClick={() => void logsApi.openFolder().catch(() => {})}>
-          <FolderOpen size={13} />
-        </button>
+        {showsFolders && (
+          <button className="btn btn-ghost h-6 w-6 p-0" title={t("logs.showFolder")} onClick={() => void logsApi.openFolder().catch(() => {})}>
+            <FolderOpen size={13} />
+          </button>
+        )}
       </Row>
       <Row label={t("logs.afterFlight")} help={t("logs.afterFlightHelp")}>
         <div className="seg">

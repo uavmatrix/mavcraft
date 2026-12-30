@@ -314,6 +314,8 @@ export interface StatsOptions {
    * height of the ground or water, so no climb, descent or return height.
    */
   surface?: boolean;
+  /** Where a Return from a place ends when not over home (a rally point), and the height over home it is flown at (lib/returnTo.ts returnPlace). */
+  returnPlace?: (from: { lat: number; lon: number }) => { lat: number; lon: number; alt: number | null } | null;
 }
 
 /**
@@ -538,8 +540,9 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
         out.end = m.fixedWing ? "loiter" : "rtl";
         if (!homeOk) break;
         stop();
-        if (!opt.surface && m.rtlAlt !== null && alt < m.rtlAlt) vertical(m.rtlAlt, "ret");
-        legTo(home.x, home.y, alt, m.rtlSpeed ?? v, true);
+        const place = opt.returnPlace?.({ lat, lon }) ?? { lat: home.x, lon: home.y, alt: m.rtlAlt };
+        if (!opt.surface && place.alt !== null && alt < place.alt) vertical(place.alt, "ret");
+        legTo(place.lat, place.lon, alt, m.rtlSpeed ?? v, true);
         stop("ret");
         if (!m.fixedWing) {
           if (m.rtlLoiterS < 0) {

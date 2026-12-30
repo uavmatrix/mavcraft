@@ -176,7 +176,7 @@ export function MspOsdPage() {
           {grid.cols}×{grid.rows}
         </span>
         <span className="flex-1" />
-        {armed && <span className="text-warn">{t("setup.msp.rx.armedNoEdit")}</span>}
+        {armed && <span className="text-warn">{t("setup.disarmFirst")}</span>}
         <button className={`btn h-7 px-2 ${showGrid ? "text-primary" : ""}`} aria-pressed={showGrid} onClick={() => setShowGrid((g) => !g)}>
           <Grid3x3 size={13} /> {t("osd.grid")}
         </button>

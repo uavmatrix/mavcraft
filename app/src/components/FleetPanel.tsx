@@ -133,7 +133,10 @@ export function FleetPanel({ windowed = false }: { windowed?: boolean }) {
               {g.name}
               <span className="num text-dim ms-1">{g.members.filter((m) => present.has(m)).length}</span>
               <button
-                className="ms-0.5 w-4 h-4 grid place-items-center rounded-full opacity-0 group-hover:opacity-100 hover:bg-raised"
+                // By touch only on the group that is picked, so a tap that picks one can't delete it.
+                className={`ms-0.5 w-4 h-4 grid place-items-center rounded-full opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 hover:bg-raised ${
+                  activeGroup?.id === g.id ? "pointer-coarse:w-6 pointer-coarse:h-6" : "pointer-coarse:hidden"
+                }`}
                 title={t("fleet.deleteGroup")}
                 onClick={(e) => {
                   e.stopPropagation();

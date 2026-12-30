@@ -168,11 +168,6 @@ function Editor({
   const userCount = hudPrefs(settings).user.length;
   const connected = live.t ? currentHudVehicle() : null;
 
-  const close = useCallback(() => {
-    setDraft(null);
-    useApp.getState().set({ hudEdit: null });
-  }, []);
-
   // The stage: as big as the room beside the panel allows, at the HUD's shape.
   useLayoutEffect(() => {
     const el = area.current;
@@ -233,6 +228,12 @@ function Editor({
   // before React has rendered it.
   const latest = useRef(lay);
   latest.current = lay;
+  const close = () => {
+    // Closed with the colour picker still open: keep the colour it shows.
+    if (!drag.current) commit(latest.current);
+    setDraft(null);
+    useApp.getState().set({ hudEdit: null });
+  };
   /** Show a change while dragging: every HUD draws it, nothing is saved yet. */
   const preview = (next: HudLayout) => {
     latest.current = next;
@@ -828,13 +829,11 @@ function ElementPanel(p: SideProps & { id: string }) {
             )}
           </button>
         ))}
-        <input
-          type="color"
-          className="w-[22px] h-[20px] p-0 border-0 bg-transparent cursor-pointer"
-          title={t("hudEdit.colorCustom")}
-          aria-label={t("hudEdit.colorCustom")}
+        <ColorPick
+          label={t("hudEdit.colorCustom")}
           value={color ?? "#ffffff"}
-          onChange={(e) => set({ color: e.target.value })}
+          onChange={(c) => slide({ color: c })}
+          onDone={done}
         />
       </div>
       <Slider
@@ -1177,6 +1176,46 @@ function Slider({
         {fmt ? fmt(value) : t("hudEdit.pct", { v: Math.round(value * 100) })}
       </span>
     </label>
+  );
+}
+
+/**
+ * The system's colour picker. It reports every colour the pointer passes while
+ * it is open (`onChange`) and the one picked when it closes (`onDone`), so a
+ * drag through the colours is one step to undo.
+ */
+function ColorPick({
+  label,
+  value,
+  onChange,
+  onDone,
+}: {
+  label: string;
+  value: string;
+  onChange: (c: string) => void;
+  onDone: () => void;
+}) {
+  const el = useRef<HTMLInputElement>(null);
+  const done = useRef(onDone);
+  done.current = onDone;
+  // React's onChange is the browser's "input" event; its "change" comes once, when the picker closes.
+  useEffect(() => {
+    const input = el.current;
+    const onPicked = () => done.current();
+    input?.addEventListener("change", onPicked);
+    return () => input?.removeEventListener("change", onPicked);
+  }, []);
+  return (
+    <input
+      ref={el}
+      type="color"
+      className="w-[22px] h-[20px] p-0 border-0 bg-transparent cursor-pointer"
+      title={label}
+      aria-label={label}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      onBlur={() => done.current()}
+    />
   );
 }
 

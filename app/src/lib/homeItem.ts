@@ -1,7 +1,7 @@
 // Row 0 of a new mission: home. One place for every way a plan gets started
 // (map click, survey, landing pattern, delivery, Write), so they all agree.
 import type { MissionItem } from "./core";
-import { CMD } from "./mission";
+import { CMD, FRAME_GLOBAL } from "./mission";
 import { live, useApp } from "./store";
 
 /**
@@ -45,4 +45,12 @@ export function withVehicleHome(items: MissionItem[], home = vehicleHome()): Mis
   const h = items[0];
   if (!h || h.x !== 0 || h.y !== 0 || !home) return items;
   return [{ ...h, x: home.lat, y: home.lon, z: home.alt }, ...items.slice(1)];
+}
+
+/** Home's height AMSL: the mission's home row, else the vehicle's home. */
+export function homeAmsl(items: MissionItem[]): number | null {
+  const h = items[0];
+  if (h && h.frame === FRAME_GLOBAL && h.z !== 0 && (h.x !== 0 || h.y !== 0)) return h.z;
+  const t = live.t;
+  return t?.has_home && Number.isFinite(t.home_alt) ? t.home_alt : null;
 }

@@ -12,7 +12,8 @@ import { fmtDist, fmtUnit, unitOf, toDisplay, useUnits } from "../../lib/units";
 import { fmtDuration } from "../../lib/mission";
 import { batteryEstimate, batteryParams, heightOverGround, missionStats, newTrack, vehicleSpeeds, type BatteryEstimate } from "../../lib/missionStats";
 import { useEnergy, vehicleKey } from "../../lib/energyLearn";
-import { computeProfile, useFlightKey, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
+import { returnPlace, useReturnTo } from "../../lib/returnTo";
+import { computeProfile, returnFlight, useFlightKey, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
 import { groundElevation } from "../../lib/offline";
 import { useVehicleHomeKey, withVehicleHome } from "../../lib/homeItem";
 import { usePlanVehicle, useSurfaceVehicle } from "../../lib/surveyState";
@@ -43,14 +44,15 @@ export function useMissionStats() {
   const surface = useSurfaceVehicle();
   const own = useMemo(() => vehicleSpeeds(flown.params, flown.firmware, flown.class, flown.vtol), [flown]);
   const speeds = vehicleSeen ? own : null;
+  const backTo = useReturnTo();
   const { stats, track } = useMemo(() => {
     const model = { ...own.model, cruise: planSpeed };
     // The same walk gives the preview's timeline (MissionPreview.tsx).
     const track = newTrack();
     const [lat, lon, alt] = vHome.split(",").map(Number);
     const plan = withVehicleHome(items, vHome ? { lat, lon, alt } : null);
-    return { stats: missionStats(plan, model, { groundAt, track, surface }), track };
-  }, [items, vHome, own, planSpeed, groundAt, surface]);
+    return { stats: missionStats(plan, model, { groundAt, track, surface, returnPlace: returnPlace(backTo, returnFlight(), plan) }), track };
+  }, [items, vHome, own, planSpeed, groundAt, surface, backTo]);
 
   const learned = vehicleSeen && firmware ? learnedAll[vehicleKey({ firmware, class: cls, sysid })] : undefined;
   const amps = manualA > 0 ? manualA : (learned?.amps ?? null);

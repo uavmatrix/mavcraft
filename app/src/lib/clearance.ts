@@ -27,8 +27,10 @@ export interface LegClearance {
   by: Obstacle;
   /** Flown by a jump or on the way home after a Return row: not a leg between two rows that follow each other. */
   jump?: boolean;
-  /** The flight home after a Return row: it ends over home, and `seq` is the Return row. */
+  /** The flight home after a Return row: it ends over home or a rally point, and `seq` is the Return row. */
   ret?: boolean;
+  /** Where that flight ends: home, or the rally point it goes to. */
+  end?: { lat: number; lon: number };
   /** Raise this row to this altitude (in the row's own frame) to clear the minimum; null if no end can be raised. */
   fix: { seq: number; z: number } | null;
 }
@@ -151,7 +153,7 @@ export function legClearance(p: Profile, buildings: (number | null)[] | null, mi
     out.push({ seq: endSeq, fromSeq: startSeq, clearance: p.planned[worst]! - h[worst]!, d: s.d, lat: s.lat, lon: s.lon, by: by[worst], fix });
   }
   // The legs jumps fly and the flight home, against the ground (buildings are measured along the route only).
-  for (const j of p.jumps ?? []) out.push(...legClearance(j, null, minClearance, zOf).map((l) => ({ ...l, jump: true, ...(j.ret ? { ret: true } : {}) })));
+  for (const j of p.jumps ?? []) out.push(...legClearance(j, null, minClearance, zOf).map((l) => ({ ...l, jump: true, ...(j.ret ? { ret: true, end: { lat: j.vertices[1].lat, lon: j.vertices[1].lon } } : {}) })));
   return out;
 }
 

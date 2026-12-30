@@ -974,7 +974,7 @@ function RecordRow({ r, a }: { r: MaintRecord; a: Aircraft }) {
       </td>
       <td className="py-1 text-end w-[70px]">
         <button
-          className={`btn h-6 px-1.5 text-[11px] opacity-0 group-hover:opacity-100 ${confirm ? "btn-danger opacity-100" : "btn-ghost"}`}
+          className={`btn h-6 px-1.5 text-[11px] opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 ${confirm ? "btn-danger opacity-100" : "btn-ghost"}`}
           onClick={() => {
             if (!confirm) return setConfirm(true);
             void applyLogbook({ op: "deleteRecord", id: r.id }).catch((e) => toast("error", errText(e)));

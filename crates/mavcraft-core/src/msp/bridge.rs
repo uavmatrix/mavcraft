@@ -3,7 +3,6 @@
 
 use std::collections::HashSet;
 use std::io::{Read, Write};
-use std::net::{TcpStream, ToSocketAddrs};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -87,12 +86,11 @@ fn open_port(t: &Transport) -> std::io::Result<Box<dyn Port>> {
             Ok(Box::new(p))
         }
         Transport::Tcp { host, port } => {
-            let addr = (host.as_str(), *port)
-                .to_socket_addrs()?
-                .next()
-                .ok_or_else(|| std::io::Error::other("no address"))?;
-            let s = TcpStream::connect_timeout(&addr, Duration::from_secs(2))?;
-            s.set_read_timeout(Some(Duration::from_millis(20)))?;
+            let s = crate::link::tcp_connect(
+                (host.as_str(), *port),
+                Duration::from_secs(2),
+                Duration::from_millis(20),
+            )?;
             s.set_nodelay(true)?;
             Ok(Box::new(s))
         }
