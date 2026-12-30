@@ -75,8 +75,10 @@ describe("a compass calibration waits for a reboot", () => {
       expect(orders()).toEqual([]);
     });
 
-    it("ends when the vehicle was away, but not when it armed", () => {
-      useFleet.setState({ vehicles: [v(1, true), v(2, false, "lost")] });
+    it("ends when another vehicle was away, not when one armed or the one in use lost its link", () => {
+      useFleet.setState({ vehicles: [v(1, false, "lost"), v(2, true)] });
+      expect(orders()).toEqual([1, 2]);
+      useFleet.setState({ vehicles: [v(1), v(2, false, "lost")] });
       expect(orders()).toEqual([1]);
     });
 

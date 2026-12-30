@@ -110,8 +110,13 @@ export function watchCompassReboots() {
     if (!sysids.length && !orders.length) return;
     const left = stillWaiting(sysids, s.vehicles, before.vehicles);
     if (left.length !== sysids.length) save(left);
-    // Unlike a calibration, a new order doesn't always stop it from arming.
-    const leftOrders = stillWaiting(orders, s.vehicles.map((v) => ({ ...v, armed: false })), before.vehicles);
+    // Unlike a calibration, a new order doesn't always stop it from arming,
+    // and a lost link says little: for the vehicle in use the core tells a
+    // restart by its boot clock ("vehicleRestarted"). Others have no such clock here.
+    const active = useApp.getState().t?.sysid;
+    const others = orders.filter((id) => id !== active);
+    const waiting = stillWaiting(others, s.vehicles.map((v) => ({ ...v, armed: false })), before.vehicles);
+    const leftOrders = orders.filter((id) => id === active || waiting.includes(id));
     if (leftOrders.length !== orders.length) saveOrders(leftOrders);
   });
 }
