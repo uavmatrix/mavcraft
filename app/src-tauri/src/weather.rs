@@ -25,8 +25,9 @@ const RADAR_TTL: Duration = Duration::from_secs(5 * 60);
 const FAIL_HOLD: Duration = Duration::from_secs(60);
 /// Hours of wind field fetched at once (now and the next 12).
 const GRID_HOURS: u32 = 13;
-/// Hours of winds aloft in the briefing.
-const ALOFT_HOURS: u32 = 24;
+/// Hours of winds aloft and gusts in the briefing: the 24 it shows, the one after
+/// them (gusts are for the hour before their time), and one for an answer kept from the hour before.
+const ALOFT_HOURS: u32 = 26;
 const MAX_CACHE: usize = 64;
 
 struct Cached<T> {
