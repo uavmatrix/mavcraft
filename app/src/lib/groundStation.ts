@@ -14,7 +14,9 @@ export async function applyGroundStation(): Promise<void> {
   await invoke("gcs_set_identity", { sysid: s.gcsSysid, heartbeat: s.gcsHeartbeat });
   // View only first refuses in the core, so nothing slips through while the rest applies.
   await invoke("set_view_only", { on: !!s.viewOnly });
-  await invoke("gcs_set_forward", { target: s.mavForward ? s.mavForwardHost : null });
+  // The number tells the core which address was asked for last: looking one up can take a while.
+  const asked = await invoke<number>("gcs_stop_forward");
+  if (s.mavForward && s.mavForwardHost.trim()) await invoke("gcs_set_forward", { target: s.mavForwardHost, asked });
 }
 
 /** `applyGroundStation`, turning forwarding off and saying why when its target can't be used. */

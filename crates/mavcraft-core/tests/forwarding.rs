@@ -57,9 +57,9 @@ fn a_target_that_fails_stops_the_forwarding() {
         n
     };
 
-    gcs.set_forward(Some(&to)).unwrap();
+    gcs.set_forward(&to, gcs.stop_forward()).unwrap();
     assert!(got() > 0);
-    assert!(gcs.set_forward(Some("no port")).is_err());
+    assert!(gcs.set_forward("no port", gcs.stop_forward()).is_err());
     assert_eq!(got(), 0);
     gcs.disconnect();
 }
