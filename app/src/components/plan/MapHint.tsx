@@ -178,47 +178,42 @@ function WaypointBar() {
     <div ref={ref} className={`${BAR} relative`}>
       <MapPin size={16} className="text-(--route) shrink-0" />
       <span className="truncate">{next > 1 ? t("mapDraw.waypoint", { n: next }) : t("mapDraw.waypointFirst")}</span>
-      <button className="h-7 px-2.5 rounded-lg bg-fg/[0.07] hover:bg-fg/[0.12] text-[12.5px] text-muted hover:text-fg flex items-center gap-2 whitespace-nowrap shrink-0" onClick={() => setOpen(!open)} aria-expanded={open} title={t("mapDraw.newPoints")} data-testid="new-waypoints">
-        {!surface && (
-          <>
-            <span className="num text-fg">
-              {fmtNum("alt", defaultWpAlt, 0)} {unitOf("alt")}
-            </span>
-            {frameKey && <span className="max-md:hidden">{t(frameKey)}</span>}
-          </>
-        )}
-        <span className="num text-fg">
-          {fmtNum("speed", planSpeed, 0)} {unitOf("speed")}
-        </span>
-        <ChevronDown size={12} className={open ? "rotate-180" : ""} />
-      </button>
-      {open && (
+      {/* A rover or boat ignores waypoint altitude: there is nothing to pick for its new points. */}
+      {!surface && (
+        <button className="h-7 px-2.5 rounded-lg bg-fg/[0.07] hover:bg-fg/[0.12] text-[12.5px] text-muted hover:text-fg flex items-center gap-2 whitespace-nowrap shrink-0" onClick={() => setOpen(!open)} aria-expanded={open} title={t("mapDraw.newPoints")} data-testid="new-waypoints">
+          <span className="num text-fg">
+            {fmtNum("alt", defaultWpAlt, 0)} {unitOf("alt")}
+          </span>
+          {frameKey && <span className="max-md:hidden">{t(frameKey)}</span>}
+          <ChevronDown size={12} className={open ? "rotate-180" : ""} />
+        </button>
+      )}
+      {open && !surface && (
         <div className="absolute top-full mt-1.5 end-0 w-[290px] rounded-xl border border-line bg-panel shadow-2xl p-3.5 text-xs flex flex-col gap-2.5 cursor-default" onDoubleClick={(e) => e.stopPropagation()}>
           <b className="text-[13px] font-semibold">{t("mapDraw.newPoints")}</b>
-          {!surface && (
-            <>
-              <Setting label={t("plan.defaultAlt")}>
-                <NumInput className="!h-7 w-20" dim="alt" digits={1} value={defaultWpAlt} onCommit={(v) => set({ defaultWpAlt: v })} />
-                <span className="w-7 text-dim">{unitOf("alt")}</span>
-              </Setting>
-              <Setting label={t("mapDraw.measured")}>
-                <select className="input h-7 px-1.5 text-xs w-[136px]" value={frame} onChange={(e) => set({ defaultFrame: Number(e.target.value) })}>
-                  {frames.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {t(f.key)}
-                    </option>
-                  ))}
-                </select>
-              </Setting>
-            </>
-          )}
-          <Setting label={t("plan.speed")}>
-            <NumInput className="!h-7 w-20" dim="speed" digits={1} value={planSpeed} onCommit={(v) => v > 0 && set({ planSpeed: v })} />
-            <span className="w-7 text-dim">{unitOf("speed")}</span>
+          <Setting label={t("plan.defaultAlt")}>
+            <NumInput className="!h-7 w-20" dim="alt" digits={1} value={defaultWpAlt} onCommit={(v) => set({ defaultWpAlt: v })} />
+            <span className="w-7 text-dim">{unitOf("alt")}</span>
+          </Setting>
+          <Setting label={t("mapDraw.measured")}>
+            <select className="input h-7 px-1.5 text-xs w-[136px]" value={frame} onChange={(e) => set({ defaultFrame: Number(e.target.value) })}>
+              {frames.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {t(f.key)}
+                </option>
+              ))}
+            </select>
           </Setting>
           <p className="text-dim leading-relaxed flex gap-1.5">
             <Info size={13} className="shrink-0 mt-px" /> {t("mapDraw.newPointsHelp")}
           </p>
+          {/* Not part of a new point: nothing sends it to the vehicle, which flies at its own speed until a point's card sets one. */}
+          <div className="border-t border-line pt-2.5">
+            <Setting label={t("planner.speed")}>
+              <NumInput className="!h-7 w-20" dim="speed" digits={1} value={planSpeed} onCommit={(v) => v > 0 && set({ planSpeed: v })} />
+              <span className="w-7 text-dim">{unitOf("speed")}</span>
+            </Setting>
+          </div>
         </div>
       )}
     </div>

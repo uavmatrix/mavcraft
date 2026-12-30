@@ -9,14 +9,14 @@ const setsSpeed = (x: MissionItem) => x.command === CMD.DO_CHANGE_SPEED && (x.pa
 /** param2: back to the vehicle's own speed. */
 const DEFAULT_SPEED = -2;
 
-/** The speed on the way to row `i`: the last change before it, else the plan's cruise speed. */
-export function speedOn(items: MissionItem[], i: number, cruise: number): number {
+/** The speed the mission sets on the way to row `i`: the last change before it. Null: the vehicle flies its own. */
+export function speedOn(items: MissionItem[], i: number): number | null {
   for (let k = i - 1; k > 0; k--) {
     if (!setsSpeed(items[k])) continue;
-    if (items[k].param2 === DEFAULT_SPEED) return cruise;
+    if (items[k].param2 === DEFAULT_SPEED) return null;
     if (items[k].param2 > 0) return items[k].param2;
   }
-  return cruise;
+  return null;
 }
 
 /** Fly to row `i`, and on from there, at `v` m/s. `row`: where row `i` is afterwards. `type` 0 is airspeed, 1 ground speed. */
