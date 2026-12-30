@@ -5266,6 +5266,11 @@
       "body": "Il veicolo è armato. Su un collegamento satellitare vengono inviati solo i comandi, nessun heartbeat, il che può attivare il suo failsafe GCS (ritorno o atterraggio).",
       "ok": "Contrassegna come satellitare"
     },
+    "quitArmed": {
+      "title": "Chiudere l'app con un veicolo armato?",
+      "body": "Un veicolo è armato. Chiudere l'app termina tutti i collegamenti, il che può attivare il suo failsafe GCS (ritorno o atterraggio).",
+      "ok": "Chiudi l'app"
+    },
     "safetyOff": {
       "title": "Disattivare l'interruttore di sicurezza?",
       "body": "Le uscite diventano attive: motori e servi possono muoversi quando il veicolo è armato.",

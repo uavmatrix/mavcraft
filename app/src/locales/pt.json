@@ -5266,6 +5266,11 @@
       "body": "O veículo está armado. Em um enlace por satélite só vão comandos, sem heartbeat, o que pode acionar o failsafe de GCS (retorno ou pouso).",
       "ok": "Marcar como enlace por satélite"
     },
+    "quitArmed": {
+      "title": "Fechar o aplicativo com um veículo armado?",
+      "body": "Há um veículo armado. Fechar o aplicativo encerra todos os links, o que pode acionar o failsafe de GCS dele (retorno ou pouso).",
+      "ok": "Fechar o aplicativo"
+    },
     "safetyOff": {
       "title": "Desligar a chave de segurança?",
       "body": "As saídas ficam ativas: motores e servos podem se mover com o veículo armado.",

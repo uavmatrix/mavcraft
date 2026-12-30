@@ -5265,6 +5265,11 @@
       "body": "Vehiculul este armat. Pe o legătură prin satelit se trimit doar comenzi, fără heartbeat, ceea ce poate declanșa failsafe-ul GCS (revenire sau aterizare).",
       "ok": "Marchează ca legătură prin satelit"
     },
+    "quitArmed": {
+      "title": "Închizi aplicația cu un vehicul armat?",
+      "body": "Un vehicul este armat. Închiderea aplicației oprește toate legăturile, ceea ce poate declanșa failsafe-ul GCS (revenire sau aterizare).",
+      "ok": "Închide aplicația"
+    },
     "safetyOff": {
       "title": "Opriți comutatorul de siguranță?",
       "body": "Ieșirile devin active: motoarele și servo-urile se pot mișca cât timp vehiculul este armat.",

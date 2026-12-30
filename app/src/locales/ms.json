@@ -5186,6 +5186,11 @@
       "body": "Kenderaan diarmkan. Pada pautan satelit hanya arahan dihantar, tanpa heartbeat, yang boleh mencetuskan failsafe GCS-nya (pulang atau mendarat).",
       "ok": "Tandakan sebagai pautan satelit"
     },
+    "quitArmed": {
+      "title": "Tutup aplikasi semasa diarmkan?",
+      "body": "Ada kenderaan yang diarmkan. Menutup aplikasi menamatkan semua pautan, yang boleh mencetuskan failsafe GCS-nya (pulang atau mendarat).",
+      "ok": "Tutup aplikasi"
+    },
     "safetyOff": {
       "title": "Matikan suis keselamatan?",
       "body": "Output menjadi aktif: motor dan servo boleh bergerak apabila kenderaan diarmkan.",

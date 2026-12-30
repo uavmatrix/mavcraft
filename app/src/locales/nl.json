@@ -5211,6 +5211,11 @@
       "body": "Het voertuig is gescherpt. Over een satellietlink gaan alleen commando's, geen heartbeat, wat zijn GCS-failsafe kan activeren (terugkeren of landen).",
       "ok": "Als satellietlink markeren"
     },
+    "quitArmed": {
+      "title": "App sluiten terwijl een voertuig gescherpt is?",
+      "body": "Er is een voertuig gescherpt. De app sluiten verbreekt alle verbindingen, wat zijn GCS-failsafe kan activeren (terugkeren of landen).",
+      "ok": "App sluiten"
+    },
     "safetyOff": {
       "title": "Veiligheidsschakelaar uitzetten?",
       "body": "De uitgangen worden actief: motoren en servo's kunnen bewegen wanneer het voertuig gescherpt is.",

@@ -5320,6 +5320,11 @@
       "body": "Aparatas armuotas. Palydoviniu ryšiu siunčiamos tik komandos, be heartbeat, o tai gali suaktyvinti jo GCS failsafe (grįžti ar tūpti).",
       "ok": "Pažymėti kaip palydovinį"
     },
+    "quitArmed": {
+      "title": "Uždaryti programą, kai aparatas armuotas?",
+      "body": "Vienas aparatas armuotas. Uždarius programą nutrūksta visi ryšiai, o tai gali suaktyvinti jo GCS failsafe (grįžti ar tūpti).",
+      "ok": "Uždaryti programą"
+    },
     "safetyOff": {
       "title": "Išjungti saugiklio jungiklį?",
       "body": "Išvestys įsijungia: varikliai ir servo gali judėti, kai aparatas armuotas.",

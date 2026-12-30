@@ -5186,6 +5186,11 @@
       "body": "Kendaraan sedang armed. Pada link satelit hanya perintah yang dikirim, tanpa heartbeat, yang bisa memicu failsafe GCS-nya (kembali atau mendarat).",
       "ok": "Tandai sebagai link satelit"
     },
+    "quitArmed": {
+      "title": "Tutup aplikasi saat armed?",
+      "body": "Ada kendaraan yang armed. Menutup aplikasi mengakhiri semua tautan, yang bisa memicu failsafe GCS-nya (kembali atau mendarat).",
+      "ok": "Tutup aplikasi"
+    },
     "safetyOff": {
       "title": "Matikan saklar keamanan?",
       "body": "Output menjadi aktif: motor dan servo bisa bergerak saat kendaraan armed.",

@@ -464,9 +464,7 @@ pub async fn plugins_index(force: bool) -> CmdResult<IndexView> {
 /// True while a live vehicle is armed. Plugin code isn't replaced then
 /// (updates and roll backs wait); a replayed log doesn't count.
 fn any_armed(app: &AppHandle) -> bool {
-    app.try_state::<crate::AppState>()
-        .map(|s| !s.gcs.is_replaying() && s.gcs.fleet().iter().any(|v| v.armed))
-        .unwrap_or(false)
+    crate::quit::any_armed(app)
 }
 
 #[tauri::command]
