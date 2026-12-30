@@ -6,6 +6,9 @@
 // also kept in local storage, so closing and opening that window again (it is
 // a new page each time) finds it where it was.
 
+import type { MissionItem } from "./core";
+import { isRoutePoint } from "./mission";
+
 export interface View2D {
   center: [number, number];
   zoom: number;
@@ -132,6 +135,23 @@ export interface Area {
   /** As View2D.centered: whether the vehicle was centred on once already. */
   centered: "" | "est" | "fix";
 }
+
+/** Opening over the area last looked at, the map has shown the vehicles only if they were there to be shown. */
+export const framed = (a: Area) => a.centered !== "";
+
+/**
+ * How far the first centring gets with what is known now, or null when the map
+ * stays where it is: once on the first real GPS fix (2D or better), and before
+ * that once on the last known spot.
+ */
+export function centresOn(centered: Area["centered"], live: boolean, gpsFix: number): "est" | "fix" | null {
+  if (centered === "fix") return null;
+  if (live) return gpsFix >= 2 ? "fix" : null;
+  return centered === "" ? "est" : null;
+}
+
+/** Whether a point of the plan is on screen: the user is working on it. Home, the first row, isn't one. */
+export const planInView = (mission: MissionItem[], view: { contains(p: [number, number]): boolean }) => mission.some((it, i) => i > 0 && isRoutePoint(it) && view.contains([it.x, it.y]));
 
 const areas = new Map<string, Area>();
 const revs = new Map<string, number>();
