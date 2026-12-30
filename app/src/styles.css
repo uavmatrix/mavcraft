@@ -973,7 +973,16 @@ html[data-edge] [data-full-screen] {
 [data-squeeze-level="2"] [data-squeeze="2"],
 [data-squeeze-level="3"] [data-squeeze="1"],
 [data-squeeze-level="3"] [data-squeeze="2"],
-[data-squeeze-level="3"] [data-squeeze="3"] {
+[data-squeeze-level="3"] [data-squeeze="3"],
+[data-squeeze-level="4"] [data-squeeze="1"],
+[data-squeeze-level="4"] [data-squeeze="2"],
+[data-squeeze-level="4"] [data-squeeze="3"],
+[data-squeeze-level="4"] [data-squeeze="4"],
+[data-squeeze-level="5"] [data-squeeze="1"],
+[data-squeeze-level="5"] [data-squeeze="2"],
+[data-squeeze-level="5"] [data-squeeze="3"],
+[data-squeeze-level="5"] [data-squeeze="4"],
+[data-squeeze-level="5"] [data-squeeze="5"] {
   display: none !important;
 }
 

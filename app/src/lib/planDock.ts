@@ -20,6 +20,13 @@ const onResize = (cb: () => void) => {
 /** Whether the window is big enough for the full Plan layout; smaller ones get the table in a dock. */
 export const usePlanRoomy = () => useSyncExternalStore(onResize, roomy, roomy);
 
+/** Narrower than this, Plan's bar doesn't fit a tablet held upright or sharing its screen, px. */
+const SWIPE_W = 900;
+export const swipesBar = (w: number, phone = isPhone, mobile = isMobile): boolean => phone || (mobile && w < SWIPE_W);
+const swipes = () => swipesBar(typeof window === "undefined" ? 1280 : window.innerWidth);
+/** Plan's bar scrolls sideways, what matters most first, instead of squeezing: on a phone, and on a tablet as narrow as one. */
+export const usePlanSwipes = () => useSyncExternalStore(onResize, swipes, swipes);
+
 /** Height the mission dock takes at the bottom of the window (0 outside the Plan view, and in the full layout, where nothing docks). */
 export function usePlanDockH(): number {
   const full = usePlanRoomy();
