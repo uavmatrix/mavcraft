@@ -338,6 +338,16 @@ impl Track {
         Some((l(&self.lat), l(&self.lon), l(&self.alt)))
     }
 
+    /// [`Track::at`], but None in a hole in the track of more than `gap` seconds:
+    /// nobody knows where the vehicle was there.
+    pub fn at_within(&self, t: f64, gap: f64) -> Option<(f64, f64, f64)> {
+        let i = self.t.partition_point(|&x| x < t);
+        if i > 0 && i < self.t.len() && self.t[i] - self.t[i - 1] > gap {
+            return None;
+        }
+        self.at(t)
+    }
+
     /// At most `max` points, evenly spread over the samples.
     pub fn thin(&self, max: usize) -> Track {
         if self.len() <= max || max < 2 {
@@ -364,6 +374,9 @@ impl Track {
         out
     }
 }
+
+/// The longest hole in the track (s) a camera shot without a position is placed in.
+const SHOT_GAP_S: f64 = 10.0;
 
 /// A camera shot the vehicle logged.
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -705,7 +718,7 @@ impl ReviewLog {
             Inner::Tl(t) => t.triggers(),
         };
         for tr in out.iter_mut().filter(|tr| !tr.has_position()) {
-            if let Some((lat, lon, alt)) = self.track.at(tr.t) {
+            if let Some((lat, lon, alt)) = self.track.at_within(tr.t, SHOT_GAP_S) {
                 (tr.lat, tr.lon, tr.alt) = (lat, lon, alt);
             }
         }

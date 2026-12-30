@@ -1102,6 +1102,58 @@ fn a_shot_without_a_position_is_not_placed_at_zero() {
     assert_eq!(got.photos[2].lat, want.photos[2].lat);
 }
 
+/// The same in a PX4 log. Every shot keeps its number, and one in a long hole
+/// in the track isn't placed on a straight line across it.
+#[test]
+fn px4_shots_without_a_position() {
+    let shots = |capture: bool| {
+        let mut w = UlWriter::new();
+        w.info("char[3] sys_name", b"PX4");
+        w.format(
+            "vehicle_global_position",
+            "uint64_t timestamp;double lat;double lon;float alt;",
+        );
+        w.format(
+            "camera_capture",
+            "uint64_t timestamp;double lat;double lon;float alt;",
+        );
+        w.format("camera_trigger", "uint64_t timestamp;uint32_t seq;");
+        let gp = w.add("vehicle_global_position", 0);
+        let cam = w.add(
+            if capture {
+                "camera_capture"
+            } else {
+                "camera_trigger"
+            },
+            0,
+        );
+        for i in 0..100u64 {
+            let t = 2_000_000 + i * 1_000_000;
+            // Position from 10 s, none from 50 to 80 s.
+            if (10..50).contains(&i) || i >= 80 {
+                let lat = LAT0 + i as f64 * 1e-5;
+                w.data(gp, &Body::default().u64(t).f64(lat).f64(LON0).f32(150.0).0);
+            }
+            if [5, 20, 60, 90].contains(&i) {
+                let b = Body::default().u64(t);
+                let b = if capture {
+                    b.f64(0.0).f64(0.0).f32(0.0)
+                } else {
+                    b.u32(i as u32)
+                };
+                w.data(cam, &b.0);
+            }
+        }
+        open(w.buf, "shots.ulg").triggers()
+    };
+    for capture in [true, false] {
+        let s = shots(capture);
+        let placed: Vec<bool> = s.iter().map(|t| t.has_position()).collect();
+        assert_eq!(placed, [false, true, false, true], "capture {capture}");
+        assert!((s[1].lat - (LAT0 + 20e-5)).abs() < 1e-9, "{}", s[1].lat);
+    }
+}
+
 /// A PX4 multicopter flight: 60 s at 10 Hz, armed 5-55 s.
 fn px4_ulg(vibe: f32) -> Vec<u8> {
     px4_ulg_with_fix(vibe, 3)
