@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { MissionItem } from "./core";
-import { filedAs, leaveLibraryMission, useLibrary, defaultSite, groupMissions, missionAt, siteAt, siteChoices, type LibraryMission } from "./missionLibrary";
+import { useGeo } from "./geofence";
+import { useApp } from "./store";
+import { filedAs, isAsOpened, markOpened, leaveLibraryMission, useLibrary, defaultSite, groupMissions, missionAt, siteAt, siteChoices, type LibraryMission } from "./missionLibrary";
 
 const item = (over: Partial<MissionItem>): MissionItem => ({ seq: 0, frame: 3, command: 16, current: false, autocontinue: true, param1: 0, param2: 0, param3: 0, param4: 0, x: 0, y: 0, z: 30, ...over }) as MissionItem;
 const sites = [
@@ -10,6 +12,21 @@ const sites = [
 const m = (over: Partial<LibraryMission>): LibraryMission => ({ path: over.name ?? "x", name: "x", site: "", modifiedMs: 0, items: 3, home: null, at: null, lengthM: 0, fence: false, rally: 0, error: null, ...over });
 
 describe("mission library", () => {
+  it("knows a plan that was only opened from one that was changed, so only the changed one is asked about", () => {
+    expect(isAsOpened()).toBe(false);
+    const mission = [item({ frame: 0, x: 60.8, y: 11.1 }), item({ x: 60.81, y: 11.1 })];
+    useApp.setState({ mission, missionDirty: true });
+    markOpened();
+    expect(isAsOpened()).toBe(true);
+    useApp.setState({ mission: [...mission, item({ x: 60.82, y: 11.1 })] });
+    expect(isAsOpened()).toBe(false);
+    // Undone: the same plan again.
+    useApp.setState({ mission });
+    expect(isAsOpened()).toBe(true);
+    // The fence is part of the plan too.
+    useGeo.setState({ zones: [...useGeo.getState().zones] });
+    expect(isAsOpened()).toBe(false);
+  });
   it("forgets the opened mission when another plan takes its place, not when the same one is read back", () => {
     const current = { path: "p", name: "n", site: "" };
     const plan = [item({ frame: 0, x: 60.8, y: 11.1 }), item({ x: 60.81, y: 11.1 })];
