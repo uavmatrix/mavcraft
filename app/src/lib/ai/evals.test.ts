@@ -28,7 +28,7 @@ import { ACFLY_DOCS } from "./acflyDocs";
 import { runTool, type AiContext, type Proposal } from "./tools";
 import { settingRows } from "./settingStores";
 import type { PlanContext } from "./missionPlan";
-import { SURVEY_DEFAULTS } from "../survey";
+import { PLAN_VEHICLES, SURVEY_DEFAULTS } from "../survey";
 import { DEFAULT_MODEL } from "../missionStats";
 import { useApp } from "../store";
 import { useTools } from "../tools";
@@ -226,6 +226,16 @@ describe("eval: 'why cant ai create mission points?' → it can now, as unsaved 
     expect(s.missionDirty).toBe(true);
     expect(s.mission.filter((it) => it.command === 16 && it.seq > 0).every((it) => it.z === 60)).toBe(true);
     expect(calls).toEqual([]);
+  });
+
+  it("isn't put into the plan of another kind of vehicle picked since, with none connected", () => {
+    useApp.setState({ t: null, vehicleSeen: false, mission: [] } as never);
+    const copter = PLAN_VEHICLES.find((v) => v.id === "ap-copter")!.v;
+    const p = runTool("propose_mission", { center: "home", survey: { kind: "grid", size_m: 150 }, why: "" }, acfly({ vehicle: null, plan: plan({ for: copter }) })).proposal as Extract<Proposal, { kind: "mission" }>;
+    useSurveyPrefs.getState().set({ planFor: "ap-plane" });
+    expect(putInPlan(p)).toBe("otherVehicle");
+    useSurveyPrefs.getState().set({ planFor: "ap-copter" });
+    expect(putInPlan(p)).toBe("ok");
   });
 
   it("'add 5 waypoints around the house' puts 5 points on a circle around home, with takeoff and return", () => {

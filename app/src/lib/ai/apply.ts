@@ -11,7 +11,7 @@ import { useWizardUi } from "../setupWizard";
 import { leaveLibraryMission } from "../missionLibrary";
 import { useApp } from "../store";
 import { useTools } from "../tools";
-import { useSurvey, useSurveyPrefs } from "../surveyState";
+import { currentVehicle, useSurvey, useSurveyPrefs } from "../surveyState";
 import { SURVEY_DEFAULTS, type SurveySettings } from "../survey";
 import { useGeo } from "../geofence";
 import { create } from "zustand";
@@ -132,6 +132,8 @@ export function putInPlan(p: Extract<Proposal, { kind: "mission" }>): PutResult 
   if (useApplied.getState().done.includes(p)) return "done";
   const s = useApp.getState();
   if ((vehicleKey() ?? null) !== p.vehicle) return "otherVehicle";
+  // Planned with no vehicle connected: for the kind picked in the survey card, which can have changed too.
+  if (p.vehicle === null && JSON.stringify(currentVehicle().v) !== JSON.stringify(p.draft.for)) return "otherVehicle";
   if (missionKey(s.mission) !== p.draft.base) return "stale";
   const d = p.draft;
   useGeo.getState().set({ layer: "mission" });
