@@ -11,19 +11,11 @@ export function fmtCoord(lat: number, lon: number, f: CoordFormat): string {
 }
 
 function dms(v: number, pos: string, neg: string): string {
-  const a = Math.abs(v);
-  let d = Math.floor(a);
-  let m = Math.floor((a - d) * 60);
-  let s = (a - d - m / 60) * 3600;
-  // 59.995 s rounds to 60.00: carry it.
-  if (s >= 59.995) {
-    s = 0;
-    m += 1;
-  }
-  if (m >= 60) {
-    m = 0;
-    d += 1;
-  }
+  // Rounded as a whole, so no part can read 60 or -0.
+  const cs = Math.round(Math.abs(v) * 360000);
+  const d = Math.floor(cs / 360000);
+  const m = Math.floor((cs % 360000) / 6000);
+  const s = (cs % 6000) / 100;
   return `${d}°${String(m).padStart(2, "0")}'${s.toFixed(2).padStart(5, "0")}"${v < 0 ? neg : pos}`;
 }
 
