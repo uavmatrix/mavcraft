@@ -5085,6 +5085,7 @@
     "stickHelp": "{{y}} (atas dan bawah) dan {{x}} (kiri dan kanan)",
     "role": {
       "roll": "roll",
+      "steering": "kemudi",
       "pitch": "pitch",
       "throttle": "throttle",
       "yaw": "yaw",

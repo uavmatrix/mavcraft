@@ -5218,6 +5218,7 @@
     "stickHelp": "{{y}} (nahoru a dolů) a {{x}} (doleva a doprava)",
     "role": {
       "roll": "roll",
+      "steering": "řízení",
       "pitch": "pitch",
       "throttle": "plyn",
       "yaw": "yaw",

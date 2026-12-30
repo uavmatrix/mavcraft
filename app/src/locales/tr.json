@@ -5110,6 +5110,7 @@
     "stickHelp": "{{y}} (yukarı ve aşağı) ve {{x}} (sol ve sağ)",
     "role": {
       "roll": "yalpa",
+      "steering": "direksiyon",
       "pitch": "yunuslama",
       "throttle": "gaz",
       "yaw": "sapma",

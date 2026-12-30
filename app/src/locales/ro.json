@@ -5164,6 +5164,7 @@
     "stickHelp": "{{y}} (sus și jos) și {{x}} (stânga și dreapta)",
     "role": {
       "roll": "ruliu",
+      "steering": "direcție",
       "pitch": "tangaj",
       "throttle": "accelerație",
       "yaw": "yaw",

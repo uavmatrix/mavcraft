@@ -5082,6 +5082,7 @@
     "stickHelp": "{{y}}（上下）和 {{x}}（左右）",
     "role": {
       "roll": "横滚",
+      "steering": "转向",
       "pitch": "俯仰",
       "throttle": "油门",
       "yaw": "偏航",

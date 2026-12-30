@@ -5110,6 +5110,7 @@
     "stickHelp": "{{y}} (ylös ja alas) ja {{x}} (vasemmalle ja oikealle)",
     "role": {
       "roll": "kallistus",
+      "steering": "ohjaus",
       "pitch": "nousu",
       "throttle": "kaasu",
       "yaw": "kääntö",

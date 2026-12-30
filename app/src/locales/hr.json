@@ -5164,6 +5164,7 @@
     "stickHelp": "{{y}} (gore i dolje) i {{x}} (lijevo i desno)",
     "role": {
       "roll": "valjanje",
+      "steering": "upravljanje",
       "pitch": "propinjanje",
       "throttle": "gas",
       "yaw": "skretanje",

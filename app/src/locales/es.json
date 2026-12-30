@@ -5165,6 +5165,7 @@
     "stickHelp": "{{y}} (arriba y abajo) y {{x}} (izquierda y derecha)",
     "role": {
       "roll": "alabeo",
+      "steering": "dirección",
       "pitch": "cabeceo",
       "throttle": "acelerador",
       "yaw": "guiñada",

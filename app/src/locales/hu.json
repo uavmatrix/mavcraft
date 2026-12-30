@@ -5109,6 +5109,7 @@
     "stickHelp": "{{y}} (fel és le) és {{x}} (balra és jobbra)",
     "role": {
       "roll": "roll",
+      "steering": "kormányzás",
       "pitch": "pitch",
       "throttle": "gáz",
       "yaw": "yaw",

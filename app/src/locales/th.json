@@ -5085,6 +5085,7 @@
     "stickHelp": "{{y}} (ขึ้นและลง) และ {{x}} (ซ้ายและขวา)",
     "role": {
       "roll": "roll",
+      "steering": "พวงมาลัย",
       "pitch": "pitch",
       "throttle": "คันเร่ง",
       "yaw": "yaw",

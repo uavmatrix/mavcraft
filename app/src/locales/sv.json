@@ -5108,6 +5108,7 @@
     "stickHelp": "{{y}} (upp och ner) och {{x}} (vänster och höger)",
     "role": {
       "roll": "roll",
+      "steering": "styrning",
       "pitch": "pitch",
       "throttle": "gas",
       "yaw": "gir",

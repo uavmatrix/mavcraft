@@ -5109,6 +5109,7 @@
     "stickHelp": "{{y}} (πάνω και κάτω) και {{x}} (αριστερά και δεξιά)",
     "role": {
       "roll": "roll",
+      "steering": "διεύθυνση",
       "pitch": "pitch",
       "throttle": "γκάζι",
       "yaw": "yaw",

@@ -5163,6 +5163,7 @@
     "stickHelp": "{{y}} (למעלה ולמטה) ו-{{x}} (ימינה ושמאלה)",
     "role": {
       "roll": "roll",
+      "steering": "היגוי",
       "pitch": "pitch",
       "throttle": "מצערת",
       "yaw": "הסטה",

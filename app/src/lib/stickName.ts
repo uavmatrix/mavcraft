@@ -9,10 +9,12 @@ import { useApp } from "./store";
 /** The four sticks, in ArduPilot's channel order. */
 export const STICKS = ["roll", "pitch", "throttle", "yaw"] as const;
 
+/** Whether the vehicle steers with the roll stick. */
+export const rollSteers = (firmware: string | null | undefined, cls: VehicleClass | null | undefined) => firmware === "ardupilot" && (cls === "rover" || cls === "boat");
+
 /** The translation key of a stick's name on this vehicle. */
 export function stickNameKey(role: StickRole, firmware: string | null | undefined, cls: VehicleClass | null | undefined): string {
-  const steers = role === "roll" && firmware === "ardupilot" && (cls === "rover" || cls === "boat");
-  return steers ? "setup.motors.ugv.steering" : `setup.radio.role.${role}`;
+  return role === "roll" && rollSteers(firmware, cls) ? "setup.motors.ugv.steering" : `setup.radio.role.${role}`;
 }
 
 /** The name of a stick on the connected vehicle. */

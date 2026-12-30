@@ -5085,6 +5085,7 @@
     "stickHelp": "{{y}} (lên và xuống) và {{x}} (trái và phải)",
     "role": {
       "roll": "roll",
+      "steering": "lái",
       "pitch": "pitch",
       "throttle": "ga",
       "yaw": "yaw",

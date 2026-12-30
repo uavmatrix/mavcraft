@@ -5110,6 +5110,7 @@
     "stickHelp": "{{y}} (pataas at pababa) at {{x}} (kaliwa at kanan)",
     "role": {
       "roll": "roll",
+      "steering": "steering",
       "pitch": "pitch",
       "throttle": "throttle",
       "yaw": "yaw",
