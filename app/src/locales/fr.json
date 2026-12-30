@@ -4203,6 +4203,7 @@
     "buttonN": "Bouton {{n}}",
     "cal": {
       "start": "Calibrer",
+      "stopFirst": "Arrêtez l'envoi pour calibrer",
       "next": "Suivant",
       "finish": "Enregistrer",
       "travelHelp": "Déplacez chaque manche, curseur et gâchette jusqu'aux deux extrémités, plusieurs fois.",

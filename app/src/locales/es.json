@@ -4203,6 +4203,7 @@
     "buttonN": "Botón {{n}}",
     "cal": {
       "start": "Calibrar",
+      "stopFirst": "Deja de enviar para calibrar",
       "next": "Siguiente",
       "finish": "Guardar",
       "travelHelp": "Mueve cada stick, deslizador y gatillo hasta ambos extremos, varias veces.",

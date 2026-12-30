@@ -4159,6 +4159,7 @@
     "buttonN": "Düğme {{n}}",
     "cal": {
       "start": "Kalibre et",
+      "stopFirst": "Kalibre etmek için göndermeyi durdurun",
       "next": "İleri",
       "finish": "Kaydet",
       "travelHelp": "Her çubuğu, kaydırıcıyı ve tetiği birkaç kez iki uca da getirin.",

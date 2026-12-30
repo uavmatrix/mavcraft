@@ -4159,6 +4159,7 @@
     "buttonN": "Button {{n}}",
     "cal": {
       "start": "I-calibrate",
+      "stopFirst": "Itigil ang pagpapadala para makapag-calibrate",
       "next": "Susunod",
       "finish": "I-save",
       "travelHelp": "Igalaw ang bawat stick, slider, at trigger sa magkabilang dulo, ilang beses.",

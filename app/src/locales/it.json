@@ -4203,6 +4203,7 @@
     "buttonN": "Pulsante {{n}}",
     "cal": {
       "start": "Calibra",
+      "stopFirst": "Ferma l'invio per calibrare",
       "next": "Avanti",
       "finish": "Salva",
       "travelHelp": "Muovi ogni stick, cursore e grilletto fino a entrambi gli estremi, più volte.",

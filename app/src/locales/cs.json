@@ -4246,6 +4246,7 @@
     "buttonN": "Tlačítko {{n}}",
     "cal": {
       "start": "Kalibrovat",
+      "stopFirst": "Pro kalibraci zastavte odesílání",
       "next": "Další",
       "finish": "Uložit",
       "travelHelp": "Několikrát přesuňte každou páku, posuvník a spoušť na oba konce.",

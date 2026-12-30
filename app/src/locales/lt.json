@@ -4247,6 +4247,7 @@
     "buttonN": "Mygtukas {{n}}",
     "cal": {
       "start": "Kalibruoti",
+      "stopFirst": "Norėdami kalibruoti, sustabdykite siuntimą",
       "next": "Toliau",
       "finish": "Įrašyti",
       "travelHelp": "Kelis kartus perkelkite kiekvieną svirtelę, slankiklį ir gaiduką į abu galus.",

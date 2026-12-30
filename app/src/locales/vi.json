@@ -4138,6 +4138,7 @@
     "buttonN": "Nút {{n}}",
     "cal": {
       "start": "Hiệu chuẩn",
+      "stopFirst": "Dừng gửi để hiệu chuẩn",
       "next": "Tiếp",
       "finish": "Lưu",
       "travelHelp": "Di chuyển mọi cần gạt, thanh trượt và cò về hai đầu, vài lần.",

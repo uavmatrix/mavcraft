@@ -4159,6 +4159,7 @@
     "buttonN": "Painike {{n}}",
     "cal": {
       "start": "Kalibroi",
+      "stopFirst": "Lopeta lähettäminen kalibroidaksesi",
       "next": "Seuraava",
       "finish": "Tallenna",
       "travelHelp": "Siirrä jokaista sauvaa, liukusäädintä ja liipaisinta molempiin ääriasentoihin muutaman kerran.",

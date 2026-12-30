@@ -4203,6 +4203,7 @@
     "buttonN": "Taster {{n}}",
     "cal": {
       "start": "Kalibriši",
+      "stopFirst": "Zaustavite slanje da biste kalibrisali",
       "next": "Dalje",
       "finish": "Sačuvaj",
       "travelHelp": "Pomerite svaku palicu, klizač i okidač do oba kraja, nekoliko puta.",

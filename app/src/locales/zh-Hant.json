@@ -4135,6 +4135,7 @@
     "buttonN": "按鈕 {{n}}",
     "cal": {
       "start": "校正",
+      "stopFirst": "停止傳送後才能校正",
       "next": "下一步",
       "finish": "儲存",
       "travelHelp": "將每根搖桿、滑桿與扳機都撥到兩端，重複數次。",

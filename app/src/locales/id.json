@@ -4138,6 +4138,7 @@
     "buttonN": "Tombol {{n}}",
     "cal": {
       "start": "Kalibrasi",
+      "stopFirst": "Hentikan pengiriman untuk mengalibrasi",
       "next": "Berikutnya",
       "finish": "Simpan",
       "travelHelp": "Gerakkan setiap stik, slider, dan pemicu ke kedua ujungnya, beberapa kali.",

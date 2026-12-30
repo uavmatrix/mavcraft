@@ -4159,6 +4159,7 @@
     "buttonN": "Knapp {{n}}",
     "cal": {
       "start": "Kalibrer",
+      "stopFirst": "Stopp sendingen for å kalibrere",
       "next": "Neste",
       "finish": "Lagre",
       "travelHelp": "Beveg hver spak, skyveregulator og utløser til begge ender, flere ganger.",

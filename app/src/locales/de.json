@@ -4159,6 +4159,7 @@
     "buttonN": "Taste {{n}}",
     "cal": {
       "start": "Kalibrieren",
+      "stopFirst": "Zum Kalibrieren das Senden stoppen",
       "next": "Weiter",
       "finish": "Speichern",
       "travelHelp": "Bewege jeden Knüppel, Schieberegler und Auslöser ein paarmal an beide Enden.",

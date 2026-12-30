@@ -250,6 +250,11 @@ export function useCalibration(api: LiveApi, profile: Profile, update: (fn: (p: 
   const { t } = useTranslation();
   const [phase, setPhase] = useState<CalPhase>("idle");
   const travel = useRef<Record<string, AxisCal>>({});
+  // Calibrating asks for every stick at both ends: never while the sticks move a vehicle.
+  const sending = !!api.snap?.status.enabled;
+  useEffect(() => {
+    if (sending) setPhase("idle");
+  }, [sending]);
   useFrame(api, (l) => {
     if (phase === "travel") travel.current = captureTravel(travel.current, l.axes);
   });
@@ -265,5 +270,5 @@ export function useCalibration(api: LiveApi, profile: Profile, update: (fn: (p: 
     setPhase("idle");
     useApp.getState().toast(n ? "ok" : "warn", n ? t("joystick.cal.saved", { n }) : t("joystick.cal.none"));
   };
-  return { phase, setPhase, travel, start, finish };
+  return { phase, setPhase, travel, start, finish, sending };
 }

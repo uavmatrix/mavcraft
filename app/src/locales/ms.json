@@ -4138,6 +4138,7 @@
     "buttonN": "Butang {{n}}",
     "cal": {
       "start": "Tentukur",
+      "stopFirst": "Henti hantar untuk menentukur",
       "next": "Seterusnya",
       "finish": "Simpan",
       "travelHelp": "Gerakkan setiap kayu, gelangsar dan picu ke kedua-dua hujung, beberapa kali.",

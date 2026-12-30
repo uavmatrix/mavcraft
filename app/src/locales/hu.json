@@ -4159,6 +4159,7 @@
     "buttonN": "{{n}}. gomb",
     "cal": {
       "start": "Kalibrálás",
+      "stopFirst": "A kalibráláshoz állítsa le a küldést",
       "next": "Következő",
       "finish": "Mentés",
       "travelHelp": "Mozgassa minden botot, csúszkát és ravaszt mindkét végállásba, néhányszor.",

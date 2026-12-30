@@ -4203,6 +4203,7 @@
     "buttonN": "Butonul {{n}}",
     "cal": {
       "start": "Calibrează",
+      "stopFirst": "Opriți trimiterea pentru a calibra",
       "next": "Înainte",
       "finish": "Salvează",
       "travelHelp": "Mișcați fiecare manșă, glisor și trăgaci până la ambele capete, de câteva ori.",
