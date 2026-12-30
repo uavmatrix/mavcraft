@@ -4,7 +4,8 @@ const invoke = vi.fn(async (_cmd: string, _args?: unknown): Promise<unknown> => 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (c: string, a?: unknown) => invoke(c, a), Channel: class {} }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
 
-import { boardKeySoon, dropBattPreset, finishBattPresets, keepBattPreset, keepFinishing, useBattPresets, type BattPreset } from "./batteryPreset";
+import { boardKeySoon } from "./boardKey";
+import { dropBattPreset, finishBattPresets, keepBattPreset, keepFinishing, useBattPresets, type BattPreset } from "./batteryPreset";
 import { useLogbook } from "./logbook";
 import { useApp } from "./store";
 
