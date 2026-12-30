@@ -26,6 +26,7 @@ import {
   LockKeyholeOpen,
   X,
 } from "lucide-react";
+import { isPhone } from "../../lib/platform";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { inTauri } from "../../lib/core";
 import { showsFolders } from "../../lib/device";
@@ -487,6 +488,29 @@ const noTextRange = (e: React.MouseEvent) => {
   if (e.shiftKey) e.preventDefault();
 };
 
+/** The last cell of a table row: its buttons. */
+export function RowActions({ f, live, on }: { f: LibraryFile; live: boolean; on: boolean }) {
+  // Over the end of the tapped row, also where a small phone has to scroll to see all of it:
+  // a column of their own would leave the vehicle's name no room.
+  if (isPhone)
+    return (
+      <td className="sticky end-0 p-0">
+        {on && (
+          <span className="absolute inset-y-0 end-2 z-10 ps-2 flex items-center bg-panel">
+            <Actions f={f} live={live} />
+          </span>
+        )}
+      </td>
+    );
+  return (
+    <td className="text-end pe-2">
+      <span className={on ? "" : "opacity-0 group-hover:opacity-100 focus-within:opacity-100"}>
+        <Actions f={f} live={live} />
+      </span>
+    </td>
+  );
+}
+
 function Table({ files, pickable }: { files: LibraryFile[]; pickable: LibraryFile[] }) {
   const { t } = useTranslation();
   const visible = useWhenVisible();
@@ -507,8 +531,8 @@ function Table({ files, pickable }: { files: LibraryFile[]; pickable: LibraryFil
           <th className="font-normal text-end px-2 w-[70px]">{t("logLibrary.col.length")}</th>
           <th className="font-normal text-end px-2 w-[70px]">{t("logLibrary.col.armed")}</th>
           <th className="font-normal text-end px-2 w-[84px]">{t("logLibrary.col.size")}</th>
-          <th className="font-normal text-start px-2 w-[200px]">{t("logLibrary.col.notes")}</th>
-          <th className="w-[230px]" />
+          <th className={`font-normal text-start px-2 ${isPhone ? "" : "w-[200px]"}`}>{t("logLibrary.col.notes")}</th>
+          <th className={isPhone ? "w-0" : "w-[230px]"} />
         </tr>
       </thead>
       {byDay(files).map((g) => (
@@ -547,10 +571,13 @@ function Table({ files, pickable }: { files: LibraryFile[]; pickable: LibraryFil
                 <td className="max-w-0 w-full">
                   <span className="flex items-center gap-1.5 min-w-0">
                     <VehicleIcon cls={s ? s.vehicle : undefined} />
-                    <span className="font-medium truncate shrink-0 max-w-[45%]">{vehicleName(f, s, t)}</span>
-                    <span className="num text-dim text-[10.5px] truncate" title={f.path}>
-                      {f.name}
-                    </span>
+                    {/* A phone has room for one of them: the name, or the file's where the log hasn't told it. */}
+                    <span className={`font-medium truncate ${isPhone ? "" : "shrink-0 max-w-[45%]"}`}>{isPhone && !s ? f.name : vehicleName(f, s, t)}</span>
+                    {!isPhone && (
+                      <span className="num text-dim text-[10.5px] truncate" title={f.path}>
+                        {f.name}
+                      </span>
+                    )}
                   </span>
                 </td>
                 <td className="num text-end px-2">{fmtLen(len)}</td>
@@ -572,11 +599,7 @@ function Table({ files, pickable }: { files: LibraryFile[]; pickable: LibraryFil
                     {s && !live && !isBench(f, s) && <ReportChip s={s} />}
                   </span>
                 </td>
-                <td className="text-end pe-2">
-                  <span className={on ? "" : "opacity-0 group-hover:opacity-100 focus-within:opacity-100"}>
-                    <Actions f={f} live={live} />
-                  </span>
-                </td>
+                <RowActions f={f} live={live} on={on} />
               </tr>
             );
           })}
