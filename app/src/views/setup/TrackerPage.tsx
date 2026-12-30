@@ -362,6 +362,8 @@ function RestartNote({ tr }: { tr: TrackerView }) {
     const timer = setTimeout(clear, 10_000);
     return () => clearTimeout(timer);
   }, [msg, clear]);
+  // While it starts the antenna points nowhere, and with it may go the drone's link.
+  const flying = useFleet((f) => f.vehicles.some((v) => v.sysid === tr.target && v.armed));
   const waits = tr.waiting.length > 0;
   if (!waits && !msg) return null;
   const names = [...new Set(tr.waiting.map((n) => t(waitingLabel(n))))].join(", ");
@@ -369,12 +371,13 @@ function RestartNote({ tr }: { tr: TrackerView }) {
     <div className="mx-3 mb-2 px-3 py-2 rounded-md border border-line flex items-center gap-3 text-[11.5px]" data-testid="tracker-restart">
       <div className="flex-1">
         {waits && <p className="text-warn">{t("tracker.setup.restart", { names })}</p>}
+        {waits && flying && <p className="text-dim">{t("setup.disarmFirst")}</p>}
         {msg && !(waits && msg.ok) && <p className={msg.ok ? "text-ok" : "text-bad"}>{msg.text}</p>}
       </div>
       {waits && (
         <ConfirmButton
           className="btn h-7 shrink-0"
-          disabled={!!busy || tr.lost}
+          disabled={!!busy || tr.lost || flying}
           confirmText={t("frameReboot.confirm")}
           onConfirm={() => void run("restart", () => core.trackerRestart(tr.sysid), t("frameReboot.rebooting"))}
         >

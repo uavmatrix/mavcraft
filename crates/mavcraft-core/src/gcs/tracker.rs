@@ -322,7 +322,7 @@ impl Gcs {
                         })
                         .map(|(_, _, r)| r);
                     if r == Some(MavResult::MAV_RESULT_ACCEPTED) {
-                        e.restarted();
+                        e.restarting();
                     }
                     r
                 });
