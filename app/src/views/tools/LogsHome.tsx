@@ -600,14 +600,6 @@ function Table({ files, pickable }: { files: LibraryFile[]; pickable: LibraryFil
                   </span>
                 </td>
                 <RowActions f={f} live={live} on={on} />
-                  </td>
-                ) : (
-                  <td className="text-end pe-2">
-                    <span className={on ? "" : "opacity-0 group-hover:opacity-100 focus-within:opacity-100"}>
-                      <Actions f={f} live={live} />
-                    </span>
-                  </td>
-                )}
               </tr>
             );
           })}
