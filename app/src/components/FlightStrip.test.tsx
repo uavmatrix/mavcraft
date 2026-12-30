@@ -1,9 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import "../i18n";
 import type { FleetVehicle, VehicleCommands } from "../lib/core";
 import { useUnits } from "../lib/units";
-import { FLIGHT_STRIP, type StripCtx } from "./FlightStrip";
+import table from "../lib/vehicleCommands.fixture.json";
+import { useFleet } from "../lib/fleet";
+import { ActionButton } from "./FleetPanel";
+import { FLIGHT_STRIP, FlightStrip, type StripCtx } from "./FlightStrip";
+
+vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ setFocus: async () => {} }) }));
 
 const cmds = (speed: "air" | "ground" | null, speed_modes: string[] = []) => ({ speed, speed_modes }) as unknown as VehicleCommands;
 const veh = (sysid: number, p: Partial<FleetVehicle>) => ({ sysid, active: false, armed: true, airborne: true, mode: "GUIDED", groundspeed: 0, ...p }) as FleetVehicle;
@@ -56,5 +61,36 @@ describe("Change speed on the flight strip", () => {
     } finally {
       useUnits.setState({ speed: prev });
     }
+  });
+});
+
+describe("Return and Land on the flight strip", () => {
+  const strip = (cls: FleetVehicle["class"]) => {
+    const { commands } = table.find((r) => r.firmware === "ardupilot" && r.class === cls && r.vtol === "no")!;
+    const fleet = { vehicles: [veh(1, { class: cls, firmware: "ardupilot", active: true, commands: commands as unknown as VehicleCommands })], selection: [1] };
+    // Server rendering reads zustand's initial state.
+    Object.assign(useFleet.getInitialState(), fleet);
+    useFleet.setState(fleet);
+    return renderToStaticMarkup(<FlightStrip />);
+  };
+
+  it("a submarine has one button, Surface, which says it doesn't go home", () => {
+    const html = strip("sub");
+    expect(html).toContain(">Surface<");
+    expect(html).toContain("not back home");
+    for (const no of [">RTL<", ">Land<"]) expect(html).not.toContain(no);
+  });
+
+  it("the Fleet panel's button says the same", () => {
+    const button = (ids: number[]) => renderToStaticMarkup(<ActionButton kind="rtl" icon={null} targets={ids} />);
+    strip("sub");
+    expect(button([1])).toContain(">Surface<");
+    strip("copter");
+    expect(button([1])).toContain(">RTL<");
+  });
+
+  it("a copter keeps both", () => {
+    const html = strip("copter");
+    for (const has of [">RTL<", ">Land<"]) expect(html).toContain(has);
   });
 });

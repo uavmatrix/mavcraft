@@ -4545,6 +4545,7 @@
       "rtlAlt": "Regresa a casa a {{dist}} a {{alt}} m y luego aterriza",
       "rtl": "Regresa a casa a {{dist}} con su altitud de regreso",
       "rtlDrive": "Conduce {{dist}} de vuelta a casa",
+      "surface": "Sube a la superficie donde está, no vuelve a casa",
       "land": "Aterriza aquí desde {{alt}} m",
       "mission": "{{from}} → {{to}}: vuela su misión cargada",
       "hold": "{{from}} → {{to}}: se detiene donde está",

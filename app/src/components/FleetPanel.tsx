@@ -3,7 +3,7 @@
 // double-click makes a vehicle active, right-click opens its menu.
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Crown, SquareArrowOutUpRight, Home, Pin, Layers, Minus, Shapes, Navigation, OctagonX, Plane, PlaneLanding, PlaneTakeoff, Play, Plus, Power, PowerOff, X } from "lucide-react";
+import { ArrowUpToLine, Crown, SquareArrowOutUpRight, Home, Pin, Layers, Minus, Shapes, Navigation, OctagonX, Plane, PlaneLanding, PlaneTakeoff, Play, Plus, Power, PowerOff, X } from "lucide-react";
 import { type FleetVehicle } from "../lib/core";
 import { useApp } from "../lib/store";
 import {
@@ -19,7 +19,7 @@ import {
   vehicleColor,
   vehicleName,
 } from "../lib/fleet";
-import type { ActionKind } from "../lib/fleetPlan";
+import { surfaces, type ActionKind } from "../lib/fleetPlan";
 import { useFollow } from "../lib/follow";
 import { NewVehicles } from "./NewVehicles";
 import { FollowBadge, GroundRows, followLine } from "./FollowPanel";
@@ -348,17 +348,19 @@ function GroupBar() {
   );
 }
 
-function ActionButton({ kind, icon, targets }: { kind: ActionKind; icon: React.ReactNode; targets: number[] }) {
+export function ActionButton({ kind, icon, targets }: { kind: ActionKind; icon: React.ReactNode; targets: number[] }) {
   const { t } = useTranslation();
+  // Submarines only: their Return is Surface.
+  const up = useFleet((f) => kind === "rtl" && surfaces(f.vehicles.filter((v) => targets.includes(v.sysid))));
   return (
     <button
       className="btn h-[42px] flex-col gap-0.5 px-0 text-[10px]"
       disabled={!targets.length}
-      title={t(`fleet.action.${kind}Help`)}
+      title={t(up ? "fleet.impact.surface" : `fleet.action.${kind}Help`)}
       onClick={() => openPreview(kind, targets)}
     >
-      {icon}
-      <span className="truncate max-w-full">{t(`fleet.action.${kind}Short`)}</span>
+      {up ? <ArrowUpToLine size={13} /> : icon}
+      <span className="truncate max-w-full">{t(up ? "sub.mode.SURFACE" : `fleet.action.${kind}Short`)}</span>
     </button>
   );
 }

@@ -4589,6 +4589,7 @@
       "rtlAlt": "Grįžta namo {{dist}} atstumu {{alt}} m aukštyje, tada tūpia",
       "rtl": "Grįžta namo {{dist}} atstumu savo RTL aukštyje",
       "rtlDrive": "Važiuoja atgal namo {{dist}}",
+      "surface": "Išnyra ten, kur yra, namo negrįžta",
       "land": "Tūpia čia nuo {{alt}} m",
       "mission": "{{from}} → {{to}}: skrenda įkeltą misiją",
       "hold": "{{from}} → {{to}}: sustoja, kur yra",

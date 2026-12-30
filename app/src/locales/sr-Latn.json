@@ -4545,6 +4545,7 @@
       "rtlAlt": "Vraća se {{dist}} do početnog položaja na {{alt}} m, pa sleće",
       "rtl": "Vraća se {{dist}} do početnog položaja na sopstvenoj visini za RTL",
       "rtlDrive": "Vozi {{dist}} nazad do početnog položaja",
+      "surface": "Izranja tamo gde jeste, ne vraća se na početni položaj",
       "land": "Sleće ovde sa {{alt}} m",
       "mission": "{{from}} → {{to}}: leti svoju poslatu misiju",
       "hold": "{{from}} → {{to}}: zaustavlja se gde je",

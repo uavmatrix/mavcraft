@@ -4501,6 +4501,7 @@
       "rtlAlt": "{{alt}} m irtifada {{dist}} eve döner, sonra iner",
       "rtl": "Kendi RTL irtifasında {{dist}} eve döner",
       "rtlDrive": "{{dist}} geriye, eve sürer",
+      "surface": "Olduğu yerde yüzeye çıkar, eve dönmez",
       "land": "{{alt}} m'den buraya iner",
       "mission": "{{from}} → {{to}}: yüklü görevini uçar",
       "hold": "{{from}} → {{to}}: bulunduğu yerde durur",

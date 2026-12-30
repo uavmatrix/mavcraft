@@ -4501,6 +4501,7 @@
       "rtlAlt": "Kehrt {{dist}} nach Hause zurück auf {{alt}} m und landet dann",
       "rtl": "Kehrt {{dist}} nach Hause zurück in seiner eigenen RTL-Höhe",
       "rtlDrive": "Fährt {{dist}} zurück nach Hause",
+      "surface": "Taucht auf, wo es ist, fährt nicht nach Hause",
       "land": "Landet hier von {{alt}} m",
       "mission": "{{from}} → {{to}}: fliegt seine hochgeladene Mission",
       "hold": "{{from}} → {{to}}: stoppt, wo es ist",

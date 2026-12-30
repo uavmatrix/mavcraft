@@ -4501,6 +4501,7 @@
       "rtlAlt": "Palaa kotiin {{dist}} korkeudessa {{alt}} m, laskeutuu sitten",
       "rtl": "Palaa kotiin {{dist}} omalla RTL-korkeudellaan",
       "rtlDrive": "Ajaa {{dist}} takaisin kotiin",
+      "surface": "Nousee pintaan siinä missä on, ei palaa kotiin",
       "land": "Laskeutuu tähän {{alt}} metristä",
       "mission": "{{from}} → {{to}}: lentää ladatun tehtävänsä",
       "hold": "{{from}} → {{to}}: pysähtyy siihen, missä on",

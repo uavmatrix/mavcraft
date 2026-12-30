@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FleetVehicle, Firmware, VehicleClass, VehicleCommands, Vtol } from "./core";
-import { armFirstOffer, canLand, canTakeOff, fmtDist, holdMode, landMode, planAction, rtlMode, switchesForward } from "./fleetPlan";
+import { armFirstOffer, canLand, canTakeOff, fmtDist, holdMode, landMode, planAction, rtlMode, surfaces, switchesForward } from "./fleetPlan";
 // Written by the core's own tests from its per-vehicle tables (autopilot.rs).
 import table from "./vehicleCommands.fixture.json";
 
@@ -97,6 +97,17 @@ describe("planAction", () => {
     expect(Object.fromEntries(p.rows.map((r) => [r.sysid, r.alt]))).toEqual({ 1: 40, 2: 30, 3: 35 });
     expect(p.rows[0].impact).toEqual({ key: "fleet.impact.rtlAlt", vars: { dist: "800 m", alt: 40 } });
     expect(p.action.kind === "rtl" && p.action.alts).toEqual([[1, 40], [2, 30], [3, 35]]);
+  });
+
+  it("says a submarine surfaces where it is, instead of going home", () => {
+    const sub = veh(1, { class: "sub", armed: true, mode: "GUIDED", dist_to_home: 80, alt_rel: -12 });
+    const copter = veh(2, { armed: true, airborne: true, dist_to_home: 50 });
+    const p = planAction("rtl", [sub, copter], { stagger: true, rtlBase: 30, rtlStep: 5 });
+    expect(p.rows[0].impact).toEqual({ key: "fleet.impact.surface" });
+    expect(p.rows[0].alt).toBeUndefined();
+    expect(p.rows[1].impact?.key).toBe("fleet.impact.rtlAlt");
+    expect(p.action.kind === "rtl" && p.action.alts?.map(([id]) => id)).toEqual([2]);
+    expect(planAction("rtl", [veh(1, { class: "rover", armed: true })]).rows[0].impact?.key).toBe("fleet.impact.rtlDrive");
   });
 
   it("starts the RTL stagger above the highest vehicle", () => {
@@ -630,7 +641,13 @@ describe("what a vehicle can do at all", () => {
   const of = (firmware: string, cls: string) => ({ class: cls, vtol: "no", commands: table.find((r) => r.firmware === firmware && r.class === cls && r.vtol === "no")!.commands }) as unknown as FleetVehicle;
   it("Land is no command of its own on a rover or boat: it is their Hold", () => {
     for (const cls of ["rover", "boat"]) for (const fw of ["ardupilot", "px4"]) expect(canLand(of(fw, cls))).toBe(false);
-    for (const cls of ["copter", "plane", "sub"]) expect(canLand(of("ardupilot", cls))).toBe(true);
+    for (const cls of ["copter", "plane"]) expect(canLand(of("ardupilot", cls))).toBe(true);
+  });
+  it("a submarine's Return and Land are both Surface", () => {
+    expect(canLand(of("ardupilot", "sub"))).toBe(false);
+    expect(surfaces([of("ardupilot", "sub")])).toBe(true);
+    expect(surfaces([of("ardupilot", "sub"), of("ardupilot", "copter")])).toBe(false);
+    expect(surfaces([])).toBe(false);
   });
   it("a rover never takes off", () => {
     expect(canTakeOff(of("ardupilot", "rover"))).toBe(false);
