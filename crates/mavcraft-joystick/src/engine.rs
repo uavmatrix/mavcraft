@@ -435,7 +435,7 @@ impl Joystick {
         }
         sh.session = Some(Session {
             key,
-            url: gcs.vehicle_link(),
+            url: open_link(gcs),
             target,
             kind,
             output,
@@ -707,12 +707,12 @@ impl Joystick {
                 let g = &self.inner.gcs;
                 if let Some(s) = sh.session.as_mut() {
                     let target = g.target();
-                    let link = g.vehicle_link();
+                    let link = open_link(g);
                     // Heard over another of its links now, with the one it
                     // was driven over still open: carry on.
                     if target == s.target
                         && link != s.url
-                        && s.url.as_ref().is_some_and(|u| g.link_urls().contains(u))
+                        && s.url.as_ref().is_some_and(|u| g.link_is_open(u))
                     {
                         s.url = link.clone();
                     }
@@ -1237,6 +1237,12 @@ fn virtual_device(v: [f32; 4]) -> RawDevice {
         gamepad: Some(virtual_sticks()),
         needs_focus: false,
     }
+}
+
+/// The link of the active vehicle while it is open: not one that failed and is
+/// being opened again, where another vehicle may answer.
+fn open_link(gcs: &Gcs) -> Option<String> {
+    gcs.vehicle_link().filter(|u| gcs.link_is_open(u))
 }
 
 /// Auto: MANUAL_CONTROL for PX4 and ArduSub, RC override otherwise.
