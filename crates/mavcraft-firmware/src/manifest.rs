@@ -7,6 +7,7 @@
 
 use std::io::Read;
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, SystemTime};
 
 use serde::{Deserialize, Serialize};
@@ -359,6 +360,42 @@ fn agent() -> ureq::Agent {
         .into()
 }
 
+/// The first of `urls` that exists, tried up to three times (`pause`, twice
+/// `pause`, … in between). A missing file (404) won't appear on a retry, so
+/// the next URL follows at once. After any other failure the file may well
+/// exist, and the next, less exact one is never settled for.
+pub fn download_first(
+    urls: &[String],
+    cancel: &AtomicBool,
+    pause: Duration,
+    get: impl Fn(&str) -> Result<Vec<u8>, Error>,
+) -> Result<Vec<u8>, Error> {
+    let mut missing = Error::Download("nothing to download".into());
+    for u in urls {
+        let mut attempt = 1;
+        loop {
+            let e = match get(u) {
+                Ok(b) => return Ok(b),
+                Err(e) => e,
+            };
+            log::warn!("download {u} attempt {attempt}: {e}");
+            if cancel.load(Ordering::SeqCst) {
+                return Err(Error::Cancelled);
+            }
+            if e.to_string().contains("404") {
+                missing = e;
+                break;
+            }
+            if attempt == 3 {
+                return Err(e);
+            }
+            std::thread::sleep(pause * attempt);
+            attempt += 1;
+        }
+    }
+    Err(missing)
+}
+
 /// Download a URL into memory, reporting (bytes, total) as it goes.
 pub fn download(url: &str, progress: &dyn Fn(u64, u64)) -> Result<Vec<u8>, Error> {
     let mut resp = agent()
@@ -438,11 +475,15 @@ pub const ARDUPILOT_BOOTLOADERS: &str = "https://firmware.ardupilot.org/Tools/Bo
 /// ("MatekH743-bdshot", "CubeOrange-heli") share their board's bootloader
 /// when they have none of their own.
 pub fn bootloader_urls(platform: &str) -> Vec<String> {
-    let mut v = vec![format!("{ARDUPILOT_BOOTLOADERS}{platform}_bl.bin")];
-    if let Some((base, _)) = platform.split_once('-') {
-        v.push(format!("{ARDUPILOT_BOOTLOADERS}{base}_bl.bin"));
+    // One suffix off at a time: revo-mini-i2c-bdshot boots with revo-mini's.
+    let mut names = vec![platform];
+    while let Some((base, _)) = names[names.len() - 1].rsplit_once('-') {
+        names.push(base);
     }
-    v
+    names
+        .iter()
+        .map(|n| format!("{ARDUPILOT_BOOTLOADERS}{n}_bl.bin"))
+        .collect()
 }
 
 /// PX4's current releases.
@@ -596,6 +637,25 @@ mod tests {
     }
 
     #[test]
+    fn next_url_only_when_the_file_is_missing() {
+        let urls = ["a".to_string(), "b".to_string()];
+        let run = |a: &str| {
+            let asked = std::cell::RefCell::new(Vec::new());
+            let got = download_first(&urls, &AtomicBool::new(false), Duration::ZERO, |u| {
+                asked.borrow_mut().push(u.to_string());
+                match u {
+                    "a" => Err(Error::Download(a.into())),
+                    _ => Ok(vec![7]),
+                }
+            });
+            (got.ok(), asked.into_inner().concat())
+        };
+        assert_eq!(run("http status: 404"), (Some(vec![7]), "ab".into()));
+        // A server error: the file may exist, so "b" must not stand in for it.
+        assert_eq!(run("http status: 500"), (None, "aaa".into()));
+    }
+
+    #[test]
     fn bootloader_names() {
         assert_eq!(
             bootloader_urls("MatekH743-bdshot"),
@@ -605,6 +665,9 @@ mod tests {
             ]
         );
         assert_eq!(bootloader_urls("KakuteF7").len(), 1);
+        // ArduPilot has a bootloader for revo-mini, none for its variants.
+        assert!(bootloader_urls("revo-mini-i2c-bdshot")
+            .contains(&format!("{ARDUPILOT_BOOTLOADERS}revo-mini_bl.bin")));
     }
 
     #[test]
