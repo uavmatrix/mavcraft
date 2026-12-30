@@ -38,14 +38,18 @@ export function MspMotorsPage() {
   // Stop values: the outputs while disarmed and nothing is being tested.
   // Read again after every disarm; never kept from an armed board, whose
   // outputs are the running motors.
+  const loads = useRef(0);
   const load = useCallback(async () => {
+    const mine = ++loads.current;
+    setErr(null);
     try {
       const m = await core.mspMotors();
+      // Armed or disarmed while the answer was on its way: these may be running motors.
+      if (mine !== loads.current) return;
       setStop(m.outputs);
       setOutputs(m.outputs);
-      setErr(null);
     } catch (e) {
-      setErr(errorText(e));
+      if (mine === loads.current) setErr(errorText(e));
     }
   }, []);
 
@@ -71,6 +75,8 @@ export function MspMotorsPage() {
   }, []);
 
   useEffect(() => {
+    loads.current++;
+    setErr(null); // and with it Read again, until the first read below has failed
     if (armed) {
       end();
       setStop(null);
@@ -151,6 +157,12 @@ export function MspMotorsPage() {
       <PropsOff />
       {armed && <p className="px-3 pt-2 text-[11px] text-warn">{t("setup.disarmFirst")}</p>}
       {err && <p className="px-3 pt-2 text-[11px] text-bad">{err}</p>}
+      {/* Without the stop values nothing here can spin: ask for them again, as the other pages do. */}
+      {err && !stop && !armed && (
+        <button className="btn h-7 px-3 mx-3 mt-2" onClick={() => void load()}>
+          {t("setup.msp.retry")}
+        </button>
+      )}
       {stop && stop.length === 0 && <p className="px-3 pt-2 text-[11px] text-warn">{t("setup.msp.motors.none")}</p>}
       {!stop && !err && <Lead>{t("setup.msp.motors.loading")}</Lead>}
       {stop && stop.length > 0 && (

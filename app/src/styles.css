@@ -1026,7 +1026,7 @@ html[data-edge] [data-full-screen] {
 .setup-cards .mx-3 {
   margin-inline: 0;
 }
-.setup-cards > div > .px-3:not([class*="border"], [class*="bg-"]),
+.setup-cards > div > .px-3:not([class*="border"], [class*="bg-"], .btn),
 .setup-cards [data-lead] {
   padding-inline: 0;
 }
