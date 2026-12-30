@@ -53,6 +53,7 @@ import { vehicleName } from "../../lib/fleet";
 import { inTauri } from "../../lib/core";
 import { isolate } from "../../lib/bidi";
 import { locale } from "../../lib/locale";
+import { useSecondPress } from "../../lib/useSecondPress";
 
 type Tab = "flights" | "aircraft" | "people";
 type Period = "all" | "year" | "12m" | "month";
@@ -492,7 +493,7 @@ function FlightEditor({ flight, view, onClose }: { flight: Flight; view: Logbook
   const typeName = useTypeName();
   const toast = useApp((s) => s.toast);
   const [f, setF] = useState<Flight>(flight);
-  const [confirm, setConfirm] = useState(false);
+  const remove = useSecondPress();
   const isNew = !flight.id;
   const set = (p: Partial<Flight>) => setF((x) => ({ ...x, ...p }));
   const submit = async () => {
@@ -505,7 +506,7 @@ function FlightEditor({ flight, view, onClose }: { flight: Flight; view: Logbook
     }
   };
   const del = async () => {
-    if (!confirm) return setConfirm(true);
+    if (!remove.press()) return;
     try {
       await applyLogbook({ op: "deleteFlight", id: f.id });
       onClose();
@@ -586,9 +587,9 @@ function FlightEditor({ flight, view, onClose }: { flight: Flight; view: Logbook
         </button>
         <span className="flex-1" />
         {!isNew && (
-          <button className={`btn h-7 text-xs ${confirm ? "btn-danger" : "btn-ghost"}`} onClick={() => void del()}>
+          <button className={`btn h-7 text-xs ${remove.asking !== null ? "btn-danger" : "btn-ghost"}`} onClick={() => void del()} onBlur={remove.drop}>
             <Trash2 size={12} />
-            {confirm ? t("logbook.confirmDelete") : t("logbook.delete")}
+            {remove.asking !== null ? t("logbook.confirmDelete") : t("logbook.delete")}
           </button>
         )}
       </div>
@@ -958,7 +959,7 @@ function AircraftDetail({ a, view }: { a: Aircraft; view: LogbookView }) {
 function RecordRow({ r, a }: { r: MaintRecord; a: Aircraft }) {
   const { t } = useTranslation();
   const toast = useApp((s) => s.toast);
-  const [confirm, setConfirm] = useState(false);
+  const remove = useSecondPress();
   const part = a.parts.find((p) => p.id === r.part);
   return (
     <tr className="group border-b border-line/40 align-top">
@@ -974,15 +975,15 @@ function RecordRow({ r, a }: { r: MaintRecord; a: Aircraft }) {
       </td>
       <td className="py-1 text-end w-[70px]">
         <button
-          className={`btn h-6 px-1.5 text-[11px] opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 ${confirm ? "btn-danger opacity-100" : "btn-ghost"}`}
+          className={`btn h-6 px-1.5 text-[11px] opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 ${remove.asking !== null ? "btn-danger opacity-100" : "btn-ghost"}`}
           onClick={() => {
-            if (!confirm) return setConfirm(true);
+            if (!remove.press()) return;
             void applyLogbook({ op: "deleteRecord", id: r.id }).catch((e) => toast("error", errText(e)));
           }}
-          onBlur={() => setConfirm(false)}
+          onBlur={remove.drop}
         >
           <Trash2 size={11} />
-          {confirm ? t("logbook.confirmDelete") : ""}
+          {remove.asking !== null ? t("logbook.confirmDelete") : ""}
         </button>
       </td>
     </tr>

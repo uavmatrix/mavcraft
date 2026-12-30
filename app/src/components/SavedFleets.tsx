@@ -24,6 +24,7 @@ import {
   writeFleetFile,
   type SavedFleet,
 } from "../lib/savedFleets";
+import { useSecondPress } from "../lib/useSecondPress";
 
 /** "Fleet" summary for the folded section: "2 saved". */
 export function useSavedFleetsSummary(): string {
@@ -65,7 +66,7 @@ export function SaveFleetButton() {
   const loadedId = useSavedFleets((s) => s.loadedId);
   const brand = useDefaultBrand();
   const [form, setForm] = useState<{ target: string; name: string } | null>(null);
-  const [confirm, setConfirm] = useState(false);
+  const sure = useSecondPress();
   if (form === null) {
     const loaded = fleets.find((f) => f.id === loadedId);
     return (
@@ -75,7 +76,7 @@ export function SaveFleetButton() {
         aria-label={t("fleets.save")}
         disabled={!links.length}
         onClick={() => {
-          setConfirm(false);
+          sure.drop();
           setForm(loaded ? { target: loaded.id, name: loaded.name } : { target: NEW, name: defaultFleetName(fleets) });
         }}
       >
@@ -85,7 +86,7 @@ export function SaveFleetButton() {
   }
   const close = () => {
     setForm(null);
-    setConfirm(false);
+    sure.drop();
   };
   const picked = fleets.find((f) => f.id === form.target);
   // The fleet this overwrites: the one picked, or a new name that one already has.
@@ -96,10 +97,7 @@ export function SaveFleetButton() {
   const changeText = change ? describeChange(over!, change, t) : "";
   const save = async () => {
     if (!form.name.trim()) return;
-    if (over && !confirm) {
-      setConfirm(true);
-      return;
-    }
+    if (over && !sure.press()) return;
     const f = saveFleet(form.name, links, { id: picked?.id });
     if (!f) return;
     close();
@@ -124,7 +122,7 @@ export function SaveFleetButton() {
           data-save-target
           onChange={(e) => {
             const f = fleets.find((x) => x.id === e.target.value);
-            setConfirm(false);
+            sure.drop();
             setForm({ target: e.target.value, name: f ? f.name : defaultFleetName(fleets) });
           }}
         >
@@ -146,7 +144,7 @@ export function SaveFleetButton() {
           placeholder={t("fleets.namePlaceholder")}
           aria-label={t("fleets.name")}
           onChange={(e) => {
-            setConfirm(false);
+            sure.drop();
             setForm({ ...form, name: e.target.value });
           }}
           onKeyDown={(e) => {
@@ -155,7 +153,7 @@ export function SaveFleetButton() {
           }}
         />
       </div>
-      {confirm && over ? (
+      {sure.asking !== null && over ? (
         <div className="rounded border border-warn/50 bg-warn/10 px-2 py-1.5 text-[11px]" role="alert" data-save-confirm>
           <p>
             {t("fleets.confirmOverwrite", { name: over.name })} {changeText}
@@ -166,7 +164,7 @@ export function SaveFleetButton() {
             <button className="btn btn-primary h-6 px-2 text-[11px]" autoFocus onClick={() => void save()}>
               {t("fleets.overwrite")}
             </button>
-            <button className="btn btn-ghost h-6 px-2 text-[11px]" onClick={() => setConfirm(false)}>
+            <button className="btn btn-ghost h-6 px-2 text-[11px]" onClick={() => sure.drop()}>
               {t("common.cancel")}
             </button>
           </div>
@@ -187,7 +185,7 @@ export function SaveFleetButton() {
         </div>
       )}
       <p className="text-[10.5px] text-dim">
-        {over && !confirm ? `${changeText} ` : ""}
+        {over && sure.asking === null ? `${changeText} ` : ""}
         {t("fleets.saveNote", { count: links.length, brand })}
       </p>
     </div>
@@ -206,7 +204,7 @@ function describeChange(over: SavedFleet, c: { added: string[]; removed: string[
 
 function FleetRow({ f }: { f: SavedFleet }) {
   const { t } = useTranslation();
-  const [confirm, setConfirm] = useState(false);
+  const del = useSecondPress();
   const names = f.links.map(shortLabel).join(", ");
   const loaded = useSavedFleets((s) => s.loadedId === f.id);
   return (
@@ -224,12 +222,12 @@ function FleetRow({ f }: { f: SavedFleet }) {
           {t("fleets.linkCount", { count: f.links.length })} · {names}
         </span>
       </div>
-      {confirm ? (
+      {del.asking !== null ? (
         <>
-          <button className="btn btn-danger h-6 px-2 text-[11px]" onClick={() => deleteFleet(f.id)}>
+          <button className="btn btn-danger h-6 px-2 text-[11px]" onClick={() => del.press() && deleteFleet(f.id)}>
             {t("fleets.delete")}
           </button>
-          <button className="btn btn-ghost h-6 w-6 p-0" title={t("common.cancel")} onClick={() => setConfirm(false)}>
+          <button className="btn btn-ghost h-6 w-6 p-0" title={t("common.cancel")} onClick={del.drop}>
             <X size={12} />
           </button>
         </>
@@ -238,7 +236,7 @@ function FleetRow({ f }: { f: SavedFleet }) {
           <button className="btn btn-ghost h-6 w-6 p-0 opacity-60 group-hover:opacity-100" title={t("fleets.export")} onClick={() => void exportFleet(f)}>
             <Download size={12} />
           </button>
-          <button className="btn btn-ghost h-6 w-6 p-0 opacity-60 group-hover:opacity-100" title={t("fleets.delete")} onClick={() => setConfirm(true)}>
+          <button className="btn btn-ghost h-6 w-6 p-0 opacity-60 group-hover:opacity-100" title={t("fleets.delete")} onClick={() => del.press()}>
             <Trash2 size={12} />
           </button>
           <button className="btn h-6 px-2 gap-1 text-[11px]" title={t("fleets.openHelp")} onClick={() => void openFleet(f)}>

@@ -35,6 +35,7 @@ import { ParamNumber, ParamSeg, Row, setParamBit, useParam } from "../../compone
 import { useAdded } from "../setup/hardware/common";
 import { openExternal } from "../../lib/help";
 import { NeedVehicle, useHasVehicle } from "./common";
+import { useSecondPress } from "../../lib/useSecondPress";
 
 const DOT: Record<ScriptStatus, string> = { ok: "bg-ok", error: "bg-bad", pending: "bg-warn", off: "bg-dim/60" };
 
@@ -344,7 +345,7 @@ function Workbench() {
   const busy = useScripts((s) => s.busy);
   const changed = useScripts((s) => s.changed);
   const editor = useRef<LuaEditorHandle>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const del = useSecondPress();
   const err = buffer ? lastError(buffer.name, lines) : null;
   const dirty = !!buffer && buffer.text !== buffer.saved;
 
@@ -387,12 +388,11 @@ function Workbench() {
                 </button>
               )}
               <button
-                className={`btn h-6 px-1.5 ${confirmDelete ? "btn-danger" : "btn-ghost"}`}
+                className={`btn h-6 px-1.5 ${del.asking === buffer.path ? "btn-danger" : "btn-ghost"}`}
                 title={t("common.delete")}
-                onBlur={() => setConfirmDelete(false)}
+                onBlur={del.drop}
                 onClick={async () => {
-                  if (!confirmDelete) return setConfirmDelete(true);
-                  setConfirmDelete(false);
+                  if (!del.press(buffer.path)) return;
                   const own = scriptsOwner();
                   if (!buffer.isNew && (await run(tools.ftpRemove(buffer.path, false).then(() => true), "tools.files.deleted", { name: buffer.name })) !== true) return;
                   patchScripts(own, (s) => {
@@ -407,7 +407,7 @@ function Workbench() {
                 }}
               >
                 <Trash2 size={13} />
-                {confirmDelete && <span className="text-[11px]">{t("tools.files.confirmDelete")}</span>}
+                {del.asking === buffer.path && <span className="text-[11px]">{t("tools.files.confirmDelete")}</span>}
               </button>
               <button className="btn btn-primary h-6" disabled={(!dirty && !buffer.isNew) || busy === "save"} title={t("scripts.saveHelp")} onClick={() => void save(buffer.path)}>
                 <Save size={13} />

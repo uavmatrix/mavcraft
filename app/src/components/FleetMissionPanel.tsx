@@ -5,7 +5,7 @@
 // the routes are drawn on the map in the vehicles' colours (fleetMissionLayer.ts).
 // Upload writes every mission at once; Start (slide) takes them off one after
 // another; Stop all holds everyone.
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, CheckCircle2, CircleDashed, Loader2, Octagon, Upload, Users, X, XCircle } from "lucide-react";
 import { useApp } from "../lib/store";
@@ -23,6 +23,7 @@ import { HelpTip } from "./HelpTip";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { useMsg } from "./FleetDialogs";
 import { isolate } from "../lib/bidi";
+import { useSecondPress } from "../lib/useSecondPress";
 
 /** The "To fleet" toolbar button. Needs two or more vehicles and a plan. */
 /** Open or close "Send to fleet": what the toolbar button and the More menu use. */
@@ -78,8 +79,8 @@ export function FleetMissionPanel() {
   const uploadJob = useFleet((f) => (uploadJobId !== null ? f.jobs[uploadJobId] : undefined));
   const startJob = useFleet((f) => (startJobId !== null ? f.jobs[startJobId] : undefined));
   const o = useSyncPrefs();
-  const [sure, setSure] = useState(false);
-  useEffect(() => setSure(false), [plan]);
+  const sure = useSecondPress();
+  useEffect(sure.drop, [plan, sure.drop]);
 
   if (!open) return null;
   const toggle = (s: number) => {
@@ -101,8 +102,8 @@ export function FleetMissionPanel() {
   const pattern = (p: SyncPattern) => o.set({ pattern: p });
 
   const upload = () => {
-    if (risky && !sure) return setSure(true);
-    setSure(false);
+    if (risky && !sure.press()) return;
+    sure.drop();
     void uploadAll();
   };
 
@@ -240,8 +241,8 @@ export function FleetMissionPanel() {
         {o.pattern === "offset" && o.side < o.minSep && rows.length > 1 && <p className="text-dim leading-snug">{t("fleetMission.trailHint")}</p>}
 
         {/* send */}
-        <button className={`btn h-7 px-3 w-full ${sure ? "btn-danger" : "btn-primary"}`} disabled={!send.length || !!uploading || anyArmed} onClick={upload} title={anyArmed ? t("fleetMission.armedHint") : undefined}>
-          <Upload size={13} /> {sure ? t("fleetMission.uploadAnyway", { count: send.length }) : t("fleetMission.upload", { count: send.length })}
+        <button className={`btn h-7 px-3 w-full ${sure.asking !== null ? "btn-danger" : "btn-primary"}`} disabled={!send.length || !!uploading || anyArmed} onClick={upload} title={anyArmed ? t("fleetMission.armedHint") : undefined}>
+          <Upload size={13} /> {sure.asking !== null ? t("fleetMission.uploadAnyway", { count: send.length }) : t("fleetMission.upload", { count: send.length })}
         </button>
         {anyArmed && <p className="text-dim leading-snug">{t("fleetMission.armedHint")}</p>}
         {changed && <p className="text-warn leading-snug">{t("fleetMission.changed")}</p>}
