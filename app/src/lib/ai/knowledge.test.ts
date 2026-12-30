@@ -3,6 +3,9 @@ import { FEATURES } from "./knowledge";
 import { SETUP_PAGES } from "../setupPages";
 import { TOOLS_PAGES } from "../tools";
 import type { DrawerId } from "../store";
+import en from "../../locales/en.json";
+import { APP_TABS, FLIGHT_TABS } from "../../components/Drawers";
+import { TOPICS } from "./troubleshoot";
 import { MODE_INFO, matchModes, modeRows } from "./modes";
 
 const DRAWERS = ["link", "sim", "vehicle", "outputs", "preflight", "safety", "alerts", "video", "map", "status", "share", "assistant", "logs", "app", "help"] satisfies DrawerId[];
@@ -21,6 +24,27 @@ describe("the assistant's app knowledge", () => {
       expect(f.where.length, f.id).toBeGreaterThan(3);
       expect(f.how.length, f.id).toBeGreaterThan(10);
     }
+  });
+
+  it("names Setup and Tools pages and rail tabs as the app does, where the app has them", () => {
+    const groups = Object.values(en.setup.groups).map((g) => g.replace(/ \(.*/, ""));
+    const setup = Object.values(en.setup.pages);
+    const pages = { Setup: setup, Tools: Object.values(en.tools.pages) };
+    const starts = (text: string, labels: string[]) => labels.some((l) => text.startsWith(l));
+    const wrong: string[] = [];
+    for (const [text] of JSON.stringify([FEATURES, TOPICS]).matchAll(/(Setup|Tools) [>›] [^"]{0,60}/g)) {
+      const [view, first, second] = text.split(/ [>›] /);
+      // "Setup > Group > Page", or the page alone: "Setup > Page".
+      const inGroup = second !== undefined && view === "Setup" && groups.includes(first);
+      if (!starts(inGroup ? second : first, pages[view as "Setup" | "Tools"])) wrong.push(text);
+    }
+    const label = (id: DrawerId) => en.drawer[id as keyof typeof en.drawer];
+    for (const f of FEATURES) {
+      const [rail, name] = f.where.split(" › ");
+      const tabs = rail === "Right rail" ? FLIGHT_TABS : rail === "Left rail" ? APP_TABS : null;
+      if (tabs && !tabs.some((t) => label(t.id) === name)) wrong.push(f.where);
+    }
+    expect(wrong).toEqual([]);
   });
 
   it("names no customer brands", () => {
