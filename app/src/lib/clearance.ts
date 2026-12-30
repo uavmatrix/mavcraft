@@ -40,7 +40,7 @@ export function obstacles(p: Profile, buildings: (number | null)[] | null): { h:
   const h: (number | null)[] = [];
   const by: Obstacle[] = [];
   p.ground.forEach((g, i) => {
-    const b = buildings?.[i] ?? null;
+    const b = p.surface ? null : (buildings?.[i] ?? null);
     if (b !== null && (g === null || b > g + 0.5)) {
       h.push(b);
       by.push("building");
@@ -53,8 +53,9 @@ export function obstacles(p: Profile, buildings: (number | null)[] | null): { h:
 }
 
 /** Samples closer than the minimum, by the same rules as the terrain profile:
- *  not the climb out of home, and the descent into a landing only where it runs into the ground. */
+ *  not the climb out of home, and the descent into a landing only where it runs into the ground. None on a rover or boat. */
 export function lowSamples(p: Profile, buildings: (number | null)[] | null, minClearance: number): boolean[] {
+  if (p.surface) return p.samples.map(() => false);
   const { h } = obstacles(p, buildings);
   const firstAir = p.vertices[0]?.seq === 0 ? 2 : 1;
   return p.samples.map((s, i) => {
