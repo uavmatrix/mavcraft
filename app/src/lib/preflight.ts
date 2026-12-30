@@ -3,6 +3,7 @@
 // are not saved: they reset when the vehicle disarms after a flight and when a
 // new link opens.
 import { onSavedElsewhere } from "./prefs";
+import { onOtherLink } from "./fleet";
 import { setFold } from "./folds";
 import { create } from "zustand";
 import { invoke } from "./vehicleInvoke";
@@ -501,9 +502,13 @@ export function startPreflight() {
     }
     if (s.messages !== prev.messages) notePrearmMessages(s.messages);
     if (s.linkUrl !== link) {
+      // Another vehicle's link closed: the one in use is still the same.
+      const same = onOtherLink(s.t?.sysid, link);
       link = s.linkUrl;
-      resetPrearm();
-      resetTicks();
+      if (!same) {
+        resetPrearm();
+        resetTicks();
+      }
     }
     const now = s.t?.armed ?? false;
     if (now !== armed) {

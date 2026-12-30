@@ -3,7 +3,7 @@
 // of. Another drone, a new connection (another drone may be on it, with the
 // same id) or arming for a flight asks again.
 import { create } from "zustand";
-import { shownSysid, useFleet, useShownSysid } from "./fleet";
+import { onOtherLink, shownSysid, useFleet, useShownSysid } from "./fleet";
 import { useHold } from "./setupVehicle";
 import { useApp } from "./store";
 
@@ -41,7 +41,9 @@ const flying = (v: { sysid: number; armed: boolean }) => v.armed && !calibrating
 const isSaid = (sysid: number) => Object.values(useSaid.getState()).some((ids) => ids.includes(sysid));
 
 useApp.subscribe((s, p) => {
-  if (s.connected !== p.connected || s.linkUrl !== p.linkUrl) forget();
+  if (s.connected !== p.connected) forget();
+  // Drones on their own link stay when another drone's link, the first one, closes.
+  else if (s.linkUrl !== p.linkUrl) for (const n of Object.values(useSaid.getState()).flat()) if (!onOtherLink(n, p.linkUrl)) forget(n);
   if (s.t && isSaid(s.t.sysid) && flying(s.t)) forget(s.t.sysid);
 });
 // The drones that aren't shown fly too, and one that left may come back as another.

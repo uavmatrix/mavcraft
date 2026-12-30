@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => undefined), Channel: class {} }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
 
-import type { Param, Telemetry } from "./core";
+import type { FleetVehicle, Param, Telemetry } from "./core";
+import { useFleet } from "./fleet";
 import { UNIT_PRESETS } from "./units";
 import { computeChecklist, defaultItems, evaluate, freshPrearm, moveItem, notePrearmMessages, profileOf, resetPrearm, startPreflight, toggleTick, usePreflight } from "./preflight";
 import { useApp, vehicleSwitches } from "./store";
@@ -203,5 +204,21 @@ describe("preflight with several drones", () => {
     toggleTick("m.props");
     useApp.setState({ t: { ...good, sysid: 2, seq: 2 } });
     expect(usePreflight.getState().ticked).toEqual({ "m.props": true });
+  });
+
+  it("keeps the ticks when the first link, another drone's, is closed", () => {
+    startPreflight();
+    useApp.setState({ linkUrl: "tcpout:a:1", t: { ...good, sysid: 2 } });
+    useFleet.setState({ links: ["tcpout:a:1", "tcpout:b:2"], vehicles: [{ sysid: 1, link: "tcpout:a:1" }, { sysid: 2, link: "tcpout:b:2" }] as FleetVehicle[] });
+    usePreflight.setState({ ticked: {} });
+    toggleTick("m.props");
+    useFleet.setState({ links: ["tcpout:b:2"] });
+    useApp.setState({ linkUrl: "tcpout:b:2" });
+    expect(usePreflight.getState().ticked).toEqual({ "m.props": true });
+    // Its own link closed: whatever comes next is checked again.
+    useFleet.setState({ links: ["tcpout:c:3"] });
+    useApp.setState({ linkUrl: "tcpout:c:3" });
+    expect(usePreflight.getState().ticked).toEqual({});
+    useFleet.setState({ links: [], vehicles: [] });
   });
 });

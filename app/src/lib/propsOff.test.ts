@@ -40,6 +40,20 @@ describe("propellers removed", () => {
     expect(propsOff()).toBe(false);
   });
 
+  it("stays said when another drone's link, the first one, is closed", () => {
+    useFleet.setState({ links: ["a", "b"], vehicles: [{ sysid: 1, link: "b" }, { sysid: 2, link: "a" }] as FleetVehicle[] });
+    useApp.setState({ linkUrl: "a" });
+    sayPropsOff("props", true);
+    useFleet.setState({ links: ["b"] });
+    useApp.setState({ linkUrl: "b" });
+    expect(propsOff()).toBe(true);
+    // Its own link closed: another drone may come next.
+    useFleet.setState({ links: ["c"] });
+    useApp.setState({ linkUrl: "c" });
+    expect(propsOff()).toBe(false);
+    useFleet.setState({ links: [], vehicles: [] });
+  });
+
   it("is asked again after arming for a flight, not after a motor test", () => {
     vi.useFakeTimers();
     sayPropsOff("props", true);

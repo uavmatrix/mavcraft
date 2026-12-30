@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import type { MissionItem } from "./core";
 import { useApp, live } from "./store";
+import { useFleet, vehicleLinkOf } from "./fleet";
 import { vehicleHomeKey, withVehicleHome } from "./homeItem";
 import { missionProgress, type MissionProgress } from "./missionProgress";
 import { syncView, usePlanOnVehicle, vehiclePlan } from "./planOnVehicle";
@@ -36,7 +37,7 @@ export function refreshMissionProgress(now: number) {
     made = { mission, home };
     route = routeVertices(withVehicleHome(mission));
   }
-  const vehicle = `${linkUrl ?? ""}|${t.sysid}`;
+  const vehicle = `${vehicleLinkOf(t.sysid, useFleet.getState(), linkUrl) ?? ""}|${t.sysid}`;
   const p = missionProgress(vehicle === of ? cur.p : null, t, profile?.commands.mission ?? null, route, live.trail);
   of = vehicle;
   if (p !== cur.p || route !== cur.route) useMissionProgress.setState({ p, route });
