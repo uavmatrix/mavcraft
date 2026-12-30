@@ -2,6 +2,7 @@ import i18n from "../i18n";
 import { applySigning } from "./signing";
 import { core, isCoreError, onCoreEvent, subscribeTelemetry, type CoreEvent, type StatusText } from "./core";
 import { clearCompassCal, resetCompassCal, watchCompassReboots } from "./compassReboot";
+import { resetMspRestart, watchMspRestarts } from "./mspRestart";
 import { noteParamChanged, onlyFrameParams, noteParamsLoaded, noteRestarted, noteVehicleKind, resetFrameBoot, trackReboot } from "./frameReboot";
 import { onRebootSent } from "./rebootWatch";
 import { forgetVehicle, forgetVehicles, missionRefusalText } from "./planOnVehicle";
@@ -231,8 +232,10 @@ export async function startBridge(secondary = false) {
   if (!secondary) {
     resetFrameBoot();
     resetCompassCal();
+    resetMspRestart();
   }
   watchCompassReboots();
+  watchMspRestarts();
   watchScriptingEnable();
   const app = useApp.getState;
   await subscribeTelemetry((tel) => {
