@@ -6,6 +6,8 @@
   "needsFlying": "Uçan bir araç gerekir",
   "flyHereAlt": "İrtifada buraya uç…",
   "flyCoords": "Koordinatlara uç…",
+  "driveHere": "Buraya sür",
+  "driveCoords": "Koordinatlara sür…",
   "takeoff": "Kalk…",
   "takeoffHint": "İrtifayı seçin; önce önizleme",
   "orbit": "Buraya yörünge…",

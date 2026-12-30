@@ -6,6 +6,8 @@
   "needsFlying": "需要飞行中的飞行器",
   "flyHereAlt": "以指定高度飞往此处…",
   "flyCoords": "飞往坐标…",
+  "driveHere": "行驶到此处",
+  "driveCoords": "行驶到坐标…",
   "takeoff": "起飞…",
   "takeoffHint": "选择高度;请先预览",
   "orbit": "在此环绕…",

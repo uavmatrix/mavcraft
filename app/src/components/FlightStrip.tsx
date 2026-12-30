@@ -13,7 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { FleetVehicle } from "../lib/core";
 import { openPreview, useFleet } from "../lib/fleet";
-import { switchesForward, VTOL_FORWARD, VTOL_HOVER } from "../lib/fleetPlan";
+import { canLand, switchesForward, VTOL_FORWARD, VTOL_HOVER } from "../lib/fleetPlan";
 import { mapCommand, mapTargets } from "../lib/mapTools";
 import { useBlocker } from "../lib/placement";
 import { live, useApp } from "../lib/store";
@@ -165,7 +165,7 @@ export const FLIGHT_STRIP: StripItem[] = [
 /** Return and Land: what a pilot reaches for first, so they are on the strip itself. Both open the preview with its slide. */
 const HOME_KEYS = [
   { kind: "rtl", icon: House, can: (v: FleetVehicle) => v.commands.rtl },
-  { kind: "land", icon: PlaneLanding, can: (v: FleetVehicle) => v.commands.land },
+  { kind: "land", icon: PlaneLanding, can: canLand },
 ] as const;
 
 /** Controls that stay on the strip while they apply: they stop something, or make it safer. The rest is behind More. */

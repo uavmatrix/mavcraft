@@ -675,10 +675,22 @@ export function armFirstOffer(plan: Plan, vehicles: FleetVehicle[], mode: string
   return intent ? { intent, count } : null;
 }
 
-const flies = (v: FleetVehicle) => v.class !== "rover" && v.class !== "boat" && v.class !== "sub";
+export const flies = (v: FleetVehicle) => v.class !== "rover" && v.class !== "boat" && v.class !== "sub";
+
+/** Rovers and boats only: they drive to a point, at no height of their own. */
+export const allDrive = (vs: FleetVehicle[]) => vs.length > 0 && vs.every((v) => v.class === "rover" || v.class === "boat");
+
+/** Whether it can ever take off on command (a plane whose parameters haven't loaded may be a QuadPlane). */
+export const canTakeOff = (v: FleetVehicle) => !!v.commands?.takeoff || (v.class === "plane" && v.vtol === "unknown");
+
+/** Whether Land is more than its Hold (a rover's Land is the same mode). */
+export const canLand = (v: FleetVehicle) => {
+  const land = v.commands?.land;
+  return !!land && !(land.type === "mode" && land.mode === v.commands.hold);
+};
 
 /** Why a vehicle can't be sent to a point now, or null when it can. */
-function cantFlyTo(v: FleetVehicle): string | null {
+export function cantFlyTo(v: FleetVehicle): string | null {
   if (!v.armed) return "fleet.skip.disarmed";
   if (flies(v) && !v.airborne) return "fleet.skip.notFlying";
   return v.has_position ? null : "fleet.skip.noPosition";

@@ -6,6 +6,8 @@
   "needsFlying": "Vyžaduje lietajúce vozidlo",
   "flyHereAlt": "Preletieť sem vo výške…",
   "flyCoords": "Preletieť na súradnice…",
+  "driveHere": "Jazdiť sem",
+  "driveCoords": "Jazdiť na súradnice…",
   "takeoff": "Vzlietnuť…",
   "takeoffHint": "Zvoľte výšku; najskôr náhľad",
   "orbit": "Krúžiť nad miestom…",

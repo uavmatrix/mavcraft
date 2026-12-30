@@ -6,6 +6,8 @@
   "needsFlying": "Krever et fartøy i flyging",
   "flyHereAlt": "Fly hit i høyde…",
   "flyCoords": "Fly til koordinater…",
+  "driveHere": "Kjør hit",
+  "driveCoords": "Kjør til koordinater…",
   "takeoff": "Ta av…",
   "takeoffHint": "Velg høyden; forhåndsvis først",
   "orbit": "Sirkle her…",

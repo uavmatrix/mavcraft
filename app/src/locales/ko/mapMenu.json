@@ -6,6 +6,8 @@
   "needsFlying": "비행 중인 기체가 필요합니다",
   "flyHereAlt": "고도를 지정해 여기로 비행…",
   "flyCoords": "좌표로 비행…",
+  "driveHere": "여기로 주행",
+  "driveCoords": "좌표로 주행…",
   "takeoff": "이륙…",
   "takeoffHint": "고도를 고르세요. 먼저 미리보기",
   "orbit": "여기를 중심으로 선회…",

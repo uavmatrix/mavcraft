@@ -6,6 +6,8 @@
   "needsFlying": "Kailangan ng sasakyang lumilipad",
   "flyHereAlt": "Lumipad dito sa taas…",
   "flyCoords": "Lumipad sa mga coordinate…",
+  "driveHere": "Magmaneho papunta rito",
+  "driveCoords": "Magmaneho sa mga coordinate…",
   "takeoff": "Lumipad…",
   "takeoffHint": "Pumili ng taas; preview muna",
   "orbit": "Umikot dito…",

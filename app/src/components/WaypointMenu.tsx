@@ -8,6 +8,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowDown, ArrowUp, ClipboardCopy, ListOrdered, MountainSnow, Navigation, Pencil, Plus, Shapes, Trash2 } from "lucide-react";
 import { useFleet, vehicleColor, vehicleName } from "../lib/fleet";
+import { allDrive } from "../lib/fleetPlan";
 import { goView } from "../lib/calCancel";
 import { copyText, fmtDms, fmtLatLon, mapCommand, mapTargets, useMapTools, type MapMenuAt } from "../lib/mapTools";
 import { commandDef } from "../lib/missionCommands";
@@ -159,7 +160,7 @@ export function WaypointMenu({ x, y, wp }: MapMenuAt & { wp: number }) {
           disabled={tv.length !== 1 || !sameOnVehicle}
           onClick={cmd(() => mapCommand("missionCurrent", { seq: wp }))}
         />
-        <Item icon={<Navigation size={13} />} label={t("mapMenu.flyHere")} hint={noVehicle ?? t("mapMenu.flyHereHint")} disabled={!tv.length} onClick={cmd(() => mapCommand("flyTo", { point, flyAlt: null }, true))} />
+        <Item icon={<Navigation size={13} />} label={t(allDrive(tv) ? "mapMenu.driveHere" : "mapMenu.flyHere")} hint={noVehicle ?? (allDrive(tv) ? undefined : t("mapMenu.flyHereHint"))} disabled={!tv.length} onClick={cmd(() => mapCommand("flyTo", { point, flyAlt: null }, true))} />
         {tv.length === 1 && (
           <div className="px-3 ps-[38px] -mt-0.5 mb-0.5 text-[10.5px] text-dim flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full shrink-0" style={{ background: vehicleColor(tv[0].sysid) }} />
