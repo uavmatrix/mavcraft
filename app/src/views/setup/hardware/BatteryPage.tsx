@@ -29,7 +29,7 @@ import {
 import { useBatteries, watchBatteries } from "../../../lib/battery";
 import { useAlerts } from "../../../lib/alerts";
 import { useMonitorParams } from "../../../lib/batteryParams";
-import { boardKey } from "../../../lib/boardKey";
+import { boardKeySoon } from "../../../lib/boardKey";
 import { dropBattPreset, keepBattPreset, useWaitingPreset } from "../../../lib/batteryPreset";
 import { docFor, loadArduPilotDocs, useParamDocs, valueList } from "../../../lib/paramDocs";
 import { useApp, useVehicle } from "../../../lib/store";
@@ -198,13 +198,12 @@ function ApBatteryPage() {
     if (sysid === undefined) return;
     const writes = sensorWrites(s, pre, monitor === 3);
     const { now, later } = splitWrites(writes, (k) => params[k] !== undefined);
-    const of = await boardKey(sysid);
+    const of = await boardKeySoon(sysid);
     if (of) dropBattPreset(of, pre);
     const sent = core.setParams(now, sysid);
     // Written after the reboot, when it is the same flight controller (lib/batteryPreset.ts).
     if (!later.length) return void run(sent, "hardware.battery.presetApplied", { name: s.name });
-    const known = of !== null && of !== "asking";
-    if ((await run(sent, known ? "hardware.battery.presetAfterReboot" : "setup.rebootNeeded", { name: s.name })) !== undefined && known)
+    if ((await run(sent, of ? "hardware.battery.presetAfterReboot" : "setup.rebootNeeded", { name: s.name })) !== undefined && of)
       keepBattPreset({ of, pre, monitor: writes[0][1], name: s.name, writes: later });
   };
   const applyBoard = (mpIndex: number) => {

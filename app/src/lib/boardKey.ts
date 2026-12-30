@@ -15,3 +15,16 @@ export async function boardKey(sysid: number): Promise<string | null> {
   await refreshLogbook();
   return useLogbook.getState().view?.asking?.includes(sysid) ? "asking" : lastBoardKey(sysid);
 }
+
+/** Wait before asking again, ms. */
+export const RETRY_MS = 500;
+
+/** The same, waiting a few seconds for the answer. */
+export async function boardKeySoon(sysid: number, tries = 10): Promise<string | null> {
+  for (let i = 0; i < tries; i++) {
+    const key = await boardKey(sysid);
+    if (key !== "asking") return key;
+    await new Promise((r) => setTimeout(r, RETRY_MS));
+  }
+  return null;
+}
