@@ -45,7 +45,6 @@
   },
   "fix": "WP {{seq}}을(를) {{z}}(으)로 올리기",
   "more": "외 {{count}}개",
-  "clearBadge": "{{v}} 여유",
   "clearBadgeTitle": "이 구간이 지면이나 건물에 최소 여유 거리보다 가깝게 접근합니다",
   "usageWarn": "Google 3D: 이번 달 {{limit}}개 세션 중 {{used}}개 사용",
   "section": "3D 보기",

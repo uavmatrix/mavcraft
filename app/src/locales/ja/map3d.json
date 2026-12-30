@@ -45,7 +45,6 @@
   },
   "fix": "WP {{seq}} を {{z}} まで上昇",
   "more": "他{{count}}件",
-  "clearBadge": "{{v}}の余裕",
   "clearBadgeTitle": "この区間は、地面または建物に対する最低クリアランスより近づきます",
   "usageWarn": "Google 3D: 今月の{{limit}}セッションのうち{{used}}セッションを使用",
   "section": "3D表示",

@@ -45,7 +45,6 @@
   },
   "fix": "Nâng WP {{seq}} lên {{z}}",
   "more": "+{{count}} nữa",
-  "clearBadge": "{{v}} an toàn",
   "clearBadgeTitle": "Đoạn bay này đến gần mặt đất hoặc tòa nhà hơn khoảng cách an toàn tối thiểu",
   "usageWarn": "Google 3D: {{used}} trên {{limit}} phiên của bạn trong tháng này",
   "section": "Góc nhìn 3D",

@@ -45,7 +45,6 @@
   },
   "fix": "Podignite WP {{seq}} na {{z}}",
   "more": "+još {{count}}",
-  "clearBadge": "{{v}} slobodno",
   "clearBadgeTitle": "Ova dionica prilazi bliže od minimalnog razmaka od tla ili zgrada",
   "usageWarn": "Google 3D: {{used}} od vaših {{limit}} sesija ovog mjeseca",
   "section": "3D prikaz",

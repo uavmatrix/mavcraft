@@ -45,7 +45,6 @@
   },
   "fix": "Raise WP {{seq}} to {{z}}",
   "more": "+{{count}} more",
-  "clearBadge": "{{v}} clear",
   "clearBadgeTitle": "This leg comes closer than the minimum clearance to the ground or buildings",
   "usageWarn": "Google 3D: {{used}} of your {{limit}} sessions this month",
   "section": "3D view",

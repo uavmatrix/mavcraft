@@ -45,7 +45,6 @@
   },
   "fix": "Naikkan WP {{seq}} ke {{z}}",
   "more": "+{{count}} lagi",
-  "clearBadge": "{{v}} bebas",
   "clearBadgeTitle": "Ruas ini lebih dekat dari jarak aman minimum ke tanah atau bangunan",
   "usageWarn": "Google 3D: {{used}} dari {{limit}} sesi Anda bulan ini",
   "section": "Tampilan 3D",

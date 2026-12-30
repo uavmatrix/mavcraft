@@ -45,7 +45,6 @@
   },
   "fix": "WP {{seq}} noktasını {{z}} yüksekliğe çıkar",
   "more": "+{{count}} daha",
-  "clearBadge": "{{v}} açık",
   "clearBadgeTitle": "Bu bacak, zemine ya da binalara asgari açıklık mesafesinden daha fazla yaklaşıyor",
   "usageWarn": "Google 3B: bu ay {{limit}} oturumunuzun {{used}} tanesi kullanıldı",
   "section": "3B görünüm",

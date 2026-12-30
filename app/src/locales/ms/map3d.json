@@ -45,7 +45,6 @@
   },
   "fix": "Naikkan WP {{seq}} ke {{z}}",
   "more": "+{{count}} lagi",
-  "clearBadge": "{{v}} bebas",
   "clearBadgeTitle": "Lelurus ini lebih dekat daripada jarak bebas minimum ke tanah atau bangunan",
   "usageWarn": "Google 3D: {{used}} daripada {{limit}} sesi anda bulan ini",
   "section": "Paparan 3D",

@@ -45,7 +45,6 @@
   },
   "fix": "Verhoog WP {{seq}} naar {{z}}",
   "more": "+{{count}} meer",
-  "clearBadge": "{{v}} vrij",
   "clearBadgeTitle": "Dit traject komt dichter bij de grond of gebouwen dan de minimale vrije ruimte",
   "usageWarn": "Google 3D: {{used}} van je {{limit}} sessies deze maand",
   "section": "3D-weergave",

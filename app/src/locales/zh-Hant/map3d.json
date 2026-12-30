@@ -45,7 +45,6 @@
   },
   "fix": "將航點 {{seq}} 提高至 {{z}}",
   "more": "另外 {{count}} 個",
-  "clearBadge": "{{v}} 淨空",
   "clearBadgeTitle": "此航段與地面或建築的距離小於最小淨空距離",
   "usageWarn": "Google 3D：本月已使用 {{used}} / {{limit}} 次工作階段",
   "section": "3D 視圖",

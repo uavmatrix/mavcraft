@@ -45,7 +45,6 @@
   },
   "fix": "Relever WP {{seq}} à {{z}}",
   "more": "+{{count}} de plus",
-  "clearBadge": "{{v}} dégagé",
   "clearBadgeTitle": "Ce segment passe plus près du sol ou des bâtiments que la garde minimale",
   "usageWarn": "Google 3D : {{used}} de vos {{limit}} sessions ce mois-ci",
   "section": "Vue 3D",

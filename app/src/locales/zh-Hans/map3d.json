@@ -45,7 +45,6 @@
   },
   "fix": "将航点 {{seq}} 抬高至 {{z}}",
   "more": "另有 {{count}} 项",
-  "clearBadge": "净空 {{v}}",
   "clearBadgeTitle": "该航段与地面或建筑的距离小于最小净空",
   "usageWarn": "Google 3D：本月已用 {{used}} 次会话（共 {{limit}} 次）",
   "section": "三维视图",

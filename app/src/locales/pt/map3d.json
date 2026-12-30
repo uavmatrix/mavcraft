@@ -45,7 +45,6 @@
   },
   "fix": "Elevar WP {{seq}} para {{z}}",
   "more": "+{{count}} a mais",
-  "clearBadge": "{{v}} livre",
   "clearBadgeTitle": "Este trecho passa mais perto do solo ou dos edifícios do que a folga mínima",
   "usageWarn": "Google 3D: {{used}} de suas {{limit}} sessões neste mês",
   "section": "Visão 3D",

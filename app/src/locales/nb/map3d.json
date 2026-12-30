@@ -45,7 +45,6 @@
   },
   "fix": "Hev WP {{seq}} til {{z}}",
   "more": "+{{count}} til",
-  "clearBadge": "{{v}} fri",
   "clearBadgeTitle": "Denne etappen kommer nærmere enn minste klaring til bakken eller bygninger",
   "usageWarn": "Google 3D: {{used}} av {{limit}} økter denne måneden",
   "section": "3D-visning",

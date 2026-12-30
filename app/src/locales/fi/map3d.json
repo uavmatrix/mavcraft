@@ -45,7 +45,6 @@
   },
   "fix": "Nosta WP {{seq}} arvoon {{z}}",
   "more": "+{{count}} lisää",
-  "clearBadge": "{{v}} vapaana",
   "clearBadgeTitle": "Tämä osuus tulee lähemmäs kuin vähimmäisvälys maahan tai rakennuksiin",
   "usageWarn": "Google 3D: {{used}} / {{limit}} istuntoa tässä kuussa",
   "section": "3D-näkymä",

@@ -45,7 +45,6 @@
   },
   "fix": "Subir WP {{seq}} a {{z}}",
   "more": "+{{count}} más",
-  "clearBadge": "{{v}} libre",
   "clearBadgeTitle": "Este tramo se acerca al suelo o a los edificios por debajo de la distancia mínima",
   "usageWarn": "Google 3D: {{used}} de tus {{limit}} sesiones este mes",
   "section": "Vista 3D",

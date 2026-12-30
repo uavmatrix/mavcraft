@@ -1298,10 +1298,12 @@ const Row = memo(function Row({ i, it, leg, selected, act, dragging, inner = fal
       )}
       <span className="num text-muted">{i}</span>
       <div className="relative min-w-0">
-        <CommandSelect className="w-full" value={it.command} onChange={(c) => act.command(i, c)} locked={inner} />
+        {/* The badge has its own room: over the name it would lose its minus, and read as so much clear. */}
+        <CommandSelect className={`w-full ${low ? "pe-[74px] text-ellipsis" : ""}`} value={it.command} onChange={(c) => act.command(i, c)} locked={inner} />
         {low && (
-          <span className="absolute end-6 top-1/2 -translate-y-1/2 px-1 rounded bg-bad/20 text-bad text-[10px] num pointer-events-none whitespace-nowrap" title={t("map3d.clearBadgeTitle")}>
-            {t("map3d.clearBadge", { v: `${fmtNum("alt", low.clearance, 0)} ${unitOf("alt")}` })}
+          <span className="absolute end-6 top-1/2 -translate-y-1/2 px-1 rounded bg-bad/20 text-bad text-[10px] num pointer-events-none whitespace-nowrap inline-flex items-center gap-0.5" title={t("map3d.clearBadgeTitle")}>
+            <Mountain size={10} aria-hidden />
+            {fmtNum("alt", low.clearance, 0)} {unitOf("alt")}
           </span>
         )}
       </div>

@@ -45,7 +45,6 @@
   },
   "fix": "Ridică WP {{seq}} la {{z}}",
   "more": "+{{count}} în plus",
-  "clearBadge": "{{v}} liber",
   "clearBadgeTitle": "Acest segment trece mai aproape decât distanța minimă față de sol sau clădiri",
   "usageWarn": "Google 3D: {{used}} din cele {{limit}} sesiuni ale tale în această lună",
   "section": "Vedere 3D",

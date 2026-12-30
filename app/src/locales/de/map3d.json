@@ -45,7 +45,6 @@
   },
   "fix": "WP {{seq}} auf {{z}} anheben",
   "more": "+{{count}} weitere",
-  "clearBadge": "{{v}} frei",
   "clearBadgeTitle": "Dieser Abschnitt kommt dem Gelände oder den Gebäuden näher als der Mindestabstand",
   "usageWarn": "Google 3D: {{used}} von {{limit}} Sitzungen in diesem Monat",
   "section": "3D-Ansicht",

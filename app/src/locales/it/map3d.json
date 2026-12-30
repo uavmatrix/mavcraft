@@ -45,7 +45,6 @@
   },
   "fix": "Alza WP {{seq}} a {{z}}",
   "more": "+{{count}} altri",
-  "clearBadge": "{{v}} libero",
   "clearBadgeTitle": "Questo tratto passa più vicino della distanza minima dal terreno o dagli edifici",
   "usageWarn": "Google 3D: {{used}} delle tue {{limit}} sessioni questo mese",
   "section": "Vista 3D",
