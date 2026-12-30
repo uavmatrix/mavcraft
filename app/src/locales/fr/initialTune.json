@@ -110,6 +110,7 @@
   "step1": "Faites du vol stationnaire en AltHold ou Loiter pendant une minute pour que le véhicule apprenne sa poussée de vol stationnaire (Stabilize ne l'apprend pas). Surveillez les oscillations et atterrissez s'il tremble.",
   "step2": "Atterrissez et désarmez, puis montez le mixage des gaz à 0,5 et réglez le contrôleur d'accélération verticale à partir de la poussée de vol stationnaire apprise.",
   "hoverNow": "Poussée de vol stationnaire apprise : {{value}}",
+  "hoverNotYet": "La poussée de vol stationnaire n'est pas encore apprise. {{value}} est une valeur de départ : faites d'abord un vol stationnaire.",
   "step3": "Réglez le filtre coupe-bande harmonique à partir d'un journal de vol :",
   "step4": "Lancez l'autotune sur chaque axe, puis vérifiez le résultat sur le graphique de réglage.",
   "source": "Tiré du guide de réglage d'ArduPilot (Setting the Aircraft Up for Tuning). Ce sont des valeurs de départ pour un châssis typique ; vérifiez chaque valeur avant de voler.",

@@ -108,6 +108,7 @@
   "step1": "Hover in AltHold or Loiter for a minute so the vehicle learns its hover thrust (Stabilize doesn't learn it). Watch for oscillation and land if it shakes.",
   "step2": "Land and disarm, then raise the throttle mix to 0.5 and set the vertical acceleration controller from the learned hover thrust.",
   "hoverNow": "Learned hover thrust: {{value}}",
+  "hoverNotYet": "Hover thrust isn't learned yet. {{value}} is a start value: hover first.",
   "step3": "Set up the harmonic notch from a flight log:",
   "step4": "Fly autotune on each axis, then check the result on the tuning graph.",
   "source": "From the ArduPilot tuning guide (Setting the Aircraft Up for Tuning). These are starting points for a typical frame; check every value before you fly.",

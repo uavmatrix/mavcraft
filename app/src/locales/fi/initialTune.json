@@ -108,6 +108,7 @@
   "step1": "Leiju AltHold- tai Loiter-tilassa minuutin ajan, jotta ajoneuvo oppii leijuntatyönnön (Stabilize ei opi sitä). Seuraa värinää ja laskeudu, jos ajoneuvo tärisee.",
   "step2": "Laskeudu ja poista aseistus, nosta kaasun sekoitus arvoon 0,5 ja aseta pystykiihtyvyyden säädin opitun leijuntatyönnön mukaan.",
   "hoverNow": "Opittu leijuntatyöntö: {{value}}",
+  "hoverNotYet": "Leijuntatyöntöä ei ole vielä opittu. {{value}} on aloitusarvo: leiju ensin.",
   "step3": "Aseta harmoninen notch lentolokin perusteella:",
   "step4": "Lennä autotune jokaisella akselilla ja tarkista sitten tulos viritysgraafista.",
   "source": "ArduPilotin viritysohjeesta (Setting the Aircraft Up for Tuning). Nämä ovat tyypillisen rungon lähtöarvoja; tarkista jokainen arvo ennen lentoa.",

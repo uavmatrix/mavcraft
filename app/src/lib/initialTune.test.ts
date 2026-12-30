@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { afterHover, calculate, changed, DEFAULT_INPUTS, inputErrors, LIMITS, suggest, tunePrefix, type TuneInputs } from "./initialTune";
+import { afterHover, calculate, changed, DEFAULT_INPUTS, hoverLearned, inputErrors, LIMITS, suggest, tunePrefix, type TuneInputs } from "./initialTune";
 import { defFor, planWrites } from "./tuning";
 
 const p = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
@@ -269,6 +269,21 @@ describe("input limits", () => {
 });
 
 describe("after the first hover", () => {
+  const LEARNED = { ...COPTER, MOT_THST_HOVER: { value: 0.31 } };
+
+  it("waits for the hover: a start value isn't learned", () => {
+    // ArduPilot's default, and what this page itself just wrote (as the vehicle's f32).
+    expect(afterHover(COPTER, "ardupilot")).toEqual([]);
+    const written = calculate(inputs()).thrustHover;
+    expect(afterHover({ ...COPTER, MOT_THST_HOVER: { value: Math.fround(written) } }, "ardupilot")).toEqual([]);
+    // The board's own default, once the vehicle told it.
+    const board = { ...COPTER, MOT_THST_HOVER: { value: Math.fround(0.39) } };
+    expect(afterHover(board, "ardupilot", { MOT_THST_HOVER: 0.39 })).toEqual([]);
+    expect(hoverLearned(0.2658931)).toBe(true);
+    expect(hoverLearned(0)).toBe(false);
+    expect(hoverLearned(undefined)).toBe(false);
+  });
+
   it("passes the review with a low learned hover", () => {
     const v = { ...COPTER, MOT_THST_HOVER: { value: 0.15 } };
     const list = changed(afterHover(v, "ardupilot"));
@@ -278,19 +293,19 @@ describe("after the first hover", () => {
   });
 
   it("follows the learned hover thrust", () => {
-    const list = afterHover(COPTER, "ardupilot");
+    const list = afterHover(LEARNED, "ardupilot");
     expect(list.map((s) => [s.name, s.value])).toEqual([
       ["ATC_THR_MIX_MAN", 0.5],
-      ["PSC_ACCZ_P", 0.35],
-      ["PSC_ACCZ_I", 0.7],
+      ["PSC_ACCZ_P", 0.31],
+      ["PSC_ACCZ_I", 0.62],
     ]);
   });
 
   it("asks 4.7 by the old name and unit", () => {
-    const v: Record<string, { value: number } | undefined> = { ...COPTER, PSC_D_ACC_P: { value: 0.05 }, PSC_D_ACC_I: { value: 0.1 } };
+    const v: Record<string, { value: number } | undefined> = { ...LEARNED, PSC_D_ACC_P: { value: 0.05 }, PSC_D_ACC_I: { value: 0.1 } };
     delete v.PSC_ACCZ_P;
     delete v.PSC_ACCZ_I;
     const list = afterHover(v, "ardupilot");
-    expect(list.find((s) => s.name === "PSC_ACCZ_P")).toMatchObject({ value: 0.35, current: 0.5 });
+    expect(list.find((s) => s.name === "PSC_ACCZ_P")).toMatchObject({ value: 0.31, current: 0.5 });
   });
 });

@@ -112,6 +112,7 @@
   "step1": "Zawisaj przez minutę w trybie AltHold lub Loiter, aby pojazd nauczył się ciągu zawisu (Stabilize się tego nie uczy). Obserwuj oscylacje i ląduj, jeśli pojazd się trzęsie.",
   "step2": "Wylądować i rozbroić, następnie podnieść mieszanie przepustnicy do 0,5 i ustawić regulator przyspieszenia pionowego na podstawie wyuczonego ciągu zawisu.",
   "hoverNow": "Wyuczony ciąg zawisu: {{value}}",
+  "hoverNotYet": "Ciąg zawisu nie jest jeszcze wyuczony. {{value}} to wartość początkowa: najpierw wykonać zawis.",
   "step3": "Ustaw harmoniczny filtr wycinający na podstawie logu lotu:",
   "step4": "Wykonaj autotune na każdej osi, a następnie sprawdź wynik na wykresie strojenia.",
   "source": "Z przewodnika ArduPilot po strojeniu (Setting the Aircraft Up for Tuning). To wartości startowe dla typowej ramy; sprawdź każdą wartość przed lotem.",

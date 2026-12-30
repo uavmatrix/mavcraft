@@ -108,6 +108,7 @@
   "step1": "Sveve i AltHold eller Loiter i et minutt, så fartøyet lærer sin svevskyvkraft (Stabilize lærer den ikke). Se etter svingninger, og land hvis det rister.",
   "step2": "Land og avarmer, løft så gassblandingen til 0,5 og sett regulatoren for vertikal akselerasjon ut fra den lærte svevskyvkraften.",
   "hoverNow": "Lært svevskyvkraft: {{value}}",
+  "hoverNotYet": "Svevskyvkraften er ikke lært ennå. {{value}} er en startverdi: svev først.",
   "step3": "Sett opp harmonisk notch fra en flylogg:",
   "step4": "Flyg autotune på hver akse, og sjekk så resultatet i innstillingsgrafen.",
   "source": "Fra ArduPilot-innstillingsguiden (Setting the Aircraft Up for Tuning). Dette er utgangspunkter for en vanlig ramme; sjekk hver verdi før du flyr.",

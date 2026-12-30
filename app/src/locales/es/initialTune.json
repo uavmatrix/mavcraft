@@ -110,6 +110,7 @@
   "step1": "Mantén el vuelo estacionario en AltHold o Loiter durante un minuto para que el vehículo aprenda su empuje de vuelo estacionario (Stabilize no lo aprende). Vigila las oscilaciones y aterriza si vibra.",
   "step2": "Aterriza y desarma, luego sube la mezcla de gas a 0,5 y configura el controlador de aceleración vertical con el empuje de vuelo estacionario aprendido.",
   "hoverNow": "Empuje de vuelo estacionario aprendido: {{value}}",
+  "hoverNotYet": "El empuje de vuelo estacionario aún no se ha aprendido. {{value}} es un valor inicial: primero haz un vuelo estacionario.",
   "step3": "Configura el notch armónico a partir de un registro de vuelo:",
   "step4": "Vuela AutoTune en cada eje y luego revisa el resultado en la gráfica de ajuste.",
   "source": "De la guía de ajuste de ArduPilot (Setting the Aircraft Up for Tuning). Son puntos de partida para un chasis típico; revisa cada valor antes de volar.",

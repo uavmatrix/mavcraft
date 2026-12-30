@@ -108,6 +108,7 @@
   "step1": "Lebegjen AltHold vagy Loiter módban egy percig, hogy a jármű megtanulja a lebegési tolóerejét (a Stabilize nem tanulja meg). Figyelje a rezgést, és ha rázkódik, szálljon le.",
   "step2": "Szálljon le és fegyverezze le, majd emelje a gázkeverést 0,5-re, és állítsa be a függőleges gyorsulás szabályzót a megtanult lebegési tolóerő alapján.",
   "hoverNow": "Megtanult lebegési tolóerő: {{value}}",
+  "hoverNotYet": "A lebegési tolóerő még nincs megtanulva. A(z) {{value}} kezdőérték: előbb lebegjen.",
   "step3": "Állítsa be a harmonikus notch-et egy repülési naplóból:",
   "step4": "Repülje az automatikus hangolást mindkét tengelyen, majd a hangolási grafikonon ellenőrizze az eredményt.",
   "source": "Az ArduPilot hangolási útmutatóból (Setting the Aircraft Up for Tuning). Ezek kiindulópontok egy tipikus kerethez; minden értéket ellenőrizzen, mielőtt repül.",
