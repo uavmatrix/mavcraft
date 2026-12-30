@@ -43,4 +43,9 @@ describe("link errors", () => {
     expect(errorText({ code: "open", detail: '["tcpout:10.0.0.9:5760","Connection refused"]' })).toBe("Could not open the link tcpout:10.0.0.9:5760: Connection refused");
     expect(errorText({ code: "io", detail: "[x] not json" })).toMatch(/\[x\] not json$/);
   });
+  it("says the autopilot did not answer, not what the core waited for", () => {
+    for (const detail of ["calibration", "command", "parameter write"]) {
+      expect(errorText({ code: "timeout", detail })).toBe("The autopilot did not answer. Check the link and try again.");
+    }
+  });
 });

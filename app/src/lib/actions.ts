@@ -56,6 +56,10 @@ export function ftpErrorText(detail: string): string | null {
   return i18n.exists(key) ? t(key) : null;
 }
 
+/** What the core waited for (its own English words) when no answer from the
+ *  autopilot is all there is to say. "calibration" is also a motor test. */
+const NO_ANSWER = new Set(["file transfer", "command", "calibration", "compass-motor calibration stop", "parameter read", "parameter write"]);
+
 /**
  * What to do about a refusal the vehicle explained in its own, terse words
  * (ArduPilot), as an i18n key under errors.hint, or null.
@@ -113,7 +117,7 @@ export function errorText(e: unknown): string {
     const whatKey = `setupVehicle.what.${what}`;
     return t("errors.active_locked", { name: vehicleLabel(Number(id)), what: i18n.exists(whatKey) ? t(whatKey) : String(what) });
   }
-  if (isCoreError(e) && e.code === "timeout" && e.detail === "file transfer") {
+  if (isCoreError(e) && e.code === "timeout" && NO_ANSWER.has(String(e.detail))) {
     return t("ftpErrors.timeout");
   }
   if (isCoreError(e)) {
