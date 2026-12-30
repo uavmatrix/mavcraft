@@ -917,6 +917,8 @@ export class Scene3D {
         // Under the water is where a submarine's points belong.
         const hit = buried && !p.surface;
         const agl = g === null ? null : amsl - g;
+        // Under the water a depth, not a height above the ground.
+        const height = (m: number) => (buried && p.surface ? alt(m) : aglText(m));
         const make = () => {
           const made: Entity[] = [];
           if (g !== null) {
@@ -935,7 +937,7 @@ export class Scene3D {
             // Behind the HUD the pins sit along the horizon, where their tags would pile up on each other and on the HUD's own symbols.
             label: {
               show: !this.opts.fpv && state !== "flown" && state !== "skipped",
-              text: agl === null ? "" : aglText(agl),
+              text: agl === null ? "" : height(agl),
               font: LABEL_FONT,
               showBackground: true,
               backgroundColor: LABEL_BG,
@@ -954,7 +956,7 @@ export class Scene3D {
           this.pins.set(v.seq, e);
           if (blk) this.deliveryPins.add(v.seq);
           made.push(e);
-          return { made, height: { e, at, text: says ? aglText(agl) : "", rank: isSelected ? 0 : state === "next" ? 1 : 3, dy: 0, shown: true } };
+          return { made, height: { e, at, text: says ? height(agl) : "", rank: isSelected ? 0 : state === "next" ? 1 : 3, dy: 0, shown: true } };
         };
         this.spots.push({ at, rank: isSelected ? 0 : state === "next" ? 1 : 3, seq: v.seq, make, on: null });
       }

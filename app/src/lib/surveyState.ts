@@ -123,7 +123,7 @@ export function useSurfaceVehicle(): boolean {
   return ignoresAltitude(v.firmware, v.class);
 }
 
-/** Whether the plan is for a submarine: it has heights, but no ground to stay clear of (divesUnder). */
+/** Whether the plan is for the connected submarine: it has heights, but no ground to stay clear of (divesUnder). */
 export function useDives(): boolean {
   const v = usePlanVehicle();
   return divesUnder(v.firmware, v.class);

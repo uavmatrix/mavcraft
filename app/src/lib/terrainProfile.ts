@@ -322,7 +322,7 @@ export function drivesRoute(): boolean {
   return ignoresAltitude(v.firmware, v.class);
 }
 
-/** Whether the route is a submarine's, connected or picked to plan for: under the water, where the ground's height isn't known. */
+/** Whether the route is the connected submarine's (none can be picked to plan for): under the water, where the ground's height isn't known. */
 export function divesRoute(): boolean {
   const v = planVehicle();
   return divesUnder(v.firmware, v.class);

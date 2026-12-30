@@ -45,6 +45,14 @@ describe("verify height", () => {
     await verifyHeight(2);
     expect(useApp.getState().mission[2].z).toBe(230);
   });
+  it("leaves a submarine's depth alone", async () => {
+    usePlanner.setState({ verifyHeight: true });
+    plan();
+    useApp.setState((s) => ({ t: { firmware: "ardupilot", class: "sub" } as never, mission: s.mission.map((m, i) => (i === 2 ? { ...m, z: -10 } : m)) }));
+    await verifyHeight(2, 1);
+    expect(useApp.getState().mission[2].z).toBe(-10);
+    useApp.setState({ t: null });
+  });
   it("adds what the row it was copied from is still to be raised by", async () => {
     usePlanner.setState({ verifyHeight: true });
     let release = () => {};

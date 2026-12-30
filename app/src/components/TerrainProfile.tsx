@@ -257,8 +257,12 @@ export function TerrainProfile({ items, onSelect }: { items: MissionItem[]; onSe
             <span>{fmtDistance(profile!.samples[hv].d)}</span>
             <span className="text-dim">{t("profile.ground")}</span>
             <span>{hg !== null ? `${fmtNum("alt", hg, 0)} ${unitOf("alt")}` : "—"}</span>
-            <span className="text-dim">{t("profile.clearance")}</span>
-            <span className={hp !== null && hg !== null && hp - hg < minClearance ? "text-bad" : ""}>{hp !== null && hg !== null ? `${fmtNum("alt", hp - hg, 0)} ${unitOf("alt")}` : "—"}</span>
+            {!profile!.surface && (
+              <>
+                <span className="text-dim">{t("profile.clearance")}</span>
+                <span className={hp !== null && hg !== null && hp - hg < minClearance ? "text-bad" : ""}>{hp !== null && hg !== null ? `${fmtNum("alt", hp - hg, 0)} ${unitOf("alt")}` : "—"}</span>
+              </>
+            )}
           </div>
         )}
       </div>
