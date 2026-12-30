@@ -44,8 +44,12 @@ describe("a compass calibration waits for a reboot", () => {
     expect(waiting()).toEqual([1, 2]);
     useFleet.setState({ vehicles: [v(1, false, "lost"), v(2)] });
     expect(waiting()).toEqual([1, 2]);
-    // The core saw it start again, or its link was closed.
+    // The core saw it start again.
     clearCompassCal(1);
+    expect(waiting()).toEqual([2]);
+    // Its link was closed: nothing tells a restart any more.
+    noteCompassCal(1);
+    useFleet.setState({ vehicles: [v(2)] });
     expect(waiting()).toEqual([2]);
   });
 

@@ -110,11 +110,13 @@ export function watchCompassReboots() {
     if (!sysids.length && !orders.length) return;
     // For the vehicle in use the core tells a restart by its boot clock
     // ("vehicleRestarted"): a lost link says little then, and it reads armed
-    // during a motor test too. Others have no such clock here.
+    // during a motor test too. Others have no such clock here, and with its
+    // link closed there is none for the vehicle in use either.
     const active = useApp.getState().t?.sysid;
     const leftOf = (ids: readonly number[], fleet: Seen[]) => {
-      const others = stillWaiting(ids.filter((id) => id !== active), fleet, before.vehicles);
-      return ids.filter((id) => id === active || others.includes(id));
+      const clocked = (id: number) => id === active && fleet.some((v) => v.sysid === id);
+      const others = stillWaiting(ids.filter((id) => !clocked(id)), fleet, before.vehicles);
+      return ids.filter((id) => clocked(id) || others.includes(id));
     };
     const left = leftOf(sysids, s.vehicles);
     if (left.length !== sysids.length) save(left);
