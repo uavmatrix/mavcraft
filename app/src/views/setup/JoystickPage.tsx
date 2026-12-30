@@ -19,12 +19,13 @@ import {
   inputLabel,
   joy,
   joyEnable,
+  joyOutput,
   joyTakeOver,
   joyWaitText,
   resetProfile,
   stickMode,
   STICK_MODES,
-  takesOverrideFrom,
+  takesSticksFrom,
   useJoy,
   useStickRoles,
   VIRTUAL_AXIS_LABELS,
@@ -749,6 +750,7 @@ function OutputSettings({ profile, update, reset, deviceKey, connected }: { prof
   const modes = useApp((s) => s.modes);
   const params = useApp((s) => s.params);
   const fw = useApp((s) => s.t?.firmware);
+  const cls = useApp((s) => s.t?.class);
   const enabled = useJoy((s) => s.status?.enabled);
   const set = (patch: Partial<Profile>) => update((p) => ({ ...p, ...patch }));
   const row = (lbl: string, help: string | null, body: React.ReactNode) => (
@@ -761,7 +763,7 @@ function OutputSettings({ profile, update, reset, deviceKey, connected }: { prof
   const myGcs = paramValue(params, "SYSID_MYGCS", fw);
   const ours = useApp((s) => s.settings.gcsSysid);
   const px4Mode = params.COM_RC_IN_MODE?.value;
-  const effective = profile.output === "auto" ? (fw === "px4" ? "manual_control" : "rc_override") : profile.output;
+  const effective = joyOutput(profile.output, fw, cls);
   return (
     <div className="max-w-[640px]">
       <SectionTitle>{t("joystick.outputTitle")}</SectionTitle>
@@ -776,7 +778,7 @@ function OutputSettings({ profile, update, reset, deviceKey, connected }: { prof
           ))}
         </div>,
       )}
-      {fw !== "px4" && effective === "rc_override" && myGcs !== undefined && !takesOverrideFrom(ours, myGcs, params.MAV_GCS_SYSID_HI?.value) && (
+      {fw !== "px4" && myGcs !== undefined && !takesSticksFrom(ours, myGcs, params.MAV_GCS_SYSID_HI?.value) && (
         <p className="px-3 py-1.5 text-[11px] text-warn">{t("joystick.myGcsWarn", { id: myGcs, ours })}</p>
       )}
       {fw === "px4" && px4Mode !== undefined && (px4Mode === 0 || px4Mode === 4) && (

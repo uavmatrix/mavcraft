@@ -77,8 +77,8 @@ pub enum JoyError {
     VehicleMoved,
     #[error("the vehicle is armed: confirm to take control")]
     ArmedNeedsConfirm,
-    /// ArduPilot only accepts RC overrides from the GCS with system id SYSID_MYGCS.
-    #[error("the vehicle only accepts RC override from system id {0}")]
+    /// ArduPilot only takes the sticks from the GCS with system id SYSID_MYGCS.
+    #[error("the vehicle only accepts joystick control from system id {0}")]
     MyGcs(u32),
     /// Another device is sending; stop it first.
     #[error("another joystick is in use")]
@@ -1272,36 +1272,27 @@ fn open_link(gcs: &Gcs) -> Option<String> {
 
 /// Auto: MANUAL_CONTROL for PX4 and ArduSub, RC override otherwise.
 /// The active vehicle can be driven with this profile: its type is supported
-/// and, for RC override on ArduPilot, it accepts overrides from this GCS.
+/// and, on ArduPilot, it takes RC override and MANUAL_CONTROL from this GCS.
 fn vehicle_check(gcs: &Gcs, output: OutputMode) -> Result<(Kind, OutputMode), JoyError> {
     let kind = gcs.vehicle_kind();
     if !kind.supported() {
         return Err(JoyError::UnsupportedVehicle);
     }
     let output = resolve_output(output, kind.firmware, kind.class);
-    if output == OutputMode::RcOverride && gcs.firmware() == Firmware::ArduPilot {
-        // SYSID_MYGCS (MAV_GCS_SYSID from 4.7, which can also accept a
-        // range up to MAV_GCS_SYSID_HI).
-        if let Some(id) = gcs.param("SYSID_MYGCS") {
-            let ours = mavcraft_core::gcs::our_sysid() as f64;
-            let hi = gcs.param("MAV_GCS_SYSID_HI").unwrap_or(0.0);
-            let accepted = id.round() == ours || (hi >= id && (id..=hi).contains(&ours));
-            if !accepted {
-                return Err(JoyError::MyGcs(id.round() as u32));
-            }
-        }
+    if let Some(id) = gcs.controlled_by() {
+        return Err(JoyError::MyGcs(id));
     }
     Ok((kind, output))
 }
 
-/// RC override on ArduPilot: whether its channel map and the GCS id it accepts
-/// have yet to arrive, or the map to be read (`roles_of`: the vehicle whose map
-/// the sticks are checked by). Nothing is sent before they have. A firmware
-/// built without them has its whole list held and goes by the defaults.
+/// On ArduPilot: whether the GCS id it takes control from has yet to arrive, or
+/// for RC override its channel map, or that map to be read (`roles_of`: the
+/// vehicle whose map the sticks are checked by). Nothing is sent before they
+/// have. A firmware built without them has its whole list held and goes by the
+/// defaults.
 fn map_unknown(gcs: &Gcs, sysid: u8, kind: Kind, output: OutputMode, roles_of: Option<u8>) -> bool {
-    output == OutputMode::RcOverride
-        && kind.firmware == Firmware::ArduPilot
-        && (roles_of != Some(sysid)
+    kind.firmware == Firmware::ArduPilot
+        && ((output == OutputMode::RcOverride && roles_of != Some(sysid))
             || (gcs.param("SYSID_MYGCS").is_none() && gcs.params_owner() != Some(sysid)))
 }
 

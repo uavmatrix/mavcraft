@@ -345,12 +345,16 @@ const AP_STICK_MODES: Record<"copter" | "plane" | "planeHover" | "rover" | "sub"
   sub: ["MANUAL", "STABILIZE", "ALT_HOLD"],
 };
 
+/** How the sticks are sent (the core's `resolve_output`): Auto is MANUAL_CONTROL for PX4 and ArduSub, RC override otherwise. */
+export const joyOutput = (o: OutputMode, fw: string | null | undefined, cls: string | null | undefined): Exclude<OutputMode, "auto"> =>
+  o !== "auto" ? o : fw === "px4" || cls === "sub" ? "manual_control" : "rc_override";
+
 /**
- * Whether an ArduPilot vehicle takes RC override from the ground station with
+ * Whether an ArduPilot vehicle takes RC override and MANUAL_CONTROL from the ground station with
  * system ID `ours`: `id` is its SYSID_MYGCS, and `hi` the end of the range
  * that 4.7 can take (MAV_GCS_SYSID_HI).
  */
-export const takesOverrideFrom = (ours: number, id: number, hi = 0) => ours === id || (hi >= id && ours >= id && ours <= hi);
+export const takesSticksFrom = (ours: number, id: number, hi = 0) => ours === id || (hi >= id && ours >= id && ours <= hi);
 
 /**
  * Whether the vehicle's flight mode ignores the joystick's sticks, and which
@@ -544,8 +548,7 @@ export const DEFAULT_ROLES: Roles = [0, 1, 2, 3];
  * (PX4, ArduSub, or chosen) always uses the first four.
  */
 export function stickRoles(output: OutputMode, firmware: string | null | undefined, cls: string | null | undefined, rcmap: (number | undefined)[]): Roles {
-  const manual = output === "manual_control" || (output === "auto" && (firmware === "px4" || cls === "sub"));
-  if (manual || firmware !== "ardupilot") return DEFAULT_ROLES;
+  if (joyOutput(output, firmware, cls) === "manual_control" || firmware !== "ardupilot") return DEFAULT_ROLES;
   const ch = (v: number | undefined, d: number) => (v !== undefined && v >= 1 && v <= CHANNELS ? Math.round(v) - 1 : d);
   return [ch(rcmap[0], 0), ch(rcmap[1], 1), ch(rcmap[2], 2), ch(rcmap[3], 3)];
 }

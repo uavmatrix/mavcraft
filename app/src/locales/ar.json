@@ -3140,7 +3140,7 @@
     "no_device": "اختر عصا تحكم ووصّلها أولًا",
     "throttle_high": "حرّك الدفع إلى الأدنى أو المنتصف أولًا",
     "armed_needs_confirm": "المركبة مسلّحة: أكّد لتولي التحكم",
-    "my_gcs": "تقبل المركبة تجاوز RC فقط من محطة أرضية بمعرّف النظام (MAV_GCS_SYSID / SYSID_MYGCS)",
+    "my_gcs": "تقبل المركبة التحكم بعصا التحكم فقط من محطة أرضية بمعرّف النظام (MAV_GCS_SYSID / SYSID_MYGCS)",
     "unknown_vehicle": "هذه المركبة ليست في الأسطول",
     "cancelled": "أُلغي",
     "pair_while_armed": "إحدى مركبات الأسطول مسلّحة. أكّد للإقران على أي حال",
@@ -4424,7 +4424,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM لكل قناة، حتى 18 قناة (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: الدوران الجانبي والميل والدفع والانعراج ومحاور وأزرار إضافية (PX4، ArduSub)."
     },
-    "myGcsWarn": "تقبل هذه المركبة تجاوز RC فقط من محطة التحكم الأرضية ذات المعرّف {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). معرّف هذا التطبيق {{ours}}: اضبط MAV_GCS_SYSID / SYSID_MYGCS على {{ours}}.",
+    "myGcsWarn": "تقبل هذه المركبة التحكم بعصا التحكم فقط من محطة التحكم الأرضية ذات المعرّف {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). معرّف هذا التطبيق {{ours}}: اضبط MAV_GCS_SYSID / SYSID_MYGCS على {{ours}}.",
     "px4InputWarn": "يتجاهل PX4 إدخال عصا التحكم عندما يكون COM_RC_IN_MODE مضبوطًا هكذا.",
     "px4Allow": "السماح بـ RC وعصا التحكم",
     "rate": "المعدل",
@@ -4470,7 +4470,7 @@
       "sticks_off": "وسّط العصي لقيادة {{name}}",
       "throttle_high": "حرّك الدفع إلى الأدنى أو المنتصف لقيادة {{name}}",
       "unsupported_vehicle": "نوع {{name}} غير معروف، لذا لا يمكن قيادته",
-      "my_gcs": "{{name}} تقبل تجاوز RC فقط من محطة التحكم الأرضية ذات المعرّف {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
+      "my_gcs": "{{name}} تقبل التحكم بعصا التحكم فقط من محطة التحكم الأرضية ذات المعرّف {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
       "other": "لا يستطيع قيادة {{name}} بعد",
       "params_loading": "في انتظار معلمات {{name}}"
     },

@@ -3000,7 +3000,7 @@
     "no_device": "Valitse ohjain ja kytke se ensin",
     "throttle_high": "Siirrä kaasu ensin alas tai keskelle",
     "armed_needs_confirm": "Kulkuneuvo on lukitsematon: vahvista ottaaksesi ohjauksen",
-    "my_gcs": "Kulkuneuvo hyväksyy RC-ohituksen vain maa-aseman tunnuksesta (MAV_GCS_SYSID / SYSID_MYGCS)",
+    "my_gcs": "Kulkuneuvo hyväksyy ohjaimen komennot vain maa-aseman tunnuksesta (MAV_GCS_SYSID / SYSID_MYGCS)",
     "unknown_vehicle": "Kulkuneuvoa ei ole laivastossa",
     "cancelled": "Peruttu",
     "pair_while_armed": "Laivaston kulkuneuvo on lukitsematon. Vahvista, jos haluat yhdistää silti",
@@ -4248,7 +4248,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM kanavittain, enintään 18 kanavaa (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: roll, pitch, kaasu, yaw, lisäakselit ja painikkeet (PX4, ArduSub)."
     },
-    "myGcsWarn": "Tämä kulkuneuvo hyväksyy RC-ohituksen vain maa-aseman tunnuksesta {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). Tämä sovellus on {{ours}}: aseta MAV_GCS_SYSID / SYSID_MYGCS arvoon {{ours}}.",
+    "myGcsWarn": "Tämä kulkuneuvo hyväksyy ohjaimen komennot vain maa-aseman tunnuksesta {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). Tämä sovellus on {{ours}}: aseta MAV_GCS_SYSID / SYSID_MYGCS arvoon {{ours}}.",
     "px4InputWarn": "PX4 ohittaa ohjaimen syötteen, kun COM_RC_IN_MODE on asetettu tällä tavalla.",
     "px4Allow": "Salli RC ja ohjain",
     "rate": "Nopeus",
@@ -4294,7 +4294,7 @@
       "sticks_off": "keskitä sauvat ohjataksesi kohdetta {{name}}",
       "throttle_high": "laske kaasu alas tai keskelle ohjataksesi kohdetta {{name}}",
       "unsupported_vehicle": "kohteen {{name}} tyyppiä ei tunneta, joten sitä ei voi ohjata",
-      "my_gcs": "{{name}} hyväksyy RC overriden vain asematunnukselta {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
+      "my_gcs": "{{name}} hyväksyy ohjaimen komennot vain asematunnukselta {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
       "other": "ei voi vielä ohjata kohdetta {{name}}",
       "params_loading": "odotetaan kohteen {{name}} parametreja"
     },

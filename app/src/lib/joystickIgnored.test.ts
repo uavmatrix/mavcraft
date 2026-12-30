@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sticksIgnored, takesOverrideFrom } from "./joystick";
+import { joyOutput, sticksIgnored, takesSticksFrom } from "./joystick";
 import type { VehicleProfile } from "./core";
 
 const prof = (cls: VehicleProfile["kind"]["class"], modes: string[], firmware: VehicleProfile["kind"]["firmware"] = "ardupilot", vtol: VehicleProfile["kind"]["vtol"] = "no") => ({
@@ -48,13 +48,20 @@ describe("sticksIgnored", () => {
   });
 });
 
-describe("takesOverrideFrom", () => {
+describe("takesSticksFrom", () => {
   it("compares the vehicle's setting with the system ID the app uses", () => {
-    expect(takesOverrideFrom(255, 255)).toBe(true);
-    expect(takesOverrideFrom(245, 245)).toBe(true);
-    expect(takesOverrideFrom(245, 255)).toBe(false);
+    expect(takesSticksFrom(255, 255)).toBe(true);
+    expect(takesSticksFrom(245, 245)).toBe(true);
+    expect(takesSticksFrom(245, 255)).toBe(false);
     // ArduPilot 4.7: a range.
-    expect(takesOverrideFrom(245, 240, 250)).toBe(true);
-    expect(takesOverrideFrom(255, 240, 250)).toBe(false);
+    expect(takesSticksFrom(245, 240, 250)).toBe(true);
+    expect(takesSticksFrom(255, 240, 250)).toBe(false);
   });
+});
+
+it("says how Auto sends the sticks, as the core does", () => {
+  expect(joyOutput("auto", "px4", "copter")).toBe("manual_control");
+  expect(joyOutput("auto", "ardupilot", "sub")).toBe("manual_control");
+  expect(joyOutput("auto", "ardupilot", "copter")).toBe("rc_override");
+  expect(joyOutput("rc_override", "ardupilot", "sub")).toBe("rc_override");
 });

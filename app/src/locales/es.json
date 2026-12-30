@@ -3035,7 +3035,7 @@
     "no_device": "Elige un joystick y conéctalo primero",
     "throttle_high": "Mueve primero los gases a bajo o al centro",
     "armed_needs_confirm": "El vehículo está armado: confirma para tomar el control",
-    "my_gcs": "El vehículo solo acepta el control RC desde el id de estación terrestre (MAV_GCS_SYSID / SYSID_MYGCS)",
+    "my_gcs": "El vehículo solo acepta el control por joystick desde el id de estación terrestre (MAV_GCS_SYSID / SYSID_MYGCS)",
     "unknown_vehicle": "Ese vehículo no está en la flota",
     "cancelled": "Cancelado",
     "pair_while_armed": "Un vehículo de la flota está armado. Confirma para vincularlo de todos modos",
@@ -4292,7 +4292,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM por canal, hasta 18 canales (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: alabeo, cabeceo, gases, guiñada, ejes extra y botones (PX4, ArduSub)."
     },
-    "myGcsWarn": "Este vehículo solo acepta anulación RC desde el ID de estación terrestre {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). Esta app es la {{ours}}: establece MAV_GCS_SYSID / SYSID_MYGCS en {{ours}}.",
+    "myGcsWarn": "Este vehículo solo acepta el control por joystick desde el ID de estación terrestre {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). Esta app es la {{ours}}: establece MAV_GCS_SYSID / SYSID_MYGCS en {{ours}}.",
     "px4InputWarn": "PX4 ignora la entrada del joystick con COM_RC_IN_MODE configurado así.",
     "px4Allow": "Permitir RC y joystick",
     "rate": "Frecuencia",
@@ -4338,7 +4338,7 @@
       "sticks_off": "centra los sticks para controlar {{name}}",
       "throttle_high": "pon el acelerador abajo o al centro para controlar {{name}}",
       "unsupported_vehicle": "no se conoce el tipo de {{name}}, así que no se puede controlar",
-      "my_gcs": "{{name}} solo acepta RC override del ID de estación {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
+      "my_gcs": "{{name}} solo acepta el control por joystick del ID de estación {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
       "other": "aún no puede controlar {{name}}",
       "params_loading": "esperando los parámetros de {{name}}"
     },

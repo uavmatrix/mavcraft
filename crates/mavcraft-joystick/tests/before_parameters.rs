@@ -11,7 +11,7 @@ use mavcraft_core::mavlink::dialects::ardupilotmega::*;
 use mavcraft_core::mavlink::{self, MavConnection, MavHeader};
 use mavcraft_core::{Gcs, LinkConfig};
 use mavcraft_joystick::input::{FakeDevices, RawDevice, RawInput};
-use mavcraft_joystick::profile::Source;
+use mavcraft_joystick::profile::{OutputMode, Source};
 use mavcraft_joystick::{JoyError, Joystick};
 
 fn wait_until(what: &str, mut f: impl FnMut() -> bool) {
@@ -179,5 +179,24 @@ fn turned_on_as_the_parameters_arrive_it_checks_the_right_stick() {
     }
     sleep(Duration::from_millis(600));
     assert_eq!(*r.sent.lock().unwrap(), None);
+    r.joy.shutdown();
+}
+
+/// MANUAL_CONTROL needs no channel map, but it too only counts from the ground
+/// station the vehicle listens to.
+#[test]
+fn manual_control_waits_to_know_who_the_vehicle_listens_to() {
+    let r = setup(14722);
+    r.dev.set("pad", "a0", -1.0);
+    let mut p = r.joy.profile("pad");
+    p.output = OutputMode::ManualControl;
+    r.joy.set_profile("pad", p);
+    sleep(Duration::from_millis(200));
+    assert_eq!(r.joy.enable(false), Ok(()));
+    assert_eq!(r.joy.status().waiting, Some(JoyError::ParamsLoading));
+    r.ready.store(true, Ordering::SeqCst);
+    wait_until("the parameters", || {
+        r.joy.status().waiting != Some(JoyError::ParamsLoading)
+    });
     r.joy.shutdown();
 }

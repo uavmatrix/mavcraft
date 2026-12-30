@@ -3399,6 +3399,20 @@ impl Gcs {
         self.inner.params.lock().unwrap().value(name)
     }
 
+    /// The ground station an ArduPilot vehicle takes RC override and
+    /// MANUAL_CONTROL from, when that isn't this one: it drops ours without a
+    /// word. `None` when it takes ours, or its parameters aren't here yet.
+    pub fn controlled_by(&self) -> Option<u32> {
+        if self.firmware() != Firmware::ArduPilot {
+            return None;
+        }
+        // MAV_GCS_SYSID from 4.7, which can also take a range up to MAV_GCS_SYSID_HI.
+        let id = self.param("SYSID_MYGCS")?.round();
+        let hi = self.param("MAV_GCS_SYSID_HI").unwrap_or(0.0);
+        let ours = f64::from(our_sysid());
+        (id != ours && !(id..=hi).contains(&ours)).then_some(id as u32)
+    }
+
     /// Write a parameter and wait for the vehicle to echo it back. Returns the
     /// stored value, in the unit of `name` (which may be the other ArduPilot
     /// release's name for the one the vehicle has, like [`Gcs::param`]).
