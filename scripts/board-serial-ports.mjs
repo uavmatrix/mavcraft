@@ -133,10 +133,13 @@ for (const dir of readdirSync(hw).sort()) {
     // The README knows where this connector is, and it isn't here.
     return fromReadme.includes(name) ? undefined : name;
   });
-  // Two ports called just "GPS": neither is known to be the first.
-  if (names.indexOf("GPS1") !== names.lastIndexOf("GPS1")) names.forEach((c, n) => c === "GPS1" && (names[n] = "GPS"));
   // "USART2 TELEM1": the UART, then the connector name when one is known.
   boards[dir] = [id, ...uarts.map((uart, n) => (names[n] ? `${uart} ${names[n]}` : uart))];
+}
+// Two ports called just "GPS": neither is known to be the first. Kept entries too.
+for (const row of Object.values(boards)) {
+  const gps = row.flatMap((p, i) => (/ GPS1$/.test(p) ? [i] : []));
+  if (gps.length > 1) for (const i of gps) row[i] = row[i].replace(/GPS1$/, "GPS");
 }
 writeFileSync(out, JSON.stringify({ source: "ArduPilot hwdef.dat and README.md", boards }) + "\n");
 console.log(`${Object.keys(boards).length} boards -> ${out}`);

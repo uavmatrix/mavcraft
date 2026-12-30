@@ -80,6 +80,10 @@ describe("board names", () => {
     // Lucid H7 Wing AIO: RC in on UART4 and the ESCs on UART7, not TELEM1 and TELEM2.
     expect(boardPorts("TBS_LUCID_H7_WING_AIO", 5254)!.flatMap((p) => (p.connector ? [`${p.uart} ${p.connector}`] : []))).toEqual(["USART6 GPS1"]);
     expect(boardPorts("FlyingMoonH743", 1112)![4]).toEqual({ uart: "USART3", connector: "GPS2" });
+    // Two ports ArduPilot calls just "GPS": the page doesn't say which is the first.
+    const names = (board: string) => boardPorts(board, null)!.flatMap((p) => p.connector ?? []);
+    expect(names("IFLIGHT_2RAW_H7")).toEqual(["GPS", "GPS"]);
+    expect(names("HGLRC_H743_EVO")).toEqual(["GPS", "GPS"]);
     expect(boardPorts("GreenSightUltraBlue", 1071)![0]).toEqual({ uart: "USB" });
   });
   it("names SITL's ports and gives up on unknown boards", () => {
