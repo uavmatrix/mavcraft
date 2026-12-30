@@ -311,6 +311,20 @@ fn on_screen_sticks_need_no_joystick_support() {
         joy.set_virtual(Some([0.0, 0.0, 1.0, 0.0]));
         gcs.telemetry().rc[0] > 1800
     });
+    // Read and sent at the profile's rate, not at the slow idle one (10 Hz).
+    let mut p = joy.profile(mavcraft_joystick::VIRTUAL_KEY);
+    p.rate_hz = 50;
+    joy.set_profile(mavcraft_joystick::VIRTUAL_KEY, p);
+    let (mut reads, mut last) = (0, f32::NAN);
+    let t = Instant::now();
+    while t.elapsed() < Duration::from_secs(1) {
+        joy.set_virtual(Some([0.0, 0.0, t.elapsed().as_secs_f32(), 0.0]));
+        sleep(Duration::from_millis(5));
+        let now = joy.live().axes[2].value;
+        reads += usize::from(now != last);
+        last = now;
+    }
+    assert!(reads > 18, "{reads} reads in a second");
     // Not fed any more: let go.
     wait_until("dropped", Duration::from_secs(2), || {
         joy.status().stopped == Some(StopReason::DeviceLost)
