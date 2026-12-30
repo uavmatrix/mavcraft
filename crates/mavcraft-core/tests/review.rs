@@ -1742,3 +1742,35 @@ fn calculated_graphs() {
     let f = format!("{}.{} * 2", key.key, key.fields[0].name);
     assert_eq!(ulg.formula(&f).unwrap().t.len(), key.count);
 }
+
+/// A formula over messages logged at different rates: a heading is read the
+/// short way round, and a mode is one of the modes there are.
+#[test]
+fn a_formula_across_messages_reads_headings_and_modes() {
+    let mut w = DfWriter::new();
+    w.fmt(133, "MODE", "QMBB", "TimeUS,Mode,ModeNum,Rsn");
+    w.fmt(135, "GPS", "Qff", "TimeUS,Spd,GCrs");
+    w.fmt(136, "ATT", "Qff", "TimeUS,Roll,Yaw");
+    // Turning right through north at 20 deg/s; the course over ground is the
+    // heading, logged half as often and between its samples.
+    let yaw = |s: f64| (340.0 + 20.0 * s).rem_euclid(360.0);
+    for i in 0..100u64 {
+        let (t, s) = (1_000_000 + i * 100_000, i as f64 / 10.0);
+        if let Some(mode) = [(0, 4), (20, 3), (60, 6)].iter().find(|m| m.0 == i) {
+            w.msg("MODE", &[V::U(t), V::U(mode.1), V::U(mode.1), V::U(1)]);
+        }
+        w.msg("ATT", &[V::U(t), V::F(0.0), V::F(yaw(s))]);
+        if i % 2 == 0 {
+            let at = V::U(t + 50_000);
+            w.msg("GPS", &[at, V::F(5.0), V::F(yaw(s + 0.05))]);
+        }
+    }
+    let log = open(w.buf, "turn.bin");
+    let drift = log.formula("wrap180(ATT.Yaw - GPS.GCrs)").unwrap();
+    let worst = drift.v.iter().filter(|v| !v.is_nan()).map(|v| v.abs());
+    assert!(worst.fold(0.0, f64::max) < 0.01, "{:?}", drift.v);
+    let mode = log.formula("MODE.Mode + 0 * ATT.Roll").unwrap();
+    for (t, want) in [(0.5, 4.0), (1.9, 4.0), (2.1, 3.0), (5.9, 3.0), (9.8, 6.0)] {
+        assert_eq!(mode.at(t), Some(want), "at {t}");
+    }
+}
