@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { areaRev, boundsAround, centresOn, fitPadding, framed, lastArea, rangeForZoom, resetFlyMapViews, save2d, save3d, saved2d, saved3d, saveOnClose, setArea, viewKey, zoomForRange } from "./flyMapView";
+import { areaRev, boundsAround, centresOn, fitPadding, framed, lastArea, planInView, rangeForZoom, resetFlyMapViews, save2d, save3d, saved2d, saved3d, saveOnClose, setArea, viewKey, zoomForRange } from "./flyMapView";
+import type { MissionItem } from "./core";
 
 const view2 = { center: [59.9, 10.7] as [number, number], zoom: 15, follow: false, centered: "fix" as const, fleetFitted: true };
 const view3 = { position: [3e6, 6e5, 5.5e6] as [number, number, number], heading: 1, pitch: -0.5, roll: 0, follow: null };
@@ -146,5 +147,13 @@ describe("the first centring on the vehicle", () => {
     expect(centresOn("", false, 0)).toBe("est");
     expect(centresOn("est", false, 0)).toBeNull();
     expect(centresOn("fix", false, 0)).toBeNull();
+  });
+  it("leaves Plan where points of the plan are on screen, but not for home, for a row without a place or for points elsewhere", () => {
+    const row = (command: number, x: number) => ({ seq: 0, frame: 3, command, x, y: 10, z: 30 }) as MissionItem;
+    const oslo = { contains: ([lat]: [number, number]) => lat > 59 && lat < 60 };
+    expect(planInView([row(16, 59.9), row(16, 59.91)], oslo)).toBe(true);
+    expect(planInView([row(16, 59.9)], oslo)).toBe(false);
+    expect(planInView([row(16, 59.9), row(178, 59.91)], oslo)).toBe(false);
+    expect(planInView([row(16, 59.9), row(16, 48)], oslo)).toBe(false);
   });
 });

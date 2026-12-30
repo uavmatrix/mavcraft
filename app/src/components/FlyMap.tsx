@@ -1,4 +1,4 @@
-import { centresOn, fitPadding, framed, lastArea, save2d, saved2d, saveOnClose, setArea, viewKey } from "../lib/flyMapView";
+import { centresOn, fitPadding, framed, lastArea, planInView, save2d, saved2d, saveOnClose, setArea, viewKey } from "../lib/flyMapView";
 import { limitZoom } from "./mapZoomLimit";
 // The map: vehicle, home, trail and mission. Leaflet is driven imperatively so
 // telemetry updates never cause React renders.
@@ -360,10 +360,6 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       const f = useFleet.getState();
       if (!editable && (f.follow !== null || f.fitAll)) f.set({ follow: null, fitAll: false });
     };
-    const planInView = () => {
-      const view = map.getBounds();
-      return useApp.getState().mission.some((it, i) => i > 0 && isRoutePoint(it) && view.contains([it.x, it.y]));
-    };
     const is3d = () => !isPhone && (editable ? useMap3d.getState().plan : useMap3d.getState().fly);
     // Runs every display frame but only touches Leaflet when something changed.
     const step = () => {
@@ -454,7 +450,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         if (go) {
           centered = go;
           // A fleet already in view keeps its whole-fleet framing, and Plan the points being worked on.
-          if (!fleet?.fitted() && !(editable && planInView())) {
+          if (!fleet?.fitted() && !(editable && planInView(useApp.getState().mission, map.getBounds()))) {
             map.setView(pos, Math.max(map.getZoom(), 17), { animate: false });
             if (!editable) setFollow(true);
           }
