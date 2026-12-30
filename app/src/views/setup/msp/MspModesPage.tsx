@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Plus, Save, Trash2 } from "lucide-react";
 import { core, type MspModeRange, type MspModeSetup } from "../../../lib/core";
 import { errorText } from "../../../lib/actions";
-import { AUX_COUNT, RANGE_MAX, RANGE_MIN, RANGE_STEP, freeSlot, inRange, isLinked, newRange, snap, trackPct, UNUSED, usedSlots } from "../../../lib/mspModes";
+import { RANGE_MAX, RANGE_MIN, RANGE_STEP, auxChoices, freeSlot, inRange, isLinked, newRange, snap, trackPct, UNUSED, usedSlots } from "../../../lib/mspModes";
 import { useApp, useVehicle } from "../../../lib/store";
 import { SectionTitle } from "../../../components/ParamControls";
 import { Lead, useLiveFrame } from "../common";
@@ -164,7 +164,7 @@ function RangeRow({ setup, range, fw, disabled, onChange, onRemove }: { setup: M
         ))}
       </select>
       <select className="input h-6 px-1 text-xs" value={range.aux} disabled={off} onChange={(e) => onChange({ ...range, aux: Number(e.target.value) })}>
-        {Array.from({ length: AUX_COUNT }, (_, aux) => (
+        {auxChoices(range.aux).map((aux) => (
           <option key={aux} value={aux}>
             {t("setup.msp.aux", { n: aux + 5, aux: aux + 1 })}
           </option>
