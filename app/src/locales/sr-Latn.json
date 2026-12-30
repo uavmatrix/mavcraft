@@ -4470,6 +4470,7 @@
       "title": "Veze",
       "primary": "Primarna",
       "noVehicle": "Još nije čuto nijedno vozilo",
+      "second": "Druga veza za {{name}}",
       "remove": "Zatvori ovu vezu",
       "udpPort": "UDP port",
       "add": "Dodaj vezu",

@@ -333,6 +333,9 @@ const MSG_SYSTEM_TIME: u32 = 2;
 
 const CLASH_CHECK: Duration = Duration::from_secs(3);
 
+/// A second link to a vehicle this long without its heartbeat isn't one now.
+const SECOND_LINK_QUIET: Duration = Duration::from_secs(10);
+
 /// A UAVcast direct link reaches exactly one drone, chosen by its Connect ID
 /// and approved on that drone, so a vehicle heard there joins the fleet
 /// by itself (unless its id is taken, or it was unpaired).
@@ -373,6 +376,9 @@ pub(crate) struct Fleet {
     unpaired_on: BTreeSet<(u8, u32)>,
     /// Unpaired vehicles heard recently, by (system id, link id).
     candidates: BTreeMap<(u8, u32), Candidate>,
+    /// Second links to a fleet vehicle, by (system id, link address): when the
+    /// vehicle was last heard there.
+    second_links: BTreeMap<(u8, String), Instant>,
     /// Vehicles the user disconnected on a link they share with others, by
     /// link address: ignored there until the user opens that link again, also
     /// when a dropped connection comes back. Heard on another link, they join
@@ -1000,6 +1006,15 @@ pub struct PairingState {
     /// Every id a vehicle can't be given now (see `free_sysid`), for checking
     /// an id the user types.
     pub taken_sysids: Vec<u8>,
+    /// Links on which a fleet vehicle is heard as well, beside its own.
+    pub second_links: Vec<SecondLink>,
+}
+
+/// A link beside a fleet vehicle's own on which that vehicle is heard too.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct SecondLink {
+    pub sysid: u8,
+    pub link: String,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -1242,6 +1257,13 @@ impl Gcs {
                     && !e.hl.as_ref().is_some_and(|r| r.link_id == src.id)
                     && !f.mirrors.same(sysid, e.link_id, src.id)
             });
+            // Heard here as a second link to the fleet's own vehicle.
+            let mut same_here = !foreign
+                && f.vehicles.get(&sysid).is_some_and(|e| {
+                    e.link_id != src.id
+                        && e.compid == hdr.component_id
+                        && !e.hl.as_ref().is_some_and(|r| r.link_id == src.id)
+                });
             if let MavMessage::AUTOPILOT_VERSION(v) = msg {
                 let fw = Firmware::from_msp_variant(&v.middleware_custom_version);
                 if let (Some(fw), Some(c)) = (fw, f.candidates.get_mut(&(sysid, src.id))) {
@@ -1343,6 +1365,7 @@ impl Gcs {
                                 two_links = Some((e.link_url.clone(), src.url.clone()));
                             }
                         }
+                        same_here = c.who.same;
                         c.armed = h
                             .base_mode
                             .contains(MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED);
@@ -1388,6 +1411,17 @@ impl Gcs {
                         f.candidates.remove(&(sysid, src.id));
                     }
                 }
+            }
+            if matches!(msg, MavMessage::HEARTBEAT(_)) {
+                let key = (sysid, src.url.clone());
+                let had = if same_here {
+                    f.second_links.insert(key, Instant::now()).is_some()
+                } else if (f.vehicles.get(&sysid)).is_some_and(|e| e.compid == hdr.component_id) {
+                    f.second_links.remove(&key).is_some()
+                } else {
+                    false
+                };
+                new_candidate |= had != same_here;
             }
             if let Some(e) = f.vehicles.get_mut(&sysid) {
                 if hdr.component_id == e.compid && e.link_id != src.id {
@@ -1643,7 +1677,10 @@ impl Gcs {
             f.candidates
                 .retain(|_, c| c.last_seen.elapsed() < Duration::from_secs(30));
             f.adopt.retain(|_, t| Instant::now() < *t);
-            f.candidates.len() != before
+            let second = f.second_links.len();
+            f.second_links
+                .retain(|_, heard| heard.elapsed() < SECOND_LINK_QUIET);
+            f.candidates.len() != before || f.second_links.len() != second
         };
         if pairing_changed {
             events.push(CoreEvent::PairingChanged);
@@ -2135,6 +2172,17 @@ impl Gcs {
         PairingState {
             free_sysid: f.free_sysid(),
             taken_sysids: (1..=250).filter(|&s| f.sysid_taken(s)).collect(),
+            second_links: f
+                .second_links
+                .iter()
+                .filter(|((sysid, link), _)| {
+                    f.vehicles.get(sysid).is_some_and(|e| e.link_url != *link)
+                })
+                .map(|((sysid, link), _)| SecondLink {
+                    sysid: *sysid,
+                    link: link.clone(),
+                })
+                .collect(),
             candidates: f
                 .candidates
                 .iter()

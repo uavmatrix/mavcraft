@@ -48,7 +48,7 @@ beforeEach(() => {
   linkCalls.length = 0;
   simLinks.clear();
   useApp.setState({ connected: false, settings: { ...DEFAULT_SETTINGS, paired: [1, 3, 4], vehicleMeta: { 1: { name: "DF3" } } } } as never);
-  useFleet.setState({ vehicles: [], pairing: { candidates: [], free_sysid: 2, taken_sysids: [] } });
+  useFleet.setState({ vehicles: [], pairing: { candidates: [], free_sysid: 2, taken_sysids: [], second_links: [] } });
 });
 
 describe("built-in simulator identity", () => {
@@ -56,7 +56,7 @@ describe("built-in simulator identity", () => {
     useApp.getState().setSettings({ vehicleMeta: { 1: { name: "DF3" }, 9: { color: "#fff" } }, videoVehicle: { "udp://0.0.0.0:5600": 12 } });
     useFleet.setState({
       vehicles: [vehicle(20, "udpin:0.0.0.0:14550"), vehicle(2, "tcpout:127.0.0.1:5770")],
-      pairing: { candidates: [{ sysid: 30, link: "udpin:0.0.0.0:14550" } as never], free_sysid: 2, taken_sysids: [] },
+      pairing: { candidates: [{ sysid: 30, link: "udpin:0.0.0.0:14550" } as never], free_sysid: 2, taken_sysids: [], second_links: [] },
     });
     simLinks.set("tcpout:127.0.0.1:5770", 2);
     // 2 is a running simulator, not a real drone.
