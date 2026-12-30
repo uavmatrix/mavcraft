@@ -124,9 +124,9 @@ export function vehicleSpeeds(params: Params, firmware: string | null | undefine
       },
     };
   }
-  // ALT_HOLD_RTL is in cm; RTL_ALTITUDE (4.7) in m. -1 means "return at the current height".
+  // ALT_HOLD_RTL is in cm; RTL_ALTITUDE (4.7) in m. -1 means "return at the current height". 100 m is its default.
   const rtl = p("RTL_ALTITUDE") ?? p("ALT_HOLD_RTL");
-  const planeRtl = rtl === undefined || rtl < 0 ? null : p("RTL_ALTITUDE") !== undefined ? rtl : rtl / 100;
+  const planeRtl = rtl === undefined ? 100 : rtl < 0 ? null : p("RTL_ALTITUDE") !== undefined ? rtl : rtl / 100;
   if (cls === "plane" && !vtol) {
     const cruise = pick(p("AIRSPEED_CRUISE")) ?? (pick(p("TRIM_ARSPD_CM")) !== undefined ? p("TRIM_ARSPD_CM")! / 100 : null);
     return {

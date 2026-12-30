@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { FleetVehicle, MissionItem, VehicleCommands } from "./core";
 import { distanceM } from "./geo";
 import { CMD } from "./mission";
-import { SYNC_DEFAULTS, at, buildMissions, checkVehicle, fenceBreach, heightAboveHome, isRoutePoint, localFrame, looksLikeLanes, offsetRoute, planSync, raise, separation, slotOrder, splitRoute, track, trackStats, withSpeed } from "./missionSync";
+import { SYNC_DEFAULTS, at, buildMissions, checkVehicle, fenceBreach, heightAboveHome, isRoutePoint, localFrame, looksLikeLanes, offsetRoute, planSync, raise, returnModel, returnParams, separation, slotOrder, splitRoute, track, trackStats, withSpeed } from "./missionSync";
 import table from "./vehicleCommands.fixture.json";
 
 const LAT = 59.9;
@@ -189,6 +189,60 @@ function veh(p: Partial<FleetVehicle> = {}): FleetVehicle {
   const row = table.find((r) => r.firmware === (p.firmware ?? "ardupilot") && r.class === (p.class ?? "copter") && r.vtol === (p.vtol ?? "no"))!;
   return { sysid: 1, firmware: "ardupilot", class: "copter", vtol: "no", commands: row.commands as VehicleCommands, health: "ok", mode: "LOITER", armed: false, gps_fix: 3, battery_remaining: 90, ...p } as FleetVehicle;
 }
+
+describe("the way home", () => {
+  const ap = (cls: string, vtol = "no", firmware = "ardupilot") => ({ firmware, class: cls, vtol }) as FleetVehicle;
+  const top = (tr: { alt: number }[]) => Math.max(...tr.map((p) => p.alt));
+  const m = [home, takeoff, wp(2, 0, 500, 60), rtl];
+  const start = { lat: LAT, lon: LON };
+
+  it("goes home at each vehicle's own return height, not at the height it has", () => {
+    const fly = (v: FleetVehicle, params = {}) => track(m, start, 15, 0, undefined, returnModel(v, params));
+    // ArduPlane's RTL_ALTITUDE, 100 m unless set, reached on the way home; it circles there and never lands.
+    expect(fly(ap("plane")).at(-1)).toMatchObject({ alt: 100, lat: LAT });
+    expect(fly(ap("plane"), { RTL_ALTITUDE: { value: 40 } }).at(-1)!.alt).toBe(40);
+    expect(fly(ap("plane"), { RTL_ALTITUDE: { value: -1 } }).at(-1)!.alt).toBe(60);
+    // A copter goes up to RTL_ALT first (in cm), and lands.
+    const copter = fly(ap("copter"), { RTL_ALT: { value: 8000 } });
+    expect(top(copter)).toBe(80);
+    expect(copter.at(-1)!.alt).toBe(0);
+    expect(top(fly(ap("copter")))).toBe(60);
+    // A QuadPlane circles unless Q_RTL_MODE lands it.
+    expect(fly(ap("plane", "yes")).at(-1)!.alt).toBe(100);
+    expect(fly(ap("plane", "yes"), { Q_RTL_MODE: { value: 1 } }).at(-1)!.alt).toBe(0);
+    // A PX4 plane comes home at RTL_RETURN_ALT and circles at RTL_DESCEND_ALT.
+    const px4 = fly(ap("plane", "no", "px4"), { RTL_RETURN_ALT: { value: 90 }, RTL_DESCEND_ALT: { value: 35 } });
+    expect([top(px4), px4.at(-1)!.alt]).toEqual([90, 35]);
+  });
+
+  it("asks every vehicle for the parameters it reads", () => {
+    expect(returnParams(ap("copter"))).toContain("RTL_ALT");
+    expect(returnParams(ap("plane"))).toEqual(["RTL_ALTITUDE", "RTL_RADIUS", "WP_LOITER_RAD"]);
+    expect(returnParams(ap("plane", "yes"))).toContain("Q_RTL_MODE");
+    expect(returnParams(ap("rover"))).toEqual([]);
+  });
+
+  it("finds two planes too close when both end circling over home at the same height", () => {
+    // As flown by two ArduPlane simulators: 60 and 70 m on the route, both at 100 m after Return.
+    const row = table.find((r) => r.firmware === "ardupilot" && r.class === "plane" && r.vtol === "no")!;
+    const plane = (sysid: number, e: number) => {
+      const [lat, lon] = f.from(e, 0);
+      return { ...ap("plane"), sysid, commands: row.commands as VehicleCommands, health: "ok", mode: "MANUAL", armed: false, gps_fix: 3, battery_remaining: 90, lat, lon, has_position: true, home_lat: lat, home_lon: lon, home_alt: 5, has_home: true } as FleetVehicle;
+    };
+    const plan = [home, takeoff, wp(2, 0, 700, 60), wp(3, 600, 700, 60), rtl];
+    const o = { ...SYNC_DEFAULTS, side: 40, altStep: 10, gap: 10, speed: 16 };
+    const check = (alts: number[]) => planSync(plan, [plane(1, 0), plane(2, 25)], o, [], undefined, (v) => returnModel(v, { RTL_ALTITUDE: { value: alts[v.sysid - 1] } }));
+    const same = check([100, 100]);
+    expect(same).toMatchObject({ tooClose: true, onReturn: true });
+    expect(same.closest[0].dist).toBe(0);
+    expect(check([100, 120])).toMatchObject({ tooClose: false, onReturn: false });
+    // Circles that don't reach each other are as far apart as their edges.
+    const far = planSync(plan, [plane(1, 0), plane(2, 300)], { ...o, side: 300 });
+    expect(far.closest[0].dist).toBeCloseTo(180, 0);
+    // On the route itself the height step or a gap is still the way out.
+    expect(planSync(plan.slice(0, -1), [plane(1, 0), plane(2, 25)], { ...o, side: 0, altStep: 0, gap: 0 })).toMatchObject({ tooClose: true, onReturn: false });
+  });
+});
 
 describe("checkVehicle", () => {
   const m = [home, takeoff, wp(2, 0, 100), rtl];

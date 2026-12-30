@@ -28,6 +28,7 @@
   "pickVehicles": "Escolha os veículos que receberão este plano.",
   "closest": "Mais próximo: {{dist}} entre {{a}} e {{b}}, {{time}} após o início",
   "tooClose": "{{a}} e {{b}} ficam a menos de {{dist}} um do outro {{time}} após o início (manter afastado {{min}}). Aumente a folga, adicione um degrau de altura ou um atraso de início.",
+  "tooCloseReturn": "{{a}} e {{b}} ficam a menos de {{dist}} um do outro {{time}} após o início (manter afastado {{min}}). Após o retorno, cada veículo volta para casa na sua própria altitude de retorno, então ali o degrau de altura deixa de existir. Defina altitudes de retorno diferentes nos parâmetros deles ou termine o plano com um pouso.",
   "mapTooClose": "{{a}} e {{b}}: {{dist}}",
   "trailHint": "Rotas mais próximas do que a distância mínima só ficam livres com o degrau de altura ou o atraso de início.",
   "upload": "Enviar para {{count}} veículos",

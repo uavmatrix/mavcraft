@@ -28,6 +28,7 @@
   "pickVehicles": "Izaberite vozila koja dobijaju ovaj plan.",
   "closest": "Najbliže: {{dist}} između {{a}} i {{b}}, {{time}} posle starta",
   "tooClose": "{{a}} i {{b}} dolaze na {{dist}} jedno od drugog {{time}} posle starta (držati razdvojeno {{min}}). Povećajte razmak, dodajte korak visine ili razmak pri startu.",
+  "tooCloseReturn": "{{a}} i {{b}} dolaze na {{dist}} jedno od drugog {{time}} posle starta (držati razdvojeno {{min}}). Posle povratka svaka letelica leti kući na svojoj visini povratka, pa korak visine tamo ne važi. Podesite različite visine povratka u njihovim parametrima ili završite plan sletanjem.",
   "mapTooClose": "{{a}} i {{b}}: {{dist}}",
   "trailHint": "Rute bliže od razdaljine za držanje razdvojeno ostaju bezbedne samo kroz korak visine ili razmak pri startu.",
   "upload": "Pošalji na {{count}} vozila",

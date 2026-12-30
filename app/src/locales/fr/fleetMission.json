@@ -28,6 +28,7 @@
   "pickVehicles": "Choisissez les véhicules qui recevront ce plan.",
   "closest": "Le plus proche : {{dist}} entre {{a}} et {{b}}, {{time}} après le départ",
   "tooClose": "{{a}} et {{b}} passent à {{dist}} l'un de l'autre {{time}} après le départ (distance minimale {{min}}). Élargissez l'écart, ajoutez un décalage d'altitude ou un écart de départ.",
+  "tooCloseReturn": "{{a}} et {{b}} passent à {{dist}} l'un de l'autre {{time}} après le départ (distance minimale {{min}}). Après le retour, chaque véhicule rentre à sa propre altitude de retour : le décalage d'altitude n'existe plus là. Réglez des altitudes de retour différentes dans leurs paramètres, ou terminez le plan par un atterrissage.",
   "mapTooClose": "{{a}} et {{b}} : {{dist}}",
   "trailHint": "Les routes plus proches que la distance minimale ne restent séparées que grâce au décalage d'altitude ou à l'écart de départ.",
   "upload": "Envoyer à {{count}} véhicules",

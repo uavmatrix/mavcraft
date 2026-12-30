@@ -28,6 +28,7 @@
   "pickVehicles": "Piliin ang mga sasakyang makakatanggap ng planong ito.",
   "closest": "Pinakamalapit: {{dist}} sa pagitan ng {{a}} at {{b}}, {{time}} pagkatapos ng simula",
   "tooClose": "Ang {{a}} at {{b}} ay magiging {{dist}} lang ang layo sa isa't isa {{time}} pagkatapos ng simula (panatilihing hiwalay {{min}}). Dagdagan ang pagitan, o magdagdag ng hakbang sa taas o pagitan ng simula.",
+  "tooCloseReturn": "Ang {{a}} at {{b}} ay magiging {{dist}} lang ang layo sa isa't isa {{time}} pagkatapos ng simula (panatilihing hiwalay {{min}}). Pagkatapos ng Return, uuwi ang bawat sasakyan sa sarili nitong taas ng pagbalik, kaya wala na roon ang hakbang sa taas. Magtakda ng magkakaibang taas ng pagbalik sa mga parameter nila, o tapusin ang plano sa isang landing.",
   "mapTooClose": "{{a}} at {{b}}: {{dist}}",
   "trailHint": "Ang mga ruta na mas malapit sa layong panatilihing hiwalay ay mananatiling malaya lamang sa pamamagitan ng hakbang sa taas o pagitan ng simula.",
   "upload": "I-upload sa {{count}} sasakyan",

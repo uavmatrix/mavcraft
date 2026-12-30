@@ -2043,6 +2043,8 @@ export const core = {
   trackerSetTarget: (sysid: number, target: number | null) => invoke<void>("tracker_set_target", { sysid, target }),
   trackerMode: (sysid: number, mode: "AUTO" | "STOP") => invoke<void>("tracker_mode", { sysid, mode }),
   trackerSetPosition: (sysid: number, lat: number, lon: number, alt: number) => invoke<void>("tracker_set_position", { sysid, lat, lon, alt }),
+  /** Parameters of any fleet vehicle, read over its own link now. Names it doesn't have or didn't answer for are left out. */
+  vehicleParams: (sysid: number, names: string[]) => invoke<Record<string, number>>("vehicle_params", { sysid, names }),
   trackerReadParams: (sysid: number, names: string[]) => invoke<Record<string, number>>("tracker_read_params", { sysid, names }),
   trackerSetParam: (sysid: number, name: string, value: number) => invoke<number>("tracker_set_param", { sysid, name, value }),
   trackerTestServo: (sysid: number, axis: "yaw" | "pitch", pwm: number) => invoke<void>("tracker_test_servo", { sysid, axis, pwm }),

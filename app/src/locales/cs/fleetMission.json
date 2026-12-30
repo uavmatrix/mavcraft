@@ -28,6 +28,7 @@
   "pickVehicles": "Vyberte vozidla, která dostanou tento plán.",
   "closest": "Nejblíže: {{dist}} mezi {{a}} a {{b}}, {{time}} po startu",
   "tooClose": "{{a}} a {{b}} se přiblíží na {{dist}} {{time}} po startu (držet odstup {{min}}). Rozšiřte mezeru, přidejte krok výšky nebo mezeru na startu.",
+  "tooCloseReturn": "{{a}} a {{b}} se přiblíží na {{dist}} {{time}} po startu (držet odstup {{min}}). Po návratu letí každý stroj domů ve své vlastní výšce návratu, takže tam krok výšky neplatí. Nastavte jim v parametrech různé výšky návratu, nebo plán ukončete přistáním.",
   "mapTooClose": "{{a}} a {{b}}: {{dist}}",
   "trailHint": "Trasy blíž než odstup zůstanou bezpečné jen díky kroku výšky nebo mezeře na startu.",
   "upload": "Nahrát do {{count}} vozidel",

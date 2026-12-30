@@ -28,6 +28,7 @@
   "pickVehicles": "Välj de fordon som får den här planen.",
   "closest": "Närmast: {{dist}} mellan {{a}} och {{b}}, {{time}} efter start",
   "tooClose": "{{a}} och {{b}} kommer inom {{dist}} från varandra {{time}} efter start (håll avstånd {{min}}). Vidga mellanrummet, lägg till ett höjdsteg eller ett startmellanrum.",
+  "tooCloseReturn": "{{a}} och {{b}} kommer inom {{dist}} från varandra {{time}} efter start (håll avstånd {{min}}). Efter Återvänd flyger varje farkost hem på sin egen återvändningshöjd, så höjdsteget gäller inte där. Ställ in olika återvändningshöjder i deras parametrar, eller avsluta planen med en landning.",
   "mapTooClose": "{{a}} och {{b}}: {{dist}}",
   "trailHint": "Rutter som ligger närmare än avståndet att hålla håller sig bara åtskilda genom höjdsteget eller startmellanrummet.",
   "upload": "Ladda upp till {{count}} fordon",

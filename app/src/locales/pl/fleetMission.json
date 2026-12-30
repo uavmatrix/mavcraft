@@ -28,6 +28,7 @@
   "pickVehicles": "Wybierz pojazdy, które otrzymają ten plan.",
   "closest": "Najbliżej: {{dist}} między {{a}} a {{b}}, {{time}} po starcie",
   "tooClose": "{{a}} i {{b}} zbliżają się na {{dist}} {{time}} po starcie (zachowaj odstęp {{min}}). Zwiększ odstęp albo dodaj skok wysokości lub odstęp startu.",
+  "tooCloseReturn": "{{a}} i {{b}} zbliżają się na {{dist}} {{time}} po starcie (zachowaj odstęp {{min}}). Po powrocie każdy pojazd leci do domu na własnej wysokości powrotu, więc skok wysokości tam nie działa. Ustaw w ich parametrach różne wysokości powrotu albo zakończ plan lądowaniem.",
   "mapTooClose": "{{a}} i {{b}}: {{dist}}",
   "trailHint": "Trasy bliżej niż odstęp bezpieczny pozostają rozdzielone tylko dzięki skokowi wysokości lub odstępowi startu.",
   "upload": "Wyślij do {{count}} pojazdów",

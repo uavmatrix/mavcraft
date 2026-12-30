@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { core, type FleetVehicle, type MissionItem, type VehicleCommands } from "./core";
 import { useFleet } from "./fleet";
-import { offerStart, openFleetMission, planKey, startAll, startable, recompute, sendable, useFleetMission } from "./fleetMission";
+import { closeFleetMission, offerStart, openFleetMission, planKey, startAll, startable, recompute, sendable, useFleetMission } from "./fleetMission";
 import { localFrame } from "./missionSync";
 import { CMD } from "./mission";
 import { useApp } from "./store";
@@ -119,5 +119,20 @@ describe("starting the fleet", () => {
     await startAll();
     expect(run).not.toHaveBeenCalled();
     run.mockRestore();
+  });
+});
+
+describe("Send to fleet and the way home", () => {
+  it("asks each vehicle for its own return height, and checks with it", async () => {
+    const ask = vi.spyOn(core, "vehicleParams").mockImplementation(async (sysid): Promise<Record<string, number>> => (sysid === 2 ? { RTL_ALT: 9000 } : {}));
+    closeFleetMission();
+    useApp.setState({ mission: [home, wp(1, 0, 200), { ...wp(2, 0, 0), command: CMD.NAV_RETURN_TO_LAUNCH, x: 0, y: 0, z: 0 }], params: {}, paramsOf: null });
+    useFleet.setState({ vehicles: [veh(1, 0), veh(2, 20)], selection: [] });
+    openFleetMission();
+    const top = (sysid: number) => Math.max(...useFleetMission.getState().plan!.rows.find((r) => r.sysid === sysid)!.track.map((p) => p.alt));
+    await vi.waitFor(() => expect(top(2)).toBe(90));
+    expect(top(1)).toBeLessThan(40);
+    expect(ask.mock.calls.map((c) => c[0]).sort()).toEqual([1, 2]);
+    ask.mockRestore();
   });
 });

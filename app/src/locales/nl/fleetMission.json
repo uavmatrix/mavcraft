@@ -28,6 +28,7 @@
   "pickVehicles": "Kies de voertuigen die dit plan krijgen.",
   "closest": "Dichtstbij: {{dist}} tussen {{a}} en {{b}}, {{time}} na de start",
   "tooClose": "{{a}} en {{b}} komen {{time}} na de start binnen {{dist}} van elkaar (houd afstand {{min}}). Vergroot de ruimte, voeg een hoogtestap of startvertraging toe.",
+  "tooCloseReturn": "{{a}} en {{b}} komen {{time}} na de start binnen {{dist}} van elkaar (houd afstand {{min}}). Na Terugkeer vliegt elk voertuig op zijn eigen terugkeerhoogte naar huis, dus daar is de hoogtestap weg. Stel in hun parameters verschillende terugkeerhoogtes in, of eindig het plan met een landing.",
   "mapTooClose": "{{a}} en {{b}}: {{dist}}",
   "trailHint": "Routes die dichter bij elkaar liggen dan de minimale afstand blijven alleen vrij via de hoogtestap of startvertraging.",
   "upload": "Uploaden naar {{count}} voertuigen",

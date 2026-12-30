@@ -28,6 +28,7 @@
   "pickVehicles": "Alege vehiculele care primesc acest plan.",
   "closest": "Cel mai apropiat: {{dist}} între {{a}} și {{b}}, {{time}} după pornire",
   "tooClose": "{{a}} și {{b}} ajung la mai puțin de {{dist}} unul de altul la {{time}} după pornire (păstrează distanța {{min}}). Mărește spațiul, adaugă un pas de altitudine sau un decalaj de pornire.",
+  "tooCloseReturn": "{{a}} și {{b}} ajung la mai puțin de {{dist}} unul de altul la {{time}} după pornire (păstrează distanța {{min}}). După revenire, fiecare vehicul zboară acasă la propria altitudine de revenire, deci acolo pasul de altitudine nu mai există. Setează altitudini de revenire diferite în parametrii lor sau încheie planul cu o aterizare.",
   "mapTooClose": "{{a}} și {{b}}: {{dist}}",
   "trailHint": "Rutele mai apropiate decât distanța de păstrat rămân libere doar prin pasul de altitudine sau decalajul de pornire.",
   "upload": "Încarcă pe {{count}} vehicule",

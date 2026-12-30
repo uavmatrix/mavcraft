@@ -28,6 +28,7 @@
   "pickVehicles": "Bu planı alacak araçları seçin.",
   "closest": "En yakın: {{a}} ile {{b}} arasında {{dist}}, başlangıçtan {{time}} sonra",
   "tooClose": "{{a}} ve {{b}}, başlangıçtan {{time}} sonra birbirine {{dist}} mesafeye yaklaşıyor (mesafeyi koru {{min}}). Aralığı artırın, bir yükseklik adımı veya başlangıç aralığı ekleyin.",
+  "tooCloseReturn": "{{a}} ve {{b}}, başlangıçtan {{time}} sonra birbirine {{dist}} mesafeye yaklaşıyor (mesafeyi koru {{min}}). Dönüşten sonra her araç eve kendi dönüş yüksekliğinde uçar, bu yüzden yükseklik adımı orada kalmaz. Parametrelerinde farklı dönüş yükseklikleri ayarlayın veya planı bir inişle bitirin.",
   "mapTooClose": "{{a}} ve {{b}}: {{dist}}",
   "trailHint": "Koruma mesafesinden daha yakın rotalar yalnızca yükseklik adımı veya başlangıç aralığı ile güvende kalır.",
   "upload": "{{count}} araca yükle",

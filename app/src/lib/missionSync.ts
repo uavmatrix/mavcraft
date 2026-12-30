@@ -5,6 +5,8 @@
 import type { FleetVehicle, MissionItem } from "./core";
 import { CMD, heightAboveHome, isNavWithPosition, keepsHeight, renumber, speedChange, usesAlt } from "./mission";
 import { commandDef } from "./missionCommands";
+import { vehicleSpeeds, type SpeedModel } from "./missionStats";
+import { paramValue, type Params } from "./paramNames";
 import { breachAt, placeZones, type FenceZone } from "./geofence";
 
 export type SyncPattern = "offset" | "split";
@@ -283,20 +285,69 @@ export interface TrackPoint {
 
 const CLIMB = 2.5;
 
+/** How a vehicle flies a Return row, from its parameters (or its firmware's defaults). */
+export interface ReturnModel extends Pick<SpeedModel, "rtlAlt" | "rtlSlope" | "rtlSpeed" | "rtlLoiterS" | "fixedWing"> {
+  /** Height it goes to over home and waits at, where that isn't the return height (a PX4 plane). */
+  waitAlt: number | null;
+  /** Radius of the circle over home, m, for one that waits there on its wing. */
+  radius: number;
+}
+
+/** The parameters `returnModel` reads, to ask a vehicle for. */
+export function returnParams(v: Pick<FleetVehicle, "firmware" | "class" | "vtol">): string[] {
+  const plane = v.class === "plane";
+  if (v.firmware === "px4") return ["RTL_RETURN_ALT", ...(plane ? ["RTL_DESCEND_ALT", "NAV_LOITER_RAD"] : ["RTL_LAND_DELAY"])];
+  if (v.firmware !== "ardupilot") return [];
+  if (plane) return ["RTL_ALTITUDE", "RTL_RADIUS", "WP_LOITER_RAD", ...(v.vtol === "yes" ? ["Q_RTL_MODE", "Q_RTL_ALT"] : [])];
+  return v.class === "copter" ? ["RTL_ALT", "RTL_SPEED", "RTL_LOIT_TIME"] : [];
+}
+
+export function returnModel(v: Pick<FleetVehicle, "firmware" | "class" | "vtol">, params: Params = {}): ReturnModel {
+  const p = (n: string) => paramValue(params, n, v.firmware);
+  const { rtlAlt, rtlSlope, rtlSpeed, rtlLoiterS, fixedWing } = vehicleSpeeds(params, v.firmware, v.class, v.vtol === "yes").model;
+  const known = v.firmware === "ardupilot" || v.firmware === "px4";
+  const plane = v.class === "plane";
+  const px4 = v.firmware === "px4";
+  return {
+    // Another autopilot's own return height isn't known: the height it has.
+    rtlAlt: known ? rtlAlt : null,
+    rtlSlope,
+    rtlSpeed,
+    rtlLoiterS,
+    fixedWing,
+    waitAlt: px4 && fixedWing ? (p("RTL_DESCEND_ALT") ?? 30) : null,
+    radius: !plane ? 0 : Math.abs(px4 ? (p("NAV_LOITER_RAD") ?? 80) : p("RTL_RADIUS") || (p("WP_LOITER_RAD") ?? 60)),
+  };
+}
+
+/** A route as flown, and its Return: when it starts, and the circle it ends on (0: it lands, or hovers). */
+export interface Flown {
+  track: TrackPoint[];
+  ret: { t: number; circle: number } | null;
+}
+
+/** The points of `flyRoute`. */
+export function track(items: MissionItem[], start: { lat: number; lon: number }, speed: number, delay: number, homeAlt?: number, back?: ReturnModel): TrackPoint[] {
+  return flyRoute(items, start, speed, delay, homeAlt, back).track;
+}
+
+
 /**
  * Where the vehicle is over time when it starts `delay` s in, from `start`
  * on the ground: climb for a takeoff, straight legs at `speed` (changed by
- * DO_CHANGE_SPEED), waits where the item holds, home again for a return.
+ * DO_CHANGE_SPEED), waits where the item holds, home again for a return at
+ * the vehicle's own return height (`back`; without it, the height it has).
  * Heights are above the vehicle's home; `homeAlt` (sea level) turns
  * sea-level rows into that.
  */
-export function track(items: MissionItem[], start: { lat: number; lon: number }, speed: number, delay: number, homeAlt?: number): TrackPoint[] {
+export function flyRoute(items: MissionItem[], start: { lat: number; lon: number }, speed: number, delay: number, homeAlt?: number, back?: ReturnModel): Flown {
   let v = speed > 0 ? speed : 5;
   let up = CLIMB;
   let down = CLIMB;
   let t = delay;
   let cur: TrackPoint = { t, lat: start.lat, lon: start.lon, alt: 0 };
   const out: TrackPoint[] = [cur];
+  let ret: Flown["ret"] = null;
   const f = localFrame(start.lat, start.lon);
   // Going down to the ground has speeds of its own (landing, package drop): a descent speed set in the mission is for the legs.
   const go = (lat: number, lon: number, alt: number) => {
@@ -321,7 +372,20 @@ export function track(items: MissionItem[], start: { lat: number; lon: number },
     else if (set) v = set.v;
     else if (it.command === CMD.NAV_TAKEOFF || it.command === 84) go(cur.lat, cur.lon, Math.max(cur.alt, heightAboveHome(it, homeAlt)));
     else if (it.command === CMD.NAV_RETURN_TO_LAUNCH) {
-      go(start.lat, start.lon, cur.alt);
+      const own = back?.rtlAlt ?? null;
+      const alt = own === null ? cur.alt : back?.rtlSlope ? own : Math.max(cur.alt, own);
+      const stays = !!back && (back.fixedWing || back.rtlLoiterS < 0);
+      ret = { t, circle: stays ? back.radius : 0 };
+      // Up to its return height first, unless it gets there on the way.
+      if (!back?.rtlSlope && alt > cur.alt) go(cur.lat, cur.lon, alt);
+      v = back?.rtlSpeed ?? v;
+      go(start.lat, start.lon, alt);
+      if (stays) {
+        // It waits over home, and flies no rows after this one.
+        if (back.waitAlt !== null) go(start.lat, start.lon, back.waitAlt);
+        break;
+      }
+      hold(back?.rtlLoiterS ?? 0);
       go(start.lat, start.lon, 0);
     } else if (LAND_CMDS.includes(it.command) && !isNavWithPosition(it)) go(cur.lat, cur.lon, 0);
     else if (keepsHeight(it)) {
@@ -334,7 +398,7 @@ export function track(items: MissionItem[], start: { lat: number; lon: number },
     const h = commandDef(it.command)?.holdS;
     if (h) hold(h([it.param1, it.param2, it.param3, it.param4]));
   }
-  return out;
+  return { track: out, ret };
 }
 
 /** Where a track is at time `t` (on its start spot before, at its end after). */
@@ -367,6 +431,13 @@ export interface SepTrack {
   sysid: number;
   track: TrackPoint[];
   base?: number;
+  /** It ends circling where its track ends, with this radius, m. */
+  circle?: number;
+}
+
+/** Closest two circles of radius `r` and `q` come to each other with their centres `d` apart. */
+function circleGap(d: number, r: number, q: number) {
+  return Math.max(0, d - r - q, Math.abs(r - q) - d);
 }
 
 /**
@@ -455,6 +526,19 @@ export function separation(tracks: SepTrack[]): Closest[] {
         }
         pa.splice(0, 4, ...pb);
         qa.splice(0, 4, ...qb);
+      }
+      const rp = tracks[i].circle ?? 0;
+      const rq = tracks[j].circle ?? 0;
+      if (rp > 0 && rq > 0) {
+        // Both end circling, each at its own pace: sooner or later they are where the circles come closest.
+        const g = circleGap(Math.hypot(pa[0] - qa[0], pa[1] - qa[1]), rp, rq);
+        const d = Math.hypot(g, pa[2] - qa[2]);
+        if (d < best) {
+          best = d;
+          bt = ts[ts.length - 1];
+          bx = (pa[0] + qa[0]) / 2;
+          by = (pa[1] + qa[1]) / 2;
+        }
       }
       if (best === Infinity) continue;
       const [lat, lon] = f.from(bx, by);
@@ -571,6 +655,10 @@ export interface SyncRow {
   track: TrackPoint[];
   /** Home's sea-level height, when known. */
   homeAlt?: number;
+  /** Seconds after the first vehicle starts when it begins its Return; null without one. */
+  returnAt: number | null;
+  /** Radius of the circle it ends on over home, m. */
+  circle?: number;
 }
 
 export interface SyncPlan {
@@ -581,13 +669,15 @@ export interface SyncPlan {
   closest: Closest[];
   /** The closest pair comes nearer than the minimum. */
   tooClose: boolean;
+  /** They do so on their way home or over it, where the height step is gone: each flies at its own return height. */
+  onReturn: boolean;
 }
 
 /**
  * Everything the "Send to fleet" card shows: each vehicle's mission, start
  * delay, length, time and checks, and how close the routes come.
  */
-export function planSync(items: MissionItem[], vehicles: FleetVehicle[], o: SyncOptions, zones: FenceZone[] = [], union: (sysid: number) => boolean = () => false): SyncPlan {
+export function planSync(items: MissionItem[], vehicles: FleetVehicle[], o: SyncOptions, zones: FenceZone[] = [], union: (sysid: number) => boolean = () => false, back: (v: FleetVehicle) => ReturnModel = returnModel): SyncPlan {
   const left: VehicleCheck[] = [];
   const starts: Start[] = [];
   const homes: Record<number, { lat: number; lon: number }> = {};
@@ -611,10 +701,16 @@ export function planSync(items: MissionItem[], vehicles: FleetVehicle[], o: Sync
     // Fly the speed the timing assumes, not each vehicle's own cruise speed.
     const items = withSpeed(b.items, o.speed, v.class === "plane");
     const homeAlt = v.has_home ? v.home_alt : undefined;
-    const tr = track(items, s, o.speed, delay, homeAlt);
+    const { track: tr, ret } = flyRoute(items, s, o.speed, delay, homeAlt, back(v));
     const st = trackStats(tr);
-    return { sysid: b.sysid, slot, items, delay, dist: st.dist, time: st.time, check: checkVehicle(v, items, placeZones(zones, homes[v.sysid] ?? null), union(v.sysid)), track: tr, homeAlt };
+    return { sysid: b.sysid, slot, items, delay, dist: st.dist, time: st.time, check: checkVehicle(v, items, placeZones(zones, homes[v.sysid] ?? null), union(v.sysid)), track: tr, homeAlt, returnAt: ret?.t ?? null, circle: ret?.circle };
   });
-  const closest = separation(rows.map((r) => ({ sysid: r.sysid, track: r.track, base: r.homeAlt })));
-  return { rows, left, closest, tooClose: closest.length > 0 && closest[0].dist < o.minSep };
+  const closest = separation(rows.map((r) => ({ sysid: r.sysid, track: r.track, base: r.homeAlt, circle: r.circle })));
+  const c = closest[0];
+  const tooClose = !!c && c.dist < o.minSep;
+  const homing = (sysid: number) => {
+    const at = rows.find((r) => r.sysid === sysid)?.returnAt ?? null;
+    return at !== null && c.t >= at;
+  };
+  return { rows, left, closest, tooClose, onReturn: tooClose && homing(c.a) && homing(c.b) };
 }

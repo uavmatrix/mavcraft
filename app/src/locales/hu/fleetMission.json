@@ -28,6 +28,7 @@
   "pickVehicles": "Válassza ki azokat a járműveket, amelyek megkapják ezt a tervet.",
   "closest": "Legközelebb: {{dist}} a(z) {{a}} és {{b}} között, {{time}} az indulás után",
   "tooClose": "A(z) {{a}} és {{b}} az indulás után {{time}} múlva {{dist}}-en belülre kerül egymástól (tartandó távolság: {{min}}). Növelje a rést, adjon magasságlépcsőt vagy indulási eltolást.",
+  "tooCloseReturn": "A(z) {{a}} és {{b}} az indulás után {{time}} múlva {{dist}}-en belülre kerül egymástól (tartandó távolság: {{min}}). A visszatérés után minden jármű a saját visszatérési magasságán repül haza, így ott nincs magasságlépcső. Állítson be eltérő visszatérési magasságokat a paramétereikben, vagy fejezze be a tervet leszállással.",
   "mapTooClose": "A(z) {{a}} és {{b}}: {{dist}}",
   "trailHint": "A tartandó távolságnál közelebbi útvonalak csak magasságlépcsővel vagy indulási eltolással maradnak biztonságban.",
   "upload": "Feltöltés {{count}} járműre",

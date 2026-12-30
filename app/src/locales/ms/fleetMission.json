@@ -28,6 +28,7 @@
   "pickVehicles": "Pilih kenderaan yang akan menerima pelan ini.",
   "closest": "Paling dekat: {{dist}} antara {{a}} dan {{b}}, {{time}} selepas mula",
   "tooClose": "{{a}} dan {{b}} datang dalam jarak {{dist}} antara satu sama lain {{time}} selepas mula (kekal berjauhan {{min}}). Lebarkan jurang, tambah langkah ketinggian atau jurang mula.",
+  "tooCloseReturn": "{{a}} dan {{b}} datang dalam jarak {{dist}} antara satu sama lain {{time}} selepas mula (kekal berjauhan {{min}}). Selepas Pulang, setiap kenderaan terbang pulang pada ketinggian pulangnya sendiri, jadi langkah ketinggian tiada lagi di sana. Tetapkan ketinggian pulang yang berbeza dalam parameternya, atau tamatkan pelan dengan pendaratan.",
   "mapTooClose": "{{a}} dan {{b}}: {{dist}}",
   "trailHint": "Laluan yang lebih dekat daripada jarak kekal berjauhan hanya kekal selamat melalui langkah ketinggian atau jurang mula.",
   "upload": "Muat naik ke {{count}} kenderaan",

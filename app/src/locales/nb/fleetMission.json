@@ -28,6 +28,7 @@
   "pickVehicles": "Velg fartøyene som får denne planen.",
   "closest": "Nærmest: {{dist}} mellom {{a}} og {{b}}, {{time}} etter start",
   "tooClose": "{{a}} og {{b}} kommer innenfor {{dist}} av hverandre {{time}} etter start (hold avstand {{min}}). Øk avstanden, legg til et høydesteg eller en startavstand.",
+  "tooCloseReturn": "{{a}} og {{b}} kommer innenfor {{dist}} av hverandre {{time}} etter start (hold avstand {{min}}). Etter Retur flyr hvert fartøy hjem i sin egen returhøyde, så høydesteget gjelder ikke der. Sett ulike returhøyder i parameterne deres, eller avslutt planen med en landing.",
   "mapTooClose": "{{a}} og {{b}}: {{dist}}",
   "trailHint": "Ruter som er nærmere enn avstandskravet, holder seg klare bare via høydesteg eller startavstand.",
   "upload": "Last opp til {{count}} fartøy",

@@ -28,6 +28,7 @@
   "pickVehicles": "Chọn các phương tiện sẽ nhận kế hoạch này.",
   "closest": "Gần nhất: {{dist}} giữa {{a}} và {{b}}, sau khi bắt đầu {{time}}",
   "tooClose": "{{a}} và {{b}} sẽ cách nhau {{dist}} sau khi bắt đầu {{time}} (giữ khoảng cách {{min}}). Hãy nới khoảng cách, thêm bậc độ cao hoặc khoảng cách khởi động.",
+  "tooCloseReturn": "{{a}} và {{b}} sẽ cách nhau {{dist}} sau khi bắt đầu {{time}} (giữ khoảng cách {{min}}). Sau khi quay về, mỗi phương tiện bay về nhà ở độ cao quay về riêng của nó, nên bậc độ cao không còn ở đó. Hãy đặt độ cao quay về khác nhau trong tham số của chúng, hoặc kết thúc kế hoạch bằng hạ cánh.",
   "mapTooClose": "{{a}} và {{b}}: {{dist}}",
   "trailHint": "Các tuyến gần hơn khoảng cách an toàn chỉ tránh được va chạm nhờ bậc độ cao hoặc khoảng cách khởi động.",
   "upload": "Tải lên {{count}} phương tiện",

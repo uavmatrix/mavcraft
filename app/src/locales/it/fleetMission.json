@@ -28,6 +28,7 @@
   "pickVehicles": "Scegli i veicoli che riceveranno questo piano.",
   "closest": "Più vicini: {{dist}} tra {{a}} e {{b}}, {{time}} dopo la partenza",
   "tooClose": "{{a}} e {{b}} si avvicinano a meno di {{dist}} {{time}} dopo la partenza (mantieni distanza {{min}}). Allarga la distanza, aggiungi un gradino di quota o un ritardo di partenza.",
+  "tooCloseReturn": "{{a}} e {{b}} si avvicinano a meno di {{dist}} {{time}} dopo la partenza (mantieni distanza {{min}}). Dopo il rientro ogni veicolo torna a casa alla propria quota di rientro, quindi lì il gradino di quota non c'è più. Imposta quote di rientro diverse nei loro parametri o termina il piano con un atterraggio.",
   "mapTooClose": "{{a}} e {{b}}: {{dist}}",
   "trailHint": "I percorsi più vicini della distanza di sicurezza restano liberi solo grazie al gradino di quota o al ritardo di partenza.",
   "upload": "Carica su {{count}} veicoli",

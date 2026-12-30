@@ -28,6 +28,7 @@
   "pickVehicles": "Pick the vehicles that get this plan.",
   "closest": "Closest: {{dist}} between {{a}} and {{b}}, {{time}} after the start",
   "tooClose": "{{a}} and {{b}} come within {{dist}} of each other {{time}} after the start (keep apart {{min}}). Widen the gap, add a height step or a start gap.",
+  "tooCloseReturn": "{{a}} and {{b}} come within {{dist}} of each other {{time}} after the start (keep apart {{min}}). After Return each vehicle flies home at its own return altitude, so the height step is gone there. Set different return altitudes in their parameters, or end the plan with a landing.",
   "mapTooClose": "{{a}} and {{b}}: {{dist}}",
   "trailHint": "Routes closer than the keep-apart distance stay clear only through the height step or start gap.",
   "upload": "Upload to {{count}} vehicles",

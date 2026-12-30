@@ -225,7 +225,7 @@ export function FleetMissionPanel() {
           <div className={`flex items-start gap-1.5 rounded-md px-2 py-1.5 border ${plan?.tooClose ? "border-bad/50 bg-bad/10 text-bad" : "border-ok/40 bg-ok/5 text-ok"}`}>
             {plan?.tooClose ? <AlertTriangle size={13} className="mt-px shrink-0" /> : <CheckCircle2 size={13} className="mt-px shrink-0" />}
             <span className="leading-snug">
-              {t(plan?.tooClose ? "fleetMission.tooClose" : "fleetMission.closest", {
+              {t(plan?.onReturn ? "fleetMission.tooCloseReturn" : plan?.tooClose ? "fleetMission.tooClose" : "fleetMission.closest", {
                 dist: fmtDist(closest.dist),
                 a: vehicleName(closest.a),
                 b: vehicleName(closest.b),
