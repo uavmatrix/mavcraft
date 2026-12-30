@@ -12,7 +12,7 @@
   },
   "empty": {
     "title": "Semak log penerbangan",
-    "body": "Buka log DataFlash (.bin) daripada ArduPilot atau ULog (.ulg) daripada PX4, atau letakkan satu pada tetingkap. Graf sebarang nilai, baca laporan automatik, eksport laluan ke KML atau GPX dan geotag foto anda.",
+    "body": "Buka log DataFlash (.bin) daripada ArduPilot, ULog (.ulg) daripada PX4 atau log telemetri (.tlog) yang dirakam MavCraft, atau letakkan satu pada tetingkap. Graf sebarang nilai, baca laporan automatik, eksport laluan ke KML atau GPX dan geotag foto anda.",
     "recent": "Log terkini"
   },
   "graph": {
@@ -123,7 +123,7 @@
     "31": "Failsafe anggaran mati"
   },
   "errors": {
-    "unknown_format": "Ini bukan log DataFlash (.bin) atau ULog (.ulg).",
+    "unknown_format": "Ini bukan log DataFlash (.bin), ULog (.ulg) atau telemetri (.tlog).",
     "empty": "Log tiada mesej yang boleh dibaca.",
     "io": "Tidak dapat membaca log.",
     "none": "Buka log dahulu.",

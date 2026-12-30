@@ -1200,7 +1200,7 @@
     "grad": "Helling",
     "az": "Azimut",
     "eta": "ETA",
-    "dragRow": "Slepen om te ordenen",
+    "dragRow": "Slepen om te ordenen (of selecteer en gebruik de pijlen)",
     "dragging_one": "{{count}} item verplaatsen",
     "dragging_other": "{{count}} items verplaatsen",
     "dragHomeFirst": "Thuis blijft altijd eerst",
@@ -2663,7 +2663,7 @@
       "menu": "Videomenu"
     },
     "toggleHud": "HUD aan- of uitzetten",
-    "urlHelp": "rtsp-, udp- of http-URL (MJPEG)",
+    "urlHelp": "rtsp-, udp- (RTP of MPEG-TS, ook multicast) of http-URL (MJPEG)",
     "waiting": "Wachten op video…",
     "codecUnsupported": "Deze computer kan {{codec}}-video niet decoderen",
     "waitingKey": "Wachten op een keyframe…",
@@ -3020,7 +3020,7 @@
     "armed": "Niet terwijl het voertuig is gescherpt. Ontwapen het eerst.",
     "view_only": "Alleen weergave: dit apparaat wijzigt het voertuig niet. Vraag de piloot.",
     "drone_view_only": "Alleen kijken: de eigenaar van de drone laat deze computer meekijken, niet besturen. Volledige toegang kan in UAVcast onder Grondstations › Directe verbinding.",
-    "not_armed": "Scherp eerst het voertuig (schuif om te scherpzetten) en stijg daarna op.",
+    "not_armed": "Niet geactiveerd, dus er is niets verzonden. Gebruik Activeren en opstijgen om beide in één schuifbeweging te doen.",
     "waiting_for_position": "Niet bewapend: het voertuig heeft nog geen GPS-positie, dus het zou de missie weigeren. Wacht tot de positieschatting GPS gebruikt (een simulator heeft ongeveer 40 s nodig na de start).",
     "no_mission": "Niet bewapend: het voertuig heeft geen missie. Schrijf eerst het plan ernaartoe in Plan.",
     "hint": {
@@ -3529,7 +3529,7 @@
     "inspector": {
       "total_one": "{{count}} bericht · {{hz}} berichten/s",
       "total_other": "{{count}} berichten · {{hz}} berichten/s",
-      "filter": "Berichten filteren",
+      "filter": "Berichten of afzenders filteren",
       "resume": "Hervatten",
       "pause": "Pauzeren",
       "message": "Bericht",
@@ -3837,7 +3837,7 @@
   "logs": {
     "recording": "Opnemen",
     "telemetryLog": "Telemetrielogboek",
-    "telemetryLogHelp": "Elk bericht op de verbinding gaat naar een .tlog-bestand, vanaf het eerste bericht na verbinden. Mission Planner en QGroundControl kunnen het openen.",
+    "telemetryLogHelp": "Elk bericht op de verbinding gaat naar een .tlog-bestand, vanaf het eerste bericht na verbinden. \"Alleen bewapend\" verwijdert sessies waarin het voertuig nooit bewapend was. Logboek analyseren, Mission Planner en QGroundControl kunnen het openen.",
     "waiting": "Start zodra een voertuig data stuurt",
     "off": "Wordt niet gelogd",
     "folder": "Map",
@@ -4255,7 +4255,7 @@
     "lossModeHelp": "De besturing gaat altijd terug naar de RC-zender. Optioneel de modus ook wisselen.",
     "lossRelease": "Alleen de besturing teruggeven",
     "focus": "Zonder app-focus",
-    "focusHelpRow": "Windows kan een joystick niet lezen terwijl een andere app actief is. Kies wat er wordt verzonden tot je terugklikt.",
+    "focusHelpRow": "De meeste joysticks blijven werken terwijl een andere app actief is. Enkele kunnen op Windows alleen worden gelezen terwijl deze app actief is; kies wat er voor die joysticks wordt verzonden tot je terugklikt.",
     "focusPolicy": {
       "neutral": "Sticks in het midden",
       "hold": "Vasthouden",
@@ -4382,7 +4382,7 @@
     "active": "Actief",
     "activeHelp": "Het actieve voertuig stuurt de HUD, Setup, Parameters en de voertuiglade aan",
     "switching": "wisselen…",
-    "rowHelp": "Klik om te selecteren en op de kaart te volgen (nogmaals om de hele vloot te tonen) · Shift/Ctrl-klik om toe te voegen · Dubbelklik om actief te maken · Rechtermuisknop voor meer",
+    "rowHelp": "Klik om het te kiezen: het wordt actief (HUD en panelen volgen, tenzij de HUD is vastgezet) en de kaart volgt het; klik nogmaals om de hele vloot te tonen · Shift/Ctrl-klik om toe te voegen · Rechtermuisknop voor meer",
     "pinnedHelp": "De HUD is op dit voertuig vastgezet: een ander kiezen verplaatst hem niet",
     "armedShort": "GESCHERPT",
     "disarmedShort": "Ontwapend",

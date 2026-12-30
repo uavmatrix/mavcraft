@@ -1225,7 +1225,7 @@
     "grad": "Incl",
     "az": "Az",
     "eta": "ETA",
-    "dragRow": "Arraste para reordenar",
+    "dragRow": "Arraste para reordenar (ou selecione e use as setas)",
     "dragging_one": "Movendo {{count}} item",
     "dragging_other": "Movendo {{count}} itens",
     "dragHomeFirst": "A base fica sempre em primeiro",
@@ -2694,7 +2694,7 @@
       "menu": "Menu de vídeo"
     },
     "toggleHud": "Alternar HUD",
-    "urlHelp": "URL rtsp, udp ou http (MJPEG)",
+    "urlHelp": "URL rtsp, udp (RTP ou MPEG-TS, multicast também) ou http (MJPEG)",
     "waiting": "Aguardando vídeo…",
     "codecUnsupported": "Este computador não consegue decodificar vídeo {{codec}}",
     "waitingKey": "Aguardando um quadro-chave…",
@@ -3055,7 +3055,7 @@
     "armed": "Não com o veículo armado. Desarme-o primeiro.",
     "view_only": "Somente visualização: este dispositivo não altera o veículo. Peça ao piloto.",
     "drone_view_only": "Só visualização: o dono do drone deixa este computador ver, não controlar. Ele pode dar acesso total no UAVcast, em Estações de solo › Ligação direta.",
-    "not_armed": "Arme o veículo primeiro (deslize para armar) e depois decole.",
+    "not_armed": "Não está armado, então nada foi enviado. Use Armar e decolar para fazer as duas coisas com um só deslize.",
     "waiting_for_position": "Não armado: o veículo ainda não tem posição GPS, então recusaria a missão. Aguarde até que a estimativa de posição use GPS (um simulador precisa de cerca de 40 s após iniciar).",
     "no_mission": "Não armado: o veículo não tem missão. Grave o plano nele em Plano primeiro.",
     "hint": {
@@ -3566,7 +3566,7 @@
     "inspector": {
       "total_one": "{{count}} mensagem · {{hz}} msg/s",
       "total_other": "{{count}} mensagens · {{hz}} msg/s",
-      "filter": "Filtrar mensagens",
+      "filter": "Filtrar mensagens ou remetentes",
       "resume": "Retomar",
       "pause": "Pausar",
       "message": "Mensagem",
@@ -3876,7 +3876,7 @@
   "logs": {
     "recording": "Gravando",
     "telemetryLog": "Log de telemetria",
-    "telemetryLogHelp": "Cada mensagem do link vai para um arquivo .tlog, desde a primeira mensagem após a conexão. O Mission Planner e o QGroundControl podem abri-lo.",
+    "telemetryLogHelp": "Cada mensagem do link vai para um arquivo .tlog, desde a primeira mensagem após a conexão. \"Só quando armado\" apaga as sessões em que o veículo nunca foi armado. A Análise de logs, o Mission Planner e o QGroundControl podem abri-lo.",
     "waiting": "Começa quando um veículo envia dados",
     "off": "Sem gravação",
     "folder": "Pasta",
@@ -4299,7 +4299,7 @@
     "lossModeHelp": "O controle sempre volta para o transmissor RC. Opcionalmente, troca o modo também.",
     "lossRelease": "Apenas devolver o controle",
     "focus": "Sem foco no app",
-    "focusHelpRow": "O Windows não consegue ler um joystick enquanto outro app está em foco. Escolha o que é enviado até você clicar de novo aqui.",
+    "focusHelpRow": "A maioria dos joysticks continua funcionando quando outro app está em foco. Alguns no Windows só podem ser lidos enquanto este app está em foco; escolha o que é enviado para esses até você clicar de novo aqui.",
     "focusPolicy": {
       "neutral": "Centralizar manches",
       "hold": "Manter",
@@ -4426,7 +4426,7 @@
     "active": "Ativo",
     "activeHelp": "O veículo ativo comanda o HUD, a Configuração, os Parâmetros e o painel Veículo",
     "switching": "trocando…",
-    "rowHelp": "Clique para selecionar e seguir no mapa (de novo para mostrar a frota toda) · Shift/Ctrl-clique para adicionar · Clique duplo para tornar ativo · Clique direito para mais",
+    "rowHelp": "Clique para escolher: ele fica ativo (o HUD e os painéis o seguem, a menos que o HUD esteja fixado) e o mapa o segue; clique de novo para mostrar a frota toda · Shift/Ctrl-clique para adicionar · Clique direito para mais",
     "pinnedHelp": "O HUD está fixado neste veículo: escolher outro não o move",
     "armedShort": "ARMADO",
     "disarmedShort": "Desarmado",

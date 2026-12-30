@@ -12,7 +12,7 @@
   },
   "empty": {
     "title": "Xem nhật ký chuyến bay",
-    "body": "Mở nhật ký DataFlash (.bin) của ArduPilot hoặc ULog (.ulg) của PX4, hoặc thả tệp vào cửa sổ. Vẽ đồ thị bất kỳ giá trị nào, đọc báo cáo tự động, xuất đường bay ra KML hoặc GPX và gắn thẻ vị trí cho ảnh của bạn.",
+    "body": "Mở nhật ký DataFlash (.bin) của ArduPilot, ULog (.ulg) của PX4 hoặc nhật ký đo xa (.tlog) do MavCraft ghi, hoặc thả tệp vào cửa sổ. Vẽ đồ thị bất kỳ giá trị nào, đọc báo cáo tự động, xuất đường bay ra KML hoặc GPX và gắn thẻ vị trí cho ảnh của bạn.",
     "recent": "Nhật ký gần đây"
   },
   "graph": {
@@ -123,7 +123,7 @@
     "31": "Failsafe dẫn đường quán tính"
   },
   "errors": {
-    "unknown_format": "Đây không phải nhật ký DataFlash (.bin) hoặc ULog (.ulg).",
+    "unknown_format": "Đây không phải nhật ký DataFlash (.bin), ULog (.ulg) hoặc đo xa (.tlog).",
     "empty": "Nhật ký không có thông điệp nào đọc được.",
     "io": "Không đọc được nhật ký.",
     "none": "Hãy mở nhật ký trước.",

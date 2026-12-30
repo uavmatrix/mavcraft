@@ -1225,7 +1225,7 @@
     "grad": "Pente",
     "az": "Az",
     "eta": "ETA",
-    "dragRow": "Glisser pour réordonner",
+    "dragRow": "Glisser pour réordonner (ou sélectionner et utiliser les flèches)",
     "dragging_one": "Déplacement de {{count}} élément",
     "dragging_other": "Déplacement de {{count}} éléments",
     "dragHomeFirst": "Le point de départ reste toujours en premier",
@@ -2694,7 +2694,7 @@
       "menu": "Menu vidéo"
     },
     "toggleHud": "Afficher/masquer le HUD",
-    "urlHelp": "URL rtsp, udp ou http (MJPEG)",
+    "urlHelp": "URL rtsp, udp (RTP ou MPEG-TS, multicast aussi) ou http (MJPEG)",
     "waiting": "En attente de la vidéo…",
     "codecUnsupported": "Cet ordinateur ne peut pas décoder la vidéo {{codec}}",
     "waitingKey": "En attente d'une image clé…",
@@ -3055,7 +3055,7 @@
     "armed": "Impossible tant que le véhicule est armé. Désarmez-le d'abord.",
     "view_only": "Affichage seul : cet appareil ne modifie pas le véhicule. Demandez au pilote.",
     "drone_view_only": "Lecture seule : le propriétaire du drone autorise cet ordinateur à regarder, pas à piloter. Il peut donner un accès complet dans UAVcast, sous Stations sol › Liaison directe.",
-    "not_armed": "Armez d’abord le véhicule (Glisser pour armer), puis décollez.",
+    "not_armed": "Non armé, donc rien n'a été envoyé. Utilisez Armer et décoller pour faire les deux d'un seul glissement.",
     "waiting_for_position": "Non armé : le véhicule n'a pas encore de position GPS, il refuserait donc la mission. Attendez que son estimation de position utilise le GPS (un simulateur demande environ 40 s après son démarrage).",
     "no_mission": "Non armé : le véhicule ne contient aucune mission. Écrivez-lui d'abord le plan dans Plan.",
     "hint": {
@@ -3566,7 +3566,7 @@
     "inspector": {
       "total_one": "{{count}} message · {{hz}} msg/s",
       "total_other": "{{count}} messages · {{hz}} msg/s",
-      "filter": "Filtrer les messages",
+      "filter": "Filtrer les messages ou les émetteurs",
       "resume": "Reprendre",
       "pause": "Pause",
       "message": "Message",
@@ -3876,7 +3876,7 @@
   "logs": {
     "recording": "Enregistrement",
     "telemetryLog": "Journal de télémétrie",
-    "telemetryLogHelp": "Chaque message de la liaison est écrit dans un fichier .tlog, dès le premier message après la connexion. Mission Planner et QGroundControl peuvent l'ouvrir.",
+    "telemetryLogHelp": "Chaque message de la liaison est écrit dans un fichier .tlog, dès le premier message après la connexion. « Seulement armé » supprime les sessions où le véhicule n'a jamais été armé. L'analyse de journal, Mission Planner et QGroundControl peuvent l'ouvrir.",
     "waiting": "Démarre lorsqu'un véhicule envoie des données",
     "off": "Pas d'enregistrement",
     "folder": "Dossier",
@@ -4299,7 +4299,7 @@
     "lossModeHelp": "Le contrôle revient toujours à l'émetteur RC. Vous pouvez aussi changer de mode.",
     "lossRelease": "Rendre seulement le contrôle",
     "focus": "Sans focus de l'application",
-    "focusHelpRow": "Windows ne peut pas lire une manette lorsqu'une autre application a le focus. Choisissez ce qui est envoyé jusqu'à ce que vous cliquiez à nouveau dans l'application.",
+    "focusHelpRow": "La plupart des manettes continuent de fonctionner lorsqu'une autre application a le focus. Sous Windows, quelques-unes ne peuvent être lues que lorsque cette application a le focus ; choisissez ce qui est envoyé pour celles-ci jusqu'à ce que vous cliquiez à nouveau dans l'application.",
     "focusPolicy": {
       "neutral": "Manches centrés",
       "hold": "Maintien",
@@ -4426,7 +4426,7 @@
     "active": "Actif",
     "activeHelp": "Le véhicule actif pilote le HUD, la Configuration, les Paramètres et le panneau Véhicule",
     "switching": "changement…",
-    "rowHelp": "Cliquer pour sélectionner et suivre sur la carte (à nouveau pour afficher toute la flotte) · Maj/Ctrl-clic pour ajouter · Double-clic pour rendre actif · Clic droit pour plus",
+    "rowHelp": "Cliquer pour le choisir : il devient actif (le HUD et les panneaux suivent, sauf si le HUD est épinglé) et la carte le suit ; cliquer à nouveau pour afficher toute la flotte · Maj/Ctrl-clic pour ajouter · Clic droit pour plus",
     "pinnedHelp": "L'affichage tête haute est épinglé sur ce véhicule : en choisir un autre ne le déplace pas",
     "armedShort": "ARMÉ",
     "disarmedShort": "Désarmé",

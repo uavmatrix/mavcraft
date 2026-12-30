@@ -123,14 +123,14 @@
     "region": "Regeln",
     "regionHelp": {
       "faa": "US-Regeln: Deine Live-Position ist erforderlich.",
-      "eu": "EU-Regeln: EU-Betreibernummer mit Prüfzeichen; Start- oder fester Standort erlaubt.",
-      "other": "Andere Länder: IDs werden wie eingegeben gesendet."
+      "eu": "EU- und UK-Regeln: Betreibernummer mit Prüfzeichen; Start- oder fester Standort erlaubt.",
+      "other": "Andere Länder: IDs werden wie eingegeben gesendet. Eine Betreibernummer aus der EU oder dem UK sendet nie ihre 3 geheimen Zeichen."
     },
     "operatorId": "Betreiber-ID",
     "operatorIdHelp": {
       "faa": "In den USA optional (FAA-Registrierungsnummer).",
-      "eu": "Deine vollständige EU-Betreibernummer mit den 3 geheimen Zeichen nach dem Bindestrich. Nur die ersten 16 Zeichen werden gesendet.",
-      "other": "Deine Registrierungsnummer als Betreiber, bis zu 20 Zeichen."
+      "eu": "Deine vollständige EU- oder UK-Betreibernummer mit den 3 geheimen Zeichen am Ende. Nur die ersten 16 Zeichen werden gesendet.",
+      "other": "Deine Registrierungsnummer als Betreiber, bis zu 20 Zeichen. Bei einer EU- oder UK-Nummer werden nur die ersten 16 Zeichen gesendet."
     },
     "euBroadcast": "Gültig. Wird gesendet als {{id}}.",
     "selfId": "Beschreibung",

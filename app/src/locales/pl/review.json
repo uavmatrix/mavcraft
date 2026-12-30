@@ -12,7 +12,7 @@
   },
   "empty": {
     "title": "Przejrzyj log lotu",
-    "body": "Otwórz log DataFlash (.bin) z ArduPilot albo ULog (.ulg) z PX4 lub upuść go na okno. Narysuj dowolną wartość, przeczytaj automatyczny raport, wyeksportuj trasę do KML lub GPX i oznacz zdjęcia współrzędnymi.",
+    "body": "Otwórz log DataFlash (.bin) z ArduPilot, ULog (.ulg) z PX4 albo log telemetrii (.tlog) nagrany przez MavCraft lub upuść go na okno. Narysuj dowolną wartość, przeczytaj automatyczny raport, wyeksportuj trasę do KML lub GPX i oznacz zdjęcia współrzędnymi.",
     "recent": "Ostatnie logi"
   },
   "graph": {
@@ -123,7 +123,7 @@
     "31": "Failsafe nawigacji zliczeniowej"
   },
   "errors": {
-    "unknown_format": "To nie jest log DataFlash (.bin) ani ULog (.ulg).",
+    "unknown_format": "To nie jest log DataFlash (.bin), ULog (.ulg) ani log telemetrii (.tlog).",
     "empty": "Log nie zawiera czytelnych komunikatów.",
     "io": "Nie udało się odczytać logu.",
     "none": "Najpierw otwórz log.",

@@ -12,7 +12,7 @@
   },
   "empty": {
     "title": "飛行ログを確認",
-    "body": "ArduPilot の DataFlash ログ (.bin)、または PX4 の ULog (.ulg) を開くか、ウィンドウにドロップしてください。任意の値をグラフ化し、自動レポートを確認し、経路を KML または GPX に書き出し、写真にジオタグを付けられます。",
+    "body": "ArduPilot の DataFlash ログ (.bin)、PX4 の ULog (.ulg)、または MavCraft が記録したテレメトリログ (.tlog) を開くか、ウィンドウにドロップしてください。任意の値をグラフ化し、自動レポートを確認し、経路を KML または GPX に書き出し、写真にジオタグを付けられます。",
     "recent": "最近のログ"
   },
   "graph": {
@@ -123,7 +123,7 @@
     "31": "推測航法フェイルセーフ"
   },
   "errors": {
-    "unknown_format": "DataFlash (.bin) または ULog (.ulg) のログではありません。",
+    "unknown_format": "DataFlash (.bin)、ULog (.ulg)、テレメトリ (.tlog) のいずれのログでもありません。",
     "empty": "ログに読み取れるメッセージがありません。",
     "io": "ログを読み取れませんでした。",
     "none": "先にログを開いてください。",

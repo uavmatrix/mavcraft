@@ -1225,7 +1225,7 @@
     "grad": "Pend.",
     "az": "Acim.",
     "eta": "ETA",
-    "dragRow": "Arrastra para reordenar",
+    "dragRow": "Arrastra para reordenar (o selecciona y usa las flechas)",
     "dragging_one": "Moviendo {{count}} elemento",
     "dragging_other": "Moviendo {{count}} elementos",
     "dragHomeFirst": "El punto de inicio siempre va primero",
@@ -2694,7 +2694,7 @@
       "menu": "Menú de vídeo"
     },
     "toggleHud": "Mostrar u ocultar HUD",
-    "urlHelp": "URL rtsp, udp o http (MJPEG)",
+    "urlHelp": "URL rtsp, udp (RTP o MPEG-TS, también multicast) o http (MJPEG)",
     "waiting": "Esperando vídeo…",
     "codecUnsupported": "Este equipo no puede decodificar vídeo {{codec}}",
     "waitingKey": "Esperando un fotograma clave…",
@@ -3055,7 +3055,7 @@
     "armed": "No mientras el vehículo está armado. Desármalo primero.",
     "view_only": "Solo visualización: este dispositivo no cambia el vehículo. Pregunte al piloto.",
     "drone_view_only": "Solo visualización: el propietario del dron permite a este ordenador mirar, no controlar. Puede dar acceso completo en UAVcast, en Estaciones de tierra › Enlace directo.",
-    "not_armed": "Arma primero el vehículo (desliza para armar) y luego despega.",
+    "not_armed": "No está armado, así que no se envió nada. Usa Armar y despegar para hacer las dos cosas con un solo deslizamiento.",
     "waiting_for_position": "No armado: el vehículo todavía no tiene posición GPS, así que rechazaría la misión. Espere a que su estimación de posición use GPS (un simulador necesita unos 40 s tras arrancar).",
     "no_mission": "No armado: el vehículo no tiene ninguna misión. Escriba antes el plan en Plan.",
     "hint": {
@@ -3566,7 +3566,7 @@
     "inspector": {
       "total_one": "{{count}} mensaje · {{hz}} msg/s",
       "total_other": "{{count}} mensajes · {{hz}} msg/s",
-      "filter": "Filtrar mensajes",
+      "filter": "Filtrar mensajes o remitentes",
       "resume": "Reanudar",
       "pause": "Pausar",
       "message": "Mensaje",
@@ -3876,7 +3876,7 @@
   "logs": {
     "recording": "Grabando",
     "telemetryLog": "Registro de telemetría",
-    "telemetryLogHelp": "Cada mensaje del enlace se guarda en un archivo .tlog, desde el primer mensaje tras conectar. Mission Planner y QGroundControl pueden abrirlo.",
+    "telemetryLogHelp": "Cada mensaje del enlace se guarda en un archivo .tlog, desde el primer mensaje tras conectar. «Solo armado» borra las sesiones en las que el vehículo nunca se armó. Revisión de logs, Mission Planner y QGroundControl pueden abrirlo.",
     "waiting": "Empieza cuando un vehículo envía datos",
     "off": "Sin registrar",
     "folder": "Carpeta",
@@ -4299,7 +4299,7 @@
     "lossModeHelp": "El control siempre vuelve al transmisor RC. Opcionalmente, cambia también el modo.",
     "lossRelease": "Solo devolver el control",
     "focus": "Sin foco de la app",
-    "focusHelpRow": "Windows no puede leer un joystick mientras otra app tiene el foco. Elige qué se envía hasta que vuelvas a hacer clic dentro.",
+    "focusHelpRow": "La mayoría de los joysticks siguen funcionando cuando otra app tiene el foco. Algunos en Windows solo se pueden leer mientras esta app tiene el foco; elige qué se envía para esos hasta que vuelvas a hacer clic dentro.",
     "focusPolicy": {
       "neutral": "Sticks centrados",
       "hold": "Mantener",
@@ -4426,7 +4426,7 @@
     "active": "Activo",
     "activeHelp": "El vehículo activo controla el HUD, la configuración, los parámetros y el panel de Vehículo",
     "switching": "cambiando…",
-    "rowHelp": "Clic para seleccionar y seguir en el mapa (otro clic para mostrar toda la flota) · Mayús/Ctrl+clic para añadir · Doble clic para hacerlo activo · Clic derecho para más opciones",
+    "rowHelp": "Clic para elegirlo: pasa a ser el activo (el HUD y los paneles lo siguen, salvo que el HUD esté fijado) y el mapa lo sigue; otro clic para mostrar toda la flota · Mayús/Ctrl+clic para añadir · Clic derecho para más opciones",
     "pinnedHelp": "El HUD está fijado en este vehículo: elegir otro no lo mueve",
     "armedShort": "ARMADO",
     "disarmedShort": "Desarmado",

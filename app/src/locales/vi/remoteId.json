@@ -123,14 +123,14 @@
     "region": "Quy định",
     "regionHelp": {
       "faa": "Quy định Hoa Kỳ: cần vị trí trực tiếp của bạn.",
-      "eu": "Quy định EU: số nhà khai thác EU kèm ký tự kiểm tra, cho phép vị trí cất cánh hoặc vị trí cố định.",
-      "other": "Các quốc gia khác: ID được gửi đúng như đã nhập."
+      "eu": "Quy định EU và UK: số nhà khai thác kèm ký tự kiểm tra, cho phép vị trí cất cánh hoặc vị trí cố định.",
+      "other": "Các quốc gia khác: ID được gửi đúng như đã nhập. Số nhà khai thác EU hoặc UK không bao giờ gửi 3 ký tự bí mật của nó."
     },
     "operatorId": "ID nhà khai thác",
     "operatorIdHelp": {
       "faa": "Không bắt buộc ở Hoa Kỳ (số đăng ký FAA).",
-      "eu": "Số nhà khai thác EU đầy đủ của bạn kèm 3 ký tự bí mật sau dấu gạch ngang. Chỉ 16 ký tự đầu được phát.",
-      "other": "Số đăng ký nhà khai thác của bạn, tối đa 20 ký tự."
+      "eu": "Số nhà khai thác EU hoặc UK đầy đủ của bạn kèm 3 ký tự bí mật ở cuối. Chỉ 16 ký tự đầu được phát.",
+      "other": "Số đăng ký nhà khai thác của bạn, tối đa 20 ký tự. Với số EU hoặc UK, chỉ 16 ký tự đầu được phát."
     },
     "euBroadcast": "Hợp lệ. Được phát là {{id}}.",
     "selfId": "Mô tả",

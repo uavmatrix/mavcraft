@@ -12,7 +12,7 @@
   },
   "empty": {
     "title": "Analyser un journal de vol",
-    "body": "Ouvrez un journal DataFlash (.bin) d'ArduPilot ou un journal ULog (.ulg) de PX4, ou déposez-le sur la fenêtre. Tracez n'importe quelle valeur, lisez le rapport automatique, exportez la trajectoire en KML ou GPX et géolocalisez vos photos.",
+    "body": "Ouvrez un journal DataFlash (.bin) d'ArduPilot, un journal ULog (.ulg) de PX4 ou un journal de télémétrie (.tlog) enregistré par MavCraft, ou déposez-le sur la fenêtre. Tracez n'importe quelle valeur, lisez le rapport automatique, exportez la trajectoire en KML ou GPX et géolocalisez vos photos.",
     "recent": "Journaux récents"
   },
   "graph": {
@@ -123,7 +123,7 @@
     "31": "Sécurité navigation à l'estime"
   },
   "errors": {
-    "unknown_format": "Ce n'est pas un journal DataFlash (.bin) ni ULog (.ulg).",
+    "unknown_format": "Ce n'est pas un journal DataFlash (.bin), ULog (.ulg) ou de télémétrie (.tlog).",
     "empty": "Le journal ne contient aucun message lisible.",
     "io": "Impossible de lire le journal.",
     "none": "Ouvrez d'abord un journal.",

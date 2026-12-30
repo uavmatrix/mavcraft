@@ -123,14 +123,14 @@
     "region": "Peraturan",
     "regionHelp": {
       "faa": "Peraturan AS: kedudukan langsung anda diperlukan.",
-      "eu": "Peraturan EU: nombor operator EU dengan semakannya, titik berlepas atau lokasi tetap dibenarkan.",
-      "other": "Negara lain: ID dihantar seperti yang ditaip."
+      "eu": "Peraturan EU dan UK: nombor operator dengan semakannya, titik berlepas atau lokasi tetap dibenarkan.",
+      "other": "Negara lain: ID dihantar seperti yang ditaip. Nombor operator EU atau UK tidak sekali-kali menghantar 3 aksara rahsianya."
     },
     "operatorId": "ID operator",
     "operatorIdHelp": {
       "faa": "Pilihan di AS (nombor pendaftaran FAA).",
-      "eu": "Nombor operator EU penuh anda dengan 3 aksara rahsia selepas sempang. Hanya 16 aksara pertama disiarkan.",
-      "other": "Nombor pendaftaran operator anda, sehingga 20 aksara."
+      "eu": "Nombor operator EU atau UK penuh anda dengan 3 aksara rahsia di hujungnya. Hanya 16 aksara pertama disiarkan.",
+      "other": "Nombor pendaftaran operator anda, sehingga 20 aksara. Bagi nombor EU atau UK, hanya 16 aksara pertama disiarkan."
     },
     "euBroadcast": "Sah. Disiarkan sebagai {{id}}.",
     "selfId": "Penerangan",

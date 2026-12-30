@@ -12,7 +12,7 @@
   },
   "empty": {
     "title": "Revise um log de voo",
-    "body": "Abra um log DataFlash (.bin) do ArduPilot ou um ULog (.ulg) do PX4, ou arraste um para a janela. Trace qualquer valor, leia o relatório automático, exporte a trajetória para KML ou GPX e geomarque suas fotos.",
+    "body": "Abra um log DataFlash (.bin) do ArduPilot, um ULog (.ulg) do PX4 ou um log de telemetria (.tlog) gravado pelo MavCraft, ou arraste um para a janela. Trace qualquer valor, leia o relatório automático, exporte a trajetória para KML ou GPX e geomarque suas fotos.",
     "recent": "Logs recentes"
   },
   "graph": {
@@ -123,7 +123,7 @@
     "31": "Failsafe de navegação estimada"
   },
   "errors": {
-    "unknown_format": "Este não é um log DataFlash (.bin) nem ULog (.ulg).",
+    "unknown_format": "Este não é um log DataFlash (.bin), ULog (.ulg) nem de telemetria (.tlog).",
     "empty": "O log não tem mensagens legíveis.",
     "io": "Não foi possível ler o log.",
     "none": "Abra um log primeiro.",

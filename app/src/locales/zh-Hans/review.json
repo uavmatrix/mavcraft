@@ -12,7 +12,7 @@
   },
   "empty": {
     "title": "回顾飞行日志",
-    "body": "打开 ArduPilot 的 DataFlash 日志 (.bin) 或 PX4 的 ULog 日志 (.ulg),也可以直接拖到窗口中。可以绘制任意数值的图表、查看自动生成的报告、将航迹导出为 KML 或 GPX,并为照片添加地理标记。",
+    "body": "打开 ArduPilot 的 DataFlash 日志 (.bin)、PX4 的 ULog 日志 (.ulg) 或 MavCraft 记录的遥测日志 (.tlog),也可以直接拖到窗口中。可以绘制任意数值的图表、查看自动生成的报告、将航迹导出为 KML 或 GPX,并为照片添加地理标记。",
     "recent": "最近的日志"
   },
   "graph": {
@@ -123,7 +123,7 @@
     "31": "航位推算失控保护"
   },
   "errors": {
-    "unknown_format": "这不是 DataFlash (.bin) 或 ULog (.ulg) 日志。",
+    "unknown_format": "这不是 DataFlash (.bin)、ULog (.ulg) 或遥测 (.tlog) 日志。",
     "empty": "日志中没有可读取的消息。",
     "io": "无法读取日志。",
     "none": "请先打开一个日志。",

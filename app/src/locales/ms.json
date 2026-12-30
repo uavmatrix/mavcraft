@@ -1190,7 +1190,7 @@
     "grad": "Cerun",
     "az": "Az",
     "eta": "ETA",
-    "dragRow": "Seret untuk susun semula",
+    "dragRow": "Seret untuk susun semula (atau pilih dan guna anak panah)",
     "dragging_other": "Mengalihkan {{count}} item",
     "dragHomeFirst": "Rumah sentiasa kekal di hadapan",
     "noPosition": "Tiada kedudukan",
@@ -2650,7 +2650,7 @@
       "menu": "Menu video"
     },
     "toggleHud": "Tukar HUD",
-    "urlHelp": "URL rtsp, udp atau http (MJPEG)",
+    "urlHelp": "URL rtsp, udp (RTP atau MPEG-TS, multicast juga) atau http (MJPEG)",
     "waiting": "Menunggu video…",
     "codecUnsupported": "Komputer ini tidak dapat menyahkod video {{codec}}",
     "waitingKey": "Menunggu bingkai kunci…",
@@ -3003,7 +3003,7 @@
     "armed": "Tidak semasa kenderaan diarmkan. Nyahdiarmkannya dahulu.",
     "view_only": "Lihat sahaja: peranti ini tidak menukar kenderaan. Tanya juruterbang.",
     "drone_view_only": "Lihat sahaja: pemilik dron membenarkan komputer ini menonton, bukan mengawal. Pemilik boleh memberi akses penuh dalam UAVcast di Stesen Kawalan Darat › Pautan terus.",
-    "not_armed": "ARM kenderaan dahulu (Luncur untuk ARM), kemudian berlepas.",
+    "not_armed": "Belum di-arm, jadi tiada apa-apa dihantar. Gunakan Bersenjata dan berlepas untuk melakukan kedua-duanya dalam satu luncuran.",
     "waiting_for_position": "Tidak bersenjata: kenderaan belum mempunyai kedudukan GPS, jadi ia akan menolak misi. Tunggu sehingga anggaran kedudukannya menggunakan GPS (simulator memerlukan kira-kira 40 s selepas bermula).",
     "no_mission": "Tidak bersenjata: kenderaan tidak memegang misi. Tulis pelan kepadanya dalam Plan dahulu.",
     "hint": {
@@ -3512,7 +3512,7 @@
     "inspector": {
       "total_one": "{{count}} mesej · {{hz}} msg/s",
       "total_other": "{{count}} mesej · {{hz}} msg/s",
-      "filter": "Tapis mesej",
+      "filter": "Tapis mesej atau penghantar",
       "resume": "Sambung",
       "pause": "Jeda",
       "message": "Mesej",
@@ -3819,7 +3819,7 @@
   "logs": {
     "recording": "Merakam",
     "telemetryLog": "Log telemetri",
-    "telemetryLogHelp": "Setiap mesej pada pautan pergi ke fail .tlog, bermula dari mesej pertama selepas menyambung. Mission Planner dan QGroundControl boleh membukanya.",
+    "telemetryLogHelp": "Setiap mesej pada pautan pergi ke fail .tlog, bermula dari mesej pertama selepas menyambung. \"Hanya bila di-arm\" memadam sesi yang kenderaannya tidak pernah di-arm. Semakan log, Mission Planner dan QGroundControl boleh membukanya.",
     "waiting": "Mula apabila kenderaan menghantar data",
     "off": "Tidak mengelog",
     "folder": "Folder",
@@ -4234,7 +4234,7 @@
     "lossModeHelp": "Kawalan sentiasa kembali kepada pemancar RC. Secara pilihan, tukar mod juga.",
     "lossRelease": "Hanya pulangkan kawalan",
     "focus": "Tanpa fokus aplikasi",
-    "focusHelpRow": "Windows tidak dapat membaca alat kawalan apabila aplikasi lain berfokus. Pilih apa yang dihantar sehingga anda klik kembali.",
+    "focusHelpRow": "Kebanyakan alat kawalan terus berfungsi apabila aplikasi lain berfokus. Beberapa pada Windows hanya boleh dibaca semasa aplikasi ini berfokus; pilih apa yang dihantar untuk alat itu sehingga anda klik kembali.",
     "focusPolicy": {
       "neutral": "Pusatkan kayu",
       "hold": "Tahan",
@@ -4361,7 +4361,7 @@
     "active": "Aktif",
     "activeHelp": "Kenderaan aktif memacu HUD, Persediaan, Parameter dan laci Kenderaan",
     "switching": "menukar…",
-    "rowHelp": "Klik untuk pilih dan ikut pada peta (klik lagi untuk tunjuk seluruh armada) · Shift/Ctrl-klik untuk tambah · Klik dua kali untuk jadikan aktif · Klik kanan untuk lagi",
+    "rowHelp": "Klik untuk memilihnya: ia menjadi aktif (HUD dan panel mengikutinya, kecuali HUD dikunci) dan peta mengikutinya; klik lagi untuk tunjuk seluruh armada · Shift/Ctrl-klik untuk tambah · Klik kanan untuk lagi",
     "pinnedHelp": "HUD dikunci pada kenderaan ini: memilih yang lain tidak mengalihkannya",
     "armedShort": "ARMED",
     "disarmedShort": "Dinyahdiarmkan",

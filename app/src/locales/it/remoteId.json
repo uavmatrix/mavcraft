@@ -123,14 +123,14 @@
     "region": "Regole",
     "regionHelp": {
       "faa": "Regole USA: è richiesta la tua posizione in tempo reale.",
-      "eu": "Regole UE: numero di operatore UE con la sua verifica; ammessa la posizione di decollo o fissa.",
-      "other": "Altri paesi: gli ID vengono inviati come digitati."
+      "eu": "Regole UE e del Regno Unito: numero di operatore con la sua verifica; ammessa la posizione di decollo o fissa.",
+      "other": "Altri paesi: gli ID vengono inviati come digitati. Un numero di operatore UE o del Regno Unito non invia mai i suoi 3 caratteri segreti."
     },
     "operatorId": "ID operatore",
     "operatorIdHelp": {
       "faa": "Facoltativo negli USA (numero di registrazione FAA).",
-      "eu": "Il tuo numero di operatore UE completo con i 3 caratteri segreti dopo il trattino. Vengono trasmessi solo i primi 16 caratteri.",
-      "other": "Il tuo numero di registrazione dell'operatore, fino a 20 caratteri."
+      "eu": "Il tuo numero di operatore UE o del Regno Unito completo con i 3 caratteri segreti alla fine. Vengono trasmessi solo i primi 16 caratteri.",
+      "other": "Il tuo numero di registrazione dell'operatore, fino a 20 caratteri. Per un numero UE o del Regno Unito vengono trasmessi solo i primi 16 caratteri."
     },
     "euBroadcast": "Valido. Trasmesso come {{id}}.",
     "selfId": "Descrizione",

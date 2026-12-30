@@ -1188,7 +1188,7 @@
     "grad": "坡度",
     "az": "方位",
     "eta": "预计时间",
-    "dragRow": "拖动以重新排序",
+    "dragRow": "拖动以重新排序（或选中后使用箭头）",
     "dragging_other": "正在移动 {{count}} 项",
     "dragHomeFirst": "起飞点始终排在第一位",
     "noPosition": "无位置",
@@ -2648,7 +2648,7 @@
       "menu": "视频菜单"
     },
     "toggleHud": "切换 HUD",
-    "urlHelp": "rtsp、udp 或 http(MJPEG)地址",
+    "urlHelp": "rtsp、udp（RTP 或 MPEG-TS，也支持组播）或 http（MJPEG）地址",
     "waiting": "等待视频…",
     "codecUnsupported": "此计算机无法解码 {{codec}} 视频",
     "waitingKey": "等待关键帧…",
@@ -3001,7 +3001,7 @@
     "armed": "飞行器已解锁时不可执行。请先上锁。",
     "view_only": "仅查看：此设备不会更改飞行器。请询问飞手。",
     "drone_view_only": "仅查看：无人机所有者只允许这台电脑观看，不能控制。所有者可以在 UAVcast 的 地面站 › 直连 中授予完全访问权限。",
-    "not_armed": "请先解锁飞行器（滑动解锁），然后起飞。",
+    "not_armed": "尚未解锁，因此没有发送任何指令。使用“解锁并起飞”可一次滑动完成两步。",
     "waiting_for_position": "未解锁：飞行器尚无 GPS 位置，因此会拒绝任务。请等待其位置估计使用 GPS（模拟器启动后约需 40 秒）。",
     "no_mission": "未解锁：飞行器上没有任务。请先在 规划 中将任务写入飞行器。",
     "hint": {
@@ -3510,7 +3510,7 @@
     "inspector": {
       "total_one": "{{count}} 条消息 · {{hz}} 条/s",
       "total_other": "{{count}} 条消息 · {{hz}} 条/s",
-      "filter": "筛选消息",
+      "filter": "筛选消息或发送方",
       "resume": "继续",
       "pause": "暂停",
       "message": "消息",
@@ -3817,7 +3817,7 @@
   "logs": {
     "recording": "录制中",
     "telemetryLog": "遥测日志",
-    "telemetryLogHelp": "链路上的每条消息都会从连接后的第一条开始写入 .tlog 文件。Mission Planner 和 QGroundControl 均可打开。",
+    "telemetryLogHelp": "链路上的每条消息都会从连接后的第一条开始写入 .tlog 文件。“仅在解锁时”会删除飞行器从未解锁的会话。日志分析、Mission Planner 和 QGroundControl 均可打开。",
     "waiting": "飞行器发送数据后开始",
     "off": "未记录",
     "folder": "文件夹",
@@ -3949,7 +3949,7 @@
   "updates": {
     "title": "更新",
     "auto": "检查更新",
-    "autoHelp": "在后台静默检查。除非您选择,否则不会下载或安装任何内容。",
+    "autoHelp": "应用启动时以及每隔几小时检查一次。除非您选择，否则不会下载或安装任何内容。",
     "channel": "通道",
     "channels": {
       "stable": "稳定版",
@@ -4231,7 +4231,7 @@
     "lossModeHelp": "控制权始终交还给遥控器。也可以同时切换模式。",
     "lossRelease": "仅交还控制权",
     "focus": "应用失去焦点时",
-    "focusHelpRow": "当其他应用获得焦点时,Windows 无法读取摇杆。请选择在您重新点击本窗口之前发送的内容。",
+    "focusHelpRow": "大多数摇杆在其他应用获得焦点时仍可使用。Windows 上有少数摇杆只有在本应用获得焦点时才能读取；请选择在您重新点击本窗口之前为这些摇杆发送的内容。",
     "focusPolicy": {
       "neutral": "摇杆回中",
       "hold": "保持",
@@ -4358,7 +4358,7 @@
     "active": "当前",
     "activeHelp": "当前飞行器驱动 HUD、设置、参数和飞行器抽屉",
     "switching": "切换中…",
-    "rowHelp": "点击以选中并在地图上跟随(再次点击可显示整个机队) · Shift/Ctrl 点击可添加 · 双击设为当前 · 右键查看更多",
+    "rowHelp": "点击以选中：它会成为当前飞行器（HUD 和侧边面板随之切换，除非 HUD 已固定），地图也会跟随它；再次点击可显示整个机队 · Shift/Ctrl 点击可添加 · 右键查看更多",
     "pinnedHelp": "HUD 已固定在此飞行器：选择其他飞行器不会移动它",
     "armedShort": "已解锁",
     "disarmedShort": "已上锁",
