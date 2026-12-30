@@ -3,7 +3,7 @@
 //! every view works on replayed data.
 
 use std::collections::HashMap;
-use std::net::{ToSocketAddrs, UdpSocket};
+use std::net::UdpSocket;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -105,12 +105,10 @@ impl Gcs {
         let sock = match target.map(str::trim).filter(|t| !t.is_empty()) {
             None => None,
             Some(t) => {
-                let addr = t
-                    .to_socket_addrs()
-                    .map_err(|_| Error::BadAddress(t.to_string()))?
-                    .next()
-                    .ok_or_else(|| Error::BadAddress(t.to_string()))?;
-                let sock = UdpSocket::bind("0.0.0.0:0").map_err(crate::view_only::io_err)?;
+                let addr =
+                    crate::link::udp_target(t).map_err(|_| Error::BadAddress(t.to_string()))?;
+                let sock = UdpSocket::bind(crate::link::any_port_for(&addr))
+                    .map_err(crate::view_only::io_err)?;
                 sock.connect(addr).map_err(crate::view_only::io_err)?;
                 Some(sock)
             }

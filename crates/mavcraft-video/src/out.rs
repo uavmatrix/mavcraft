@@ -370,10 +370,12 @@ impl Output {
         let io = |what: &str, e: std::io::Error| VideoError::Source(format!("{what}: {e}"));
         let udp = match opts.udp.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
             Some(target) => {
+                // Players listen on IPv4 (`udp://@:5600`), while `localhost`
+                // is `::1` first on most computers.
                 let to = tokio::net::lookup_host(target)
                     .await
                     .map_err(|e| io(target, e))?
-                    .next()
+                    .min_by_key(SocketAddr::is_ipv6)
                     .ok_or_else(|| VideoError::Source(format!("{target}: no address")))?;
                 let bind: SocketAddr = if to.is_ipv6() {
                     "[::]:0".parse().unwrap()
