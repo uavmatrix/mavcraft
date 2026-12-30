@@ -1063,6 +1063,13 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const tel = live.t;
     if (tel?.has_position) mapRef.current?.panTo([tel.lat, tel.lon]);
   };
+  // The map provider needs a key: on the 3D map too, where it stands with that map's own notices.
+  const notice = problem ? (
+    <button className="btn shadow-lg" onClick={() => useApp.getState().set({ drawer: "map" })}>
+      <KeyRound size={13} className="text-warn" />
+      {t(problem)}
+    </button>
+  ) : null;
   return (
     <div className={`absolute inset-0 ${in3d ? "mvx-3d-on" : ""}`}>
       {/* The map runs on under the right-edge rail, so the tabs float over it instead of a dark strip. */}
@@ -1071,17 +1078,12 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       <div ref={el} className={`fly-map absolute start-0 top-0 bottom-0 ${windowed ? "end-0" : "-end-(--rail-w)"}`} style={{ visibility: in3d ? "hidden" : undefined }} />
       {in3d && (
         <Suspense fallback={<div className="absolute inset-0 z-[450] grid place-items-center bg-bg text-sm text-muted">{t("map3d.loading")}</div>}>
-          <Map3D editable={editable} windowed={windowed} />
+          <Map3D editable={editable} windowed={windowed} notice={notice} />
         </Suspense>
       )}
       {editable && <CursorInfo mapRef={mapRef} />}
-      {problem && (
-        <button className={`btn absolute left-1/2 -translate-x-1/2 top-3 z-500 shadow-lg ${editable ? "mt-24" : ""}`} onClick={() => useApp.getState().set({ drawer: "map" })}>
-          <KeyRound size={13} className="text-warn" />
-          {t(problem)}
-        </button>
-      )}
-      {!problem && tilesFailing && !in3d && <TilesFailing className={`top-3 z-500 ${editable ? "mt-24" : ""}`} />}
+      {/* In its own window the top right corner has the 2D/3D chip and + Gadget: a narrow one has no room beside them. */}
+      {!in3d && (notice || tilesFailing) && <div className={`absolute left-1/2 -translate-x-1/2 top-3 z-500 ${editable ? "mt-24" : windowed ? "mt-9" : ""}`}>{notice ?? <TilesFailing />}</div>}
       {draft && <OfflineAreaPanel zoom={zoom} viewBounds={() => mapRef.current?.getBounds() ?? null} />}
       <div ref={readout} style={{ display: "none" }} className="absolute end-[calc(var(--plan-tools-end,0px)+46px)] bottom-[28px] z-500 h-[30px] px-2 rounded-md bg-panel/90 border border-line flex items-center gap-2 text-[11px] num pointer-events-none">
         <span className="text-muted" />

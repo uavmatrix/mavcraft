@@ -6,7 +6,7 @@
 import { blockAt, deliveryBlocks, moveDelivery } from "../../lib/delivery";
 import { editDeliveryAt, editedBlockStart, useDelivery } from "../../lib/deliveryState";
 import "@cesium/engine/Source/Widget/CesiumWidget.css";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, KeyRound, Minus, Plus } from "lucide-react";
 import { Scene3D, type Picked, type SourceProblem } from "./scene";
@@ -88,7 +88,8 @@ function onScreen(scene: Scene3D, q: { lat: number; lon: number }, px: { x: numb
   return !!p && Math.hypot(p.x - px.x, p.y - px.y) <= DRAW_SNAP;
 }
 
-export default function Map3D({ editable, windowed = false }: { editable: boolean; windowed?: boolean }) {
+/** `notice`: what the map says in 2D and 3D alike (its provider needs a key), over this one's own. */
+export default function Map3D({ editable, windowed = false, notice }: { editable: boolean; windowed?: boolean; notice?: ReactNode }) {
   const { t } = useTranslation();
   const el = useRef<HTMLDivElement>(null);
   const credits = useRef<HTMLDivElement>(null);
@@ -549,19 +550,22 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
     <div className="absolute inset-0 z-[450]">
       {/* Like the 2D map, the scene runs on under the right-edge rail, so no strip is left uncovered. The controls stay clear of the rail. */}
       <div ref={el} className={`mvx-3d absolute start-0 top-0 bottom-0 bg-[#1c2420] ${windowed ? "end-0" : "-end-(--rail-w)"}`} />
-      {problem && (
-        <button className={`btn absolute left-1/2 -translate-x-1/2 top-2.5 z-10 shadow-lg text-xs ${under}`} onClick={openDrawer}>
-          <KeyRound size={13} className="text-warn" />
-          {t(`map3d.problem.${problem.what}${problem.why === "key" ? "Key" : "Failed"}`)}
-        </button>
-      )}
-      {googleNear && (
-        <button className={`btn absolute left-1/2 -translate-x-1/2 ${problem ? "top-11" : "top-2.5"} z-10 shadow-lg text-xs ${under}`} onClick={openDrawer}>
-          <AlertTriangle size={13} className="text-warn" />
-          {t("map3d.usageWarn", { used: usage.google, limit: prefs.googleMonthlyLimit })}
-        </button>
-      )}
-      {tilesFailing && <TilesFailing className={`z-10 ${under} ${problem && googleNear ? "top-[76px]" : problem || googleNear ? "top-11" : "top-2.5"}`} />}
+      <div className={`absolute left-1/2 -translate-x-1/2 top-2.5 z-10 flex flex-col items-center gap-1.5 ${under}`}>
+        {notice}
+        {problem && (
+          <button className="btn shadow-lg text-xs" onClick={openDrawer}>
+            <KeyRound size={13} className="text-warn" />
+            {t(`map3d.problem.${problem.what}${problem.why === "key" ? "Key" : "Failed"}`)}
+          </button>
+        )}
+        {googleNear && (
+          <button className="btn shadow-lg text-xs" onClick={openDrawer}>
+            <AlertTriangle size={13} className="text-warn" />
+            {t("map3d.usageWarn", { used: usage.google, limit: prefs.googleMonthlyLimit })}
+          </button>
+        )}
+        {tilesFailing && <TilesFailing />}
+      </div>
       {/* Compass, zoom and tilt, right side under the top buttons (the 2D/3D chip folds into the top bar on Fly). */}
       <div ref={buttons} className={`absolute end-[calc(var(--plan-tools-end,0px)+0.625rem)] ${editable ? "top-[88px]" : "top-[46px]"} z-10 flex flex-col items-center gap-1.5`}>
         <button
