@@ -1431,7 +1431,7 @@ fn download_retry(
     urls: &[String],
 ) -> Result<Vec<u8>, mavcraft_firmware::Error> {
     let mut last = None;
-    for u in urls {
+    'urls: for u in urls {
         for attempt in 1..=3u64 {
             match manifest::download(u, &|done, total| {
                 emit(app, ToolsEvent::FwDownload { done, total })
@@ -1446,12 +1446,14 @@ fn download_retry(
                         return Err(mavcraft_firmware::Error::Cancelled);
                     }
                     if missing {
-                        break;
+                        continue 'urls;
                     }
                     std::thread::sleep(Duration::from_secs(attempt));
                 }
             }
         }
+        // It may well exist: never settle for the next, less exact file.
+        break;
     }
     Err(last.unwrap_or(mavcraft_firmware::Error::Download(
         "nothing to download".into(),

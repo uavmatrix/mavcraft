@@ -422,11 +422,15 @@ pub const ARDUPILOT_BOOTLOADERS: &str = "https://firmware.ardupilot.org/Tools/Bo
 /// ("MatekH743-bdshot", "CubeOrange-heli") share their board's bootloader
 /// when they have none of their own.
 pub fn bootloader_urls(platform: &str) -> Vec<String> {
-    let mut v = vec![format!("{ARDUPILOT_BOOTLOADERS}{platform}_bl.bin")];
-    if let Some((base, _)) = platform.split_once('-') {
-        v.push(format!("{ARDUPILOT_BOOTLOADERS}{base}_bl.bin"));
+    // One suffix off at a time: revo-mini-i2c-bdshot boots with revo-mini's.
+    let mut names = vec![platform];
+    while let Some((base, _)) = names[names.len() - 1].rsplit_once('-') {
+        names.push(base);
     }
-    v
+    names
+        .iter()
+        .map(|n| format!("{ARDUPILOT_BOOTLOADERS}{n}_bl.bin"))
+        .collect()
 }
 
 /// PX4's current releases.
@@ -540,6 +544,9 @@ mod tests {
             ]
         );
         assert_eq!(bootloader_urls("KakuteF7").len(), 1);
+        // ArduPilot has a bootloader for revo-mini, none for its variants.
+        assert!(bootloader_urls("revo-mini-i2c-bdshot")
+            .contains(&format!("{ARDUPILOT_BOOTLOADERS}revo-mini_bl.bin")));
     }
 
     #[test]
