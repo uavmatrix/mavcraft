@@ -39,6 +39,12 @@ describe("askFor", () => {
     expect(askForSatellite({ kind: "satelliteLink" }, true)?.satellite).toBeUndefined();
   });
 
+  it("asks before an armed vehicle stops hearing our heartbeat", () => {
+    expect(askFor({ kind: "ownHeartbeat" }, false)).toBeNull();
+    expect(askFor({ kind: "ownHeartbeat" }, true)).toEqual({ key: "ownHeartbeatArmed", danger: true });
+    expect(askForSatellite({ kind: "ownHeartbeat" }, true)?.satellite).toBeUndefined();
+  });
+
   it("asks before writing a parameter file to an armed vehicle", () => {
     expect(askFor({ kind: "params", count: 5 }, false)).toBeNull();
     expect(askFor({ kind: "params", count: 5 }, true)).toMatchObject({ key: "paramsArmed", danger: true });

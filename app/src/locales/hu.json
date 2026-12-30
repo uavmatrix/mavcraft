@@ -5210,6 +5210,11 @@
       "body": "A jármű élesítve van. Műholdas kapcsolaton csak parancsok mennek ki, heartbeat nem, ami kiválthatja a GCS failsafe-jét (visszatérés vagy leszállás).",
       "ok": "Megjelölés műholdasként"
     },
+    "ownHeartbeatArmed": {
+      "title": "Leállítja a heartbeatet egy élesített jármű felé?",
+      "body": "A jármű élesítve van. Ezzel a módosítással már nem kapja meg ennek a földi állomásnak a heartbeatjét, ami kiválthatja a GCS failsafe-jét (visszatérés vagy leszállás).",
+      "ok": "Módosítás mindenképp"
+    },
     "safetyOff": {
       "title": "Kikapcsolja a biztonsági kapcsolót?",
       "body": "A kimenetek élesek lesznek: a motorok és szervók mozoghatnak, ha a jármű élesítve van.",

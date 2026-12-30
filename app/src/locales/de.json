@@ -5211,6 +5211,11 @@
       "body": "Das Fahrzeug ist scharf. Über eine Satellitenverbindung werden nur Befehle gesendet, kein Heartbeat, was den GCS-Failsafe (Rückkehr oder Landung) auslösen kann.",
       "ok": "Als Satellitenverbindung markieren"
     },
+    "ownHeartbeatArmed": {
+      "title": "Heartbeat an ein scharfes Fahrzeug stoppen?",
+      "body": "Das Fahrzeug ist scharf. Mit dieser Änderung empfängt es den Heartbeat dieser Bodenstation nicht mehr, was seinen GCS-Failsafe (Rückkehr oder Landung) auslösen kann.",
+      "ok": "Trotzdem ändern"
+    },
     "safetyOff": {
       "title": "Sicherheitsschalter ausschalten?",
       "body": "Die Ausgänge werden scharf: Motoren und Servos können sich bewegen, wenn das Fahrzeug scharf ist.",

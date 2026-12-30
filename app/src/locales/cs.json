@@ -5319,6 +5319,11 @@
       "body": "Vozidlo je zbrojené. Po satelitním spoji se posílají jen příkazy, žádný heartbeat, což může spustit jeho GCS failsafe (návrat nebo přistání).",
       "ok": "Označit jako satelitní"
     },
+    "ownHeartbeatArmed": {
+      "title": "Zastavit heartbeat pro zbrojené vozidlo?",
+      "body": "Vozidlo je zbrojené. Po této změně už neuslyší heartbeat této pozemní stanice, což může spustit jeho GCS failsafe (návrat nebo přistání).",
+      "ok": "Přesto změnit"
+    },
     "safetyOff": {
       "title": "Vypnout bezpečnostní spínač?",
       "body": "Výstupy se aktivují: motory a serva se mohou pohnout, když je vozidlo zbrojené.",

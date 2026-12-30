@@ -5265,6 +5265,11 @@
       "body": "Vozilo je armovano. Preko satelitske veze šalju se samo komande, bez heartbeata, što može da aktivira njegov GCS failsafe (povratak ili sletanje).",
       "ok": "Označi kao satelitsku"
     },
+    "ownHeartbeatArmed": {
+      "title": "Zaustaviti heartbeat ka armovanom vozilu?",
+      "body": "Vozilo je armovano. Posle ove promene više ne prima heartbeat ove zemaljske stanice, što može da aktivira njegov GCS failsafe (povratak ili sletanje).",
+      "ok": "Ipak promeni"
+    },
     "safetyOff": {
       "title": "Isključiti bezbednosni prekidač?",
       "body": "Izlazi se aktiviraju: motori i servoi mogu da se pomere kad je vozilo armovano.",

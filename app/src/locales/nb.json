@@ -5210,6 +5210,11 @@
       "body": "Fartøyet er armert. Over en satellittlink sendes bare kommandoer, ingen heartbeat, og det kan utløse GCS-failsafen (retur eller landing).",
       "ok": "Merk som satellittlink"
     },
+    "ownHeartbeatArmed": {
+      "title": "Stoppe heartbeat til et armert fartøy?",
+      "body": "Fartøyet er armert. Med denne endringen hører det ikke lenger heartbeat fra denne bakkestasjonen, og det kan utløse GCS-failsafen (retur eller landing).",
+      "ok": "Endre likevel"
+    },
     "safetyOff": {
       "title": "Slå av sikkerhetsbryteren?",
       "body": "Utgangene blir aktive: motorer og servoer kan bevege seg når fartøyet er armert.",

@@ -5321,6 +5321,11 @@
       "body": "Pojazd jest uzbrojony. Przez łącze satelitarne wysyłane są tylko polecenia, bez heartbeatu, co może uruchomić jego failsafe GCS (powrót lub lądowanie).",
       "ok": "Oznacz jako satelitarne"
     },
+    "ownHeartbeatArmed": {
+      "title": "Zatrzymać heartbeat do uzbrojonego pojazdu?",
+      "body": "Pojazd jest uzbrojony. Po tej zmianie nie odbiera już heartbeatu tej stacji naziemnej, co może uruchomić jego failsafe GCS (powrót lub lądowanie).",
+      "ok": "Zmień mimo to"
+    },
     "safetyOff": {
       "title": "Wyłączyć przełącznik bezpieczeństwa?",
       "body": "Wyjścia będą aktywne: silniki i serwa mogą się poruszyć, gdy pojazd jest uzbrojony.",

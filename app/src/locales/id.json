@@ -5186,6 +5186,11 @@
       "body": "Kendaraan sedang armed. Pada link satelit hanya perintah yang dikirim, tanpa heartbeat, yang bisa memicu failsafe GCS-nya (kembali atau mendarat).",
       "ok": "Tandai sebagai link satelit"
     },
+    "ownHeartbeatArmed": {
+      "title": "Hentikan heartbeat ke kendaraan yang armed?",
+      "body": "Kendaraan sedang armed. Dengan perubahan ini, kendaraan tidak lagi menerima heartbeat stasiun darat ini, yang bisa memicu failsafe GCS-nya (kembali atau mendarat).",
+      "ok": "Tetap ubah"
+    },
     "safetyOff": {
       "title": "Matikan saklar keamanan?",
       "body": "Output menjadi aktif: motor dan servo bisa bergerak saat kendaraan armed.",

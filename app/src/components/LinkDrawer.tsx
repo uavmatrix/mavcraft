@@ -11,8 +11,8 @@ import { definePrefs } from "../lib/prefs";
 import { autoDetect } from "../lib/actions";
 import { connectAnother, connectTo } from "../lib/connectTo";
 import { removeConnection } from "../lib/removeConnection";
-import { guardLinkChange } from "../lib/safety";
-import { applyGroundStationOrSay } from "../lib/groundStation";
+import { guarded, guardLinkChange } from "../lib/safety";
+import { applyGroundStationOrSay, stopsHeartbeat } from "../lib/groundStation";
 import { useApp, type Settings as AppSettings } from "../lib/store";
 import { startDemoMode, startSim } from "../lib/demo";
 import { closeAddDrone, refreshLinks, useFleet } from "../lib/fleet";
@@ -484,22 +484,30 @@ function GroundStationSection() {
   const flying = useFleet((f) => f.vehicles.some((v) => v.armed));
   const armed = flying || !!s.t?.armed;
   const apply = () => void applyGroundStationOrSay();
-  const set = (p: Partial<AppSettings>) => {
-    s.setSettings(p);
-    apply();
-  };
-  const commitSysid = () => {
+  // Asks first when an armed vehicle would stop hearing our heartbeat. False when cancelled.
+  const set = (p: Partial<AppSettings>) =>
+    guarded({ kind: "ownHeartbeat" }, armed && stopsHeartbeat(s.settings, { ...s.settings, ...p }), () => {
+      s.setSettings(p);
+      apply();
+    });
+  // The question takes the focus from the box, which commits it again.
+  const asking = useRef(false);
+  const commitSysid = async () => {
+    if (asking.current) return;
     // An emptied or invalid box keeps the current ID: Number("") is 0, which
     // used to become 1, the ID most autopilots use themselves.
     const n = sysidDraft.trim() === "" ? NaN : Math.round(Number(sysidDraft));
     const v = Number.isFinite(n) ? Math.min(255, Math.max(1, n)) : s.settings.gcsSysid;
     setSysidDraft(String(v));
-    if (v !== s.settings.gcsSysid) set({ gcsSysid: v });
+    if (v === s.settings.gcsSysid) return;
+    asking.current = true;
+    if (!(await set({ gcsSysid: v }))) setSysidDraft(String(s.settings.gcsSysid));
+    asking.current = false;
   };
   const commitHost = () => {
     const v = hostDraft.trim();
     setHostDraft(v);
-    if (v && v !== s.settings.mavForwardHost) set({ mavForwardHost: v });
+    if (v && v !== s.settings.mavForwardHost) void set({ mavForwardHost: v });
   };
   return (
     <>
@@ -512,26 +520,26 @@ function GroundStationSection() {
           max={255}
           value={sysidDraft}
           onChange={(e) => setSysidDraft(e.target.value)}
-          onBlur={commitSysid}
-          onKeyDown={(e) => e.key === "Enter" && commitSysid()}
+          onBlur={() => void commitSysid()}
+          onKeyDown={(e) => e.key === "Enter" && void commitSysid()}
         />
       </Row>
       <Row label={t("groundStation.heartbeat")} help={t("groundStation.heartbeatHelp")}>
         <div className="seg">
-          <button data-on={s.settings.gcsHeartbeat} onClick={() => set({ gcsHeartbeat: true })}>
+          <button data-on={s.settings.gcsHeartbeat} onClick={() => void set({ gcsHeartbeat: true })}>
             {t("common.on")}
           </button>
-          <button data-on={!s.settings.gcsHeartbeat} onClick={() => set({ gcsHeartbeat: false })}>
+          <button data-on={!s.settings.gcsHeartbeat} onClick={() => void set({ gcsHeartbeat: false })}>
             {t("common.off")}
           </button>
         </div>
       </Row>
       <Row label={t("groundStation.viewOnly")} help={t("groundStation.viewOnlyHelp")}>
         <div className="seg" data-view-only-setting>
-          <button data-on={s.settings.viewOnly} onClick={() => set({ viewOnly: true })}>
+          <button data-on={s.settings.viewOnly} onClick={() => void set({ viewOnly: true })}>
             {t("common.on")}
           </button>
-          <button data-on={!s.settings.viewOnly} onClick={() => set({ viewOnly: false })}>
+          <button data-on={!s.settings.viewOnly} onClick={() => void set({ viewOnly: false })}>
             {t("common.off")}
           </button>
         </div>
@@ -542,10 +550,10 @@ function GroundStationSection() {
       <SectionTitle doc="forwarding">{t("groundStation.forwarding")}</SectionTitle>
       <Row label={t("groundStation.forwardEnable")} help={t("groundStation.forwardHelp")}>
         <div className="seg">
-          <button data-on={s.settings.mavForward} onClick={() => set({ mavForward: true })}>
+          <button data-on={s.settings.mavForward} onClick={() => void set({ mavForward: true })}>
             {t("common.on")}
           </button>
-          <button data-on={!s.settings.mavForward} onClick={() => set({ mavForward: false })}>
+          <button data-on={!s.settings.mavForward} onClick={() => void set({ mavForward: false })}>
             {t("common.off")}
           </button>
         </div>

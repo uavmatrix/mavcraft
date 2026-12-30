@@ -5211,6 +5211,11 @@
       "body": "Het voertuig is gescherpt. Over een satellietlink gaan alleen commando's, geen heartbeat, wat zijn GCS-failsafe kan activeren (terugkeren of landen).",
       "ok": "Als satellietlink markeren"
     },
+    "ownHeartbeatArmed": {
+      "title": "Heartbeat naar een gescherpt voertuig stoppen?",
+      "body": "Het voertuig is gescherpt. Met deze wijziging ontvangt het de heartbeat van dit grondstation niet meer, wat zijn GCS-failsafe kan activeren (terugkeren of landen).",
+      "ok": "Toch wijzigen"
+    },
     "safetyOff": {
       "title": "Veiligheidsschakelaar uitzetten?",
       "body": "De uitgangen worden actief: motoren en servo's kunnen bewegen wanneer het voertuig gescherpt is.",

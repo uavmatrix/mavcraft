@@ -5186,6 +5186,11 @@
       "body": "Kenderaan diarmkan. Pada pautan satelit hanya arahan dihantar, tanpa heartbeat, yang boleh mencetuskan failsafe GCS-nya (pulang atau mendarat).",
       "ok": "Tandakan sebagai pautan satelit"
     },
+    "ownHeartbeatArmed": {
+      "title": "Hentikan heartbeat ke kenderaan yang diarmkan?",
+      "body": "Kenderaan diarmkan. Dengan perubahan ini, ia tidak lagi menerima heartbeat stesen darat ini, yang boleh mencetuskan failsafe GCS-nya (pulang atau mendarat).",
+      "ok": "Tukar juga"
+    },
     "safetyOff": {
       "title": "Matikan suis keselamatan?",
       "body": "Output menjadi aktif: motor dan servo boleh bergerak apabila kenderaan diarmkan.",

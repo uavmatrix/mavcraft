@@ -41,6 +41,8 @@ export type Action =
   | { kind: "switchLink" }
   /** Marking a link as high latency (satellite): the heartbeat no longer goes out on it. */
   | { kind: "satelliteLink" }
+  /** Our heartbeat stops, or comes from another system ID (Connections > Ground Station). */
+  | { kind: "ownHeartbeat" }
   | { kind: "safetyOff" }
   | { kind: "rtl" }
   | { kind: "land" }
@@ -93,10 +95,10 @@ export interface Ask {
 }
 
 /** Leaving, switching or marking links: changes only this app, so view only allows it. */
-const LOCAL: ReadonlySet<Action["kind"]> = new Set(["disconnect", "switchLink", "satelliteLink"]);
+const LOCAL: ReadonlySet<Action["kind"]> = new Set(["disconnect", "switchLink", "satelliteLink", "ownHeartbeat"]);
 
 /** Leaving or marking the links, or writing parameters: not a command over the satellite link. */
-const NOT_SENT: ReadonlySet<Action["kind"]> = new Set(["disconnect", "switchLink", "satelliteLink", "params"]);
+const NOT_SENT: ReadonlySet<Action["kind"]> = new Set(["disconnect", "switchLink", "satelliteLink", "ownHeartbeat", "params"]);
 
 /**
  * `askFor`, for a vehicle heard only over a high latency (satellite) link:
@@ -133,6 +135,8 @@ export function askFor(action: Action, armed: boolean): Ask | null {
     // An armed vehicle on that link stops hearing the ground station.
     case "satelliteLink":
       return armed ? { key: "satelliteLinkArmed", danger: true } : null;
+    case "ownHeartbeat":
+      return armed ? { key: "ownHeartbeatArmed", danger: true } : null;
     case "safetyOff":
       return { key: "safetyOff", danger: false };
     // Return, land, go-around and hold only make a vehicle safer; a picture changes nothing.

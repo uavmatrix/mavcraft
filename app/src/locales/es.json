@@ -5266,6 +5266,11 @@
       "body": "El vehículo está armado. Por un enlace satelital solo se envían comandos, sin heartbeat, lo que puede activar su failsafe de GCS (regreso o aterrizaje).",
       "ok": "Marcar como satelital"
     },
+    "ownHeartbeatArmed": {
+      "title": "¿Detener el heartbeat a un vehículo armado?",
+      "body": "El vehículo está armado. Con este cambio deja de recibir el heartbeat de esta estación terrestre, lo que puede activar su failsafe de GCS (regreso o aterrizaje).",
+      "ok": "Cambiar de todos modos"
+    },
     "safetyOff": {
       "title": "¿Desactivar el interruptor de seguridad?",
       "body": "Las salidas quedan activas: los motores y servos pueden moverse con el vehículo armado.",

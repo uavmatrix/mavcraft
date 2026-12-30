@@ -5186,6 +5186,11 @@
       "body": "Phương tiện đang arm. Trên liên kết vệ tinh chỉ có lệnh được gửi, không có heartbeat, và có thể kích hoạt failsafe GCS (quay về hoặc hạ cánh).",
       "ok": "Đánh dấu là liên kết vệ tinh"
     },
+    "ownHeartbeatArmed": {
+      "title": "Dừng heartbeat tới phương tiện đang arm?",
+      "body": "Phương tiện đang arm. Với thay đổi này, phương tiện không còn nhận heartbeat của trạm mặt đất này, và có thể kích hoạt failsafe GCS (quay về hoặc hạ cánh).",
+      "ok": "Vẫn thay đổi"
+    },
     "safetyOff": {
       "title": "Tắt công tắc an toàn?",
       "body": "Đầu ra sẽ hoạt động: động cơ và servo có thể di chuyển khi phương tiện đã arm.",
