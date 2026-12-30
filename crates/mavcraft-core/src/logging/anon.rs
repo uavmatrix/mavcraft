@@ -243,9 +243,11 @@ fn first_position(m: &MavMessage) -> Option<(f64, f64)> {
 }
 
 /// A parameter holding a latitude or longitude (AHRS_ORIGIN_LAT, the
-/// legacy ORIGIN_LON, SIM_OPOS_LNG...): its value is the site itself.
+/// legacy ORIGIN_LON, SIM_OPOS_LNG, PX4's SIH_LOC_LAT0...): its value is the
+/// site itself.
 pub fn coord_param(name: &str) -> bool {
     let n = name.trim_end_matches('\0').trim().to_ascii_uppercase();
+    let n = n.trim_end_matches(|c: char| c.is_ascii_digit());
     ["_LAT", "_LON", "_LNG"].iter().any(|s| n.ends_with(s))
         || n.contains("LATITUDE")
         || n.contains("LONGITUDE")

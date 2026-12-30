@@ -17,7 +17,7 @@ use serde_json::{json, Map, Value};
 
 use super::{analysis, percentile, Column, Event, Format, ReviewLog};
 use crate::autopilot::VehicleClass;
-use crate::logging::anon::{coord_param, has_coords};
+use crate::logging::anon::coord_param;
 
 /// One vital sign: where it is in each log format, and how to scale it.
 struct Vital {
@@ -1034,22 +1034,26 @@ pub fn is_position(message: &str, field: &str) -> bool {
     }
 }
 
-/// A text without the coordinates in it (ArduPilot's mount-poi script says
-/// "POI 47.1234567, 11.1234567, ..."): each becomes "(not shared)".
+/// A text without the coordinates in it: each becomes "(not shared)".
+/// ArduPilot's scripts write them as "POI 47.1234567, 11.1234567, ..." or as
+/// they get them, times 1e7: "New target 471234567 111234567 ...".
 fn no_place(text: &str) -> String {
-    if !has_coords(text) {
-        return text.to_string();
-    }
-    let part_of_number = |c: char| c.is_ascii_digit() || c == '.' || c == '-';
+    let of_number = |c: char| c.is_ascii_digit() || c == '.' || c == '-';
+    let exact = |n: &str| n.split_once('.').is_some_and(|(_, d)| d.len() >= 5);
+    let e7 = |n: &str| {
+        let n = n.trim_start_matches('-');
+        (8..=10).contains(&n.len()) && !n.contains(['.', '-'])
+    };
+    // One long whole number is a serial number or a time.
+    let pair = text.split(|c| !of_number(c)).filter(|n| e7(n)).count() >= 2;
     let mut out = String::new();
     let mut rest = text;
-    while let Some(i) = rest.find(part_of_number) {
+    while let Some(i) = rest.find(of_number) {
         let (before, from) = rest.split_at(i);
-        let end = from.find(|c| !part_of_number(c)).unwrap_or(from.len());
+        let end = from.find(|c| !of_number(c)).unwrap_or(from.len());
         let (number, after) = from.split_at(end);
-        let decimals = number.split_once('.').map_or(0, |(_, d)| d.len());
         out.push_str(before);
-        out.push_str(if decimals >= 5 {
+        out.push_str(if exact(number) || pair && e7(number) {
             "(not shared)"
         } else {
             number
@@ -1082,6 +1086,10 @@ pub fn field_stats(
     };
     if is_position(&key, &fname) {
         return json!({"error": format!("{key}.{fname} is a position; positions are never shared with the assistant")});
+    }
+    // Every parameter in one column, those that hold a place among them.
+    if ["PARM", "PARAM_"].iter().any(|m| key.starts_with(m)) {
+        return json!({"error": format!("{key} holds the parameters; use log_params for them")});
     }
     let Some(col) = log.column(&key, &fname) else {
         return json!({"error": "could not read that field"});
@@ -1445,7 +1453,8 @@ mod tests {
         w.fmt(136, "MSG", "QZ", "TimeUS,Message");
         w.fmt(137, "PARM", "QNff", "TimeUS,Name,Value,Default");
         let poi = "POI -35.3632621, 149.1652374, 584.00 (asml)";
-        for (name, v) in [("AHRS_ORIG_LAT", -35.363_26), ("AHRS_EKF_TYPE", 3.0)] {
+        let place = ["AHRS_ORIG_LAT", "SIH_LOC_LAT0"].map(|n| (n, -35.363_26));
+        for (name, v) in place.into_iter().chain([("AHRS_EKF_TYPE", 3.0)]) {
             w.msg("PARM", &[V::U(1), V::S(name), V::F(v), V::F(0.0)]);
         }
         w.msg("MSG", &[V::U(1_000_000), V::S(poi)]);
@@ -1457,10 +1466,22 @@ mod tests {
             "POI (not shared), (not shared), 584.00 (asml)"
         );
         assert_eq!(all["events"][1]["what"], "Mission: 3 WP");
-        let p = find_params(&log, "AHRS")["params"].clone();
+        let p = find_params(&log, "")["params"].clone();
         assert_eq!(p["AHRS_EKF_TYPE"], 3);
-        for out in [all, digest(&log), json!(p)] {
+        let column = field_stats(&log, "PARM", "Value", None, None, false, 10);
+        for out in [all, digest(&log), json!(p), column] {
             assert!(!out.to_string().contains("35.36"), "{out}");
+        }
+        for (text, want) in [
+            ("Lat 35.3632621", "Lat (not shared)"),
+            (
+                "New target -353632621 1491652374 58400 frame 0",
+                "New target (not shared) (not shared) 58400 frame 0",
+            ),
+            ("GPS 1: u-blox 1048576123", "GPS 1: u-blox 1048576123"),
+            ("Alt 584.25 m, 2-3 left", "Alt 584.25 m, 2-3 left"),
+        ] {
+            assert_eq!(no_place(text), want);
         }
     }
 
