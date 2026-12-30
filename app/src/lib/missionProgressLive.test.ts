@@ -1,5 +1,6 @@
 import { expect, it, vi } from "vitest";
-import type { MissionItem, Telemetry } from "./core";
+import type { FleetVehicle, MissionItem, Telemetry } from "./core";
+import { useFleet } from "./fleet";
 import { live, useApp } from "./store";
 
 vi.mock("./planOnVehicle", async (real) => ({ ...(await real<object>()), syncView: () => ({ kind: "onVehicle" }) }));
@@ -18,7 +19,16 @@ it("doesn't hand one drone's flown legs to the next one", () => {
   live.t = tel({ mode: "RTL" });
   refreshMissionProgress(2000);
   expect(useMissionProgress.getState().p!.flown.size).toBe(1);
+  // Nor does closing another drone's link, the first one, drop them.
+  useFleet.setState({ links: ["a", "b"], vehicles: [{ sysid: 1, link: "b" }] as FleetVehicle[] });
+  live.t = tel({});
+  refreshMissionProgress(2600);
+  live.t = tel({ mode: "RTL" });
+  useFleet.setState({ links: ["b"] });
+  useApp.setState({ linkUrl: "b" });
+  refreshMissionProgress(3200);
+  expect(useMissionProgress.getState().p!.flown.size).toBe(1);
   live.t = tel({ sysid: 2, mode: "RTL" });
-  refreshMissionProgress(3000);
+  refreshMissionProgress(4000);
   expect(useMissionProgress.getState().p).toBeNull();
 });
