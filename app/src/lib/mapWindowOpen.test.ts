@@ -10,7 +10,7 @@ vi.mock("./offline", () => ({ groundElevation: async () => null }));
 vi.mock("./windowTitle", () => ({ windowTitle: (t: string) => t }));
 vi.mock("@tauri-apps/api/event", () => ({
   listen: async () => () => {},
-  emitTo: async (_label: string, _event: string, p: { mission?: unknown }) => void sent.push(p),
+  emitTo: async (_label: string, _event: string, p?: { mission?: unknown }) => void (p && sent.push(p)),
 }));
 vi.mock("@tauri-apps/api/webviewWindow", () => ({
   WebviewWindow: class {

@@ -7,14 +7,15 @@
 // map, the geofence, the rally points and the imported overlays (they live in
 // the main window's Plan view), the trails flown before the pop-out opened,
 // what plugins' services (which run in the main window only) put on the maps
-// and in Preflight, and that the next click on the map points the camera (the
-// payload panel's ROI button), which either window can turn on and off.
+// and in Preflight. Shared both ways: the footprints of the pictures taken, and
+// that the next click on the map points the camera (the payload panel's ROI
+// button).
 import i18n from "../i18n";
 import { windowTitle } from "./windowTitle";
 import type { MissionItem } from "./core";
 import { fleetLive } from "./fleet";
 import { useGeo, type FenceZone, type RallyPoint } from "./geofence";
-import { useMapTools } from "./mapTools";
+import { useMapTools, type Footprint } from "./mapTools";
 import { mainOnly } from "./popout";
 import { usePreviewFrame, type PreviewFrame } from "./missionPreview";
 import { useOverlays, type Overlay } from "./planImport";
@@ -29,10 +30,20 @@ export const MAP_HASH = "#map";
 
 const HELLO = "mavcraft://map-hello";
 const STATE = "mavcraft://map-state";
-/** From the map window: `roiPick` changed there. */
-const ROI_PICK = "mavcraft://map-roi-pick";
+/** From the map window: what changed there of `Shared`. */
+const TOOLS = "mavcraft://map-tools";
+/** To the map window: say all of it (the main window's page was loaded again and has none). */
+const ASK_TOOLS = "mavcraft://map-tools-ask";
 
-export interface MapState {
+/** Of the map tools, what is one and the same in both windows until the app closes. */
+interface Shared {
+  /** The next click on the map points the camera there. */
+  roiPick?: boolean;
+  /** One per picture taken, left on the map that was shown then. */
+  footprints?: Footprint[];
+}
+
+export interface MapState extends Shared {
   mission?: MissionItem[];
   /** Geofence zones and rally points, drawn on the map too. */
   zones?: FenceZone[];
@@ -46,8 +57,6 @@ export interface MapState {
   trails?: Record<number, TrailPoint[]>;
   /** The Plan view's mission preview (null: closed), sent while it plays. */
   preview?: PreviewFrame | null;
-  /** The next click on the map points the camera there. */
-  roiPick?: boolean;
   /** Plugins' live map layers and preflight items (lib/pluginLive.ts), whole each time. */
   pluginLive?: { layers: ReturnType<typeof usePluginLive.getState>["layers"]; preflight: ReturnType<typeof usePluginLive.getState>["preflight"] };
 }
@@ -57,12 +66,24 @@ const pluginLiveNow = () => {
   return { layers, preflight };
 };
 
-/** Set while taking the other window's change, so that it is not sent back. */
+/** What of `Shared` is not as it was in `p` (all of it without one), or null. */
+function changed(s: Required<Shared>, p?: Required<Shared>): Shared | null {
+  const c: Shared = {};
+  if (s.roiPick !== p?.roiPick) c.roiPick = s.roiPick;
+  if (s.footprints !== p?.footprints) c.footprints = s.footprints;
+  return Object.keys(c).length ? c : null;
+}
+
+/** Set when taking the other window's change, so that it is not sent back. */
 let taking = false;
 
-function takeRoiPick(roiPick: boolean) {
+function takeTools(p: Shared) {
+  const c: Shared = {};
+  if (typeof p.roiPick === "boolean") c.roiPick = p.roiPick;
+  if (Array.isArray(p.footprints)) c.footprints = p.footprints;
+  if (!Object.keys(c).length) return;
   taking = true;
-  useMapTools.getState().set({ roiPick });
+  useMapTools.getState().set(c);
   taking = false;
 }
 
@@ -117,14 +138,15 @@ export async function serveMapWindow() {
       trail: live.trail,
       trails: fleetLive.trails,
       preview: usePreviewFrame.getState().frame,
-      roiPick: useMapTools.getState().roiPick,
+      ...changed(useMapTools.getState()),
       pluginLive: pluginLiveNow(),
     }),
   );
-  // Picked (or given up) on the map there, or turned on in a payload panel there.
-  await listen<boolean>(ROI_PICK, (e) => takeRoiPick(e.payload === true));
+  await listen<Shared>(TOOLS, (e) => takeTools(e.payload));
+  void emitTo(MAP_LABEL, ASK_TOOLS).catch(() => {});
   useMapTools.subscribe((s, p) => {
-    if (s.roiPick !== p.roiPick && !taking && useApp.getState().mapDetached) send({ roiPick: s.roiPick });
+    const c = changed(s, p);
+    if (c && !taking && useApp.getState().mapDetached) send(c);
   });
   // Plugins' shapes and preflight items: at most 5 times a second, always the last.
   let liveTimer = 0;
@@ -169,7 +191,7 @@ export function applyMapState(p: MapState) {
   if (Array.isArray(p.overlays)) useOverlays.setState({ overlays: p.overlays });
   if (p.synced && typeof p.synced === "object") usePlanOnVehicle.setState({ synced: p.synced });
   if (p.pluginLive && typeof p.pluginLive === "object") usePluginLive.setState({ layers: p.pluginLive.layers ?? {}, preflight: p.pluginLive.preflight ?? {} });
-  if (typeof p.roiPick === "boolean") takeRoiPick(p.roiPick);
+  takeTools(p);
   if (p.preview !== undefined) usePreviewFrame.setState({ frame: p.preview && typeof p.preview === "object" ? p.preview : null });
   if (Array.isArray(p.trail) && p.trail.length > live.trail.length) {
     live.trail = [...p.trail];
@@ -199,8 +221,11 @@ export async function joinMainWindow(waitMs = 800): Promise<void> {
     first();
   });
   useMapTools.subscribe((s, p) => {
-    if (s.roiPick !== p.roiPick && !taking) void emitTo("main", ROI_PICK, s.roiPick).catch(() => {});
+    const c = changed(s, p);
+    if (c && !taking) void emitTo("main", TOOLS, c).catch(() => {});
   });
   await emitTo("main", HELLO).catch(() => first());
   await Promise.race([ready, new Promise<void>((r) => setTimeout(r, waitMs))]);
+  // From here on this window has what the main window had, and more: say so when asked.
+  await listen(ASK_TOOLS, () => void emitTo("main", TOOLS, changed(useMapTools.getState())).catch(() => {}));
 }

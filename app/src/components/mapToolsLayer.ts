@@ -7,7 +7,7 @@ import i18n from "../i18n";
 import { inTauri } from "../lib/core";
 import { fmtDist } from "../lib/fleetPlan";
 import { wrapLon } from "../lib/simHome";
-import { distBearing, fenceRadius, footprint, mapRoiCommand, useMapTools, type MapMenuAt } from "../lib/mapTools";
+import { addFootprint, distBearing, fenceRadius, footprint, mapRoiCommand, useMapTools, type MapMenuAt } from "../lib/mapTools";
 import { live, useApp } from "../lib/store";
 import { orbitLayer } from "./orbitLayer";
 import { VIDEO_SPOT_SVG, videoSpotLabel } from "../lib/videoPoint";
@@ -156,7 +156,7 @@ export function mapToolsLayer(map: L.Map, openMenu: (at: MapMenuAt) => void) {
     if (v[0] === lastImg) return;
     lastImg = v[0];
     const f = footprint(v[1] / 1e7, v[2] / 1e7, v[3] ?? live.t?.alt_rel ?? 0, v[4] ?? live.t?.heading ?? 0, s.hfov, s.vfov);
-    s.set({ footprints: [...s.footprints.slice(-499), f] });
+    addFootprint(f);
   }, 1000);
 
   let footKey = "";
