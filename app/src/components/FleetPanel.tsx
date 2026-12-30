@@ -133,7 +133,7 @@ export function FleetPanel({ windowed = false }: { windowed?: boolean }) {
               {g.name}
               <span className="num text-dim ms-1">{g.members.filter((m) => present.has(m)).length}</span>
               <button
-                className="ms-0.5 w-4 h-4 grid place-items-center rounded-full opacity-0 group-hover:opacity-100 hover:bg-raised"
+                className="ms-0.5 w-4 h-4 grid place-items-center rounded-full opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 hover:bg-raised"
                 title={t("fleet.deleteGroup")}
                 onClick={(e) => {
                   e.stopPropagation();

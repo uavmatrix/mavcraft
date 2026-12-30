@@ -192,7 +192,7 @@ export function FilesPage() {
                   </td>
                   <td className="px-3 py-1 text-end num text-muted">{e.dir ? "" : fmtBytes(e.size)}</td>
                   <td className="px-2 py-0.5">
-                    <div className="flex justify-end gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
+                    <div className="flex justify-end gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
                       {!e.dir && (
                         <button className="btn btn-ghost h-6 px-1.5" title={t("tools.files.download")} disabled={!!ftp || busy} onClick={() => transfer(() => tools.ftpDownload(full))}>
                           <Download size={13} />
