@@ -54,6 +54,12 @@ fn same(a: f64, b: f64) -> bool {
     a == b || (a.is_nan() && b.is_nan())
 }
 
+/// Whether a value of `name` seen at `t` answers one of the `sets`.
+fn was_asked(sets: &[(f64, String)], name: &str, t: f64) -> bool {
+    sets.iter()
+        .any(|(ts, n)| n == name && *ts <= t && t - *ts <= ASKED_WITHIN_S)
+}
+
 /// The changes in a parameter log `(time, name, value)` in log order: each
 /// value that differs from the one that parameter had before. A parameter
 /// whose first value in the log answers a `PARAM_SET` was changed too, from a
@@ -63,10 +69,7 @@ fn changes_of(log: &[(f64, String, f64)], sets: &[(f64, String)]) -> Vec<ParamCh
     let mut last: HashMap<&str, f64> = HashMap::new();
     let mut out = Vec::new();
     for (t, name, v) in log {
-        let asked = || {
-            sets.iter()
-                .any(|(ts, n)| n == name && *ts <= *t && *t - *ts <= ASKED_WITHIN_S)
-        };
+        let asked = || was_asked(sets, name, *t);
         let from = match last.insert(name.as_str(), *v) {
             Some(from) if !same(from, *v) => from,
             None if asked() => f64::NAN,
@@ -95,35 +98,45 @@ impl ReviewLog {
         }
     }
 
-    /// Every parameter change the log saw, oldest first.
-    pub fn param_changes(&self) -> Vec<ParamChange> {
-        let sets = match &self.inner {
+    /// Every `PARAM_SET` a telemetry log has.
+    fn param_sets(&self) -> Vec<(f64, String)> {
+        match &self.inner {
             Inner::Tl(t) => t.param_sets(),
             _ => Vec::new(),
-        };
-        changes_of(&self.param_log(), &sets)
+        }
+    }
+
+    /// Every parameter change the log saw, oldest first.
+    pub fn param_changes(&self) -> Vec<ParamChange> {
+        changes_of(&self.param_log(), &self.param_sets())
     }
 
     /// A parameter as a column: its value from the first time the log has it,
     /// then a sample at each change. None when the log never has it.
     pub fn param_column(&self, name: &str) -> Option<Column> {
-        let mut col = Column::default();
-        for (t, n, v) in self.param_log() {
-            if n != name || col.v.last().is_some_and(|l| same(*l, v)) {
-                continue;
-            }
+        column_of(name, &self.param_log(), &self.param_sets())
+    }
+}
+
+/// The values of `name` in a parameter log as a column.
+fn column_of(name: &str, log: &[(f64, String, f64)], sets: &[(f64, String)]) -> Option<Column> {
+    let mut col = Column::default();
+    for (t, n, v) in log {
+        if n != name || col.v.last().is_some_and(|l| same(*l, *v)) {
+            continue;
+        }
+        let t = match col.t.last() {
+            Some(last) => t.max(*last),
+            // Somebody just set it: what it was before isn't in the log.
+            None if was_asked(sets, name, *t) => *t,
             // Columns are in time order; a parameter written late in the
             // start-up dump still held its value from the start.
-            let t = if col.t.is_empty() {
-                0.0
-            } else {
-                t.max(*col.t.last().unwrap_or(&0.0))
-            };
-            col.t.push(t);
-            col.v.push(v);
-        }
-        (!col.t.is_empty()).then_some(col)
+            None => 0.0,
+        };
+        col.t.push(t);
+        col.v.push(*v);
     }
+    (!col.t.is_empty()).then_some(col)
 }
 
 #[cfg(test)]
@@ -169,6 +182,12 @@ mod tests {
         let c = changes_of(&l, &[(11.8, "WPNAV_SPEED".into())]);
         assert_eq!(c.len(), 1);
         assert!(c[0].from.is_nan() && c[0].to == 600.0 && c[0].asked);
+        // Graphed from when it was set, not back to the start of the log. One
+        // that was only read held its value all along.
+        let sets = [(11.8, "WPNAV_SPEED".into())];
+        assert_eq!(column_of("WPNAV_SPEED", &l, &sets).unwrap().t, [12.0]);
+        assert_eq!(column_of("RTL_ALT", &l, &sets).unwrap().t, [0.0]);
+        assert!(column_of("NOPE", &l, &sets).is_none());
         // As JSON the unknown value is null.
         let v = serde_json::to_value(&c[0]).unwrap();
         assert!(v["from"].is_null() && v["asked"] == true && v.get("counter").is_none());
