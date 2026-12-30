@@ -769,26 +769,40 @@ mod tests {
     #[test]
     fn a_camera_without_a_gps_gets_the_vehicles_place() {
         let mut d = sample();
-        for (k, lat) in [(200u64, 0), (300, 600_099_999)] {
+        let shot = |d: &mut Vec<u8>, k: u64, lat: i32, lon: i32| {
             frame(
-                &mut d,
+                d,
                 T0 + 1000 + k * 100_000,
                 1,
                 100,
                 MavMessage::CAMERA_IMAGE_CAPTURED(CAMERA_IMAGE_CAPTURED_DATA {
                     lat,
-                    lon: if lat == 0 { 0 } else { 100_000_000 },
+                    lon,
                     capture_result: MavBool::MAV_BOOL_TRUE,
                     ..Default::default()
                 }),
-            );
-        }
+            )
+        };
+        shot(&mut d, 600, 0, 0);
+        frame(
+            &mut d,
+            T0 + 1000 + 601 * 100_000,
+            1,
+            1,
+            MavMessage::GLOBAL_POSITION_INT(GLOBAL_POSITION_INT_DATA {
+                lat: 600_060_100,
+                lon: 100_000_000,
+                alt: 100_000,
+                ..Default::default()
+            }),
+        );
+        shot(&mut d, 602, 600_099_999, 100_000_000);
         let shots = ReviewLog::from_bytes(PathBuf::from("a.tlog"), d)
             .unwrap()
             .triggers();
         let at: Vec<(f64, f64)> = shots.iter().map(|s| (s.lat, s.lon)).collect();
         assert_eq!(at.len(), 2);
-        assert!((at[0].0 - 60.002).abs() < 1e-6 && at[0].1 == 10.0, "{at:?}");
+        assert!((at[0].0 - 60.006).abs() < 1e-6 && at[0].1 == 10.0, "{at:?}");
         // One with a position keeps its own.
         assert_eq!(at[1], (60.0099999, 10.0));
         assert_eq!(shots[0].alt, 100.0);
