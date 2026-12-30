@@ -18,6 +18,9 @@ export const CHANGE_KINDS: ChangeKind[] = ["byYou", "sensors", "other"];
 export const holds = (value: number, want: number) =>
   Number.isInteger(value) && Number.isInteger(want) ? value === want || value === Math.fround(want) : sameValue(value, want);
 
+/** Whether writing this value would change nothing: the vehicle has it, or the 32-bit number nearest to it. */
+export const alreadyHas = (value: number, want: number) => value === want || value === Math.fround(want);
+
 /**
  * Who changed this parameter, or null when nobody did. `written`: it changed
  * since connecting, which stands in for a default the vehicle doesn't report.

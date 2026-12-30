@@ -64,6 +64,16 @@ describe("assistant tools", () => {
     expect(JSON.stringify(c)).toBe(before);
   });
 
+  it("says that a parameter has the value already, kept as a 32-bit number", () => {
+    const c = ctx();
+    c.params.ATC_RAT_RLL_P = { ...c.params.RTL_ALT, name: "ATC_RAT_RLL_P", value: Math.fround(0.12), ptype: 9 };
+    c.docs!.ATC_RAT_RLL_P = { g: "ATC", t: "f", s: "Roll rate P gain" };
+    const same = runTool("propose_param_change", { name: "ATC_RAT_RLL_P", value: 0.12, why: "" }, c);
+    expect(same.proposal).toBeUndefined();
+    expect(JSON.stringify(same.content)).toContain("already 0.12");
+    expect(runTool("propose_param_change", { name: "ATC_RAT_RLL_P", value: 0.121, why: "" }, c).proposal).toMatchObject({ to: 0.121 });
+  });
+
   it("checks ranges, read-only, calibration, armed and MAVLink-off", () => {
     expect(runTool("propose_param_change", { name: "RTL_ALT", value: 5, why: "" }, ctx()).isError).toBe(true);
     expect(runTool("propose_param_change", { name: "RTL_ALT", value: 2000.5, why: "" }, ctx()).isError).toBe(true);
