@@ -29,6 +29,7 @@
     "title_many": "Écrire {{count}} modifications ?",
     "title_other": "Écrire {{count}} modifications ?",
     "lead": "Le véhicule les utilise immédiatement. Décollez avec précaution après une modification et soyez prêt à atterrir.",
+    "leadReboot": "Le véhicule les utilise immédiatement, sauf celles qui sont signalées : elles attendent un redémarrage. Décollez avec précaution après une modification et soyez prêt à atterrir.",
     "armed": "Le véhicule est armé. Les nouvelles valeurs prennent effet immédiatement, en vol.",
     "param": "Paramètre",
     "from": "Actuel",

@@ -27,6 +27,7 @@
     "title_one": "Tulis {{count}} perubahan?",
     "title_other": "Tulis {{count}} perubahan?",
     "lead": "Kendaraan langsung memakai ini. Lepas landas dengan hati-hati setelah perubahan dan siap untuk mendarat.",
+    "leadReboot": "Kendaraan langsung memakai ini, kecuali yang ditandai: itu menunggu reboot. Lepas landas dengan hati-hati setelah perubahan dan siap untuk mendarat.",
     "armed": "Kendaraan sedang armed. Nilai baru langsung berlaku, saat terbang.",
     "param": "Parameter",
     "from": "Sekarang",

@@ -34,7 +34,9 @@ const ALL_BOOT_PARAMS: readonly string[] = [...FRAME_BOOT_PARAMS, ...VTOL_BOOT_P
  *  (any page, any window, restarts), but asked for on Setup › Notch only: not
  *  in the frame notice or its toast. */
 export const NOTCH_HARMONICS = "INS_HNTCH_HMNCS";
-const FOLLOWED: readonly string[] = [...ALL_BOOT_PARAMS, NOTCH_HARMONICS];
+/** The tuning pages' other boot-only values, for the reboot note in their review. */
+const TUNE_BOOT_PARAMS = ["INS_HNTCH_ENABLE", "INS_HNTC2_ENABLE", "INS_HNTC2_HMNCS", "INS_LOG_BAT_MASK"] as const;
+const FOLLOWED: readonly string[] = [...ALL_BOOT_PARAMS, NOTCH_HARMONICS, ...TUNE_BOOT_PARAMS];
 
 type Values = Record<string, number>;
 type Params = Record<string, { value: number } | undefined>;
