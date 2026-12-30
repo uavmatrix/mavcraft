@@ -21,6 +21,7 @@ export type Turn =
 export interface Answer {
   text: string;
   calls: ToolCall[];
+  /** The provider's own message; null when it answered nothing, which it wouldn't take back in the history. */
   raw: unknown;
   /** "refusal": the model declined; "length": cut off. */
   stop: "done" | "tools" | "refusal" | "length";
@@ -78,7 +79,8 @@ function parseArgs(s: unknown): Record<string, unknown> {
 export function parseAnswer(provider: AiProvider, json: unknown): Answer {
   const j = (json ?? {}) as Record<string, any>;
   if (wire(provider) === "anthropic") {
-    const content: any[] = Array.isArray(j.content) ? j.content : [];
+    // Claude can answer with an empty text block, but refuses to be sent one.
+    const content = (Array.isArray(j.content) ? j.content : []).filter((b: any) => b?.type !== "text" || b.text?.trim()) as any[];
     const text = content
       .filter((b) => b?.type === "text")
       .map((b) => String(b.text ?? ""))
@@ -86,7 +88,8 @@ export function parseAnswer(provider: AiProvider, json: unknown): Answer {
       .trim();
     const calls = content.filter((b) => b?.type === "tool_use").map((b) => ({ id: String(b.id), name: String(b.name), input: parseArgs(b.input) }));
     const stop = j.stop_reason === "refusal" ? "refusal" : j.stop_reason === "max_tokens" ? "length" : calls.length ? "tools" : "done";
-    return { text, calls, raw: content, stop };
+    const said = content.some((b) => !/thinking$/.test(b?.type));
+    return { text, calls, raw: said ? content : null, stop };
   }
   const choice = Array.isArray(j.choices) ? j.choices[0] : null;
   const msg = choice?.message ?? {};
@@ -96,7 +99,7 @@ export function parseAnswer(provider: AiProvider, json: unknown): Answer {
   const text = typeof msg.content === "string" ? msg.content.trim() : "";
   const stop = choice?.finish_reason === "length" ? "length" : choice?.finish_reason === "content_filter" ? "refusal" : calls.length ? "tools" : "done";
   // Send back what the server sent, with tool call ids it can match.
-  const raw = { role: "assistant", content: msg.content ?? null, ...(calls.length ? { tool_calls: calls.map((c: ToolCall) => ({ id: c.id, type: "function", function: { name: c.name, arguments: JSON.stringify(c.input) } })) } : {}) };
+  const raw = !text && !calls.length ? null : { role: "assistant", content: msg.content ?? null, ...(calls.length ? { tool_calls: calls.map((c: ToolCall) => ({ id: c.id, type: "function", function: { name: c.name, arguments: JSON.stringify(c.input) } })) } : {}) };
   return { text, calls, raw, stop };
 }
 

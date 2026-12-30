@@ -20,7 +20,7 @@ import { PlanSyncChip } from "../components/plan/PlanSyncChip";
 import { flyPlanInSim } from "../lib/sitl";
 import { fmtDistance } from "../lib/geo";
 import { fieldText, fmtNum, fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
-import { bulkValues, changeCommand, CMD, fmtDuration, heightRow, legs, missingPosition, missingTakeoff, movedTo, moveRows, newWaypointAlt, px4MissionNeeds, renumber, surfaceAlt, usesAlt, waypointAfter, withTakeoff } from "../lib/mission";
+import { bulkHeightRows, bulkValues, changeCommand, CMD, fmtDuration, heightRow, legs, missingPosition, missingTakeoff, movedTo, moveRows, newWaypointAlt, px4MissionNeeds, renumber, surfaceAlt, usesAlt, waypointAfter, withTakeoff } from "../lib/mission";
 import { insertRow, prevPos, removeRows, withCommandRow, withTakeoffRow } from "../lib/missionEdit";
 import { CATEGORIES, FRAMES, commandDef, commandsFor, defaultFrameFor, framesFor, paramField } from "../lib/missionCommands";
 import { useFieldKeys } from "../lib/fieldKeys";
@@ -290,6 +290,7 @@ export function PlanView() {
     if (blocks.length) s.toast("warn", t("airspace.pluginUploadWarn", { text: blocks.length > 1 ? `${blocks[0].text} (+${blocks.length - 1})` : blocks[0].text }));
     const hit = await groundHits(items);
     if (hit) s.toast("warn", t("profile.writeWarn", { count: hit }));
+    else if (hit === null && !surface) s.toast("warn", t("planList.height.unchecked"));
     // The vehicle the plan goes to: the chip next to Write follows this one write.
     const sysid = live.t?.sysid ?? 0;
     // Winch drops get holds long enough for this vehicle's winch (planned offline or for another one).
@@ -1198,7 +1199,7 @@ function commandOptions(commands: ReturnType<typeof commandsFor>, t: TFunction) 
       t,
       list: CATEGORIES.map((cat) => (
         <optgroup key={cat} label={t(`plan.cat.${cat}`)}>
-          {commands.filter((c) => c.cat === cat).map((c) => (
+          {commands.filter((c) => c.cat === cat && !c.old).map((c) => (
             <option key={c.id} value={c.id}>
               {t(`plan.cmdName.${c.name}`, { defaultValue: c.name })}
             </option>
@@ -1227,6 +1228,7 @@ export function CommandSelect({ value, onChange, className = "", locked = false 
             : t("plan.cmd.other", { id: value })}
         </option>
       )}
+      {known && other?.old && <option value={other.id}>{t(`plan.cmdName.${other.name}`, { defaultValue: other.name })}</option>}
       {commandOptions(commands, t)}
     </select>
   );
@@ -1413,8 +1415,12 @@ function BulkBar({ items, sel, count, onApply, onDelete }: { items: MissionItem[
   const { t } = useTranslation();
   const set = new Set(sel);
   // What the selected rows have now: their height starts from the first with one, never from home's.
-  const has = bulkValues(items, sel);
+  const has = bulkValues(items, sel, firmware);
   const [alt, setAlt] = useState(has.alt ?? 30);
+  const applyAlt = () => {
+    const rows = new Set(bulkHeightRows(items, sel, firmware));
+    onApply(items.map((it, i) => (rows.has(i) ? { ...it, z: alt } : it)));
+  };
   const apply = (f: (it: MissionItem, i: number) => MissionItem) => onApply(items.map((it, i) => (set.has(i) && i > 0 ? f(it, i) : it)));
   return (
     <div className="flex flex-wrap items-center gap-2 px-3 py-1 border-b border-line bg-primary/10 text-xs shrink-0">
@@ -1422,7 +1428,7 @@ function BulkBar({ items, sel, count, onApply, onDelete }: { items: MissionItem[
       <span className="text-dim">{t("plan.alt")}</span>
       <NumInput className="w-14" dim="alt" digits={1} value={alt} onCommit={setAlt} />
       <span className="text-dim">{unitOf("alt")}</span>
-      <button className="btn h-6 px-2" onClick={() => apply((it) => (usesAlt(it) ? { ...it, z: alt } : it))}>
+      <button className="btn h-6 px-2" onClick={applyAlt}>
         {t("plan.applyAlt")}
       </button>
       <span className="text-dim ms-2">{t("plan.frameCol")}</span>

@@ -34,7 +34,8 @@
     "more_other": "und {{count}} weitere Stellen",
     "point": "Höhe von Wegpunkt {{n}}",
     "resize": "Ziehen, um das Höhenprofil höher oder niedriger zu machen",
-    "empty": "Die Höhe der Route über Grund wird hier angezeigt, sobald es zwei Punkte gibt."
+    "empty": "Die Höhe der Route über Grund wird hier angezeigt, sobald es zwei Punkte gibt.",
+    "unchecked": "Die Route konnte nicht vollständig gegen den Boden geprüft werden: Geländehöhen fehlen."
   },
   "row": {
     "aboveHome": "Über Home",

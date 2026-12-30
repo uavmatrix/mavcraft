@@ -28,6 +28,7 @@
   "pickVehicles": "Wähle die Fahrzeuge aus, die diesen Plan erhalten.",
   "closest": "Am nächsten: {{dist}} zwischen {{a}} und {{b}}, {{time}} nach dem Start",
   "tooClose": "{{a}} und {{b}} kommen {{time}} nach dem Start auf {{dist}} nahe (Mindestabstand {{min}}). Vergrößere den Abstand oder füge eine Höhenstufe bzw. einen Startabstand hinzu.",
+  "tooCloseReturn": "{{a}} und {{b}} kommen {{time}} nach dem Start auf {{dist}} nahe (Mindestabstand {{min}}). Nach der Rückkehr fliegt jedes Fahrzeug in seiner eigenen Rückkehrhöhe heim, die Höhenstufe gilt dort nicht mehr. Stelle in den Parametern verschiedene Rückkehrhöhen ein oder beende den Plan mit einer Landung.",
   "mapTooClose": "{{a}} und {{b}}: {{dist}}",
   "trailHint": "Routen, die näher als der Mindestabstand liegen, bleiben nur durch Höhenstufe oder Startabstand frei.",
   "upload": "An {{count}} Fahrzeuge hochladen",
@@ -51,6 +52,7 @@
     "needsVtol": "Der Plan hat VTOL-Elemente; dieses Fahrzeug ist kein VTOL",
     "planeNoTakeoff": "Ein Flugzeug braucht ein Startelement im Plan",
     "outsideFence": "Zeile {{n}} liegt außerhalb des Geofence",
+    "returnGuessed": "Rückkehrhöhe konnte nicht gelesen werden: Der Standardwert wird angenommen",
     "noPosition": "Noch keine Position"
   },
   "partial": "Nicht jedes Fahrzeug hat seine Mission erhalten. Die Startabstände und die Abstandsprüfung zählen aber auf alle. Erneut hochladen oder die fehlgeschlagenen Fahrzeuge auslassen und den neuen Plan hochladen.",

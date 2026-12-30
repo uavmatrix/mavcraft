@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { core, type FleetVehicle, type MissionItem, type VehicleCommands } from "./core";
 import { useFleet } from "./fleet";
-import { offerStart, openFleetMission, planKey, startAll, startable, recompute, sendable, useFleetMission } from "./fleetMission";
+import { closeFleetMission, offerStart, openFleetMission, planKey, startAll, startable, recompute, sendable, useFleetMission } from "./fleetMission";
 import { localFrame } from "./missionSync";
 import { CMD } from "./mission";
 import { useApp } from "./store";
@@ -119,5 +119,59 @@ describe("starting the fleet", () => {
     await startAll();
     expect(run).not.toHaveBeenCalled();
     run.mockRestore();
+  });
+});
+
+describe("Send to fleet and the way home", () => {
+  const top = (sysid: number) => Math.max(...rowOf(sysid).track.map((p) => p.alt));
+  const rowOf = (sysid: number) => useFleetMission.getState().plan!.rows.find((r) => r.sysid === sysid)!;
+  const assumed = (sysid: number) => rowOf(sysid).check.warnings.some((w) => w.key === "fleetMission.check.returnGuessed");
+  const ask = vi.spyOn(core, "vehicleParams");
+  const open = (vehicles: FleetVehicle[], answer: (sysid: number) => Promise<Record<string, number>>) => {
+    ask.mockReset().mockImplementation(answer);
+    closeFleetMission();
+    useApp.setState({ mission: [home, wp(1, 0, 200), { ...wp(2, 0, 0), command: CMD.NAV_RETURN_TO_LAUNCH, x: 0, y: 0, z: 0 }], params: {}, paramsOf: null });
+    useFleet.setState({ vehicles, selection: [] });
+    openFleetMission();
+  };
+  afterAll(() => {
+    ask.mockRestore();
+    vi.useRealTimers();
+  });
+
+  it("asks each vehicle for its own return height, and checks with it", async () => {
+    open([veh(1, 0), veh(2, 20)], async (sysid) => ({ RTL_ALT: sysid === 2 ? 9000 : 1500 }));
+    await vi.waitFor(() => expect(top(2)).toBe(90));
+    expect(top(1)).toBeLessThan(40);
+    expect([assumed(1), assumed(2)]).toEqual([false, false]);
+    expect(ask.mock.calls.map((c) => c[0]).sort()).toEqual([1, 2]);
+  });
+
+  it("says when one doesn't answer, and asks it again later", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    let heard = false;
+    open([veh(1, 0), veh(2, 20)], async (sysid): Promise<Record<string, number>> => {
+      if (sysid === 1) return heard ? { RTL_ALT: 7000 } : {};
+      if (!heard) throw new Error("no link");
+      return { RTL_ALT: 8000 };
+    });
+    await vi.waitFor(() => expect([assumed(1), assumed(2)]).toEqual([true, true]));
+    recompute(true);
+    expect(ask).toHaveBeenCalledTimes(2);
+    heard = true;
+    vi.setSystemTime(Date.now() + 11_000);
+    recompute(true);
+    await vi.waitFor(() => expect([top(1), top(2)]).toEqual([70, 80]));
+    expect([assumed(1), assumed(2)]).toEqual([false, false]);
+    vi.useRealTimers();
+  });
+
+  it("asks a plane again once it turns out to be a QuadPlane", async () => {
+    const plane = (vtol: "unknown" | "yes") => veh(1, 0, { class: "plane", vtol });
+    open([plane("unknown"), veh(2, 20)], async (): Promise<Record<string, number>> => ({ RTL_ALTITUDE: 50, Q_RTL_MODE: 1 }));
+    await vi.waitFor(() => expect(rowOf(1).track.at(-1)!.alt).toBe(50));
+    useFleet.setState({ vehicles: [plane("yes"), veh(2, 20)] });
+    await vi.waitFor(() => expect(rowOf(1).track.at(-1)!.alt).toBe(0));
+    expect(ask.mock.calls.filter((c) => c[0] === 1).map((c) => c[1].includes("Q_RTL_MODE"))).toEqual([false, true]);
   });
 });

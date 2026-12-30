@@ -201,7 +201,7 @@ export function GoLiveSection() {
         )}
       </div>
       {rt.running && <LiveLine />}
-      {!busy && rt.error && <p className="px-3 pb-2 text-[10.5px] text-[#f87171] break-words">{rt.error}</p>}
+      {!busy && rt.error && <p className="px-3 pb-2 text-[10.5px] text-bad break-words">{rt.error}</p>}
     </Fold>
   );
 }

@@ -13,8 +13,9 @@ import { settingRows } from "./settingStores";
 import type { AiShare } from "./settings";
 import { ACFLY_DOCS } from "./acflyDocs";
 import type { PlanContext } from "./missionPlan";
-import { fleetDirectory } from "../fleetDirectory";
+import { fleetDirectory, linkOfVehicle } from "../fleetDirectory";
 import { logItemFor } from "../messageLog";
+import { modeLabel } from "../modeName";
 import { vehicleRows } from "./vehicles";
 import { freshPrearmTexts, fromArduPilot, fromPx4, useHealth } from "../autopilotChecks";
 import { sensorRows } from "../sensorHealth";
@@ -22,9 +23,15 @@ import { useReview } from "../review";
 import type { AiHealth } from "./tools";
 import type { Telemetry } from "../core";
 
-/** Which vehicle, on which link, the app is showing now (null when none). */
+/**
+ * Which vehicle, on which link, the app is showing now (null when none). The
+ * link is the vehicle's own: the app's (`linkUrl`) is the first one open, and
+ * becomes another when that one is closed.
+ */
 export function vehicleKey(s: { t: { sysid: number; compid: number } | null; linkUrl?: string | null } = useApp.getState()): string | null {
-  return s.t ? `${s.linkUrl ?? ""}#${s.t.sysid}:${s.t.compid}` : null;
+  const t = s.t;
+  if (!t) return null;
+  return `${linkOfVehicle(t.sysid) ?? s.linkUrl ?? ""}#${t.sysid}:${t.compid}`;
 }
 
 export function snapshot(share: AiShare): AiContext {
@@ -64,7 +71,7 @@ export function snapshot(share: AiShare): AiContext {
     telemetry: share.telemetry && t ? { ...t } : null,
     appSettings: share.settings ? settingRows() : [],
     settingsIndex: share.settings ? SETTINGS_INDEX.map((e) => ({ drawer: e.drawer, label: i18n.t(e.key), kw: e.kw, ...(e.plugin ? { plugin: e.plugin } : {}), ...(e.fold ? { fold: e.fold } : {}) })) : [],
-    modes: t ? s.modes.map((m) => ({ name: m.name, label: i18n.t(`mode.${m.name}`, { defaultValue: m.name }) })) : [],
+    modes: t ? s.modes.map((m) => ({ name: m.name, label: modeLabel(m.name, t) })) : [],
     plan: share.mission ? planContext(share) : null,
     health: share.messages && t ? healthOf(t, s.modes) : null,
     reviewLog: share.logs ? (useReview.getState().info?.path ?? null) : null,
@@ -108,6 +115,7 @@ const r2 = (x: number) => Math.round(x * 100) / 100;
 export function healthOf(t: Telemetry, modes: { custom_mode: number; name: string }[]): AiHealth {
   const view = t.firmware === "px4" ? fromPx4(useHealth.getState().status, t.custom_mode, modes) : t.firmware === "ardupilot" ? fromArduPilot(freshPrearmTexts(), t) : null;
   const rows = sensorRows(t.sensors_present, t.sensors_enabled, t.sensors_health);
+  // null: the vehicle doesn't say (the core has 0 V and an HDOP of 99.99 for that).
   return {
     canArm: view?.canArm ?? null,
     checks: (view?.groups ?? []).flatMap((g) => g.items.map((i) => ({ component: g.component, level: i.level, text: i.text, ...(i.detail ? { detail: i.detail } : {}), ...(i.params.length ? { params: i.params } : {}) }))),
@@ -116,13 +124,14 @@ export function healthOf(t: Telemetry, modes: { custom_mode: number; name: strin
     sensorsOff: rows.filter((r) => r.state === "off").map((r) => r.key),
     ekf: t.has_ekf ? { flags: t.ekf_flags, velocity: r2(t.ekf_vel_var), posHoriz: r2(t.ekf_pos_var), posVert: r2(t.ekf_hgt_var), compass: r2(t.ekf_compass_var) } : null,
     vibration: t.vibe_x || t.vibe_y || t.vibe_z ? { x: r2(t.vibe_x), y: r2(t.vibe_y), z: r2(t.vibe_z) } : null,
-    gps: { fix: t.gps_fix, sats: t.gps_sats, hdop: r2(t.gps_hdop) },
-    battery: { voltage: r2(t.battery_voltage), current: r2(t.battery_current), remaining: t.battery_remaining, ...(t.has_cells ? { cellMin: r2(t.battery_cell_min) } : {}) },
+    gps: { fix: t.gps_fix, sats: t.gps_sats, hdop: t.gps_hdop < 99 ? r2(t.gps_hdop) : null },
+    battery: { voltage: r2(t.battery_voltage) || null, current: t.battery_voltage ? r2(t.battery_current) : null, remaining: t.battery_remaining >= 0 ? t.battery_remaining : null, ...(t.has_cells ? { cellMin: r2(t.battery_cell_min) } : {}) },
     link: {
       lossPct: r2(t.link_loss_pct),
       msgsPerS: Math.round(t.link_msgs_per_s),
-      ...(t.rssi ? { rssi: t.rssi, remRssi: t.remrssi } : {}),
-      ...(t.rc_rssi ? { rcRssi: t.rc_rssi } : {}),
+      // 255 is MAVLink's "unknown", not a perfect signal.
+      ...(t.rssi && t.rssi < 255 ? { rssi: t.rssi, ...(t.remrssi < 255 ? { remRssi: t.remrssi } : {}) } : {}),
+      ...(t.rc_rssi && t.rc_rssi < 255 ? { rcRssi: t.rc_rssi } : {}),
       heartbeatAgeMs: t.heartbeat_age_ms,
       ...(t.high_latency ? { highLatency: true } : {}),
     },

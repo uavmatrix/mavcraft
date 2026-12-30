@@ -40,7 +40,9 @@ import {
   openTogether,
   restoreOtherLinks,
   saveFleet,
+  undropOpenLink,
   uniqueFleetName,
+  useReopen,
   useSavedFleets,
 } from "./savedFleets";
 
@@ -65,6 +67,23 @@ describe("last time's links reopened on start", () => {
     await restoreOtherLinks(idle, [idle, drone]);
     expect(toast).toHaveBeenCalledWith("ok", "Reopened 1 more link from last time");
     toast.mockRestore();
+  });
+
+  it("are listed in Connections when they don't open, until they do", async () => {
+    const [drone, off] = ["tcpout:10.0.0.1:1", "tcpout:10.0.0.44:1"];
+    useApp.getState().set({ connected: true });
+    core.linkInfo.mockResolvedValue({ connected: true, url: drone, links: [drone], demo: false, simLinks: [] });
+    core.addLink.mockRejectedValue("refused");
+    holdOpenLinks(true);
+    await restoreOtherLinks(drone, [drone, off]);
+    expect(useReopen.getState()).toEqual({ restoring: false, pending: [off] });
+    // Removed there, and taken back.
+    dropOpenLink(off);
+    expect(useReopen.getState().pending).toEqual([]);
+    undropOpenLink(off, true);
+    expect(useReopen.getState().pending).toEqual([off]);
+    noteOpenLinks([drone, off], true, false);
+    expect(useReopen.getState().pending).toEqual([]);
   });
 });
 

@@ -36,7 +36,8 @@
     "more_other": "a ještě {{count}} místa",
     "point": "Výška bodu trasy {{n}}",
     "resize": "Přetažením zvětšíte nebo zmenšíte profil výšky",
-    "empty": "Výška trasy nad zemí se zobrazí, jakmile budou dva body."
+    "empty": "Výška trasy nad zemí se zobrazí, jakmile budou dva body.",
+    "unchecked": "Celou trasu se nepodařilo ověřit vůči zemi: chybí výšky terénu."
   },
   "row": {
     "aboveHome": "Nad domovem",

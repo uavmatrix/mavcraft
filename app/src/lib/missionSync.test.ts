@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { FleetVehicle, MissionItem, VehicleCommands } from "./core";
+import { DELIVERY_SETTINGS, defaultDelivery, deliveryBlocks, deliveryItems, type Delivery, type DropMethod } from "./delivery";
 import { distanceM } from "./geo";
+import { LANDING_SETTINGS, defaultPattern, landingItems } from "./landing";
 import { CMD } from "./mission";
-import { SYNC_DEFAULTS, at, buildMissions, checkVehicle, fenceBreach, heightAboveHome, isRoutePoint, localFrame, looksLikeLanes, offsetRoute, planSync, raise, separation, slotOrder, splitRoute, track, trackStats, withSpeed } from "./missionSync";
+import { SYNC_DEFAULTS, at, buildMissions, checkVehicle, drawnTrack, fenceBreach, heightAboveHome, isRoutePoint, localFrame, looksLikeLanes, offsetRoute, planSync, raise, returnModel, returnParams, separation, slotOrder, splitRoute, track, trackStats, withSpeed } from "./missionSync";
+import { PLAN_VEHICLES } from "./survey";
 import table from "./vehicleCommands.fixture.json";
 
 const LAT = 59.9;
@@ -61,6 +64,10 @@ describe("raise", () => {
     const r = raise([home, takeoff, wp(2, 0, 100, 30), land], 5);
     expect(r.map((x) => x.z)).toEqual([0, 25, 35, 0]);
     expect(raise([home, item(1, 85, LAT, LON, 0)], 5)[1].z).toBe(0);
+  });
+  it("leaves camera targets and a home to set where they are", () => {
+    const r = raise([home, item(1, 195, LAT, LON, 2), item(2, 179, LAT, LON, 584, { frame: 0 }), item(3, 113, 0, 0, 40, { frame: 2 }), wp(4, 0, 100, 30), item(5, 201, LAT, LON, 2), item(6, 80, LAT, LON, 2)], 5);
+    expect(r.map((x) => x.z)).toEqual([0, 2, 584, 45, 35, 2, 2]);
   });
 });
 
@@ -190,6 +197,150 @@ function veh(p: Partial<FleetVehicle> = {}): FleetVehicle {
   return { sysid: 1, firmware: "ardupilot", class: "copter", vtol: "no", commands: row.commands as VehicleCommands, health: "ok", mode: "LOITER", armed: false, gps_fix: 3, battery_remaining: 90, ...p } as FleetVehicle;
 }
 
+describe("a plan that repeats", () => {
+  // A square flown again from its first corner.
+  const loop = (times: number) => [home, takeoff, wp(2, 0, 100), wp(3, 0, 300), wp(4, 200, 300), wp(5, 200, 100), item(6, CMD.DO_JUMP, 0, 0, 0, { frame: 2, param1: 2, param2: times }), rtl];
+  const start = { lat: LAT, lon: LON };
+  const row = table.find((r) => r.firmware === "ardupilot" && r.class === "copter" && r.vtol === "no")!;
+  const copter = (sysid: number, e: number) => {
+    const [lat, lon] = f.from(e, 0);
+    return { firmware: "ardupilot", class: "copter", vtol: "no", sysid, commands: row.commands as VehicleCommands, health: "ok", mode: "LOITER", armed: false, gps_fix: 3, battery_remaining: 90, lat, lon, has_position: true, home_lat: lat, home_lon: lon, home_alt: 5, has_home: true } as FleetVehicle;
+  };
+  const o = { ...SYNC_DEFAULTS, side: 30, altStep: 0, gap: 0, speed: 10 };
+
+  it("times every pass", () => {
+    const fly = (n: number) => planSync(loop(n), [copter(1, 0)], o).rows[0];
+    const lap = 800;
+    expect(fly(2).dist - fly(0).dist).toBeCloseTo(2 * lap, -1);
+    expect(fly(2).time - fly(0).time).toBeCloseTo((2 * lap) / 10, 0);
+    // The Return after the last pass is still flown.
+    expect(fly(2).track.at(-1)).toMatchObject({ alt: 0, lat: LAT, lon: LON });
+  });
+
+  it("sees one vehicle meet another on its next pass", () => {
+    // The second starts so late that the first is around again when it joins the loop.
+    const gap = 80;
+    const once = planSync(loop(0), [copter(1, 0), copter(2, 30)], { ...o, side: 5, gap });
+    expect(once.tooClose).toBe(false);
+    expect(planSync(loop(1), [copter(1, 0), copter(2, 30)], { ...o, side: 5, gap }).tooClose).toBe(true);
+    expect(planSync(loop(-1), [copter(1, 0), copter(2, 30)], { ...o, side: 5, gap }).tooClose).toBe(true);
+  });
+
+  it("flies a jump without end for as long as the last vehicle needs, and doesn't leave it hovering", () => {
+    // Five rounds before the second one starts: it still meets the first.
+    const late = planSync(loop(-1), [copter(1, 0), copter(2, 30)], { ...o, side: 0, gap: 400 });
+    expect(late.tooClose).toBe(true);
+    const [a, b] = late.rows.map((r) => r.track);
+    expect(a.at(-1)!.t).toBeGreaterThan(b[0].t + 2 * 80);
+    // Where the track of an endless one stops, it isn't: nothing is compared after that.
+    const [lat, lon] = f.from(0, 100);
+    const stops = [{ t: 0, lat: LAT, lon: LON, alt: 30 }, { t: 10, lat, lon, alt: 30 }];
+    const [far] = f.from(0, 900);
+    const comes = [{ t: 0, lat: far, lon, alt: 30 }, { t: 80, lat, lon, alt: 30 }];
+    expect(separation([{ sysid: 1, track: stops }, { sysid: 2, track: comes }])[0].dist).toBeCloseTo(0, 1);
+    expect(separation([{ sysid: 1, track: stops, endless: true }, { sysid: 2, track: comes }])[0].dist).toBeCloseTo(700, -1);
+  });
+
+  it("checks many repeats to the end", () => {
+    const p = planSync(loop(2000), [1, 2, 3, 4, 5].map((k) => copter(k, k * 30)), { ...o, gap: 5 });
+    expect(p.rows[0].endless).toBe(false);
+    expect(p.rows[0].track.at(-1)!.alt).toBe(0);
+  });
+
+  it("gives one pass of a jump without end, and never the rows after it", () => {
+    const r = planSync(loop(-1), [copter(1, 0)], o).rows[0];
+    expect(r.endless).toBe(true);
+    expect(r.dist).toBeCloseTo(700, -1);
+    expect(r.returnAt).toBeNull();
+    expect(r.track.at(-1)!.alt).toBe(30);
+  });
+
+  it("draws a leg once, however often it is flown", () => {
+    const tr = track(loop(3), start, 10, 0);
+    const legs = (x: { lat: number }[][]) => x.reduce((n, l) => n + l.length - 1, 0);
+    expect(tr.length).toBeGreaterThan(16);
+    // Takeoff, 4 corners, the way back into the loop, home and down.
+    expect(legs(drawnTrack(tr))).toBe(8);
+    expect(drawnTrack(track(loop(0), start, 10, 0))).toHaveLength(1);
+  });
+});
+
+describe("the way home", () => {
+  const ap = (cls: string, vtol = "no", firmware = "ardupilot") => ({ firmware, class: cls, vtol }) as FleetVehicle;
+  const top = (tr: { alt: number }[]) => Math.max(...tr.map((p) => p.alt));
+  const m = [home, takeoff, wp(2, 0, 500, 60), rtl];
+  const start = { lat: LAT, lon: LON };
+
+  it("goes home at each vehicle's own return height, not at the height it has", () => {
+    const fly = (v: FleetVehicle, params = {}) => track(m, start, 15, 0, undefined, returnModel(v, params));
+    // ArduPlane's RTL_ALTITUDE, 100 m unless set, reached on the way home; it circles there and never lands.
+    expect(fly(ap("plane")).at(-1)).toMatchObject({ alt: 100, lat: LAT });
+    expect(fly(ap("plane"), { RTL_ALTITUDE: { value: 40 } }).at(-1)!.alt).toBe(40);
+    expect(fly(ap("plane"), { RTL_ALTITUDE: { value: -1 } }).at(-1)!.alt).toBe(60);
+    // A copter goes up to RTL_ALT first (in cm), and lands.
+    const copter = fly(ap("copter"), { RTL_ALT: { value: 8000 } });
+    expect(top(copter)).toBe(80);
+    expect(copter.at(-1)!.alt).toBe(0);
+    expect(top(fly(ap("copter")))).toBe(60);
+    // A QuadPlane circles unless Q_RTL_MODE lands it.
+    expect(fly(ap("plane", "yes")).at(-1)!.alt).toBe(100);
+    expect(fly(ap("plane", "yes"), { Q_RTL_MODE: { value: 1 } }).at(-1)!.alt).toBe(0);
+    // A PX4 plane comes home at RTL_RETURN_ALT and circles at RTL_DESCEND_ALT.
+    const px4 = fly(ap("plane", "no", "px4"), { RTL_RETURN_ALT: { value: 90 }, RTL_DESCEND_ALT: { value: 35 } });
+    expect([top(px4), px4.at(-1)!.alt]).toEqual([90, 35]);
+    // A PX4 VTOL hovers again over home and lands, unless RTL_LAND_DELAY is -1.
+    expect(fly(ap("plane", "yes", "px4")).at(-1)!.alt).toBe(0);
+    expect(fly(ap("plane", "yes", "px4"), { RTL_LAND_DELAY: { value: -1 } }).at(-1)!.alt).toBe(30);
+  });
+
+  it("asks every vehicle for the parameters it reads", () => {
+    expect(returnParams(ap("copter"))).toContain("RTL_ALT");
+    expect(returnParams(ap("plane"))).toEqual(["RTL_ALTITUDE", "RTL_RADIUS", "WP_LOITER_RAD"]);
+    expect(returnParams(ap("plane", "yes"))).toContain("Q_RTL_MODE");
+    expect(returnParams(ap("rover"))).toEqual([]);
+  });
+
+  it("finds two planes too close when both end circling over home at the same height", () => {
+    // As flown by two ArduPlane simulators: 60 and 70 m on the route, both at 100 m after Return.
+    const row = table.find((r) => r.firmware === "ardupilot" && r.class === "plane" && r.vtol === "no")!;
+    const plane = (sysid: number, e: number) => {
+      const [lat, lon] = f.from(e, 0);
+      return { ...ap("plane"), sysid, commands: row.commands as VehicleCommands, health: "ok", mode: "MANUAL", armed: false, gps_fix: 3, battery_remaining: 90, lat, lon, has_position: true, home_lat: lat, home_lon: lon, home_alt: 5, has_home: true } as FleetVehicle;
+    };
+    const plan = [home, takeoff, wp(2, 0, 700, 60), wp(3, 600, 700, 60), rtl];
+    const o = { ...SYNC_DEFAULTS, side: 40, altStep: 10, gap: 10, speed: 16 };
+    const check = (alts: number[]) => planSync(plan, [plane(1, 0), plane(2, 25)], o, [], undefined, (v) => returnModel(v, { RTL_ALTITUDE: { value: alts[v.sysid - 1] } }));
+    const same = check([100, 100]);
+    expect(same).toMatchObject({ tooClose: true, onReturn: true });
+    expect(same.closest[0].dist).toBe(0);
+    expect(check([100, 120])).toMatchObject({ tooClose: false, onReturn: false });
+    // Circles that don't reach each other are as far apart as their edges.
+    const far = planSync(plan, [plane(1, 0), plane(2, 300)], { ...o, side: 300 });
+    expect(far.closest[0].dist).toBeCloseTo(180, 0);
+    // Only one of them circles: a copter that lands inside or on the circle, not over its centre.
+    const legs = [{ t: 0, lat: LAT + 0.01, lon: LON, alt: 100 }, { t: 10, lat: LAT, lon: LON, alt: 100 }];
+    const beside = (e: number, alt: number) => {
+      const [lat, lon] = f.from(e, 0);
+      return [{ t: 0, lat, lon, alt: 0 }, { t: 60, lat, lon, alt }];
+    };
+    const gap = (e: number, alt: number) => separation([{ sysid: 1, track: legs, circle: 60 }, { sysid: 2, track: beside(e, alt) }])[0].dist;
+    expect(gap(60, 100)).toBeCloseTo(0, 0);
+    expect(gap(20, 100)).toBeCloseTo(40, 0);
+    expect(gap(100, 100)).toBeCloseTo(40, 0);
+    // One that flies across the circle meets it on the way.
+    const across = [{ t: 0, lat: LAT, lon: LON - 0.1, alt: 100 }, { t: 20, lat: LAT, lon: LON - 0.1, alt: 100 }, { t: 90, lat: LAT, lon: LON + 0.1, alt: 100 }];
+    const met = separation([{ sysid: 1, track: legs, circle: 60 }, { sysid: 2, track: across }])[0];
+    expect(met.dist).toBeCloseTo(0, 1);
+    // One on its way home meets the other still on its way out: a start gap or a height step helps there.
+    const out = [home, takeoff, wp(2, 0, 700, 60), rtl];
+    const meet = planSync(out, [plane(1, 0), plane(2, 25)], { ...o, side: 0, altStep: 0, gap: 8 }, [], undefined, (v) => returnModel(v, { RTL_ALTITUDE: { value: v.sysid === 1 ? 62 : 120 } }));
+    expect(meet).toMatchObject({ tooClose: true, onReturn: false });
+    expect(meet.closest[0].t).toBeGreaterThan(meet.rows[0].returnAt!);
+    // On the route itself the height step or a gap is still the way out.
+    expect(planSync(plan.slice(0, -1), [plane(1, 0), plane(2, 25)], { ...o, side: 0, altStep: 0, gap: 0 })).toMatchObject({ tooClose: true, onReturn: false });
+  });
+});
+
 describe("checkVehicle", () => {
   const m = [home, takeoff, wp(2, 0, 100), rtl];
   const keys = (c: ReturnType<typeof checkVehicle>) => [...c.blocks, ...c.warnings].map((x) => x.key.replace("fleetMission.check.", ""));
@@ -257,6 +408,63 @@ describe("splitRoute on a plain route", () => {
       [100, 200],
       [200, 300],
     ]);
+  });
+});
+
+describe("splitRoute with a landing or a delivery", () => {
+  const nav = (p: MissionItem[]) => p.slice(1).filter(isRoutePoint).map((x) => [x.command, ...en(x)]);
+  const s = DELIVERY_SETTINGS;
+  const copter = PLAN_VEHICLES.find((p) => p.id === "ap-copter")!.v;
+  const plane = PLAN_VEHICLES.find((p) => p.id === "ap-plane")!.v;
+  const place = (e: number, n: number) => ({ lat: f.from(e, n)[0], lon: f.from(e, n)[1] });
+  const drop = (method: DropMethod, e: number, n: number, p: Partial<Delivery> = {}) => deliveryItems({ ...defaultDelivery(place(e, n), method, 40), ...p }, s, copter);
+
+  it("gives every plane the whole approach, and shares only the route", () => {
+    for (const loiter of [true, false]) {
+      const route = [home, takeoff, wp(2, 0, 900), wp(3, 400, 900), wp(4, 400, 950), wp(5, 0, 950)];
+      const landing = landingItems({ ...defaultPattern("fixedwing", place(0, 0), 0), loiter }, LANDING_SETTINGS, plane, route);
+      const parts = splitRoute([...route, ...landing], 2);
+      expect(nav(parts[0]).slice(0, 2)).toEqual([[16, 0, 900], [16, 400, 900]]);
+      for (const p of parts) expect(p.slice(-landing.length)).toEqual(landing.map((it, k) => ({ ...it, seq: p.length - landing.length + k })));
+      // Two lanes, one each.
+      expect(parts.map((p) => p.length)).toEqual([4 + landing.length, 4 + landing.length]);
+    }
+  });
+
+  it("never cuts a delivery in two", () => {
+    // Three vehicles and three legs; the middle place is a delivery of five rows.
+    const m = [home, takeoff, wp(2, 0, 100), ...drop("gripper", 0, 200), wp(8, 0, 300), wp(9, 0, 400), rtl];
+    const parts = splitRoute(m, 3);
+    expect(parts.map((p) => p.filter((x) => x.command === 211).length).sort()).toEqual([0, 0, 1]);
+    const with5 = parts.find((p) => p.some((x) => x.command === 211))!;
+    expect(deliveryBlocks(with5)).toHaveLength(1);
+    // Nobody else comes down to the drop height.
+    for (const p of parts) if (p !== with5) expect(Math.min(...p.slice(2).filter(isRoutePoint).map((x) => x.z))).toBeGreaterThanOrEqual(20);
+  });
+
+  it("lets one vehicle deliver when there are too few places to share", () => {
+    for (const method of ["gripper", "place"] as const) {
+      const m = [home, takeoff, wp(2, 0, 100), ...drop(method, 0, 200), rtl].map((it, seq) => ({ ...it, seq }));
+      const [a, b] = splitRoute(m, 2);
+      expect(a).toEqual(m);
+      expect(b.map((x) => x.command)).toEqual([16, 22, 16, 20]);
+      expect(b.map((x) => x.seq)).toEqual([0, 1, 2, 3]);
+    }
+  });
+
+  it("doesn't let the next vehicle's load go at its start", () => {
+    for (const method of ["gripper", "servo", "winch", "place"] as const) {
+      const m = [home, takeoff, wp(2, 0, 0), ...drop(method, 0, 100), wp(9, 0, 200), wp(10, 0, 300), ...drop(method, 0, 400), rtl].map((it, seq) => ({ ...it, seq }));
+      const parts = splitRoute(m, 2);
+      for (const p of parts) {
+        expect(deliveryBlocks(p)).toHaveLength(1);
+        const rows = p.filter((x) => [94, 183, 211, 42600].includes(x.command)).length;
+        expect(rows).toBe(drop(method, 0, 0).filter((x) => [94, 183, 211, 42600].includes(x.command)).length);
+      }
+    }
+    const chute = item(3, 208, 0, 0, 0, { param1: 2, frame: 2 });
+    const parts = splitRoute([home, takeoff, wp(2, 0, 0), chute, wp(4, 0, 100), wp(5, 0, 200), wp(6, 0, 300), rtl], 2);
+    expect(parts.map((p) => p.some((x) => x.command === 208))).toEqual([true, false]);
   });
 });
 

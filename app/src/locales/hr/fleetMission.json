@@ -28,6 +28,7 @@
   "pickVehicles": "Odaberite vozila koja dobivaju ovaj plan.",
   "closest": "Najbliže: {{dist}} između {{a}} i {{b}}, {{time}} nakon starta",
   "tooClose": "{{a}} i {{b}} dolaze na {{dist}} jedno od drugoga {{time}} nakon starta (držati razmak {{min}}). Povećajte razmak, dodajte korak visine ili razmak pri startu.",
+  "tooCloseReturn": "{{a}} i {{b}} dolaze na {{dist}} jedno od drugoga {{time}} nakon starta (držati razmak {{min}}). Nakon povratka svako vozilo leti kući na vlastitoj visini povratka, pa korak visine ondje ne vrijedi. Postavite različite visine povratka u njihovim parametrima ili završite plan slijetanjem.",
   "mapTooClose": "{{a}} i {{b}}: {{dist}}",
   "trailHint": "Rute bliže od udaljenosti držanja razmaka ostaju razdvojene samo kroz korak visine ili razmak pri startu.",
   "upload": "Učitaj na {{count}} vozila",
@@ -51,6 +52,7 @@
     "needsVtol": "Plan ima VTOL stavke; ovo vozilo nije VTOL",
     "planeNoTakeoff": "Avion treba stavku polijetanja u planu",
     "outsideFence": "Redak {{n}} je izvan geoograde",
+    "returnGuessed": "Visina povratka nije se mogla pročitati: uzima se zadana",
     "noPosition": "Još nema položaja"
   },
   "partial": "Nije svako vozilo dobilo svoju misiju, a razmaci pri startu i provjera razdvajanja računaju na sva. Učitajte ponovno ili isključite ona koja nisu uspjela i učitajte novi plan.",

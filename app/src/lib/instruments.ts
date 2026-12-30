@@ -4,6 +4,7 @@
 // components/Instruments.tsx; this module holds their options, presets and
 // the maths (scale angles, colour bands, slip ball, turn rate, pressure
 // altitude, course deviation), so it can be tested without a DOM.
+import { approachDeg360 } from "./angles";
 import type { Telemetry } from "./core";
 import { baseField, type Field } from "./fields";
 import type { GadgetCfg, GadgetKind } from "./store";
@@ -393,20 +394,62 @@ export function deviationDots(xtrack: number, dot: number): number {
 
 // ---------------------------------------------------------------- flight timer
 
-/** Time armed for each vehicle: running while armed, kept after disarming until the next arm. */
-const armed = new Map<number, { since: number | null; total: number }>();
+/** Time armed for a vehicle: `since` when it is armed now (ms), and what the flight took once it is over (s). */
+interface ArmTimer {
+  since: number | null;
+  total: number;
+}
+
+/** For each vehicle: running while armed, kept after disarming until the next arm. */
+const armed = new Map<number, ArmTimer>();
+/** Timers of the main window for a window opened later, by wall clock: each window counts its own milliseconds. */
+const ARM_KEY = "mavcraft.armTimers";
+let shares = false;
+
+/** The main window: forget the timers of the last session and keep the ones of this for windows opened later. */
+export function shareArmTimers() {
+  shares = true;
+  writeArmTimers({});
+}
+
+function readArmTimers(): Record<string, ArmTimer> {
+  try {
+    return JSON.parse(localStorage.getItem(ARM_KEY) ?? "{}") ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function writeArmTimers(all: Record<string, ArmTimer>) {
+  try {
+    localStorage.setItem(ARM_KEY, JSON.stringify(all));
+  } catch {
+    // Without storage a window opened in flight counts from when it opened.
+  }
+}
 
 /** Follow arming of `t` at `now` (ms) and return its timer, seconds. */
 export function armTimer(t: Pick<Telemetry, "sysid" | "armed"> | null, now: number): number {
   if (!t) return NaN;
+  // From this window's clock to the wall clock.
+  const wall = Date.now() - now;
   let a = armed.get(t.sysid);
-  if (!a) armed.set(t.sysid, (a = { since: null, total: 0 }));
+  if (!a) {
+    a = { since: null, total: 0 };
+    const other = shares ? undefined : readArmTimers()[t.sysid];
+    if (other) a = { since: other.since === null ? null : other.since - wall, total: other.total };
+    armed.set(t.sysid, a);
+  }
+  const was = a.since;
   if (t.armed && a.since === null) {
     a.since = now;
     a.total = 0;
   } else if (!t.armed && a.since !== null) {
     a.total = (now - a.since) / 1000;
     a.since = null;
+  }
+  if (shares && a.since !== was) {
+    writeArmTimers({ ...readArmTimers(), [t.sysid]: { since: a.since === null ? null : a.since + wall, total: a.total } });
   }
   return a.since !== null ? (now - a.since) / 1000 : a.total;
 }
@@ -432,3 +475,14 @@ export function fmtTimer(s: number): string {
 
 /** Default size of each instrument. */
 export const INST_SIZE: Record<InstKind, number> = { attitude: 200, gauge: 180, compass: 200, turn: 180, clock: 160 };
+
+/**
+ * A shown value one frame of `dt` seconds closer to `target` (exponential,
+ * `rate` per second). `wrap`: a compass angle, which goes the short way and
+ * stays on 0..360, so a needle doesn't sweep back round its dial past north.
+ */
+export function easeValue(cur: number, target: number, dt: number, rate: number, wrap = false): number {
+  if (!isFinite(cur)) return target;
+  const k = 1 - Math.exp(-dt * rate);
+  return wrap ? approachDeg360(cur, target, k) : cur + (target - cur) * k;
+}

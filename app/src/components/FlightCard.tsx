@@ -32,6 +32,7 @@ import { live as mapLive } from "../lib/store";
 import { ORDER, VERTICAL, anchorCss, useFloating } from "../lib/placement";
 import { fmtDist, fmtUnit, fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { CutdownSection, ForecastSection, GpsModelWarning, NumberRow, ReleaseSettings } from "./FlightTools";
+import { useSecondPress } from "../lib/useSecondPress";
 
 const PHASE_COLOR: Record<FlightView["phase"], string> = {
   ground: "text-dim",
@@ -60,7 +61,7 @@ export function FlightCard() {
   const you = useFollow((s) => s.o.ground.fix);
   const box = useRef<HTMLDivElement>(null);
   const [gear, setGear] = useState(false);
-  const [confirmReset, setConfirmReset] = useState(false);
+  const reset = useSecondPress();
   const [collapsed, setCollapsed] = useState(false);
 
   // A live flight when the card is on for this vehicle; otherwise the last remembered one.
@@ -212,14 +213,12 @@ export function FlightCard() {
                 <button
                   className="btn h-6 justify-center"
                   onClick={() => {
-                    if (!confirmReset) return setConfirmReset(true);
-                    setConfirmReset(false);
-                    void core.flightReset();
+                    if (reset.press()) void core.flightReset();
                   }}
-                  onBlur={() => setConfirmReset(false)}
+                  onBlur={reset.drop}
                 >
                   <RotateCcw size={12} />
-                  {t(confirmReset ? "flight.resetConfirm" : "flight.reset")}
+                  {t(reset.asking !== null ? "flight.resetConfirm" : "flight.reset")}
                 </button>
               )}
             </div>

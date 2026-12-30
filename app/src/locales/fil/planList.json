@@ -34,7 +34,8 @@
     "more_other": "at {{count}} pang lugar",
     "point": "Taas ng waypoint {{n}}",
     "resize": "I-drag para gawing mas mataas o mas mababa ang height profile",
-    "empty": "Lalabas dito ang taas ng ruta mula sa lupa kapag may dalawang punto na."
+    "empty": "Lalabas dito ang taas ng ruta mula sa lupa kapag may dalawang punto na.",
+    "unchecked": "Hindi masuri ang buong ruta laban sa lupa: kulang ang mga taas ng terrain."
   },
   "row": {
     "aboveHome": "Nasa ibabaw ng home",

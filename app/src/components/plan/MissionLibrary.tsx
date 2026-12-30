@@ -15,6 +15,7 @@ import { useLogbook, startLogbook } from "../../lib/logbook";
 import { closeFleetMission } from "../../lib/fleetMission";
 import { defaultSite, groupMissions, libraryApi, missionAt, refreshLibrary, filedAs, siteChoices, useLibrary, type LibraryMission } from "../../lib/missionLibrary";
 import { locale } from "../../lib/locale";
+import { useSecondPress } from "../../lib/useSecondPress";
 
 export interface PlanNow {
   items: MissionItem[];
@@ -65,8 +66,8 @@ export function MissionLibraryPanel({ plan, onOpen }: { plan: () => PlanNow; onO
   const [newSite, setNewSite] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
-  const [replace, setReplace] = useState(false);
-  const [sure, setSure] = useState<string | null>(null);
+  const replace = useSecondPress();
+  const sure = useSecondPress();
   const [editing, setEditing] = useState<string | null>(null);
 
   useEffect(() => startLogbook(), []);
@@ -78,11 +79,11 @@ export function MissionLibraryPanel({ plan, onOpen }: { plan: () => PlanNow; onO
     setSite(defaultSite(mission, sites, current));
     setNewSite("");
     setMsg(null);
-    setReplace(false);
-    setSure(null);
+    replace.drop();
+    sure.drop();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
-  useEffect(() => setReplace(false), [name, site, newSite]);
+  useEffect(replace.drop, [name, site, newSite, replace.drop]);
 
   // Nearest first: from the vehicle when it has a position, else from the plan.
   const tel = live.t;
@@ -114,18 +115,21 @@ export function MissionLibraryPanel({ plan, onOpen }: { plan: () => PlanNow; onO
     if (p.items.length < 2 || !name.trim()) return;
     // Saving over the mission that was opened needs no second click.
     const same = !!current && current.name === name.trim() && current.site === siteName;
+    // The file that is there is replaced only on a press made after that was said.
+    const overwrite = replace.asking !== null;
+    if (overwrite && !replace.press()) return;
     setBusy(true);
     try {
-      const path = await libraryApi.save({ site: siteName, name: name.trim(), items: p.items, fence: p.fence, rally: await rallyForFile(p.rally), vehicle: p.vehicle, overwrite: replace || same });
+      const path = await libraryApi.save({ site: siteName, name: name.trim(), items: p.items, fence: p.fence, rally: await rallyForFile(p.rally), vehicle: p.vehicle, overwrite: overwrite || same });
       useLibrary.getState().set({ current: { path, name: name.trim(), site: siteName } });
       useApp.getState().set({ missionDirty: false });
-      setReplace(false);
+      replace.drop();
       await refreshLibrary();
       const now = showFiled(path, { name: name.trim(), site });
       setMsg({ tone: "ok", text: t("missionLibrary.saved", { name: now?.name ?? name.trim() }) });
     } catch (e) {
       if (isCoreError(e) && e.code === "mission_exists") {
-        setReplace(true);
+        replace.ask();
         setMsg({ tone: "bad", text: t("missionLibrary.exists", { name: e.detail }) });
       } else setMsg({ tone: "bad", text: isCoreError(e) && e.code === "mission_name" ? t("missionLibrary.needName") : errorText(e) });
     } finally {
@@ -135,8 +139,8 @@ export function MissionLibraryPanel({ plan, onOpen }: { plan: () => PlanNow; onO
 
   const openOne = async (m: LibraryMission) => {
     // Unsaved changes in the planner: a second click replaces them.
-    if (dirty && mission.length > 1 && sure !== `open:${m.path}`) return setSure(`open:${m.path}`);
-    setSure(null);
+    if (dirty && mission.length > 1 && !sure.press(`open:${m.path}`)) return;
+    sure.drop();
     try {
       const r = await libraryApi.open(m.path);
       onOpen(r, m);
@@ -149,8 +153,7 @@ export function MissionLibraryPanel({ plan, onOpen }: { plan: () => PlanNow; onO
   };
 
   const remove = async (m: LibraryMission) => {
-    if (sure !== `del:${m.path}`) return setSure(`del:${m.path}`);
-    setSure(null);
+    if (!sure.press(`del:${m.path}`)) return;
     try {
       await libraryApi.remove(m.path);
       if (current?.path === m.path) useLibrary.getState().set({ current: null });
@@ -195,9 +198,9 @@ export function MissionLibraryPanel({ plan, onOpen }: { plan: () => PlanNow; onO
           {site === NEW_SITE && <input autoFocus className="input h-7 text-xs flex-1 min-w-0" placeholder={t("missionLibrary.newSitePlaceholder")} value={newSite} onChange={(e) => setNewSite(e.target.value)} />}
         </div>
         <div className="flex items-center gap-2">
-          <button className={`btn h-7 px-2 whitespace-nowrap shrink-0 ${replace ? "border-warn/60 text-warn" : "btn-primary"}`} disabled={!canSave || busy} onClick={() => void saveNow()} title={mission.length < 2 ? t("plan.empty") : undefined}>
+          <button className={`btn h-7 px-2 whitespace-nowrap shrink-0 ${replace.asking !== null ? "border-warn/60 text-warn" : "btn-primary"}`} disabled={!canSave || busy} onClick={() => void saveNow()} title={mission.length < 2 ? t("plan.empty") : undefined}>
             {busy ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
-            {replace ? t("missionLibrary.replace") : t("missionLibrary.save")}
+            {replace.asking !== null ? t("missionLibrary.replace") : t("missionLibrary.save")}
           </button>
           {msg && <span className={`min-w-0 ${msg.tone === "ok" ? "text-ok" : "text-warn"}`}>{msg.text}</span>}
         </div>
@@ -241,20 +244,20 @@ export function MissionLibraryPanel({ plan, onOpen }: { plan: () => PlanNow; onO
                             .filter(Boolean)
                             .join(" · ")}
                     </div>
-                    {sure === `open:${m.path}` && <div className="text-warn text-[10.5px]">{t("missionLibrary.replacePlan")}</div>}
+                    {sure.asking === `open:${m.path}` && <div className="text-warn text-[10.5px]">{t("missionLibrary.replacePlan")}</div>}
                   </button>
                   <button className="btn btn-ghost h-6 w-6 p-0 opacity-0 group-hover:opacity-100 focus:opacity-100 pointer-coarse:opacity-100" title={t("missionLibrary.rename")} aria-label={t("missionLibrary.rename")} onClick={() => setEditing(m.path)}>
                     <Pencil size={12} />
                   </button>
                   <button
-                    className={`btn btn-ghost h-6 p-0 ${sure === `del:${m.path}` ? "px-1.5 text-bad" : "w-6 opacity-0 group-hover:opacity-100 focus:opacity-100 pointer-coarse:opacity-100 text-dim"}`}
+                    className={`btn btn-ghost h-6 p-0 ${sure.asking === `del:${m.path}` ? "px-1.5 text-bad" : "w-6 opacity-0 group-hover:opacity-100 focus:opacity-100 pointer-coarse:opacity-100 text-dim"}`}
                     title={t("missionLibrary.delete")}
                     aria-label={t("missionLibrary.delete")}
                     onClick={() => void remove(m)}
-                    onBlur={() => sure === `del:${m.path}` && setSure(null)}
+                    onBlur={() => sure.asking === `del:${m.path}` && sure.drop()}
                   >
                     <Trash2 size={12} />
-                    {sure === `del:${m.path}` && t("missionLibrary.confirmDelete")}
+                    {sure.asking === `del:${m.path}` && t("missionLibrary.confirmDelete")}
                   </button>
                 </div>
               ),

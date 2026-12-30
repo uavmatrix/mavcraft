@@ -29,6 +29,7 @@
     "title_many": "¿Escribir {{count}} cambios?",
     "title_other": "¿Escribir {{count}} cambios?",
     "lead": "El vehículo usa estos valores de inmediato. Despega con cuidado tras un cambio y prepárate para aterrizar.",
+    "leadReboot": "El vehículo usa estos valores de inmediato, salvo los marcados: esos esperan a un reinicio. Despega con cuidado tras un cambio y prepárate para aterrizar.",
     "armed": "El vehículo está armado. Los nuevos valores surten efecto de inmediato, en vuelo.",
     "param": "Parámetro",
     "from": "Ahora",

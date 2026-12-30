@@ -19,9 +19,14 @@ import {
   maxLandingSlope,
   withLoiterAt,
   withinSlope,
+  routeEnd,
   type LandingPattern,
 } from "./landing";
 import { landingInsertion, placeLanding } from "./landingState";
+import { deliveryInsertion } from "./deliveryState";
+import { insertion, placeSurvey, useSurveyPrefs } from "./surveyState";
+import { DEFAULT_MODEL } from "./missionStats";
+import { draftMission } from "./ai/missionPlan";
 
 // ArduPilot SITL's default home (CMAC), used by the SITL test too.
 const HOME: LatLon = { lat: -35.363261, lon: 149.16523 };
@@ -207,6 +212,46 @@ describe("placing and reading back", () => {
     expect(findLanding(bare)).toMatchObject({ start: 2, count: 2 });
     expect(findLanding([home, wp(0, 500), { ...wp(0, 0), command: 21 }])).toBeNull();
     expect(findLanding([home, wp(0, 500), cmd(20)])).toBeNull();
+  });
+
+  // ArduPlane's Return jumps to DO_LAND_START and flies every row after it (RTL_AUTOLAND, SITL):
+  // whatever is added to the plan later must not end up in there.
+  it("stays whole when a survey, a delivery or the assistant's points are added", () => {
+    const v = vehicle("ap-plane");
+    for (const p of [south(), south({ loiter: false })]) {
+      const m = placeLanding([home, wp(0, 500)], p, S, v, null).mission;
+      const tail = m.slice(2).map((i) => i.command);
+      expect(routeEnd(m)).toBe(2);
+      expect(insertion(m, null, []).at).toBe(2);
+      expect(deliveryInsertion(m, null)).toEqual({ at: 2, remove: 0 });
+      const shape = { kind: "grid" as const, pts: [at(300, 900), at(600, 900), at(600, 600), at(300, 600)], center: at(450, 750), radius: 5 };
+      const prefs = { ...useSurveyPrefs.getState(), takeoffReturn: true };
+      const s = placeSurvey(m, shape, prefs, v, null, []).mission;
+      expect(s.length).toBeGreaterThan(m.length);
+      expect(s.slice(-tail.length).map((i) => i.command)).toEqual(tail);
+      const pc = { mission: m, home: HOME, vehicle: null, map: null, for: v, defaultAlt: 60, survey: prefs, speeds: DEFAULT_MODEL };
+      for (const req of [{ waypoints: [at(300, 900)] }, { center: "home" as const, survey: { kind: "grid" as const, size_m: 300 } }]) {
+        const d = draftMission(req, pc);
+        if ("error" in d) throw new Error(d.error);
+        expect(d.items.length).toBeGreaterThan(m.length);
+        expect(d.items.slice(-tail.length).map((i) => i.command)).toEqual(tail);
+      }
+    }
+  });
+
+  it("knows where the route ends", () => {
+    const land = { ...wp(0, 0, 0), command: 21 };
+    const loiter = { ...wp(0, 300), command: CMD_LOITER_TO_ALT };
+    const start = { ...wp(0, 600, 0), command: CMD_DO_LAND_START };
+    expect(routeEnd([home])).toBe(1);
+    expect(routeEnd([home, wp(0, 500)])).toBe(2);
+    expect(routeEnd([home, wp(0, 500), cmd(20)])).toBe(2);
+    expect(routeEnd([home, wp(0, 500), land])).toBe(2); // a plain waypoint and LAND: the user's own
+    expect(routeEnd([home, wp(0, 500), loiter, land])).toBe(2);
+    expect(routeEnd([home, wp(0, 500), start, wp(0, 400), wp(0, 200), land, cmd(20)])).toBe(2);
+    expect(routeEnd([home, wp(0, 500), start, loiter, land, start, wp(0, 400), land])).toBe(2);
+    // Landed and flown on: that landing isn't what ends it.
+    expect(routeEnd([home, start, loiter, land, wp(0, 500), cmd(20)])).toBe(5);
   });
 
   // The rows plan_file.rs makes of a pattern in a QGroundControl plan.

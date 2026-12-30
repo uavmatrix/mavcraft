@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { core, type MagProgress, type MagReport } from "../../lib/core";
 import { run } from "../../lib/actions";
-import { fitnessGrade, fixedYawDeg, magFailed, magNeedsAccept, maskBits, MAG_SUCCESS, useCal } from "../../lib/calibration";
+import { fitnessGrade, fixedYawDeg, magFailed, magNeedsAccept, magStartedAnyway, maskBits, MAG_SUCCESS, useCal } from "../../lib/calibration";
 import { useApp, useVehicle } from "../../lib/store";
 import { ParamSeg, SectionTitle } from "../../components/ParamControls";
 import { OrientationPicker } from "../../components/BoardOrientation";
@@ -64,7 +64,12 @@ export function CompassPage() {
     if (!(await beginOnVehicle("compass"))) return;
     setCal({ mag: { ...mag, running: true, progress: {}, reports: {} } });
     const target = shownSysid();
-    const ok = await run(core.magCalStart(0, mag.autosave).then(() => true));
+    const ok = await run(
+      core.magCalStart(0, mag.autosave).then(
+        () => true,
+        (e) => (magStartedAnyway(e, useCal.getState().mag) ? true : Promise.reject(e)),
+      ),
+    );
     if (!ok) setCal({ mag: { ...useCal.getState().mag, running: false } });
     else if (target !== null) noteCompassCal(target);
   };
@@ -84,7 +89,7 @@ export function CompassPage() {
       <SectionTitle>{t("setup.compass.title")}</SectionTitle>
       <Lead>{t("setup.compass.lead")}</Lead>
       <div className="mx-3 rounded-lg border border-line bg-panel p-3">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {!mag.running ? (
             <button className="btn btn-primary" disabled={armed} onClick={start}>
               {reports.length ? t("setup.compass.again") : t("setup.compass.start")}

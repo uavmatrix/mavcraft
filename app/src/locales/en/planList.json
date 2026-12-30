@@ -34,7 +34,8 @@
     "more_other": "and {{count}} more places",
     "point": "Height of waypoint {{n}}",
     "resize": "Drag to make the height profile taller or lower",
-    "empty": "The route's height over the ground shows here once there are two points."
+    "empty": "The route's height over the ground shows here once there are two points.",
+    "unchecked": "Couldn't check the whole route against the ground: terrain heights are missing."
   },
   "row": {
     "aboveHome": "Above home",

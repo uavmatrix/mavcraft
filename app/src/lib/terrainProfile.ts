@@ -5,6 +5,7 @@
 // measured from the ground at home (from the same elevation source, so a GPS
 // vs. terrain-model offset can't make up a warning); terrain-frame waypoints
 // follow the ground along the leg, as ArduPilot does with terrain data.
+import { useEffect } from "react";
 import { create } from "zustand";
 import type { MissionItem } from "./core";
 import { distanceM } from "./geo";
@@ -29,6 +30,38 @@ export const useProfilePrefs = definePrefs("terrainProfile", {
 
 /** Where the pointer is on the profile, for the map to mark. */
 export const useProfileCursor = create<{ at: { lat: number; lon: number } | null }>(() => ({ at: null }));
+
+/** Whether the ground isn't known everywhere under the route (no internet and nothing stored): it can't be said to be clear then. */
+export const groundMissing = (p: Profile): boolean => p.ground.includes(null) || !!p.jumps?.some(groundMissing);
+
+/** How long until ground that couldn't be read is asked for again. */
+const RETRY_MS = 15_000;
+/** Goes up when it is asked for again. */
+export const useGroundRetry = create<{ n: number }>(() => ({ n: 0 }));
+
+/** Asks again in a while, or as soon as there is internet, when ground is missing under `p`. Returns how to call it off. */
+export function askGroundAgain(p: Profile | null): (() => void) | undefined {
+  if (!p || !groundMissing(p)) return;
+  const n = useGroundRetry.getState().n;
+  // Once for everybody who waits for it.
+  const again = () => useGroundRetry.getState().n === n && useGroundRetry.setState({ n: n + 1 });
+  const timer = window.setTimeout(again, RETRY_MS);
+  window.addEventListener("online", again);
+  return () => {
+    window.clearTimeout(timer);
+    window.removeEventListener("online", again);
+  };
+}
+
+/** For a component that works out a profile: goes up when it should do so again, because ground was missing in the last one. */
+export function useMissingGround(p: Profile | null): number {
+  const n = useGroundRetry((r) => r.n);
+  useEffect(() => askGroundAgain(p), [p, n]);
+  return n;
+}
+
+/** Whether two profiles stand on the same ground, so the new one says nothing new. */
+export const sameGround = (a: Profile, b: Profile): boolean => a.homeGround === b.homeGround && a.ground.length === b.ground.length && a.ground.every((g, i) => g === b.ground[i]) && (a.jumps?.length ?? 0) === (b.jumps?.length ?? 0) && (a.jumps ?? []).every((j, i) => sameGround(j, b.jumps![i]));
 
 const TERRAIN_FRAMES = new Set([10, 11]);
 const ABSOLUTE_FRAMES = new Set([0, 5]);

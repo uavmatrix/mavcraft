@@ -33,7 +33,8 @@
     "more_other": "dan {{count}} tempat lagi",
     "point": "Ketinggian waypoint {{n}}",
     "resize": "Seret untuk membuat profil ketinggian lebih tinggi atau lebih rendah",
-    "empty": "Ketinggian rute di atas tanah akan tampil di sini setelah ada dua titik."
+    "empty": "Ketinggian rute di atas tanah akan tampil di sini setelah ada dua titik.",
+    "unchecked": "Seluruh rute tidak dapat diperiksa terhadap tanah: ketinggian medan tidak tersedia."
   },
   "row": {
     "aboveHome": "Di atas home",

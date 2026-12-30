@@ -35,7 +35,8 @@
     "more_other": "e mais {{count}} locais",
     "point": "Altura do ponto de passagem {{n}}",
     "resize": "Arraste para deixar o perfil de altura mais alto ou mais baixo",
-    "empty": "A altura da rota sobre o solo aparece aqui quando houver dois pontos."
+    "empty": "A altura da rota sobre o solo aparece aqui quando houver dois pontos.",
+    "unchecked": "Não foi possível verificar toda a rota em relação ao solo: faltam alturas do terreno."
   },
   "row": {
     "aboveHome": "Acima da casa",

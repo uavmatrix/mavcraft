@@ -6,6 +6,7 @@
 // vehicle. Nothing here talks to the vehicle.
 import type { MissionItem } from "../core";
 import { CMD, FRAME_MISSION, FRAME_RELATIVE, newWaypoint, renumber, spliceRows } from "../mission";
+import { routeEnd } from "../landing";
 import { missionStats, type SpeedModel } from "../missionStats";
 import { placeSurvey, surveyBlock, type Block } from "../surveyState";
 import {
@@ -93,6 +94,8 @@ export interface MissionDraft {
   replace: boolean;
   /** For a survey: the shape, every setting it was planned with and its rows, so the survey panel can edit it (Update). */
   survey?: { shape: SurveyShape; settings: SurveySettings; block: Block };
+  /** The kind of vehicle it was planned for. */
+  for: SurveyVehicle;
   /** The mission it was drafted onto (rows as the vehicle gets them): it is only applied onto that same mission. */
   base: string;
   summary: {
@@ -131,13 +134,6 @@ function homeRow(pc: PlanContext): MissionItem {
   const h = pc.mission[0];
   if (h) return h;
   return { seq: 0, frame: 0, command: CMD.NAV_WAYPOINT, autocontinue: true, param1: 0, param2: 0, param3: 0, param4: 0, x: pc.home?.lat ?? 0, y: pc.home?.lon ?? 0, z: 0 };
-}
-
-/** Where new rows go: before a closing RTL/land, else at the end. */
-function insertAt(mission: MissionItem[]): number {
-  let at = mission.length;
-  while (at > 1 && ENDS.has(mission[at - 1].command)) at--;
-  return Math.max(1, at);
 }
 
 function takeoffRow(v: SurveyVehicle, alt: number, frame: number): MissionItem | null {
@@ -298,7 +294,7 @@ export function draftMission(req: MissionRequest, pc: PlanContext): MissionDraft
     rows.push({ seq: 0, frame: FRAME_MISSION, command: CMD_DO_SET_SERVO, autocontinue: true, param1: p.servo.channel, param2: p.servo.pwm, param3: 0, param4: 0, x: 0, y: 0, z: 0 });
   }
   if (rows.some((r) => r.command === CMD_DO_SET_SERVO)) warnings.push("dropDelay");
-  const at = insertAt(base);
+  const at = routeEnd(base);
   const before = base.slice(0, at);
   const after = base.slice(at);
   let takeoff: MissionItem[] = [];
@@ -342,6 +338,7 @@ function finish(
     added,
     replace,
     survey,
+    for: pc.for!,
     base,
     summary: {
       waypoints: items.filter((it) => it.command === CMD.NAV_WAYPOINT).length - 1,

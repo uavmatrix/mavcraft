@@ -29,6 +29,7 @@
     "title_many": "Gravar {{count}} alterações?",
     "title_other": "Gravar {{count}} alterações?",
     "lead": "O veículo usa estes valores imediatamente. Decole com cuidado após uma alteração e esteja pronto para pousar.",
+    "leadReboot": "O veículo usa estes valores imediatamente, exceto os marcados: esses esperam por uma reinicialização. Decole com cuidado após uma alteração e esteja pronto para pousar.",
     "armed": "O veículo está armado. Os novos valores valem imediatamente, em voo.",
     "param": "Parâmetro",
     "from": "Agora",

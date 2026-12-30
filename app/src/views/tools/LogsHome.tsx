@@ -345,7 +345,7 @@ function VehicleIcon({ cls, size = 13 }: { cls?: string; size?: number }) {
 }
 
 function KindTag({ kind }: { kind: LibraryFile["kind"] }) {
-  const cls = kind === "tlog" ? "bg-[#6aa9ff]/15 text-[#9cc4ff]" : kind === "bin" ? "bg-primary-soft text-primary" : "bg-ok/15 text-ok";
+  const cls = kind === "tlog" ? "bg-[#6aa9ff]/15 text-[#1d5fc4] dark:text-[#9cc4ff]" : kind === "bin" ? "bg-primary-soft text-primary" : "bg-ok/15 text-ok";
   return <span className={`inline-flex items-center h-[17px] px-1.5 rounded-sm num text-[9.5px] font-semibold tracking-wide uppercase ${cls}`}>{kind}</span>;
 }
 

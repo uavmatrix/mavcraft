@@ -6,6 +6,7 @@ import { errorText, ftpErrorText, run } from "../../lib/actions";
 import { fileShortcuts, fmtBytes, frac, joinPath, parentPath, px4SdRoot, tools, useTools, type DirEntry } from "../../lib/tools";
 import { useApp } from "../../lib/store";
 import { Bar, Header, NeedVehicle, useHasVehicle } from "./common";
+import { useSecondPress } from "../../lib/useSecondPress";
 
 export function FilesPage() {
   // A transfer runs from its button until its command returns (a download
@@ -35,7 +36,7 @@ export function FilesPage() {
   const [error, setError] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [edit, setEdit] = useState<{ kind: "rename" | "mkdir"; dir: string; from?: string; value: string } | null>(null);
-  const [confirm, setConfirm] = useState<string | null>(null);
+  const del = useSecondPress();
   const ftp = useTools((s) => s.ftp);
   const firmware = useApp((s) => s.t?.firmware);
   const [sdRoot, setSdRoot] = useState("/fs/microsd");
@@ -204,18 +205,17 @@ export function FilesPage() {
                         </button>
                       )}
                       <button
-                        className={`btn h-6 px-1.5 ${confirm === full ? "btn-danger" : "btn-ghost"}`}
+                        className={`btn h-6 px-1.5 ${del.asking === full ? "btn-danger" : "btn-ghost"}`}
                         title={t("common.delete")}
-                        onBlur={() => setConfirm(null)}
+                        onBlur={del.drop}
                         onClick={async () => {
-                          if (confirm !== full) return setConfirm(full);
-                          setConfirm(null);
+                          if (!del.press(full)) return;
                           await run(tools.ftpRemove(full, e.dir), "tools.files.deleted", { name: e.name });
                           refresh(path);
                         }}
                       >
                         <Trash2 size={13} />
-                        {confirm === full && <span className="text-[11px]">{t("tools.files.confirmDelete")}</span>}
+                        {del.asking === full && <span className="text-[11px]">{t("tools.files.confirmDelete")}</span>}
                       </button>
                     </div>
                   </td>

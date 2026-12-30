@@ -11,6 +11,7 @@ import { fmtBytes, frac, newestFirst, openTools, tools, useTools, type LogEntry 
 import { Bar, fmtTime, NeedVehicle, useHasVehicle } from "./common";
 import { useApp, useVehicle } from "../../lib/store";
 import { RemoteLogBar } from "./RemoteLogBar";
+import { useSecondPress } from "../../lib/useSecondPress";
 
 export function VehicleLogs() {
   const { t } = useTranslation();
@@ -21,7 +22,7 @@ export function VehicleLogs() {
   const [loading, setLoading] = useState(false);
   const [sel, setSel] = useState<Set<number>>(new Set());
   const [busy, setBusy] = useState(false);
-  const [confirmErase, setConfirmErase] = useState(false);
+  const erase = useSecondPress();
   // Log ids are per vehicle and start again after an erase: the marks shown
   // are only those of downloads from this vehicle.
   const sysid = useVehicle((v) => v.sysid, 0);
@@ -51,7 +52,7 @@ export function VehicleLogs() {
     setLoading(false);
     setList(null);
     setSel(new Set());
-    setConfirmErase(false);
+    erase.drop();
   }, [sysid]);
   useEffect(
     () => () => {
@@ -205,11 +206,10 @@ export function VehicleLogs() {
             <span>{t("tools.logs.summary", { count: list.length, size: fmtBytes(total) })}</span>
             <span className="flex-1" />
             <button
-              className={`btn h-6 text-[11px] ${confirmErase ? "btn-danger" : "btn-ghost"}`}
-              onBlur={() => setConfirmErase(false)}
+              className={`btn h-6 text-[11px] ${erase.asking !== null ? "btn-danger" : "btn-ghost"}`}
+              onBlur={erase.drop}
               onClick={async () => {
-                if (!confirmErase) return setConfirmErase(true);
-                setConfirmErase(false);
+                if (!erase.press()) return;
                 const erased = await run(tools.logEraseAll().then(() => true), "tools.logs.erased");
                 if (!erased) return;
                 // The ids are reused by the next logs: nothing is downloaded or picked any more.
@@ -219,7 +219,7 @@ export function VehicleLogs() {
               }}
             >
               <Trash2 size={12} />
-              {confirmErase ? t("tools.logs.eraseConfirm") : t("tools.logs.erase")}
+              {erase.asking !== null ? t("tools.logs.eraseConfirm") : t("tools.logs.erase")}
             </button>
           </div>
         </>

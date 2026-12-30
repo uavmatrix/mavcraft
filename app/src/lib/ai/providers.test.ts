@@ -15,7 +15,7 @@ describe("assistant wire formats", () => {
     const body = buildBody("anthropic", "claude-sonnet-5-5", "sys", turns, TOOLS) as Record<string, any>;
     expect(body.system).toBe("sys");
     expect(body.output_config).toEqual({ effort: "medium" });
-    expect(body.messages[1].content).toBe(raw); // thinking blocks go back unchanged
+    expect(body.messages[1].content).toEqual(raw); // thinking blocks go back unchanged
     expect(body.messages[2].content[0]).toEqual({ type: "tool_result", tool_use_id: "tu1", content: "[]" });
     expect(body.tools[0]).toHaveProperty("input_schema");
     expect(buildBody("anthropic", "claude-haiku-4-5", "s", [], []) as object).not.toHaveProperty("output_config");

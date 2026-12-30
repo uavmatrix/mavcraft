@@ -18,8 +18,10 @@ vi.mock("../core", async (orig) => {
 
 import { ask, clearChat, converse, MAX_ROUNDS, stopAsking, useChat } from "./agent";
 import { stageInParams } from "./apply";
+import { vehicleKey } from "./context";
 import { settingRows } from "./settingStores";
 import { useParamStage, takeStaged } from "./stage";
+import { useFleet } from "../fleet";
 import { useApp } from "../store";
 import type { AiContext } from "./tools";
 
@@ -100,6 +102,23 @@ describe("assistant conversation", () => {
     useApp.setState({ t: null });
   });
 
+  it("a suggestion stays when the link of another vehicle closes", () => {
+    const own = "tcpout:10.0.0.2:5760";
+    useFleet.setState({ vehicles: [{ sysid: 1, link: "udp" }, { sysid: 2, link: own }] as never });
+    useApp.setState({ t: { sysid: 2, compid: 1 } as never, linkUrl: "udp" });
+    const key = vehicleKey();
+    expect(key).toBe(`${own}#2:1`);
+    // Vehicle 1's link was the first one: the app's link is now vehicle 2's.
+    useFleet.setState({ vehicles: [{ sysid: 2, link: own }] as never });
+    useApp.setState({ linkUrl: own });
+    expect(vehicleKey()).toBe(key);
+    // Not in the fleet yet: the app's link.
+    useFleet.setState({ vehicles: [] });
+    useApp.setState({ linkUrl: "udp" });
+    expect(vehicleKey()).toBe("udp#2:1");
+    useApp.setState({ t: null });
+  });
+
   it("stops after MAX_ROUNDS and leaves a valid history", async () => {
     const m = fakeModel(Array.from({ length: 20 }, () => [{ name: "get_vehicle", input: {} }]));
     const r = await converse("anthropic", "claude-sonnet-5-5", "", [], "loop", ctx, m.send, { language: "en", view: "fly" });
@@ -163,5 +182,55 @@ describe("assistant conversation", () => {
     expect(useChat.getState().turns.map((x) => x.role)).toEqual(["user", "assistant", "user", "assistant", "user", "assistant"]);
     expect(useChat.getState().busy).toBe(false);
     clearChat();
+  });
+
+  describe("after an answer that isn't one", () => {
+    type Msg = { role: string; content: unknown };
+    /** Answers in turn and keeps the messages of each request. */
+    function model(...answers: unknown[]) {
+      const sent: Msg[][] = [];
+      const send = vi.fn(async (_p: string, _u: string, body: unknown) => {
+        sent.push((body as { messages: Msg[] }).messages);
+        return answers.shift();
+      });
+      return { send, sent };
+    }
+    const meta = { language: "en", view: "fly" };
+    const said = { content: [{ type: "text", text: "It is in Loiter." }], stop_reason: "end_turn" };
+    const empty = (m: Msg) => !m.content || (Array.isArray(m.content) && (!m.content.length || m.content.some((b) => b.type === "text" && !b.text.trim())));
+
+    it("sends no empty turn back, which Claude refuses the whole chat for", async () => {
+      for (const content of [[], [{ type: "text", text: "" }], [{ type: "text", text: "\n" }], [{ type: "thinking", thinking: "", signature: "s" }, { type: "text", text: "" }]]) {
+        const m = model({ content: [{ type: "text", text: "" }, { type: "tool_use", id: "t1", name: "get_vehicle", input: {} }], stop_reason: "tool_use" }, { content, stop_reason: "end_turn" }, said);
+        const a = await converse("anthropic", "claude-sonnet-5-5", "", [], "which one is it?", ctx, m.send, meta);
+        expect(a.text).toBe("");
+        const b = await converse("anthropic", "claude-sonnet-5-5", "", a.turns, "and its mode?", ctx, m.send, meta);
+        expect(b.text).toBe("It is in Loiter.");
+        expect(m.sent[2].map((x) => x.role)).toEqual(["user", "assistant", "user", "assistant", "user"]);
+        expect(m.sent[2].filter(empty)).toEqual([]);
+      }
+    });
+
+    it("sends no empty turn back to an OpenAI server", async () => {
+      const m = model({ choices: [{ message: { content: null }, finish_reason: "stop" }] }, { choices: [{ message: { content: "Loiter." }, finish_reason: "stop" }] });
+      const a = await converse("openai", "gpt-5.5", "", [], "which one is it?", ctx, m.send, meta);
+      const b = await converse("openai", "gpt-5.5", "", a.turns, "and its mode?", ctx, m.send, meta);
+      expect(b.text).toBe("Loiter.");
+      expect(m.sent[1].filter(empty)).toEqual([]);
+    });
+
+    it("leaves a declined question out of the next one, and runs none of its tool calls", async () => {
+      const setting = { type: "tool_use", id: "t9", name: "change_setting", input: { id: "messages.position", value: "top", why: "" } };
+      const m = model(said, { content: [{ type: "text", text: "Half an ans" }, setting], stop_reason: "refusal" }, said);
+      const c = () => ({ ...ctx(), appSettings: settingRows() });
+      const applySetting = vi.fn(() => true);
+      const a = await converse("anthropic", "claude-sonnet-5-5", "", [], "first", c, m.send, meta);
+      const b = await converse("anthropic", "claude-sonnet-5-5", "", a.turns, "declined", c, m.send, { ...meta, applySetting });
+      expect([b.stop, b.text, applySetting.mock.calls.length]).toEqual(["refusal", "", 0]);
+      const d = await converse("anthropic", "claude-sonnet-5-5", "", b.turns, "next", c, m.send, meta);
+      expect(d.text).toBe("It is in Loiter.");
+      expect(JSON.stringify(m.sent[2])).not.toContain("declined");
+      expect(JSON.stringify(m.sent[2])).toContain("first");
+    });
   });
 });

@@ -34,6 +34,7 @@ import {
   type SurveyVehicle,
 } from "./survey";
 import { homeItem, vehicleHome } from "./homeItem";
+import { routeEnd } from "./landing";
 import { FollowError, followTerrain, type Elevation, type FollowResult } from "./terrainFollow";
 import { DEFAULT_MODEL, missionStats } from "./missionStats";
 import type { Params } from "./paramNames";
@@ -313,11 +314,9 @@ function stillThere(mission: MissionItem[], block: Block): number {
 export function insertion(mission: MissionItem[], block: Block | null, sel: number[]): { at: number; remove: number } {
   const n = block ? stillThere(mission, block) : 0;
   if (block && n) return { at: block.start, remove: n };
-  // After the selection; else before a closing RTL/land; else at the end.
+  // After the selection; else before a closing return or landing; else at the end.
   if (sel.length) return { at: Math.max(1, Math.max(...sel) + 1), remove: 0 };
-  let at = mission.length;
-  while (at > 1 && ENDS.has(mission[at - 1].command)) at--;
-  return { at: Math.max(1, at), remove: 0 };
+  return { at: routeEnd(mission), remove: 0 };
 }
 
 /** The survey's items placed in the mission. Returns the new mission and the new block. */

@@ -106,6 +106,7 @@
     "rain": "Ploaie {{v}} mm/h (maxim {{limit}})",
     "kp": "Kp {{v}}: GPS-ul și busola pot avea de suferit",
     "thunder": "Șansă de furtună {{v}} % (maxim {{limit}} %)",
+    "thunderForecast": "Furtună în prognoză",
     "icing": "Risc de givraj",
     "fog": "Ceață {{v}} %",
     "noSurface": "Prognoza de suprafață este incompletă",

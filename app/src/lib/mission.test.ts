@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { distanceM } from "./geo";
-import { changeCommand, CMD, isNavWithPosition, jumpLegs, returnLeg, missingTakeoff, newWaypoint, pathLength, px4MissionNeeds, renumber, spliceRows, withCommand, withTakeoff } from "./mission";
+import { changeCommand, CMD, isNavWithPosition, isRoutePoint, jumpLegs, returnLeg, missingTakeoff, newWaypoint, pathLength, px4MissionNeeds, renumber, spliceRows, withCommand, withTakeoff } from "./mission";
 import type { MissionItem } from "./core";
 
 describe("mission helpers", () => {
@@ -13,13 +13,19 @@ describe("mission helpers", () => {
     expect(isNavWithPosition(rtl)).toBe(false);
     expect(rtl.x).toBe(0);
   });
+  it("knows the old camera target row as a place, not a stop", () => {
+    const roi: MissionItem = { ...newWaypoint(1, 59.9, 10.7, 0), command: 201 };
+    expect(isNavWithPosition(roi)).toBe(true);
+    expect(isRoutePoint(roi)).toBe(false);
+    expect(isNavWithPosition({ ...roi, x: 0, y: 0 })).toBe(false);
+  });
   it("measures the path", () => {
     const items = [newWaypoint(0, 1, 0, 0), newWaypoint(1, 1, 0.001, 10)];
     expect(pathLength(items, distanceM)).toBeCloseTo(111.2, -1);
   });
 });
 
-import { bulkValues, fmtDuration, heightRow, ignoresAltitude, legs, loiterRadius, missingPosition, movedTo, moveRows, newWaypointAlt, surfaceAlt, waypointAfter } from "./mission";
+import { bulkHeightRows, bulkValues, fmtDuration, heightRow, ignoresAltitude, legs, loiterRadius, missingPosition, movedTo, moveRows, newWaypointAlt, surfaceAlt, waypointAfter } from "./mission";
 
 describe("the flight home a Return row adds", () => {
   const row = (command: number, x = 0, y = 0): MissionItem => ({ ...newWaypoint(0, x, y, 30), command });
@@ -349,6 +355,27 @@ describe("bulkValues", () => {
     const m = [...items, { ...newWaypoint(4, 0, 0, 0, 2), command: CMD.NAV_RETURN_TO_LAUNCH }];
     expect(bulkValues(m, [4, 3])).toEqual({ alt: 50, command: null });
     expect(bulkValues(m, [4])).toEqual({ alt: null, command: CMD.NAV_RETURN_TO_LAUNCH });
+  });
+});
+
+describe("bulkHeightRows", () => {
+  const land = { ...newWaypoint(4, 60.3, 10, 0), command: CMD.NAV_LAND };
+  const roi = { ...newWaypoint(5, 60.3, 10, 2), command: 195 };
+  const items = renumber([{ ...newWaypoint(0, 60, 10, 120), frame: 0 }, { ...newWaypoint(1, 0, 0, 25), command: CMD.NAV_TAKEOFF }, newWaypoint(2, 60.1, 10, 40), { ...newWaypoint(3, 0, 0, 0, 2), command: CMD.DO_CHANGE_SPEED }, roi, land, { ...land, command: 85 }]);
+  it("leaves a landing on the ground and a camera target where it is", () => {
+    expect(bulkHeightRows(items, [0, 1, 2, 3, 4, 5, 6])).toEqual([1, 2]);
+    expect(bulkValues(items, [5, 2]).alt).toBe(40);
+  });
+  it("gives it to a change of height on the way", () => {
+    const change = { ...newWaypoint(3, 0, 0, 60, 2), command: 113 };
+    expect(bulkHeightRows(renumber([items[0], items[2], change, roi, land]), [1, 2, 3, 4])).toEqual([1, 2]);
+  });
+  it("changes them when they are all that is picked", () => {
+    expect(bulkHeightRows(items, [5, 6])).toEqual([5, 6]);
+    expect(bulkHeightRows(items, [3, 4])).toEqual([4]);
+  });
+  it("counts an INAV landing's height as one to fly at", () => {
+    expect(bulkHeightRows(items, [2, 5], "inav")).toEqual([2, 5]);
   });
 });
 

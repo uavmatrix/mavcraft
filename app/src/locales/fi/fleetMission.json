@@ -28,6 +28,7 @@
   "pickVehicles": "Valitse kulkuneuvot, jotka saavat tämän suunnitelman.",
   "closest": "Lähimpänä: {{dist}} kulkuneuvojen {{a}} ja {{b}} välillä, {{time}} lähdöstä",
   "tooClose": "{{a}} ja {{b}} tulevat {{time}} lähdöstä kohdassa {{dist}} päähän toisistaan (pidä erillään {{min}}). Lisää väliä, korkeusportaita tai lähtöväliä.",
+  "tooCloseReturn": "{{a}} ja {{b}} tulevat {{time}} lähdöstä kohdassa {{dist}} päähän toisistaan (pidä erillään {{min}}). Paluun jälkeen jokainen alus lentää kotiin omalla paluukorkeudellaan, joten korkeusporras ei päde siellä. Aseta parametreihin eri paluukorkeudet tai päätä suunnitelma laskuun.",
   "mapTooClose": "{{a}} ja {{b}}: {{dist}}",
   "trailHint": "Reitit, jotka ovat lähempänä kuin erillään pidon etäisyys, pysyvät erillään vain korkeusportaan tai lähtövälin avulla.",
   "upload": "Lähetä {{count}} kulkuneuvolle",
@@ -51,6 +52,7 @@
     "needsVtol": "Suunnitelmassa on VTOL-kohteita; tämä kulkuneuvo ei ole VTOL",
     "planeNoTakeoff": "Lentokone tarvitsee suunnitelmaan nousukohteen",
     "outsideFence": "Rivi {{n}} on aidan ulkopuolella",
+    "returnGuessed": "Paluukorkeutta ei voitu lukea: oletetaan oletusarvo",
     "noPosition": "Ei vielä sijaintia"
   },
   "partial": "Kaikki kulkuneuvot eivät saaneet tehtäväänsä, ja lähtövälit sekä erotuksen tarkistus lasketaan kaikille. Lähetä uudelleen tai jätä epäonnistuneet pois ja lähetä uusi suunnitelma.",

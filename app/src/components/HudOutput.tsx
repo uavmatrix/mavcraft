@@ -130,7 +130,7 @@ export function HudOutputSection() {
         )}
       </div>
       {rt.running && <LiveLine />}
-      {!rt.running && rt.error && <p className="px-3 pb-2 text-[10.5px] text-[#f87171] break-all">{rt.error}</p>}
+      {!rt.running && rt.error && <p className="px-3 pb-2 text-[10.5px] text-bad break-all">{rt.error}</p>}
     </Fold>
   );
 }

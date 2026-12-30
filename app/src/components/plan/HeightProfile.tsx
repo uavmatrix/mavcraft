@@ -10,8 +10,9 @@ import { useLowLegs } from "../../lib/clearance";
 import { blockAt, deliveryBlocks } from "../../lib/delivery";
 import { fmtDistance } from "../../lib/geo";
 import { heightChart, ticksFor, type Chart, type Mark } from "../../lib/heightChart";
+import { useVehicleHomeKey, withVehicleHome } from "../../lib/homeItem";
 import { usesAlt } from "../../lib/mission";
-import { raiseRow, useProfileCursor, useProfilePrefs, type Profile, type ProfileFrame } from "../../lib/terrainProfile";
+import { groundMissing, raiseRow, routeVertices, useProfileCursor, useProfilePrefs, type Profile, type ProfileFrame } from "../../lib/terrainProfile";
 import { fmtNum, fromDisplay, toDisplay, unitOf, useUnits } from "../../lib/units";
 import { actionGroups, tellingGroups } from "../../lib/heightActions";
 import type { MissionItem } from "../../lib/core";
@@ -173,6 +174,11 @@ export function HeightProfile({ onSelect, onOpen, lead, empty }: { onSelect: (se
     return chart!.sy(shown);
   }
 
+  // Nothing to draw: no route yet (a takeoff and a return stay in one place), or a ground nobody could read.
+  const vHome = useVehicleHomeKey();
+  const going = useMemo(() => (routeVertices(withVehicleHome(items)).at(-1)?.d ?? 0) > 0, [items, vHome]); // eslint-disable-line react-hooks/exhaustive-deps
+  const nothing = provider === "off" ? "profile.noElevation" : !going ? "planList.height.empty" : checkedFor === items && found && groundMissing(found) ? "terrain.why.noData" : "profile.loading";
+
   const unit = fromDisplay("alt", 1);
   const hv = hover !== null && profile && hover < profile.samples.length && chart ? hover : null;
   const [hg, hp] = hv === null ? [null, null] : [profile!.ground[hv], profile!.planned[hv]];
@@ -183,6 +189,11 @@ export function HeightProfile({ onSelect, onOpen, lead, empty }: { onSelect: (se
       <div className="flex items-center gap-3 ps-3 pe-4 pt-2 text-xs whitespace-nowrap shrink-0">
         {lead}
         <span className="flex-1" />
+        {chart && found && groundMissing(found) && hv === null && (
+          <span className="text-warn truncate min-w-0" title={t("planList.height.unchecked")}>
+            {t("planList.height.unchecked")}
+          </span>
+        )}
         {/* The place under the pointer: up here, where it covers no point. */}
         {hv !== null && !moving && chart && (
           <div className="num text-[11px] flex gap-2.5 truncate max-lg:hidden">
@@ -214,7 +225,7 @@ export function HeightProfile({ onSelect, onOpen, lead, empty }: { onSelect: (se
         {items.length < 2 && empty ? (
           empty
         ) : provider === "off" || !chart || !profile ? (
-          <p className="absolute inset-0 grid place-items-center text-dim px-6 text-center">{t(provider === "off" ? "profile.noElevation" : items.length > 2 ? "profile.loading" : "planList.height.empty")}</p>
+          <p className="absolute inset-0 grid place-items-center text-dim px-6 text-center">{t(nothing)}</p>
         ) : (
           <svg width={size.w} height={size.h} className="block select-none absolute inset-0" onMouseMove={onMove} onMouseLeave={leave}>
             <defs>

@@ -35,7 +35,8 @@
     "more_other": "i još {{count}} mesta",
     "point": "Visina putne tačke {{n}}",
     "resize": "Prevucite da visinski profil bude viši ili niži",
-    "empty": "Visina rute iznad tla se prikazuje čim budu dve tačke."
+    "empty": "Visina rute iznad tla se prikazuje čim budu dve tačke.",
+    "unchecked": "Cela ruta nije mogla da se proveri u odnosu na tlo: nedostaju visine terena."
   },
   "row": {
     "aboveHome": "Iznad početnog položaja",

@@ -28,6 +28,7 @@
   "pickVehicles": "Vælg de køretøjer, der får denne plan.",
   "closest": "Tættest: {{dist}} mellem {{a}} og {{b}}, {{time}} efter start",
   "tooClose": "{{a}} og {{b}} kommer inden for {{dist}} af hinanden {{time}} efter start (hold afstand {{min}}). Gør mellemrummet større, eller tilføj et højdetrin eller et startmellemrum.",
+  "tooCloseReturn": "{{a}} og {{b}} kommer inden for {{dist}} af hinanden {{time}} efter start (hold afstand {{min}}). Efter Retur flyver hvert fartøj hjem i sin egen returhøjde, så højdetrinnet gælder ikke dér. Sæt forskellige returhøjder i deres parametre, eller slut planen med en landing.",
   "mapTooClose": "{{a}} og {{b}}: {{dist}}",
   "trailHint": "Ruter tættere end afstanden 'hold afstand' forbliver adskilte kun via højdetrinnet eller startmellemrummet.",
   "upload": "Upload til {{count}} køretøjer",
@@ -51,6 +52,7 @@
     "needsVtol": "Planen har VTOL-elementer; dette køretøj er ikke en VTOL",
     "planeNoTakeoff": "Et fly kræver et startelement i planen",
     "outsideFence": "Række {{n}} er uden for hegnet",
+    "returnGuessed": "Dens returhøjde kunne ikke læses: standardværdien antages",
     "noPosition": "Ingen position endnu"
   },
   "partial": "Ikke alle køretøjer fik deres mission, og startmellemrummene og afstandstjekket regner med alle. Upload igen, eller udelad dem der fejlede og upload den nye plan.",

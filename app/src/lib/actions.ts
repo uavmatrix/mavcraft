@@ -18,7 +18,7 @@ import { alertText, startTrafficBridge } from "./traffic";
 import { flightToasts, fmtAltitude, isHighAlt } from "./flight";
 import { clearAutopilotTexts, noteAutopilotText, useHealth } from "./autopilotChecks";
 import { linkLabel } from "./linkLabel";
-import { dropParamDraft } from "./paramDraft";
+import { dropParamDraft, dropTypedParams } from "./paramDraft";
 import { lossTold, returnTold } from "./linkNews";
 import { fleetLive, vehicleName as vehicleLabel } from "./fleet";
 
@@ -55,6 +55,14 @@ export function ftpErrorText(detail: string): string | null {
   const key = `ftpErrors.${m[2]}`;
   return i18n.exists(key) ? t(key) : null;
 }
+
+/** What the core waited for (its own English words) when no answer from the
+ *  autopilot is all there is to say. "calibration" is also a motor test. */
+const NO_ANSWER = new Set(["file transfer", "command", "calibration", "compass-motor calibration stop", "parameter read", "parameter write"]);
+
+/** The text a missing answer is muted and silenced by: which one it was. The
+ *  shown sentence is the same for all, and muting one must not hide the others. */
+const noAnswerRaw = (e: unknown) => (isCoreError(e) && e.code === "timeout" && e.detail ? `${t("errors.timeout")}: ${e.detail}` : undefined);
 
 /**
  * What to do about a refusal the vehicle explained in its own, terse words
@@ -113,7 +121,7 @@ export function errorText(e: unknown): string {
     const whatKey = `setupVehicle.what.${what}`;
     return t("errors.active_locked", { name: vehicleLabel(Number(id)), what: i18n.exists(whatKey) ? t(whatKey) : String(what) });
   }
-  if (isCoreError(e) && e.code === "timeout" && e.detail === "file transfer") {
+  if (isCoreError(e) && e.code === "timeout" && NO_ANSWER.has(String(e.detail))) {
     return t("ftpErrors.timeout");
   }
   if (isCoreError(e)) {
@@ -142,7 +150,7 @@ export async function run<T>(p: Promise<T>, okKey?: string, okVars?: Record<stri
     return r;
   } catch (e) {
     // A refusal is the vehicle's answer to a command; anything else is the app's.
-    useApp.getState().toast("error", errorText(e), { source: isCoreError(e) && e.code === "rejected" ? "command" : "app" });
+    useApp.getState().toast("error", errorText(e), { source: isCoreError(e) && e.code === "rejected" ? "command" : "app", raw: noAnswerRaw(e) });
     return undefined;
   }
 }
@@ -210,6 +218,7 @@ export async function loadProfile() {
   // Another kind of vehicle: parameter replies still on their way are the old one's.
   if (p?.kind && sysid && noteVehicleKind(sysid, `${p.kind.firmware}:${p.kind.class}`)) {
     vehicleSwitches.n++;
+    dropParamDraft();
     // ...and the plan written to the old one is not on this one.
     forgetVehicle(sysid);
   }
@@ -364,7 +373,7 @@ async function handleEvent(e: CoreEvent) {
       break;
     case "linkReconnecting":
       // The cable was pulled: what is plugged in next may be another drone.
-      if (fleetLive.vehicles.some((v) => v.active && v.link === e.url)) dropParamDraft();
+      if (fleetLive.vehicles.some((v) => v.active && v.link === e.url)) dropTypedParams();
       // The vehicle, parameters and mission stay; only the transport is reopened.
       if (e.attempt === 1) s.toast("warn", t("link.reconnecting", { url: linkLabel(e.url) }));
       s.set({ reconnecting: { url: e.url, attempt: e.attempt } });
@@ -401,6 +410,7 @@ async function handleEvent(e: CoreEvent) {
       const swapped = noteVehicleKind(e.sysid, `${e.firmware}:${e.class}`);
       if (swapped) {
         vehicleSwitches.n++;
+        dropParamDraft();
         // ...the plan written to the old one is not on this one...
         forgetVehicle(e.sysid);
         // ...and the old one's messages and checks aren't the new one's
@@ -456,7 +466,8 @@ async function handleEvent(e: CoreEvent) {
       s.set({ paramProgress: { received: e.received, total: e.total } });
       break;
     case "vehicleRestarted":
-      noteRestarted(e.sysid);
+      // Not a reboot from here: the battery was changed, or another drone has this id now.
+      if (noteRestarted(e.sysid)) dropParamDraft();
       clearCompassCal(e.sysid);
       break;
     case "paramsLoaded": {

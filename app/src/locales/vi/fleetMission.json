@@ -28,6 +28,7 @@
   "pickVehicles": "Chọn các phương tiện sẽ nhận kế hoạch này.",
   "closest": "Gần nhất: {{dist}} giữa {{a}} và {{b}}, sau khi bắt đầu {{time}}",
   "tooClose": "{{a}} và {{b}} sẽ cách nhau {{dist}} sau khi bắt đầu {{time}} (giữ khoảng cách {{min}}). Hãy nới khoảng cách, thêm bậc độ cao hoặc khoảng cách khởi động.",
+  "tooCloseReturn": "{{a}} và {{b}} sẽ cách nhau {{dist}} sau khi bắt đầu {{time}} (giữ khoảng cách {{min}}). Sau khi quay về, mỗi phương tiện bay về nhà ở độ cao quay về riêng của nó, nên bậc độ cao không còn ở đó. Hãy đặt độ cao quay về khác nhau trong tham số của chúng, hoặc kết thúc kế hoạch bằng hạ cánh.",
   "mapTooClose": "{{a}} và {{b}}: {{dist}}",
   "trailHint": "Các tuyến gần hơn khoảng cách an toàn chỉ tránh được va chạm nhờ bậc độ cao hoặc khoảng cách khởi động.",
   "upload": "Tải lên {{count}} phương tiện",
@@ -51,6 +52,7 @@
     "needsVtol": "Kế hoạch có mục VTOL; phương tiện này không phải VTOL",
     "planeNoTakeoff": "Máy bay cần một mục cất cánh trong kế hoạch",
     "outsideFence": "Dòng {{n}} nằm ngoài hàng rào",
+    "returnGuessed": "Không đọc được độ cao quay về: giả định giá trị mặc định",
     "noPosition": "Chưa có vị trí"
   },
   "partial": "Không phải phương tiện nào cũng nhận được nhiệm vụ, và khoảng cách khởi hành cùng kiểm tra tách biệt đều tính trên tất cả. Hãy tải lên lại, hoặc loại các phương tiện lỗi và tải lên kế hoạch mới.",

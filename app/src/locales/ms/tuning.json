@@ -27,6 +27,7 @@
     "title_one": "Tulis {{count}} perubahan?",
     "title_other": "Tulis {{count}} perubahan?",
     "lead": "Kenderaan menggunakan ini serta-merta. Berlepas dengan berhati-hati selepas perubahan dan bersedia untuk mendarat.",
+    "leadReboot": "Kenderaan menggunakan ini serta-merta, kecuali yang bertanda: nilai itu menunggu but semula. Berlepas dengan berhati-hati selepas perubahan dan bersedia untuk mendarat.",
     "armed": "Kenderaan diarmkan. Nilai baharu berkuat kuasa serta-merta, semasa terbang.",
     "param": "Parameter",
     "from": "Sekarang",

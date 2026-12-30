@@ -16,7 +16,7 @@ import { currentLines, minPoints, ringPts, ringsOf, useSurvey, useSurveyPrefs, w
 import { drawPreview, useDraw } from "../../lib/mapDraw";
 import { useFleetMission, useSyncPrefs } from "../../lib/fleetMission";
 import { fmtDist } from "../../lib/fleetPlan";
-import { isRoutePoint } from "../../lib/missionSync";
+import { drawnTrack, isRoutePoint } from "../../lib/missionSync";
 import { vehicleColor, vehicleName } from "../../lib/fleet";
 import { useApp } from "../../lib/store";
 import { fmtNum, unitOf } from "../../lib/units";
@@ -157,7 +157,7 @@ export function plan3d(scene: Scene3D) {
     if (fm.open && fm.plan) {
       for (const r of fm.plan.rows) {
         const color = vehicleColor(r.sysid);
-        if (r.track.length > 1) out.push({ k: `fm-${r.sysid}`, line: r.track.map(ll), color, width: 2.5, dash: 12 });
+        for (const [i, l] of drawnTrack(r.track).entries()) out.push({ k: `fm-${r.sysid}-${i}`, line: l.map(ll), color, width: 2.5, dash: 12 });
         r.items.slice(1).forEach((it, j) => {
           if (isRoutePoint(it)) out.push({ k: `fm-p-${r.sysid}-${j}`, icon: DOT(color), at: [it.x, it.y], size: 7 });
         });

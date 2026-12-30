@@ -23,6 +23,7 @@ import { PluginLayersSection } from "./PluginLayersSection";
 import { Map3DSection } from "./settings/Map3DSection";
 import { SynthSection } from "./settings/SynthSection";
 import { locale } from "../lib/locale";
+import { useSecondPress } from "../lib/useSecondPress";
 
 /** A text field that saves on Enter or when it loses focus, so typing a token
  *  doesn't reload the map on every key. */
@@ -325,7 +326,7 @@ function OfflineSection() {
 function SetRow({ set, picking, setPicking }: { set: TileSet; picking: Set<number> | null; setPicking: (s: Set<number>) => void }) {
   const { t } = useTranslation();
   const progress = useOffline((x) => x.progress[set.id]);
-  const [confirm, setConfirm] = useState(false);
+  const del = useSecondPress();
   const running = set.downloading || (progress && !progress.finished);
   const imported = set.provider === "imported";
   const complete = imported || set.complete;
@@ -386,22 +387,17 @@ function SetRow({ set, picking, setPicking }: { set: TileSet; picking: Set<numbe
                 </button>
               )
             )}
-            {confirm ? (
-              <button
-                className="btn btn-danger h-6 text-xs px-1.5"
-                onClick={() => {
-                  setConfirm(false);
-                  void run(tiles.remove(set.id), "map.offline.deleted").then(() => refreshOffline());
-                }}
-                onMouseLeave={() => setConfirm(false)}
-              >
-                {t("common.delete")}?
-              </button>
-            ) : (
-              <button className="btn btn-ghost h-6 w-6 p-0 hover:text-bad" title={t("common.delete")} onClick={() => setConfirm(true)}>
-                <Trash2 size={12} />
-              </button>
-            )}
+            <button
+              className={`btn h-6 ${del.asking !== null ? "btn-danger text-xs px-1.5" : "btn-ghost w-6 p-0 hover:text-bad"}`}
+              title={t("common.delete")}
+              onClick={() => {
+                if (del.press()) void run(tiles.remove(set.id), "map.offline.deleted").then(() => refreshOffline());
+              }}
+              onMouseLeave={del.drop}
+              onBlur={del.drop}
+            >
+              {del.asking !== null ? `${t("common.delete")}?` : <Trash2 size={12} />}
+            </button>
           </div>
         )}
       </div>

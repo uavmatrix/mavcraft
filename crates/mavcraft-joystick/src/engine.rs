@@ -683,6 +683,18 @@ impl Joystick {
                     .and_then(|k| sh.store.profiles.get(k))
                     .cloned()
                     .unwrap_or_default();
+                let kind = self.inner.gcs.vehicle_kind();
+                // MANUAL_CONTROL carries roll, pitch, throttle and yaw from
+                // channels 1-4, whatever the vehicle's channel map says.
+                // While sending, by what is sent: the profile can change meanwhile.
+                let output = match sh.session.as_ref().filter(|s| s.waiting.is_none()) {
+                    Some(s) => s.output,
+                    None => resolve_output(profile.output, kind.firmware, kind.class),
+                };
+                let roles = match output {
+                    OutputMode::ManualControl => [0, 1, 2, 3],
+                    _ => roles,
+                };
                 let mut values: Values = HashMap::new();
                 if let Some(d) = dev {
                     for i in d.axes.iter().chain(d.buttons.iter()) {
@@ -692,7 +704,6 @@ impl Joystick {
                 let norm = mix::channels(&profile, &values, &mut mem);
                 let mut range = [(0u16, 0u16); CHANNELS];
                 let mut pwm = [None; CHANNELS];
-                let kind = self.inner.gcs.vehicle_kind();
                 let mut centre = if kind.firmware == Firmware::ArduPilot {
                     let ground = matches!(kind.class, VehicleClass::Rover | VehicleClass::Boat);
                     mix::centres(&trims, roles, ground)
@@ -777,16 +788,7 @@ impl Joystick {
                             Ok(_) if armed && !s.armed_ok.contains(&target.0) => {
                                 Some(JoyError::ArmedNeedsConfirm)
                             }
-                            // MANUAL_CONTROL carries x/y/z/r from channels 1-4,
-                            // whatever the RC map says.
-                            Ok((kind, output)) => match handover_sticks(
-                                &norm,
-                                match output {
-                                    OutputMode::ManualControl => [0, 1, 2, 3],
-                                    _ => roles,
-                                },
-                                kind.class,
-                            ) {
+                            Ok((kind, output)) => match handover_sticks(&norm, roles, kind.class) {
                                 Some(e) => Some(e),
                                 None => {
                                     s.kind = kind;

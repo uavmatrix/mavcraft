@@ -9,11 +9,11 @@ import { definePrefs } from "./prefs";
 import { useApp } from "./store";
 import { registerJob, useFleet } from "./fleet";
 import { fenceUnion, useGeo } from "./geofence";
-import { paramValue } from "./paramNames";
+import { paramValue, type Params } from "./paramNames";
 import { CMD } from "./mission";
 import { heightAboveHome } from "./missionSync";
 import { MAX_GAP } from "./fleetPlan";
-import { SYNC_DEFAULTS, planSync, type SyncOptions, type SyncPlan, type SyncRow } from "./missionSync";
+import { SYNC_DEFAULTS, planSync, returnModel, returnParams, type SyncOptions, type SyncPlan, type SyncRow } from "./missionSync";
 import { errorText } from "./actions";
 import { useSurvey } from "./surveyState";
 import { useLanding } from "./landingState";
@@ -51,7 +51,47 @@ export function openFleetMission() {
   // Start with the selected vehicles, else all of them.
   const targets = f.selection.length > 1 ? f.selection : f.vehicles.map((v) => v.sysid);
   useFleetMission.getState().set({ open: true, targets, uploadJob: null, startJob: null, sent: null });
+  returns.clear();
   recompute();
+}
+
+// What the vehicles say about their Return (`returnParams`), by vehicle: read
+// from each one's own link when it joins the plan, since the app holds the
+// active vehicle's parameters only. One that doesn't answer is asked again
+// after a while; until it does, the check takes its firmware's defaults and
+// the card says so.
+interface OwnReturn {
+  /** What it was asked for, and as what kind of vehicle. */
+  as: string;
+  params: Params;
+  /** Asked, and no answer: when it is asked again (Date.now() ms). */
+  retry: number | null;
+  /** Times it was asked. */
+  tries: number;
+}
+const returns = new Map<number, OwnReturn>();
+/** Wait before asking again, twice as long every time. */
+const retryAt = (tries: number) => Date.now() + 10_000 * 2 ** Math.min(tries - 1, 5);
+const returnKey = (v: FleetVehicle) => JSON.stringify([v.firmware, v.class, v.vtol, v.mav_type, v.link]);
+function askReturn(v: FleetVehicle) {
+  const names = returnParams(v);
+  const as = returnKey(v);
+  const had = returns.get(v.sysid);
+  if (!names.length || (had?.as === as && (had.retry === null || Date.now() < had.retry))) return;
+  // Not heard, or only over a satellite link: nothing to ask.
+  const mute = v.health === "lost" || v.high_latency;
+  const tries = had?.as === as ? had.tries + 1 : 1;
+  const own: OwnReturn = { as, params: {}, retry: mute || tries > 1 ? retryAt(tries) : null, tries };
+  returns.set(v.sysid, own);
+  if (mute) return;
+  const done = (got: Record<string, number>) => {
+    if (returns.get(v.sysid) !== own) return;
+    own.params = Object.fromEntries(Object.entries(got).map(([n, value]) => [n, { value }]));
+    // The first name is the return height.
+    own.retry = names[0] in got ? null : retryAt(tries);
+    recompute();
+  };
+  core.vehicleParams(v.sysid, names).then(done, () => done({}));
 }
 
 export function closeFleetMission() {
@@ -76,19 +116,26 @@ export function recompute(force = false) {
   const mission = useApp.getState().mission;
   const zones = useGeo.getState().zones;
   const o = syncOptions();
-  // Only the active vehicle's parameters are known; the others get the autopilots' default.
-  const { t, params } = useApp.getState();
+  const { t, params, paramsOf } = useApp.getState();
+  // The active one's are here already, and stay known when another becomes active.
+  const active = vs.find((v) => v.sysid === paramsOf);
+  if (active && Object.keys(params).length) returns.set(active.sysid, { as: returnKey(active), params, retry: null, tries: 0 });
+  if (mission.some((it) => it.command === CMD.NAV_RETURN_TO_LAUNCH)) vs.forEach(askReturn);
+  const back = (v: FleetVehicle) => returnModel(v, returns.get(v.sysid)?.params);
+  const guessed = (v: FleetVehicle) => !!returns.get(v.sysid)?.retry;
+  // The fence option is read from the active vehicle only; the others get the autopilots' default.
   const unionOn = t && fenceUnion(t.firmware, paramValue(params, "FENCE_OPTIONS", t.firmware)) ? t.sysid : null;
   const inputs = JSON.stringify([mission, zones, o, st.targets]);
   const key = JSON.stringify([
     inputs,
     unionOn,
+    vs.map((v) => [back(v), guessed(v)]),
     vs.map((v) => [v.sysid, v.lat.toFixed(5), v.lon.toFixed(5), v.has_position, v.health, v.armed, v.mode, v.gps_fix, Math.round(v.battery_remaining / 5), v.home_lat.toFixed(5), v.home_lon.toFixed(5)]),
   ]);
   if (!force && key === lastKey && st.plan) return;
   lastKey = key;
   lastInputs = inputs;
-  st.set({ plan: keepSentRoutes(planSync(mission, vs, o, zones, (sysid) => sysid === unionOn), inputs, vs) });
+  st.set({ plan: keepSentRoutes(planSync(mission, vs, o, zones, (sysid) => sysid === unionOn, back, guessed), inputs, vs) });
 }
 
 // The routes as they were sent, by vehicle, and what they were laid out from.
