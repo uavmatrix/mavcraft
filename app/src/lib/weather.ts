@@ -111,6 +111,8 @@ export interface Hour {
   rain: number | null;
   rain_prob: number | null;
   thunder_prob: number | null;
+  /** Thunder is forecast, where nobody gives a chance of it. */
+  thunder: boolean;
   cloud: number | null;
   cloud_low: number | null;
   fog: number | null;
@@ -443,6 +445,9 @@ export function assess(
       value: h.thunder_prob,
       limit: p.maxThunder,
     });
+  // A forecast that says thunder without a chance is over any limit but "any chance will do".
+  else if (h.thunder && p.maxThunder < 100)
+    checks.push({ why: "thunderForecast", level: "nogo" });
   if (h.temp !== null && (h.temp < p.minTemp || h.temp > p.maxTemp))
     checks.push({
       why: h.temp < p.minTemp ? "cold" : "hot",

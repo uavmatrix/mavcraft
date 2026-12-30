@@ -106,6 +106,7 @@
     "rain": "Pioggia {{v}} mm/h (max {{limit}})",
     "kp": "Kp {{v}}: GPS e bussola potrebbero risentirne",
     "thunder": "Probabilità di temporale {{v}} % (max {{limit}} %)",
+    "thunderForecast": "Temporale previsto",
     "icing": "Rischio di ghiaccio",
     "fog": "Nebbia {{v}} %",
     "noSurface": "Previsione al suolo incompleta",

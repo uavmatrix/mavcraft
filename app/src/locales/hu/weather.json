@@ -104,6 +104,7 @@
     "rain": "Eső {{v}} mm/ó (max. {{limit}})",
     "kp": "Kp {{v}}: a GPS és az iránytű romolhat",
     "thunder": "Zivatar-esély {{v}} % (max. {{limit}} %)",
+    "thunderForecast": "Zivatar az előrejelzésben",
     "icing": "Jegesedés kockázata",
     "fog": "Köd {{v}} %",
     "noSurface": "A felszíni előrejelzés hiányos",

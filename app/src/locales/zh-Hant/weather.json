@@ -102,6 +102,7 @@
     "rain": "降雨 {{v}} mm/h（最大 {{limit}}）",
     "kp": "Kp {{v}}：GPS 與指南針可能受影響",
     "thunder": "雷暴機率 {{v}} %（最大 {{limit}} %）",
+    "thunderForecast": "預報有雷暴",
     "icing": "結冰風險",
     "fog": "霧 {{v}} %",
     "noSurface": "地面預報不完整",

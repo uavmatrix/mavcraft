@@ -102,6 +102,7 @@
     "rain": "강수 {{v}} mm/h (최대 {{limit}})",
     "kp": "Kp {{v}}: GPS와 나침반이 영향을 받을 수 있음",
     "thunder": "뇌우 확률 {{v}} % (최대 {{limit}} %)",
+    "thunderForecast": "예보에 뇌우 있음",
     "icing": "결빙 위험",
     "fog": "안개 {{v}} %",
     "noSurface": "지상 예보 불완전",

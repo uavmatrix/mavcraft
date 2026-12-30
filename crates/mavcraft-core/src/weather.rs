@@ -63,14 +63,18 @@ pub struct Hour {
     pub wind: Option<f32>,
     /// Where the wind comes from, degrees.
     pub wind_from: Option<f32>,
-    /// m/s.
+    /// m/s. MET Norway gives it in and around the Nordic countries only,
+    /// and not for later days: see [`fill_gaps`].
     pub gust: Option<f32>,
     /// Precipitation in the hour (or the hour's share of the next 6), mm.
     pub rain: Option<f32>,
     /// %.
     pub rain_prob: Option<f32>,
-    /// %.
+    /// %. MET Norway gives it in and around the Nordic countries only.
     pub thunder_prob: Option<f32>,
+    /// Thunder is forecast, where nobody gives a chance of it.
+    #[serde(default)]
+    pub thunder: bool,
     /// Cloud cover, %.
     pub cloud: Option<f32>,
     /// Low cloud cover, %.
@@ -158,6 +162,7 @@ pub fn parse_metno(body: &[u8]) -> Result<Vec<Hour>, String> {
             rain,
             rain_prob,
             thunder_prob: thunder,
+            thunder: false,
             cloud: g("cloud_area_fraction"),
             cloud_low: g("cloud_area_fraction_low"),
             fog: g("fog_area_fraction"),
@@ -166,11 +171,41 @@ pub fn parse_metno(body: &[u8]) -> Result<Vec<Hour>, String> {
             pressure: g("air_pressure_at_sea_level"),
             symbol: symbol.unwrap_or_default(),
         });
+        if let Some(h) = out.last_mut() {
+            h.thunder = thunder.is_none() && h.symbol.contains("thunder");
+        }
     }
     if out.is_empty() {
         return Err("MET Norway answer has no forecast".into());
     }
     Ok(out)
+}
+
+/// Give the surface hours what MET Norway left out from Open-Meteo's answer
+/// for the same place: its forecast outside the Nordic countries has no gusts
+/// and no chance of thunder.
+pub fn fill_gaps(hours: &mut [Hour], a: &Aloft) {
+    for h in hours {
+        let Some(i) = a.times.iter().position(|t| *t == h.t) else {
+            continue;
+        };
+        // Each value is for the hour before its time: this hour's is in the next one.
+        let near = |v: &[Option<f32>]| {
+            v.iter()
+                .skip(i)
+                .take(2)
+                .copied()
+                .flatten()
+                .fold(None, |m: Option<f32>, x| Some(m.map_or(x, |m| m.max(x))))
+        };
+        if h.gust.is_none() {
+            h.gust = near(&a.gust);
+        }
+        // WMO codes 95 to 99 are thunderstorms.
+        if h.thunder_prob.is_none() && near(&a.code).is_some_and(|c| c >= 95.0) {
+            h.thunder = true;
+        }
+    }
 }
 
 /// "2026-12-18T10:00:00Z" (or without the Z) → Unix seconds.
@@ -219,11 +254,12 @@ fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
 // ------------------------------------------------------------------ Open-Meteo
 
 /// Open-Meteo URL for winds at `levels` for each point, the next `hours` hours.
+/// `surface`: gusts and the weather code too.
 pub fn open_meteo_url(
     points: &[(f64, f64)],
     levels: &[&str],
     hours: u32,
-    gusts: bool,
+    surface: bool,
     key: Option<&str>,
 ) -> String {
     let lat: Vec<String> = points.iter().map(|p| format!("{:.3}", p.0)).collect();
@@ -236,8 +272,9 @@ pub fn open_meteo_url(
             vars.push(format!("geopotential_height_{l}"));
         }
     }
-    if gusts {
+    if surface {
         vars.push("wind_gusts_10m".into());
+        vars.push("weather_code".into());
     }
     let base = if key.is_some() {
         OPEN_METEO_KEY_URL
@@ -296,6 +333,9 @@ pub struct Aloft {
     pub levels: Vec<LevelSeries>,
     /// Gusts at 10 m, m/s, per hour (when asked for).
     pub gust: Vec<Option<f32>>,
+    /// WMO weather code, per hour (when asked for).
+    #[serde(default)]
+    pub code: Vec<Option<f32>>,
 }
 
 #[derive(Deserialize)]
@@ -368,6 +408,7 @@ pub fn parse_open_meteo(body: &[u8], levels: &[&str]) -> Result<Vec<Aloft>, Stri
             times,
             levels: series,
             gust: floats(h.get("wind_gusts_10m")),
+            code: floats(h.get("weather_code")),
         });
     }
     Ok(out)
@@ -723,7 +764,7 @@ mod tests {
         assert!(u.contains("latitude=59.900,60.000"));
         assert!(u.contains("geopotential_height_850hPa"));
         assert!(!u.contains("geopotential_height_10m"));
-        assert!(u.contains("wind_gusts_10m"));
+        assert!(u.contains("wind_gusts_10m") && u.contains("weather_code"));
         let k = open_meteo_url(&[(1.0, 2.0)], &["10m"], 5, false, Some("a b&c"));
         assert!(k.starts_with(OPEN_METEO_KEY_URL) && k.ends_with("&apikey=a%20b%26c"));
         let err = parse_open_meteo(

@@ -4426,6 +4426,7 @@
       "title": "Verbindingen",
       "primary": "Primair",
       "noVehicle": "Nog geen voertuig gehoord",
+      "second": "Tweede verbinding met {{name}}",
       "remove": "Deze verbinding sluiten",
       "udpPort": "UDP-poort",
       "add": "Verbinding toevoegen",

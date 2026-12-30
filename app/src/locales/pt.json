@@ -4470,6 +4470,7 @@
       "title": "Links",
       "primary": "Principal",
       "noVehicle": "Nenhum veículo ouvido ainda",
+      "second": "Segundo link para {{name}}",
       "remove": "Fechar este link",
       "udpPort": "Porta UDP",
       "add": "Adicionar link",

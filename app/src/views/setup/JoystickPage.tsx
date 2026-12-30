@@ -158,9 +158,14 @@ export function JoystickPage() {
           {key === VIRTUAL_KEY && <OnScreenOptions profile={profile} update={update} sending={!!status?.enabled} />}
           {view === "list" ? (
             <>
-              <div className="grid grid-cols-[minmax(260px,320px)_1fr] gap-3 px-3 items-start">
-                <Inputs api={api} profile={profile} update={update} label={label} />
-                <Channels api={api} profile={profile} update={update} label={label} />
+              {/* Side by side only where the channel table fits next to the inputs. */}
+              <div className="flex flex-wrap gap-3 px-3 items-start">
+                <div className="flex-[1_1_280px] min-w-0 max-w-[320px]">
+                  <Inputs api={api} profile={profile} update={update} label={label} />
+                </div>
+                <div className="flex-[999_1_540px] min-w-0">
+                  <Channels api={api} profile={profile} update={update} label={label} />
+                </div>
               </div>
               <Buttons api={api} profile={profile} update={update} label={label} />
             </>
@@ -484,6 +489,8 @@ function Channels({ api, profile, update, label }: { api: LiveApi; profile: Prof
           {t("joystick.showRanges")}
         </label>
       </div>
+      {/* Where the table is wider than the card, it scrolls inside it. */}
+      <div className="overflow-x-auto grid grid-cols-[minmax(540px,1fr)]">
       <div className={`grid ${ranges ? "grid-cols-[30px_54px_minmax(110px,1fr)_24px_28px_44px_44px_118px]" : "grid-cols-[30px_54px_minmax(110px,1fr)_24px_28px_44px_44px_minmax(80px,1fr)_36px]"} gap-x-1.5 items-center px-2.5 text-[10px] text-dim pb-0.5`}>
         <span>{t("joystick.col.ch")}</span>
         <span>{t("joystick.col.role")}</span>
@@ -576,6 +583,7 @@ function Channels({ api, profile, update, label }: { api: LiveApi; profile: Prof
           )}
         </div>
       ))}
+      </div>
       {detecting !== null && <p className="px-2.5 py-1 text-[11px] text-primary">{t("joystick.detecting", { ch: detecting + 1 })}</p>}
       <button className="mx-2.5 my-1.5 text-[11px] text-muted hover:text-fg" onClick={() => setAll(!all)}>
         {all ? t("joystick.fewerChannels") : t("joystick.moreChannels")}
@@ -636,6 +644,7 @@ function Buttons({ api, profile, update, label }: { api: LiveApi; profile: Profi
       <SectionTitle>{t("joystick.buttons")}</SectionTitle>
       <Lead>{t("joystick.buttonsLead")}</Lead>
       <div className="mx-3 max-w-[920px] rounded-lg border border-line bg-panel py-1">
+        <div className="overflow-x-auto grid grid-cols-[minmax(600px,1fr)]">
         <div className="grid grid-cols-[18px_150px_170px_1fr_86px_24px] gap-x-2 items-center px-2.5 text-[10px] text-dim pb-0.5">
           <span />
           <span>{t("joystick.col.button")}</span>
@@ -681,6 +690,7 @@ function Buttons({ api, profile, update, label }: { api: LiveApi; profile: Profi
             </div>
           );
         })}
+        </div>
         <div className="px-2.5 pt-1 pb-1.5 flex items-center gap-2">
           <button className={`btn h-6 px-2 text-[11px] ${detecting ? "btn-primary" : ""}`} onClick={startDetect}>
             <Plus size={12} /> {t("joystick.bindDetect")}

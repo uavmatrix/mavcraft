@@ -39,6 +39,8 @@ fn sim(port: u16, sysid: u8, index: usize) -> Sim {
         SimOptions {
             sysid,
             home: fleet_home(index),
+            // Each its own flight controller.
+            board: index as u8,
             px4: false,
             ..Default::default()
         },
@@ -715,6 +717,7 @@ fn id_clash_fix_on_ardupilot_47() {
     let opts = |sysid, index| SimOptions {
         sysid,
         home: fleet_home(index),
+        board: index as u8,
         ardupilot_47: true,
         ..Default::default()
     };
@@ -1339,6 +1342,16 @@ struct Fanout {
 
 impl Fanout {
     fn start(listen: u16, to: [u16; 2]) -> Fanout {
+        Self::start_with(listen, to, false)
+    }
+
+    /// As a vehicle on two of its own ports: the attitudes go to one port or
+    /// the other, never the same one to both.
+    fn own_ports(listen: u16, to: [u16; 2]) -> Fanout {
+        Self::start_with(listen, to, true)
+    }
+
+    fn start_with(listen: u16, to: [u16; 2], own_ports: bool) -> Fanout {
         use std::net::{SocketAddr, UdpSocket};
         use std::sync::atomic::{AtomicBool, AtomicU16, Ordering};
         let stop = Arc::new(AtomicBool::new(false));
@@ -1364,12 +1377,19 @@ impl Fanout {
             let down = down.clone();
             std::thread::spawn(move || {
                 let mut buf = [0u8; 2048];
+                let mut attitudes = 0;
                 while !stop.load(Ordering::SeqCst) {
                     if let Ok((n, from)) = input.recv_from(&mut buf) {
                         *sim_addr.lock().unwrap() = Some(from);
                         let down = down.load(Ordering::SeqCst);
+                        // MAVLink 2, ATTITUDE.
+                        let mut only = None;
+                        if own_ports && n > 10 && buf[0] == 0xfd && buf[7..10] == [30, 0, 0] {
+                            attitudes += 1;
+                            only = Some(to[attitudes % 2]);
+                        }
                         for (o, port) in outs.iter().zip(to) {
-                            if port != down {
+                            if port != down && only.is_none_or(|p| p == port) {
                                 let _ = o.send(&buf[..n]);
                             }
                         }
@@ -1400,6 +1420,15 @@ impl Drop for Fanout {
     }
 }
 
+/// The links on which fleet vehicle `sysid` is heard beside its own.
+fn second_link(gcs: &Gcs, sysid: u8) -> Vec<String> {
+    let all = gcs.pairing().second_links;
+    all.into_iter()
+        .filter(|l| l.sysid == sysid)
+        .map(|l| l.link)
+        .collect()
+}
+
 #[test]
 fn same_vehicle_on_two_links_is_not_an_id_clash() {
     let (gcs, events) = gcs();
@@ -1412,7 +1441,7 @@ fn same_vehicle_on_two_links_is_not_an_id_clash() {
         imu_noise: true,
         ..Default::default()
     };
-    let _relay = Fanout::start(14972, [14970, 14971]);
+    let relay = Fanout::start(14972, [14970, 14971]);
     let _a = Sim::start_with("udpout:127.0.0.1:14972", noisy(3, 0)).unwrap();
     wait_until("vehicle 3", Duration::from_secs(5), || gcs.target().0 == 3);
     // Heard on both links for a while: never offered as a clash.
@@ -1433,6 +1462,10 @@ fn same_vehicle_on_two_links_is_not_an_id_clash() {
             if used != ignored && [used, ignored].iter().all(|u| u.contains("1497")))
     });
     assert!(told, "no SameVehicleTwoLinks event");
+    let other = second_link(&gcs, 3);
+    assert_eq!(other.len(), 1, "heard on its second link: {other:?}");
+    let own = gcs.fleet()[0].link.clone();
+    assert_ne!(other[0], own);
 
     // A different vehicle with the same id on a third link is still a clash.
     gcs.add_link(&udp(14973)).unwrap();
@@ -1444,6 +1477,73 @@ fn same_vehicle_on_two_links_is_not_an_id_clash() {
             .any(|c| c.sysid == 3 && c.clash && c.link == "udpin:127.0.0.1:14973")
     });
     assert_eq!(gcs.fleet().len(), 1);
+
+    // Its second link goes quiet: no longer one.
+    assert_eq!(second_link(&gcs, 3), other);
+    let port = if own.ends_with("14970") { 14971 } else { 14970 };
+    relay.down.store(port, std::sync::atomic::Ordering::SeqCst);
+    wait_until("second link gone", Duration::from_secs(20), || {
+        second_link(&gcs, 3).is_empty()
+    });
+}
+
+/// USB and a telemetry radio to one vehicle: each port gets messages of its
+/// own, so no attitude comes on both links. The flight controller's serial
+/// and the moment it started tell. It was called another drone with the same id, and
+/// "Give ID" beside it restarted and renumbered the drone in use.
+#[test]
+fn one_vehicle_on_two_of_its_ports_is_not_an_id_clash() {
+    let (gcs, events) = gcs();
+    gcs.set_paired([3]);
+    gcs.connect(&udp(14780)).unwrap();
+    gcs.add_link(&udp(14781)).unwrap();
+    let board = |board| SimOptions {
+        sysid: 3,
+        board,
+        ..Default::default()
+    };
+    let _ports = Fanout::own_ports(14782, [14780, 14781]);
+    let _a = Sim::start_with("udpout:127.0.0.1:14782", board(0)).unwrap();
+    wait_until("vehicle 3", Duration::from_secs(5), || gcs.target().0 == 3);
+    let clash = |port: u16| {
+        let url = format!("udpin:127.0.0.1:{port}");
+        gcs.pairing()
+            .candidates
+            .iter()
+            .any(|c| c.sysid == 3 && c.clash && c.link == url)
+    };
+    let t = Instant::now();
+    while t.elapsed() < Duration::from_secs(8) {
+        assert!(
+            !clash(14780) && !clash(14781),
+            "its other port shown as a clash"
+        );
+        sleep(Duration::from_millis(50));
+    }
+    let told = events
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|e| matches!(e, CoreEvent::SameVehicleTwoLinks { sysid: 3, .. }))
+        .count();
+    assert_eq!(told, 1, "the user is told once");
+    let other = second_link(&gcs, 3);
+    assert_eq!(other.len(), 1, "heard on its second link: {other:?}");
+    assert_ne!(other[0], gcs.fleet()[0].link);
+
+    // Still clashes: another flight controller with the same id, and one that
+    // reports the same serial (simulators can) but started later.
+    gcs.add_link(&udp(14783)).unwrap();
+    gcs.add_link(&udp(14784)).unwrap();
+    let _b = Sim::start_with("udpout:127.0.0.1:14783", board(1)).unwrap();
+    let _c = Sim::start_with("udpout:127.0.0.1:14784", board(0)).unwrap();
+    wait_until("two clashes", Duration::from_secs(20), || {
+        clash(14783) && clash(14784)
+    });
+    sleep(Duration::from_secs(3));
+    assert!(clash(14783) && clash(14784));
+    assert_eq!(gcs.fleet().len(), 1);
+    assert_eq!(second_link(&gcs, 3), other, "a clash is no second link");
 }
 
 /// One of the two links to a vehicle goes down: the vehicle still heard on
@@ -1811,6 +1911,7 @@ fn tcp_sim(port: u16, sysid: u8) -> std::thread::JoinHandle<Sim> {
             SimOptions {
                 sysid,
                 home: fleet_home(1),
+                board: 1,
                 px4: false,
                 ..Default::default()
             },

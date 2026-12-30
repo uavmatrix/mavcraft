@@ -108,6 +108,7 @@
     "rain": "Dážď {{v}} mm/h (max {{limit}})",
     "kp": "Kp {{v}}: GPS a kompas môžu trpieť",
     "thunder": "Šanca na búrku {{v}} % (max {{limit}} %)",
+    "thunderForecast": "V predpovedi je búrka",
     "icing": "Riziko námrazy",
     "fog": "Hmla {{v}} %",
     "noSurface": "Predpoveď pri zemi je neúplná",
