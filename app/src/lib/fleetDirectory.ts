@@ -62,12 +62,17 @@ export interface Directory {
 const EMPTY: Directory = { vehicles: [], links: [], vehicleNames: {}, fleets: [] };
 
 let source: () => Directory = () => EMPTY;
+let linkOf: (sysid: number) => string | undefined = () => undefined;
 let shower: (sysid: number) => Promise<boolean> = async () => false;
 
-/** lib/fleet.ts says where the directory comes from. */
-export function setFleetDirectory(f: () => Directory) {
+/** lib/fleet.ts says where the directory comes from, and the link of a vehicle in the fleet. */
+export function setFleetDirectory(f: () => Directory, link: (sysid: number) => string | undefined = () => undefined) {
   source = f;
+  linkOf = link;
 }
+
+/** The link a vehicle in the fleet is on (cheap enough to ask on every update). */
+export const linkOfVehicle = (sysid: number): string | undefined => linkOf(sysid);
 
 export function fleetDirectory(): Directory {
   return source();
