@@ -66,7 +66,7 @@ export const MODE_INFO: Record<string, string> = {
   TERMINATION: "Flight termination: motors stop.",
 };
 
-/** Where a mode name means something else on planes (they can't hover) and ground vehicles. */
+/** Where a mode name means something else on planes (they can't hover), ground vehicles and subs. */
 const BY_CLASS: Record<string, Record<string, string>> = {
   plane: {
     LOITER: "Circles the point where it entered the mode, at the loiter radius, holding altitude.",
@@ -86,6 +86,18 @@ const BY_CLASS: Record<string, Record<string, string>> = {
     ACRO: "Steering by turn rate with speed control.",
     MANUAL: "Direct steering and throttle.",
   },
+  sub: {
+    STABILIZE: "Self-levels and holds the heading; pilot controls depth (up and down thrust).",
+    ACRO: "Rate mode, no self-levelling; pilot controls depth.",
+    ALT_HOLD: "Depth hold: self-levels and holds the depth with the pressure sensor. The sticks move it; it drifts with the current.",
+    POSHOLD: "Holds position and depth; needs a position (DVL, underwater GPS). The sticks move it.",
+    SURFTRAK: "Surface tracking: holds the distance to the bottom with a rangefinder, below the depth in SURFTRAK_DEPTH.",
+    SURFACE: "Comes up to the surface, then changes to Depth hold.",
+    CIRCLE: "Circles a point at the depth it holds; needs a position.",
+    GUIDED: "Goes to points sent by the ground station; needs a position.",
+    MANUAL: "Direct control, no stabilisation and no depth hold.",
+    MOTOR_DETECT: "Pulses each thruster to find which way it turns and saves the direction. Only for setting up, in the water.",
+  },
 };
 
 /** Everyday words for modes, and the mode names they can mean (first is best). */
@@ -93,7 +105,7 @@ const SYNONYMS: [string, string[]][] = [
   ["cruise cruising straight long leg", ["CRUISE", "FBWB", "POSCTL", "LOITER", "POSHOLD"]],
   ["position hold poshold gps hold hover hold stay", ["POSHOLD", "LOITER", "POSCTL", "QLOITER", "HOLD"]],
   ["loiter hold hover pause", ["LOITER", "HOLD", "POSCTL", "QLOITER", "QHOVER"]],
-  ["altitude height alt hold", ["ALT_HOLD", "ALTCTL", "QHOVER", "FBWB"]],
+  ["altitude height alt depth hold", ["ALT_HOLD", "ALTCTL", "QHOVER", "FBWB"]],
   ["return home rth rtl come back", ["RTL", "SMART_RTL", "QRTL"]],
   ["mission auto waypoints autonomous", ["AUTO", "MISSION"]],
   ["land landing", ["LAND", "QLAND"]],
@@ -106,6 +118,7 @@ const SYNONYMS: [string, string[]][] = [
   ["headless simple", ["HEADLESS", "HEADLESS_AVOID"]],
   ["avoid avoidance obstacle", ["POSCTL_AVOID", "HEADLESS_AVOID"]],
   ["takeoff take off", ["TAKEOFF"]],
+  ["bottom seafloor seabed distance surface tracking", ["SURFTRAK"]],
 ];
 
 export interface ModeRow {

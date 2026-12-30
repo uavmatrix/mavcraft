@@ -15,6 +15,7 @@ import { ACFLY_DOCS } from "./acflyDocs";
 import type { PlanContext } from "./missionPlan";
 import { fleetDirectory } from "../fleetDirectory";
 import { logItemFor } from "../messageLog";
+import { modeLabel } from "../modeName";
 import { vehicleRows } from "./vehicles";
 import { freshPrearmTexts, fromArduPilot, fromPx4, useHealth } from "../autopilotChecks";
 import { sensorRows } from "../sensorHealth";
@@ -64,7 +65,7 @@ export function snapshot(share: AiShare): AiContext {
     telemetry: share.telemetry && t ? { ...t } : null,
     appSettings: share.settings ? settingRows() : [],
     settingsIndex: share.settings ? SETTINGS_INDEX.map((e) => ({ drawer: e.drawer, label: i18n.t(e.key), kw: e.kw, ...(e.plugin ? { plugin: e.plugin } : {}), ...(e.fold ? { fold: e.fold } : {}) })) : [],
-    modes: t ? s.modes.map((m) => ({ name: m.name, label: i18n.t(`mode.${m.name}`, { defaultValue: m.name }) })) : [],
+    modes: t ? s.modes.map((m) => ({ name: m.name, label: modeLabel(m.name, t) })) : [],
     plan: share.mission ? planContext(share) : null,
     health: share.messages && t ? healthOf(t, s.modes) : null,
     reviewLog: share.logs ? (useReview.getState().info?.path ?? null) : null,
