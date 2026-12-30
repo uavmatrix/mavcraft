@@ -104,6 +104,7 @@
     "rain": "Regen {{v}} mm/h (max {{limit}})",
     "kp": "Kp {{v}}: GPS en kompas kunnen last hebben",
     "thunder": "Kans op onweer {{v}} % (max {{limit}} %)",
+    "thunderForecast": "Onweer in de verwachting",
     "icing": "Ijsvormingsrisico",
     "fog": "Mist {{v}} %",
     "noSurface": "Grondverwachting onvolledig",

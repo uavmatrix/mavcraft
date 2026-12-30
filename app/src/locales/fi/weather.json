@@ -104,6 +104,7 @@
     "rain": "Sade {{v}} mm/h (enintään {{limit}})",
     "kp": "Kp {{v}}: GPS ja kompassi voivat kärsiä",
     "thunder": "Ukkosen todennäköisyys {{v}} % (enintään {{limit}} %)",
+    "thunderForecast": "Ennusteessa on ukkosta",
     "icing": "Jäätymisvaara",
     "fog": "Sumu {{v}} %",
     "noSurface": "Maanpinnan ennuste puutteellinen",

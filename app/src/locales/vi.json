@@ -4405,6 +4405,7 @@
       "title": "Kết nối",
       "primary": "Chính",
       "noVehicle": "Chưa nghe thấy phương tiện nào",
+      "second": "Kết nối thứ hai đến {{name}}",
       "remove": "Đóng kết nối này",
       "udpPort": "Cổng UDP",
       "add": "Thêm kết nối",

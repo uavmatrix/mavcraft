@@ -106,6 +106,7 @@
     "rain": "Kiša {{v}} mm/h (maks. {{limit}})",
     "kp": "Kp {{v}}: GPS i kompas mogu biti pogođeni",
     "thunder": "Šansa za grmljavinu {{v}} % (maks. {{limit}} %)",
+    "thunderForecast": "Grmljavina u prognozi",
     "icing": "Rizik od obledenjivanja",
     "fog": "Magla {{v}} %",
     "noSurface": "Prognoza na površini je nepotpuna",

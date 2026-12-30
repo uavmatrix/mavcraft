@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { FleetVehicle, MissionItem, VehicleCommands } from "./core";
+import { DELIVERY_SETTINGS, defaultDelivery, deliveryBlocks, deliveryItems, type Delivery, type DropMethod } from "./delivery";
 import { distanceM } from "./geo";
+import { LANDING_SETTINGS, defaultPattern, landingItems } from "./landing";
 import { CMD } from "./mission";
 import { SYNC_DEFAULTS, at, buildMissions, checkVehicle, drawnTrack, fenceBreach, heightAboveHome, isRoutePoint, localFrame, looksLikeLanes, offsetRoute, planSync, raise, returnModel, returnParams, separation, slotOrder, splitRoute, track, trackStats, withSpeed } from "./missionSync";
+import { PLAN_VEHICLES } from "./survey";
 import table from "./vehicleCommands.fixture.json";
 
 const LAT = 59.9;
@@ -401,6 +404,63 @@ describe("splitRoute on a plain route", () => {
       [100, 200],
       [200, 300],
     ]);
+  });
+});
+
+describe("splitRoute with a landing or a delivery", () => {
+  const nav = (p: MissionItem[]) => p.slice(1).filter(isRoutePoint).map((x) => [x.command, ...en(x)]);
+  const s = DELIVERY_SETTINGS;
+  const copter = PLAN_VEHICLES.find((p) => p.id === "ap-copter")!.v;
+  const plane = PLAN_VEHICLES.find((p) => p.id === "ap-plane")!.v;
+  const place = (e: number, n: number) => ({ lat: f.from(e, n)[0], lon: f.from(e, n)[1] });
+  const drop = (method: DropMethod, e: number, n: number, p: Partial<Delivery> = {}) => deliveryItems({ ...defaultDelivery(place(e, n), method, 40), ...p }, s, copter);
+
+  it("gives every plane the whole approach, and shares only the route", () => {
+    for (const loiter of [true, false]) {
+      const route = [home, takeoff, wp(2, 0, 900), wp(3, 400, 900), wp(4, 400, 950), wp(5, 0, 950)];
+      const landing = landingItems({ ...defaultPattern("fixedwing", place(0, 0), 0), loiter }, LANDING_SETTINGS, plane, route);
+      const parts = splitRoute([...route, ...landing], 2);
+      expect(nav(parts[0]).slice(0, 2)).toEqual([[16, 0, 900], [16, 400, 900]]);
+      for (const p of parts) expect(p.slice(-landing.length)).toEqual(landing.map((it, k) => ({ ...it, seq: p.length - landing.length + k })));
+      // Two lanes, one each.
+      expect(parts.map((p) => p.length)).toEqual([4 + landing.length, 4 + landing.length]);
+    }
+  });
+
+  it("never cuts a delivery in two", () => {
+    // Three vehicles and three legs; the middle place is a delivery of five rows.
+    const m = [home, takeoff, wp(2, 0, 100), ...drop("gripper", 0, 200), wp(8, 0, 300), wp(9, 0, 400), rtl];
+    const parts = splitRoute(m, 3);
+    expect(parts.map((p) => p.filter((x) => x.command === 211).length).sort()).toEqual([0, 0, 1]);
+    const with5 = parts.find((p) => p.some((x) => x.command === 211))!;
+    expect(deliveryBlocks(with5)).toHaveLength(1);
+    // Nobody else comes down to the drop height.
+    for (const p of parts) if (p !== with5) expect(Math.min(...p.slice(2).filter(isRoutePoint).map((x) => x.z))).toBeGreaterThanOrEqual(20);
+  });
+
+  it("lets one vehicle deliver when there are too few places to share", () => {
+    for (const method of ["gripper", "place"] as const) {
+      const m = [home, takeoff, wp(2, 0, 100), ...drop(method, 0, 200), rtl].map((it, seq) => ({ ...it, seq }));
+      const [a, b] = splitRoute(m, 2);
+      expect(a).toEqual(m);
+      expect(b.map((x) => x.command)).toEqual([16, 22, 16, 20]);
+      expect(b.map((x) => x.seq)).toEqual([0, 1, 2, 3]);
+    }
+  });
+
+  it("doesn't let the next vehicle's load go at its start", () => {
+    for (const method of ["gripper", "servo", "winch", "place"] as const) {
+      const m = [home, takeoff, wp(2, 0, 0), ...drop(method, 0, 100), wp(9, 0, 200), wp(10, 0, 300), ...drop(method, 0, 400), rtl].map((it, seq) => ({ ...it, seq }));
+      const parts = splitRoute(m, 2);
+      for (const p of parts) {
+        expect(deliveryBlocks(p)).toHaveLength(1);
+        const rows = p.filter((x) => [94, 183, 211, 42600].includes(x.command)).length;
+        expect(rows).toBe(drop(method, 0, 0).filter((x) => [94, 183, 211, 42600].includes(x.command)).length);
+      }
+    }
+    const chute = item(3, 208, 0, 0, 0, { param1: 2, frame: 2 });
+    const parts = splitRoute([home, takeoff, wp(2, 0, 0), chute, wp(4, 0, 100), wp(5, 0, 200), wp(6, 0, 300), rtl], 2);
+    expect(parts.map((p) => p.some((x) => x.command === 208))).toEqual([true, false]);
   });
 });
 

@@ -108,6 +108,7 @@
     "rain": "Opad {{v}} mm/h (maks. {{limit}})",
     "kp": "Kp {{v}}: GPS i kompas mogą szwankować",
     "thunder": "Szansa burzy {{v}} % (maks. {{limit}} %)",
+    "thunderForecast": "Burza w prognozie",
     "icing": "Ryzyko oblodzenia",
     "fog": "Mgła {{v}} %",
     "noSurface": "Prognoza przyziemna niepełna",

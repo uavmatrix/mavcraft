@@ -4470,6 +4470,7 @@
       "title": "Liaisons",
       "primary": "Principale",
       "noVehicle": "Aucun véhicule entendu pour l'instant",
+      "second": "Deuxième liaison vers {{name}}",
       "remove": "Fermer cette liaison",
       "udpPort": "Port UDP",
       "add": "Ajouter une liaison",
