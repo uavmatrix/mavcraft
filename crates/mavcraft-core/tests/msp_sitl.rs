@@ -606,6 +606,21 @@ fn inav_sitl_over_msp() {
     wait_until("iNav vehicle again", Duration::from_secs(10), || {
         gcs.telemetry().firmware == Some(Firmware::Inav)
     });
+    // The Reboot button: a normal restart (the SITL starts itself again).
+    let restarts = || {
+        std::fs::read_to_string(sitl.1.join("sitl.err"))
+            .unwrap_or_default()
+            .matches("[SYSTEM] Reset\n")
+            .count()
+    };
+    let before = restarts();
+    gcs.reboot().expect("reboot");
+    wait_until("board restarted", Duration::from_secs(10), || {
+        restarts() > before
+    });
+    wait_until("iNav after its restart", Duration::from_secs(30), || {
+        gcs.msp_board_info().is_ok()
+    });
     reboot_dfu(&gcs, &mut sitl, "inav");
 }
 

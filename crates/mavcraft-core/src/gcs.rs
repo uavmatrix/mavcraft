@@ -3048,6 +3048,10 @@ impl Gcs {
     /// Reboot the autopilot. Refused while armed.
     pub fn reboot(&self) -> Result<(), Error> {
         self.require_disarmed()?;
+        // INAV and Betaflight take it over MSP, not as a MAVLink command.
+        if self.firmware().is_msp() {
+            return self.msp_reboot();
+        }
         self.command_long(
             MavCmd::MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN,
             [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
