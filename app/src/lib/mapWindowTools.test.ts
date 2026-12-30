@@ -38,6 +38,7 @@ it("keeps the footprints of the pictures taken when the map moves to its window 
   const shot = (n: number): [number, number][] => [[n, 0], [n, 1], [n + 1, 1], [n + 1, 0]];
   main.useMapTools.getState().set({ footprints: [shot(1)] });
   await map.joinMainWindow();
+  await arrived();
   expect(map.useMapTools.getState().footprints).toEqual([shot(1)]);
   // One more there: the main window has it when the map comes back.
   map.useMapTools.getState().set({ footprints: [shot(1), shot(2)] });
