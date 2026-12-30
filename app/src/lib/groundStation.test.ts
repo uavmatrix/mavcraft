@@ -23,6 +23,21 @@ it("keeps forwarding on while the core sends", async () => {
 });
 
 // Also at startup: it used to stay on in the drawer with nothing sent.
+it("keeps forwarding to an address typed while the last one was still looked up", async () => {
+  let fail = (_: unknown) => {};
+  invoke.mockImplementation((cmd: string, a: { target?: string }) =>
+    a.target?.includes("invalid") ? new Promise((_, no) => (fail = no)) : Promise.resolve(),
+  );
+  const slow = applyGroundStationOrSay();
+  await vi.waitFor(() => expect(invoke).toHaveBeenCalledTimes(3));
+  useApp.getState().setSettings({ mavForwardHost: "10.0.0.9:14445" });
+  await applyGroundStationOrSay();
+  fail({ code: "badAddress", detail: "tablet.invalid:14445" });
+  await slow;
+  expect(forward()).toBe(true);
+  expect(useApp.getState().toasts).toEqual([]);
+});
+
 it("shows forwarding off, and why, when the target can't be used", async () => {
   invoke.mockImplementation(async (cmd: string) => {
     if (cmd === "gcs_set_forward") throw { code: "badAddress", detail: "tablet.invalid:14445" };

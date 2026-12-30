@@ -19,10 +19,13 @@ export async function applyGroundStation(): Promise<void> {
 
 /** `applyGroundStation`, turning forwarding off and saying why when its target can't be used. */
 export async function applyGroundStationOrSay(): Promise<void> {
+  const sent = useApp.getState().settings;
   try {
     await applyGroundStation();
   } catch (e) {
     const s = useApp.getState();
+    // A slow name lookup that failed after the user typed another address: that one counts.
+    if (!s.settings.mavForward || s.settings.mavForwardHost !== sent.mavForwardHost) return;
     s.setSettings({ mavForward: false });
     s.toast("error", i18n.t("groundStation.forwardError", { error: errorText(e) }));
   }
