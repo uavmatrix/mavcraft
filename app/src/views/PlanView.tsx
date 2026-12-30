@@ -47,7 +47,8 @@ import { LandingPanel } from "../components/LandingPanel";
 import { DeliveryPanel } from "../components/DeliveryPanel";
 import { AddMenu } from "../components/plan/AddMenu";
 import { RecoveryCard, UndoRedo } from "../components/plan/PlanHistory";
-import { asOneStep, asPartOfLastStep } from "../lib/planHistory";
+import { asOneStep } from "../lib/planHistory";
+import { showWritten } from "../lib/planHome";
 import { MenuRow, OverflowRow, type OverflowItem } from "../components/plan/OverflowRow";
 import { blockAt, deliveryBlocks, fitWinchHolds, gapOutsideBlocks, nudgeTarget, pv, winchTiming, withWholeBlocks } from "../lib/delivery";
 import { DeliveryRow } from "../components/DeliveryRow";
@@ -303,12 +304,7 @@ export function PlanView() {
     try {
       const r = await core.missionUpload(plan);
       wrote(sysid, plan, r?.mission_id ?? 0, Date.now(), epoch);
-      // Only if nothing was edited meanwhile: then keep the home row that went
-      // with it, so the screen shows what the vehicle has. Newer edits stay
-      // (and show as not on the vehicle yet).
-      const show = () => s.set(plan === items ? { missionDirty: false } : { mission: plan, missionDirty: false });
-      // Home alone is no step to undo.
-      if (useApp.getState().mission === items) (fit?.changed ? asOneStep : asPartOfLastStep)(show);
+      showWritten(items, plan, !!fit?.changed);
     } catch (e) {
       const refused = isCoreError(e) && e.code === "mission_rejected";
       const f = refused ? missionRefusalText(e.detail) : { text: t("plan.writeFailed", { why: errorText(e) }), item: null };
