@@ -559,7 +559,7 @@ function JoyChip() {
           : t("joystick.chipTitle");
   return (
     // One line, or the bar can't tell that it is full (useSqueeze). Still too long when all else is hidden: ends in "…", after the link's address.
-    <div ref={box} className="relative shrink-0 [[data-squeeze-level='3']_&]:shrink-[0.0001] [[data-squeeze-level='3']_&]:min-w-0 [[data-squeeze-level='4']_&]:shrink-[0.0001] [[data-squeeze-level='4']_&]:min-w-0 [[data-squeeze-level='5']_&]:shrink-[0.0001] [[data-squeeze-level='5']_&]:min-w-0">
+    <div ref={box} className="relative shrink-0 [[data-squeeze-level='5']_&]:shrink-[0.0001] [[data-squeeze-level='5']_&]:min-w-0">
       <button
         className={`max-w-full inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[5px] text-xs font-semibold num whitespace-nowrap hover:brightness-110 ${cls}`}
         title={title}
