@@ -27,6 +27,13 @@ describe("plugin parameter proposals", () => {
     expect(() => readParams("RTL_ALT")).toThrow();
   });
 
+  it("are no change when the vehicle has that value, kept as a 32-bit number", () => {
+    const p = (name: string, value: number) => ({ [name]: { name, value: Math.fround(value), ptype: 9, index: 0 } });
+    useApp.setState({ params: { ...p("ATC_RAT_RLL_P", 0.12), ...p("WPNAV_SPEED", 500) } } as never);
+    expect(proposeParams("p", "P", { ATC_RAT_RLL_P: 0.12, WPNAV_SPEED: 500 }, "")).toEqual({ id: 0, changes: 0 });
+    expect(proposeParams("p", "P", { ATC_RAT_RLL_P: 0.121, WPNAV_SPEED: 500 }, "").changes).toBe(1);
+  });
+
   it("are checked, keep only changes, and replace the plugin's earlier one", () => {
     expect(() => proposeParams("p", "P", { NOPE: 1 }, "")).toThrow(/no such parameter/);
     expect(() => proposeParams("p", "P", { RTL_ALT: "1" }, "")).toThrow();

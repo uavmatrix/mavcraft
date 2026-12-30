@@ -12,6 +12,7 @@ import { vehicleKey } from "./ai/context";
 import { stageParam } from "./ai/stage";
 import { commonPrefix } from "./ai/apply";
 import { commandDef } from "./missionCommands";
+import { sameValue } from "./paramFile";
 import { paramValue, resolveParam } from "./paramNames";
 import { CMD, FRAME_MISSION } from "./mission";
 import { homeItem } from "./homeItem";
@@ -102,7 +103,8 @@ export function proposeParams(plugin: string, pluginName: string, values: unknow
     const from = s.params[r.name]!.value;
     const want = r.alias ? r.alias.toPartner(to) : to;
     if (!Number.isFinite(want)) throw new Refused(`${name}: not a number`);
-    if (from !== want && !params.some((c) => c.name === r.name)) params.push({ name: r.name, from, to: want });
+    // The vehicle keeps 0.12 as the nearest 32-bit number: that is no change.
+    if (!sameValue(from, want) && !params.some((c) => c.name === r.name)) params.push({ name: r.name, from, to: want });
   }
   if (!params.length) return { id: 0, changes: 0 };
   return { id: addProposal({ plugin, pluginName, kind: "params", vehicle, note: noteOf(note), params }), changes: params.length };

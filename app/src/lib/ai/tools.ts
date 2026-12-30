@@ -16,6 +16,7 @@ export interface AiMessage {
   detail?: string;
   sysid: number | null;
 }
+import { sameValue } from "../paramFile";
 import { docFor, valueLabel, valueList, bitList, type Doc, type Docs } from "../paramDocs";
 import { checkValue } from "../px4";
 import { BAUDS, baudRate, isMavlink, PROTOCOLS, portRows, setBits } from "../serialPorts";
@@ -906,7 +907,7 @@ function proposeParam(input: Record<string, unknown>, ctx: AiContext): ToolResul
     why: String(input.why ?? ""),
     warnings,
   };
-  if (Math.abs(to - p.value) < 1e-9) return { content: { note: `${name} is already ${to}; nothing to change` } };
+  if (sameValue(to, p.value)) return { content: { note: `${name} is already ${to}; nothing to change` } };
   return { content: { shown: true, note: "The user sees a card with old and new value. Nothing has been sent to the vehicle; they decide whether to stage and write it." }, proposal };
 }
 
