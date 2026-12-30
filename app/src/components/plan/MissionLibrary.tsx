@@ -99,14 +99,14 @@ export function MissionLibraryPanel({ plan, onOpen }: { plan: () => PlanNow; onO
   }
 
   const siteName = site === NEW_SITE ? newSite.trim() : site;
-  /** Name and site as the library filed the mission in the planner: they may differ from what was typed. */
-  const showSaved = (path: string) => {
+  /** Name and site as the library filed the mission in the planner: they may differ from what was typed. A field the user went on typing in (it isn't `was` any more) stays. */
+  const showFiled = (path: string, was: { name: string; site: string }) => {
     const now = filedAs(path);
-    if (!now) return;
+    if (!now) return null;
     useLibrary.getState().set({ current: now });
-    setName(now.name);
-    setSite(now.site);
-    setNewSite("");
+    setName((n) => (n.trim() === was.name ? now.name : n));
+    setSite((s) => (s === was.site ? now.site : s));
+    return now;
   };
   const saveNow = async () => {
     const p = plan();
@@ -118,10 +118,10 @@ export function MissionLibraryPanel({ plan, onOpen }: { plan: () => PlanNow; onO
       const path = await libraryApi.save({ site: siteName, name: name.trim(), items: p.items, fence: p.fence, rally: await rallyForFile(p.rally), vehicle: p.vehicle, overwrite: replace || same });
       useLibrary.getState().set({ current: { path, name: name.trim(), site: siteName } });
       useApp.getState().set({ missionDirty: false });
-      setMsg({ tone: "ok", text: t("missionLibrary.saved", { name: name.trim() }) });
       setReplace(false);
       await refreshLibrary();
-      showSaved(path);
+      const now = showFiled(path, { name: name.trim(), site });
+      setMsg({ tone: "ok", text: t("missionLibrary.saved", { name: now?.name ?? name.trim() }) });
     } catch (e) {
       if (isCoreError(e) && e.code === "mission_exists") {
         setReplace(true);
@@ -165,7 +165,7 @@ export function MissionLibraryPanel({ plan, onOpen }: { plan: () => PlanNow; onO
       if (current?.path === m.path) useLibrary.getState().set({ current: { path, name: nextName.trim(), site: nextSite } });
       setEditing(null);
       await refreshLibrary();
-      showSaved(path);
+      showFiled(path, m);
     } catch (e) {
       setMsg({ tone: "bad", text: isCoreError(e) && e.code === "mission_exists" ? t("missionLibrary.existsMove", { name: e.detail }) : errorText(e) });
     }

@@ -29,6 +29,9 @@ describe("mission library", () => {
     const lib = { root: "Missions", sites: ["Farm A-B"], missions: [m({ path, name: "North-field", site: "Farm A-B" })] };
     useLibrary.getState().set({ lib, current: { path, name: "North/field", site: "Farm A/B" } });
     expect(filedAs(path)).toEqual({ path, name: "North-field", site: "Farm A-B" });
+    // Saved as "farm a-b", which Windows puts in the folder that is there.
+    useLibrary.getState().set({ current: { path: path.toLowerCase(), name: "north-field", site: "farm a-b" } });
+    expect(filedAs(path.toLowerCase())).toEqual({ path, name: "North-field", site: "Farm A-B" });
     // Another plan took its place while the list was read again.
     useLibrary.getState().set({ current: null });
     expect(filedAs(path)).toBeNull();
