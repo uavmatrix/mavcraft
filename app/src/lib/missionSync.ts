@@ -330,20 +330,19 @@ export interface Flown {
   endless: boolean;
 }
 
-/** Most rows a route is flown for the check, its repeats counted. */
-const MAX_ROWS = 5000;
+/** Rounds a jump without end is flown at least, so the check sees one vehicle start its next while another is on the one before. */
+const MIN_ROUNDS = 3;
 
 /**
  * The rows in the order they are flown, every repeat of a DO_JUMP included.
- * A jump without end is taken two more times, so the check also sees one
- * vehicle start its next pass while another is still on the one before.
+ * A jump without end is flown `rounds` times; what comes after it never is.
  */
-function flown(items: MissionItem[]): { order: number[]; once: number; endless: boolean } {
-  const { order, endless } = flightOrder(items, MAX_ROWS);
+function flown(items: MissionItem[], rounds: number): { order: number[]; once: number; endless: boolean } {
+  const { order, endless } = flightOrder(items);
   if (!endless) return { order, once: order.length, endless };
-  const more = flightOrder(items.map((it) => (it.command === CMD.DO_JUMP && it.param2 < 0 ? { ...it, param2: 2 } : it)), MAX_ROWS).order;
-  // What comes after a jump without end is never flown.
-  const last = items.findIndex((it, i) => i > 0 && it.command === CMD.DO_JUMP && it.param2 < 0);
+  const forever = (it: MissionItem) => it.command === CMD.DO_JUMP && it.param2 < 0;
+  const more = flightOrder(items.map((it) => (forever(it) ? { ...it, param2: rounds - 1 } : it))).order;
+  const last = items.findIndex((it, i) => i > 0 && forever(it));
   const end = last < 0 ? -1 : more.findIndex((i) => i > last);
   return { order: end < 0 ? more : more.slice(0, end), once: order.length, endless };
 }
@@ -353,16 +352,25 @@ export function track(items: MissionItem[], start: { lat: number; lon: number },
   return flyRoute(items, start, speed, delay, homeAlt, back).track;
 }
 
-
 /**
  * Where the vehicle is over time when it starts `delay` s in, from `start`
  * on the ground: climb for a takeoff, straight legs at `speed` (changed by
  * DO_CHANGE_SPEED), waits where the item holds, home again for a return at
  * the vehicle's own return height (`back`; without it, the height it has).
  * Heights are above the vehicle's home; `homeAlt` (sea level) turns
- * sea-level rows into that.
+ * sea-level rows into that. A jump without end goes on until it has done two
+ * rounds after `latest`, when the last vehicle starts.
  */
-export function flyRoute(items: MissionItem[], start: { lat: number; lon: number }, speed: number, delay: number, homeAlt?: number, back?: ReturnModel): Flown {
+export function flyRoute(items: MissionItem[], start: { lat: number; lon: number }, speed: number, delay: number, homeAlt?: number, back?: ReturnModel, latest = delay): Flown {
+  const r = flyRounds(items, start, speed, delay, homeAlt, back, MIN_ROUNDS);
+  if (!r.endless) return r;
+  const lap = (r.track[r.track.length - 1].t - r.track[r.once - 1].t) / (MIN_ROUNDS - 1);
+  const rounds = lap > 0 ? Math.min(MAX_ROUNDS, MIN_ROUNDS + Math.ceil((latest - delay) / lap)) : MIN_ROUNDS;
+  return rounds > MIN_ROUNDS ? flyRounds(items, start, speed, delay, homeAlt, back, rounds) : r;
+}
+const MAX_ROUNDS = 100;
+
+function flyRounds(items: MissionItem[], start: { lat: number; lon: number }, speed: number, delay: number, homeAlt: number | undefined, back: ReturnModel | undefined, rounds: number): Flown {
   let v = speed > 0 ? speed : 5;
   let up = CLIMB;
   let down = CLIMB;
@@ -386,7 +394,7 @@ export function flyRoute(items: MissionItem[], start: { lat: number; lon: number
     cur = { ...cur, t };
     out.push(cur);
   };
-  const { order, once, endless } = flown(items);
+  const { order, once, endless } = flown(items, rounds);
   let first = 0;
   for (const [k, i] of order.entries()) {
     if (k === once) first = out.length;
@@ -458,6 +466,8 @@ export interface SepTrack {
   base?: number;
   /** It ends circling where its track ends, with this radius, m. */
   circle?: number;
+  /** It doesn't end where its track does, but flies on (a jump without end): nothing is known after that. */
+  endless?: boolean;
 }
 
 /** Between `x` and `y`, at `r` from 0 to 1. */
@@ -539,6 +549,8 @@ export function separation(tracks: SepTrack[]): Closest[] {
       for (let k = 0; k < p.length; k += 5) ts.push(p[k]);
       for (let k = 0; k < q.length; k += 5) ts.push(q[k]);
       ts.sort((x, y) => x - y);
+      const endOf = (a: Float64Array, k: number) => (tracks[k].endless ? a[a.length - 5] : Infinity);
+      const until = Math.min(endOf(p, i), endOf(q, j));
       const cp = { i: 0 };
       const cq = { i: 0 };
       const pa = [0, 0, 0, 0];
@@ -569,6 +581,7 @@ export function separation(tracks: SepTrack[]): Closest[] {
       for (let k = 1; k < ts.length; k++) {
         const t0 = ts[k - 1];
         const t1 = ts[k];
+        if (t1 > until) break;
         if (t1 <= t0) continue;
         pos(p, cp, t1, pb);
         pos(q, cq, t1, qb);
@@ -773,13 +786,13 @@ export function planSync(items: MissionItem[], vehicles: FleetVehicle[], o: Sync
     // Fly the speed the timing assumes, not each vehicle's own cruise speed.
     const items = withSpeed(b.items, o.speed, v.class === "plane");
     const homeAlt = v.has_home ? v.home_alt : undefined;
-    const { track: tr, ret, once, endless } = flyRoute(items, s, o.speed, delay, homeAlt, back(v));
+    const { track: tr, ret, once, endless } = flyRoute(items, s, o.speed, delay, homeAlt, back(v), (built.length - 1) * Math.max(0, o.gap));
     const st = trackStats(tr.slice(0, once));
     const check = checkVehicle(v, items, placeZones(zones, homes[v.sysid] ?? null), union(v.sysid));
     if (ret && guessed(v)) check.warnings.push(msg("returnGuessed"));
     return { sysid: b.sysid, slot, items, delay, dist: st.dist, time: st.time, check, track: tr, homeAlt, returnAt: ret?.t ?? null, circle: ret?.circle, endless };
   });
-  const closest = separation(rows.map((r) => ({ sysid: r.sysid, track: r.track, base: r.homeAlt, circle: r.circle })));
+  const closest = separation(rows.map((r) => ({ sysid: r.sysid, track: r.track, base: r.homeAlt, circle: r.circle, endless: r.endless })));
   const c = closest[0];
   const tooClose = !!c && c.dist < o.minSep;
   const homing = (sysid: number) => {

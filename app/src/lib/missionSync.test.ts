@@ -219,6 +219,27 @@ describe("a plan that repeats", () => {
     expect(planSync(loop(-1), [copter(1, 0), copter(2, 30)], { ...o, side: 5, gap }).tooClose).toBe(true);
   });
 
+  it("flies a jump without end for as long as the last vehicle needs, and doesn't leave it hovering", () => {
+    // Five rounds before the second one starts: it still meets the first.
+    const late = planSync(loop(-1), [copter(1, 0), copter(2, 30)], { ...o, side: 0, gap: 400 });
+    expect(late.tooClose).toBe(true);
+    const [a, b] = late.rows.map((r) => r.track);
+    expect(a.at(-1)!.t).toBeGreaterThan(b[0].t + 2 * 80);
+    // Where the track of an endless one stops, it isn't: nothing is compared after that.
+    const [lat, lon] = f.from(0, 100);
+    const stops = [{ t: 0, lat: LAT, lon: LON, alt: 30 }, { t: 10, lat, lon, alt: 30 }];
+    const [far] = f.from(0, 900);
+    const comes = [{ t: 0, lat: far, lon, alt: 30 }, { t: 80, lat, lon, alt: 30 }];
+    expect(separation([{ sysid: 1, track: stops }, { sysid: 2, track: comes }])[0].dist).toBeCloseTo(0, 1);
+    expect(separation([{ sysid: 1, track: stops, endless: true }, { sysid: 2, track: comes }])[0].dist).toBeCloseTo(700, -1);
+  });
+
+  it("checks many repeats to the end", () => {
+    const p = planSync(loop(2000), [1, 2, 3, 4, 5].map((k) => copter(k, k * 30)), { ...o, gap: 5 });
+    expect(p.rows[0].endless).toBe(false);
+    expect(p.rows[0].track.at(-1)!.alt).toBe(0);
+  });
+
   it("gives one pass of a jump without end, and never the rows after it", () => {
     const r = planSync(loop(-1), [copter(1, 0)], o).rows[0];
     expect(r.endless).toBe(true);
