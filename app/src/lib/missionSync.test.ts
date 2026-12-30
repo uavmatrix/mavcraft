@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { FleetVehicle, MissionItem, VehicleCommands } from "./core";
 import { distanceM } from "./geo";
 import { CMD } from "./mission";
-import { SYNC_DEFAULTS, at, buildMissions, checkVehicle, fenceBreach, heightAboveHome, isRoutePoint, localFrame, looksLikeLanes, offsetRoute, planSync, raise, returnModel, returnParams, separation, slotOrder, splitRoute, track, trackStats, withSpeed } from "./missionSync";
+import { SYNC_DEFAULTS, at, buildMissions, checkVehicle, drawnTrack, fenceBreach, heightAboveHome, isRoutePoint, localFrame, looksLikeLanes, offsetRoute, planSync, raise, returnModel, returnParams, separation, slotOrder, splitRoute, track, trackStats, withSpeed } from "./missionSync";
 import table from "./vehicleCommands.fixture.json";
 
 const LAT = 59.9;
@@ -189,6 +189,74 @@ function veh(p: Partial<FleetVehicle> = {}): FleetVehicle {
   const row = table.find((r) => r.firmware === (p.firmware ?? "ardupilot") && r.class === (p.class ?? "copter") && r.vtol === (p.vtol ?? "no"))!;
   return { sysid: 1, firmware: "ardupilot", class: "copter", vtol: "no", commands: row.commands as VehicleCommands, health: "ok", mode: "LOITER", armed: false, gps_fix: 3, battery_remaining: 90, ...p } as FleetVehicle;
 }
+
+describe("a plan that repeats", () => {
+  // A square flown again from its first corner.
+  const loop = (times: number) => [home, takeoff, wp(2, 0, 100), wp(3, 0, 300), wp(4, 200, 300), wp(5, 200, 100), item(6, CMD.DO_JUMP, 0, 0, 0, { frame: 2, param1: 2, param2: times }), rtl];
+  const start = { lat: LAT, lon: LON };
+  const row = table.find((r) => r.firmware === "ardupilot" && r.class === "copter" && r.vtol === "no")!;
+  const copter = (sysid: number, e: number) => {
+    const [lat, lon] = f.from(e, 0);
+    return { firmware: "ardupilot", class: "copter", vtol: "no", sysid, commands: row.commands as VehicleCommands, health: "ok", mode: "LOITER", armed: false, gps_fix: 3, battery_remaining: 90, lat, lon, has_position: true, home_lat: lat, home_lon: lon, home_alt: 5, has_home: true } as FleetVehicle;
+  };
+  const o = { ...SYNC_DEFAULTS, side: 30, altStep: 0, gap: 0, speed: 10 };
+
+  it("times every pass", () => {
+    const fly = (n: number) => planSync(loop(n), [copter(1, 0)], o).rows[0];
+    const lap = 800;
+    expect(fly(2).dist - fly(0).dist).toBeCloseTo(2 * lap, -1);
+    expect(fly(2).time - fly(0).time).toBeCloseTo((2 * lap) / 10, 0);
+    // The Return after the last pass is still flown.
+    expect(fly(2).track.at(-1)).toMatchObject({ alt: 0, lat: LAT, lon: LON });
+  });
+
+  it("sees one vehicle meet another on its next pass", () => {
+    // The second starts so late that the first is around again when it joins the loop.
+    const gap = 80;
+    const once = planSync(loop(0), [copter(1, 0), copter(2, 30)], { ...o, side: 5, gap });
+    expect(once.tooClose).toBe(false);
+    expect(planSync(loop(1), [copter(1, 0), copter(2, 30)], { ...o, side: 5, gap }).tooClose).toBe(true);
+    expect(planSync(loop(-1), [copter(1, 0), copter(2, 30)], { ...o, side: 5, gap }).tooClose).toBe(true);
+  });
+
+  it("flies a jump without end for as long as the last vehicle needs, and doesn't leave it hovering", () => {
+    // Five rounds before the second one starts: it still meets the first.
+    const late = planSync(loop(-1), [copter(1, 0), copter(2, 30)], { ...o, side: 0, gap: 400 });
+    expect(late.tooClose).toBe(true);
+    const [a, b] = late.rows.map((r) => r.track);
+    expect(a.at(-1)!.t).toBeGreaterThan(b[0].t + 2 * 80);
+    // Where the track of an endless one stops, it isn't: nothing is compared after that.
+    const [lat, lon] = f.from(0, 100);
+    const stops = [{ t: 0, lat: LAT, lon: LON, alt: 30 }, { t: 10, lat, lon, alt: 30 }];
+    const [far] = f.from(0, 900);
+    const comes = [{ t: 0, lat: far, lon, alt: 30 }, { t: 80, lat, lon, alt: 30 }];
+    expect(separation([{ sysid: 1, track: stops }, { sysid: 2, track: comes }])[0].dist).toBeCloseTo(0, 1);
+    expect(separation([{ sysid: 1, track: stops, endless: true }, { sysid: 2, track: comes }])[0].dist).toBeCloseTo(700, -1);
+  });
+
+  it("checks many repeats to the end", () => {
+    const p = planSync(loop(2000), [1, 2, 3, 4, 5].map((k) => copter(k, k * 30)), { ...o, gap: 5 });
+    expect(p.rows[0].endless).toBe(false);
+    expect(p.rows[0].track.at(-1)!.alt).toBe(0);
+  });
+
+  it("gives one pass of a jump without end, and never the rows after it", () => {
+    const r = planSync(loop(-1), [copter(1, 0)], o).rows[0];
+    expect(r.endless).toBe(true);
+    expect(r.dist).toBeCloseTo(700, -1);
+    expect(r.returnAt).toBeNull();
+    expect(r.track.at(-1)!.alt).toBe(30);
+  });
+
+  it("draws a leg once, however often it is flown", () => {
+    const tr = track(loop(3), start, 10, 0);
+    const legs = (x: { lat: number }[][]) => x.reduce((n, l) => n + l.length - 1, 0);
+    expect(tr.length).toBeGreaterThan(16);
+    // Takeoff, 4 corners, the way back into the loop, home and down.
+    expect(legs(drawnTrack(tr))).toBe(8);
+    expect(drawnTrack(track(loop(0), start, 10, 0))).toHaveLength(1);
+  });
+});
 
 describe("the way home", () => {
   const ap = (cls: string, vtol = "no", firmware = "ardupilot") => ({ firmware, class: cls, vtol }) as FleetVehicle;
