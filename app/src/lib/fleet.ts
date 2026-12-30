@@ -31,7 +31,7 @@ import { planAction, type ActionKind, type Plan, type PlanOptions } from "./flee
 import { armFirstFor, openArmFirst } from "./armFirst";
 import { checkLoiterRestore, forgetOldRadius, onLoiterParam } from "./loiterRadius";
 import { homesResetOnArm, newHomeWatch, rememberHome } from "./homeWatch";
-import { armTimer } from "./instruments";
+import { armTimer, shareArmTimers } from "./instruments";
 import { fmtUnit } from "./units";
 import { useKnownDrones, withNewId } from "./knownDrones";
 import { linkLabel } from "./linkLabel";
@@ -987,6 +987,7 @@ export async function startFleetBridge(secondary = false) {
   if (started) return;
   started = true;
   watchOnly = secondary;
+  if (!secondary) shareArmTimers();
   if (!secondary) await core.setPaired(useApp.getState().settings.paired).catch(() => {});
   await subscribeFleet(onFleet);
   await onCoreEvent(onEvent);
