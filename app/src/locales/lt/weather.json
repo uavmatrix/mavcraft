@@ -108,6 +108,7 @@
     "rain": "Lietus {{v}} mm/val. (daugiausia {{limit}})",
     "kp": "Kp {{v}}: GPS ir kompasas gali prastai veikti",
     "thunder": "Perkūnijos tikimybė {{v}} % (daugiausia {{limit}} %)",
+    "thunderForecast": "Prognozėje perkūnija",
     "icing": "Apledėjimo rizika",
     "fog": "Rūkas {{v}} %",
     "noSurface": "Paviršiaus prognozė neišsami",

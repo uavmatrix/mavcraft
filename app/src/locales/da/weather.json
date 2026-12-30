@@ -104,6 +104,7 @@
     "rain": "Regn {{v}} mm/t (maks. {{limit}})",
     "kp": "Kp {{v}}: GPS og kompas kan blive påvirket",
     "thunder": "Chance for torden {{v}} % (maks. {{limit}} %)",
+    "thunderForecast": "Torden i prognosen",
     "icing": "Risiko for isdannelse",
     "fog": "Tåge {{v}} %",
     "noSurface": "Jordprognose ufuldstændig",

@@ -104,6 +104,7 @@
     "rain": "Regn {{v}} mm/h (max {{limit}})",
     "kp": "Kp {{v}}: GPS och kompass kan påverkas",
     "thunder": "Åskrisk {{v}} % (max {{limit}} %)",
+    "thunderForecast": "Åska i prognosen",
     "icing": "Risk för isbildning",
     "fog": "Dimma {{v}} %",
     "noSurface": "Markprognos ofullständig",
