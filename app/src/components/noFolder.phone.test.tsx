@@ -27,7 +27,17 @@ function folderButtons(folders: boolean) {
   return html.match(/lucide-folder-open/g)?.length ?? 0;
 }
 
+const sources = import.meta.glob(["../**/*.tsx", "!../**/*.test.tsx"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+
 describe("buttons that show a folder", () => {
+  it("all ask first whether this device can show one", () => {
+    // Every button, also the ones that only show with a log, a download or a mission.
+    const unasked = Object.entries(sources).flatMap(([file, text]) =>
+      [...text.matchAll(/\b(openFolder|reveal)\(/g)].filter((m) => !text.slice(Math.max(0, m.index - 260), m.index).includes("showsFolders")).map(() => file),
+    );
+    expect(unasked).toEqual([]);
+    expect(Object.values(sources).join().match(/\b(openFolder|reveal)\(/g)?.length).toBeGreaterThan(8);
+  });
   // The two that stay open a log file, which a phone answers with a message.
   it("are left out where nothing can open it", () => expect(folderButtons(false)).toBe(2));
   it("are there on a computer", () => expect(folderButtons(true)).toBe(6));

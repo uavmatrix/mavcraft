@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, Download, LineChart, RefreshCw, Trash2 } from "lucide-react";
+import { showsFolders } from "../../lib/device";
 import { run } from "../../lib/actions";
 import { openLog } from "../../lib/review";
 import { refreshLibrary } from "../../lib/logLibrary";
@@ -162,9 +163,15 @@ export function VehicleLogs() {
                     <td className="py-1 px-3" onClick={(e) => e.stopPropagation()}>
                       {p?.path ? (
                         <span className="flex items-center gap-3">
-                          <button className="flex items-center gap-1 text-ok hover:underline" title={p.path} onClick={() => run(tools.reveal(p.path!))}>
-                            <Check size={12} /> {t("tools.logs.saved")}
-                          </button>
+                          {showsFolders ? (
+                            <button className="flex items-center gap-1 text-ok hover:underline" title={p.path} onClick={() => run(tools.reveal(p.path!))}>
+                              <Check size={12} /> {t("tools.logs.saved")}
+                            </button>
+                          ) : (
+                            <span className="flex items-center gap-1 text-ok">
+                              <Check size={12} /> {t("tools.logs.saved")}
+                            </span>
+                          )}
                           {/\.(bin|ulg)$/i.test(p.path) && (
                             <button
                               className="flex items-center gap-1 text-muted hover:text-fg"
