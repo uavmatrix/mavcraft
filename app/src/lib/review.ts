@@ -532,6 +532,8 @@ type PresetLog = Pick<LogInfo, "messages"> & Partial<Pick<LogInfo, "motors">>;
 function motorRows(outputs: number[]): (typeof PRESETS)[number]["fields"] {
   return [
     [["RCOU"], outputs.map((n) => `C${n}`), "left"],
+    // ArduPilot logs outputs 15 and up in a message of their own.
+    [["RCO2"], outputs.map((n) => `C${n}`), "left"],
     [["actuator_motors"], outputs.map((n) => `control[${n - 1}]`), "left"],
     [["SERVO_OUTPUT_RAW"], outputs.map((n) => `servo${n}_raw`), "left"],
   ];

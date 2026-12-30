@@ -1504,9 +1504,41 @@ fn motor_outputs_by_their_functions() {
     let names = [9, 10, 11, 12].map(|n| format!("SERVO{n}_FUNCTION"));
     let aux: Vec<(&str, f64)> = names.iter().map(String::as_str).zip(aux).collect();
     assert_eq!(motors(&aux), [9, 10, 11, 12]);
+    // A skid-steer rover: left throttle, then right.
+    let rover = [("SERVO1_FUNCTION", 74.0), ("SERVO3_FUNCTION", 73.0)];
+    assert_eq!(motors(&rover), [3, 1]);
     // A helicopter's motors 1 to 3 are its swashplate, and nothing known.
     assert!(motors(&[("H_RSC_MODE", 2.0), ("SERVO1_FUNCTION", 33.0)]).is_empty());
     assert!(motors(&[]).is_empty());
+}
+
+/// PX4 logs its motors in order, so their number is enough.
+#[test]
+fn motor_outputs_of_a_px4_log() {
+    let motors = |count: Option<i32>| {
+        let mut w = UlWriter::new();
+        w.info("char[3] sys_name", b"PX4");
+        if let Some(n) = count {
+            w.param_i("CA_ROTOR_COUNT", n);
+        }
+        w.format("actuator_motors", "uint64_t timestamp;float[12] control;");
+        let id = w.add("actuator_motors", 0);
+        for i in 0..5u64 {
+            let mut body = Body::default().u64(1_000_000 + i * 100_000);
+            for _ in 0..12 {
+                body = body.f32(0.5);
+            }
+            w.data(id, &body.0);
+        }
+        open(w.buf, "px4.ulg").info().motors.clone()
+    };
+    // A standard VTOL: four lift motors and the pusher.
+    assert_eq!(motors(Some(5)), [1, 2, 3, 4, 5]);
+    // More than the message has.
+    assert_eq!(motors(Some(40)).len(), 12);
+    // Not told, or no motors.
+    assert!(motors(None).is_empty());
+    assert!(motors(Some(0)).is_empty());
 }
 
 /// The parameters a flight changed, with when and from what.

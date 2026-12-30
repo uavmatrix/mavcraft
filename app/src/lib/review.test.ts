@@ -117,6 +117,9 @@ describe("review", () => {
     // All six of a hexacopter.
     expect(lines(msg("actuator_motors", ...eight.map((n) => `control[${n - 1}]`)), [1, 2, 3, 4, 5, 6])).toHaveLength(6);
     expect(lines(msg("SERVO_OUTPUT_RAW", ...eight.map((n) => `servo${n}_raw`)), [5, 6])).toEqual(["servo5_raw", "servo6_raw"]);
+    // An octocopter on outputs 9 to 16: the last two are in another message.
+    const both = { messages: [msg("RCOU", "C9", "C10", "C11", "C12", "C13", "C14"), msg("RCO2", "C15", "C16")], motors: [9, 10, 11, 12, 13, 14, 15, 16] };
+    expect(presetFields(both, "motors").map((f) => `${f.key}.${f.field}`).slice(5)).toEqual(["RCOU.C14", "RCO2.C15", "RCO2.C16"]);
     // Not known, or outputs this log doesn't have: the first four, as before.
     expect(lines(rcou, [])).toEqual(["C1", "C2", "C3", "C4"]);
     expect(lines(rcou, [15, 16])).toEqual(["C1", "C2", "C3", "C4"]);

@@ -1148,6 +1148,13 @@ mod tests {
                 }
             }
             let log = ReviewLog::from_bytes(PathBuf::from("flight.tlog"), d).unwrap();
+            // The Motors graph goes by the same parameters.
+            let known: &[usize] = if functions && !heli {
+                &[2, 3, 4, 5]
+            } else {
+                &[]
+            };
+            assert_eq!(log.info().motors, known);
             let r = analysis::analyze(&log);
             move |id: &str| r.checks.iter().find(|c| c.id == id).unwrap().clone()
         };
