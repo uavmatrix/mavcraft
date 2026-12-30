@@ -291,7 +291,7 @@ impl Gcs {
         me.command_long_to(
             Some(c.comp),
             MavCmd::MAV_CMD_CAMERA_TRACK_POINT,
-            [x, y, radius, c.device as f32, 0.0, 0.0, 0.0],
+            [x, y, radius, me.camera_command_number(&c), 0.0, 0.0, 0.0],
         )?;
         me.set_requested(&c, Some(TrackKind::Point));
         me.tracking_status(&c, true);
@@ -316,7 +316,7 @@ impl Gcs {
         me.command_long_to(
             Some(c.comp),
             MavCmd::MAV_CMD_CAMERA_TRACK_RECTANGLE,
-            [a, b, c2, d, c.device as f32, 0.0, 0.0],
+            [a, b, c2, d, me.camera_command_number(&c), 0.0, 0.0],
         )?;
         me.set_requested(&c, Some(TrackKind::Rectangle));
         me.tracking_status(&c, true);
@@ -329,7 +329,7 @@ impl Gcs {
         let res = self.command_long_to(
             Some(c.comp),
             MavCmd::MAV_CMD_CAMERA_STOP_TRACKING,
-            [c.device as f32, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+            [self.camera_command_number(&c), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
         );
         // A refused or unanswered stop may leave it tracking: keep the state
         // and the status messages, so Stop stays offered for another try.
