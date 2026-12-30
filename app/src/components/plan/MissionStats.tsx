@@ -9,13 +9,13 @@ import { BatteryMedium, ChevronDown, ChevronRight } from "lucide-react";
 import type { MissionItem } from "../../lib/core";
 import { useApp } from "../../lib/store";
 import { fmtDist, fmtUnit, unitOf, toDisplay, useUnits } from "../../lib/units";
-import { fmtDuration, ignoresAltitude } from "../../lib/mission";
+import { fmtDuration } from "../../lib/mission";
 import { batteryEstimate, batteryParams, heightOverGround, missionStats, newTrack, vehicleSpeeds, type BatteryEstimate } from "../../lib/missionStats";
 import { useEnergy, vehicleKey } from "../../lib/energyLearn";
 import { computeProfile, useFlightKey, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
 import { groundElevation } from "../../lib/offline";
 import { useVehicleHomeKey, withVehicleHome } from "../../lib/homeItem";
-import { usePlanVehicle } from "../../lib/surveyState";
+import { usePlanVehicle, useSurfaceVehicle } from "../../lib/surveyState";
 import { isolate } from "../../lib/bidi";
 import { lowestClearance, useLowLegs } from "../../lib/clearance";
 
@@ -40,7 +40,7 @@ export function useMissionStats() {
   const profile = useStatsProfile((p) => (p.items === items ? p.profile : null));
   const groundAt = useMemo(() => groundLookup(profile), [profile]);
   // A rover or boat drives at the height of the ground or water: no climb, descent or heights.
-  const surface = ignoresAltitude(flown.firmware, flown.class);
+  const surface = useSurfaceVehicle();
   const own = useMemo(() => vehicleSpeeds(flown.params, flown.firmware, flown.class, flown.vtol), [flown]);
   const speeds = vehicleSeen ? own : null;
   const { stats, track } = useMemo(() => {

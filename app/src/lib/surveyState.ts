@@ -5,7 +5,7 @@
 import { useMemo } from "react";
 import { create } from "zustand";
 import type { MissionItem } from "./core";
-import { CMD, isNavWithPosition, isRoutePoint, renumber, spliceRows } from "./mission";
+import { CMD, ignoresAltitude, isNavWithPosition, isRoutePoint, renumber, spliceRows } from "./mission";
 import { definePrefs } from "./prefs";
 import { live, useApp } from "./store";
 import { useGeo } from "./geofence";
@@ -114,6 +114,12 @@ export function usePlanVehicle(): PlanVehicle {
   const cls = useApp((s) => s.t?.class);
   const profile = useApp((s) => s.profile);
   return useMemo(() => planVehicle(), [planFor, vehicleSeen, params, firmware, cls, profile]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+/** Whether a plan's heights are shown and counted: not for a rover or boat, connected or picked to plan for. */
+export function useSurfaceVehicle(): boolean {
+  const v = usePlanVehicle();
+  return ignoresAltitude(v.firmware, v.class);
 }
 
 /** Start a survey; `pts` is a polygon (grid), a line (corridor), or a structure's middle and a point on its edge. */
