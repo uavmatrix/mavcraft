@@ -73,6 +73,15 @@ describe("board names", () => {
     expect(boardLabel(null, 9)).toBeNull();
     expect(boardPorts("fmuv3", 9)![1]).toEqual({ uart: "USART2", connector: "TELEM1" });
   });
+  it("gives a port its own connector, not its neighbour's or a sister board's", () => {
+    // KakuteH7v2: UART3 is the VTX there (its README), the GPS on the first KakuteH7.
+    expect(boardPorts("KakuteH7v2", 1048)![3]).toEqual({ uart: "USART3" });
+    expect(boardPorts("KakuteH7v2", 1048)![4]).toEqual({ uart: "UART4", connector: "GPS1" });
+    // Lucid H7 Wing AIO: RC in on UART4 and the ESCs on UART7, not TELEM1 and TELEM2.
+    expect(boardPorts("TBS_LUCID_H7_WING_AIO", 5254)!.flatMap((p) => (p.connector ? [`${p.uart} ${p.connector}`] : []))).toEqual(["USART6 GPS1"]);
+    expect(boardPorts("FlyingMoonH743", 1112)![4]).toEqual({ uart: "USART3", connector: "GPS2" });
+    expect(boardPorts("GreenSightUltraBlue", 1071)![0]).toEqual({ uart: "USB" });
+  });
   it("names SITL's ports and gives up on unknown boards", () => {
     expect(boardLabel(null, 0)).toBe("SITL");
     expect(boardPorts(null, 0)![0]).toEqual({ uart: "tcp:0" });
