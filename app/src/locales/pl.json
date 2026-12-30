@@ -1172,6 +1172,7 @@
     "download": "Odczytaj misję z pojazdu",
     "downloaded": "Misja odczytana z pojazdu",
     "empty": "Dodaj elementy przed zapisem",
+    "subSkips": "ArduSub pomija punkty nad wodą: {{rows}}. Ustaw ich wysokość na 0 lub niżej.",
     "hint": "Kliknij mapę, aby dodać punkty trasy",
     "home": "Start",
     "items_one": "{{count}} element",

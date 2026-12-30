@@ -1126,6 +1126,7 @@
     "download": "Les oppdrag fra fartøy",
     "downloaded": "Oppdrag lest fra fartøy",
     "empty": "Legg til elementer før skriving",
+    "subSkips": "ArduSub hopper over punkter over vannet: {{rows}}. Sett høyden deres til 0 eller lavere.",
     "hint": "Klikk på kartet for å legge til waypoints",
     "home": "Hjem",
     "items_one": "{{count}} element",

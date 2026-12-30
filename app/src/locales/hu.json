@@ -1126,6 +1126,7 @@
     "download": "Misszió beolvasása a járműről",
     "downloaded": "Misszió beolvasva a járműről",
     "empty": "Adjon hozzá elemeket az íráshoz",
+    "subSkips": "Az ArduSub kihagyja a víz feletti pontokat: {{rows}}. Állítsd a magasságukat 0-ra vagy lejjebb.",
     "hint": "Kattintson a térképre útpontok hozzáadásához",
     "home": "Home",
     "items_one": "{{count}} elem",

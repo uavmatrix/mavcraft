@@ -1172,6 +1172,7 @@
     "download": "Nuskaityti misiją iš aparato",
     "downloaded": "Misija nuskaityta iš aparato",
     "empty": "Prieš rašydami pridėkite elementų",
+    "subSkips": "ArduSub praleidžia taškus virš vandens: {{rows}}. Nustatykite jų aukštį 0 arba mažesnį.",
     "hint": "Spustelėkite žemėlapį, kad pridėtumėte maršruto taškų",
     "home": "Namai",
     "items_one": "{{count}} elementas",

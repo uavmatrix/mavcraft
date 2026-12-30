@@ -1118,6 +1118,7 @@
     "download": "Baca misi dari kenderaan",
     "downloaded": "Misi dibaca dari kenderaan",
     "empty": "Tambah item sebelum menulis",
+    "subSkips": "ArduSub melangkau titik di atas air: {{rows}}. Tetapkan ketinggiannya kepada 0 atau lebih rendah.",
     "hint": "Klik peta untuk menambah titik laluan",
     "home": "Home",
     "items_one": "{{count}} item",

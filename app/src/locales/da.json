@@ -1125,6 +1125,7 @@
     "download": "Læs mission fra køretøj",
     "downloaded": "Mission læst fra køretøj",
     "empty": "Tilføj elementer før skrivning",
+    "subSkips": "ArduSub springer punkter over vandet over: {{rows}}. Sæt deres højde til 0 eller lavere.",
     "hint": "Klik på kortet for at tilføje waypoints",
     "home": "Hjem",
     "items_one": "{{count}} element",

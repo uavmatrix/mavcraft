@@ -1125,6 +1125,7 @@
     "download": "Läs uppdrag från fordonet",
     "downloaded": "Uppdraget lästes från fordonet",
     "empty": "Lägg till objekt innan du skriver",
+    "subSkips": "ArduSub hoppar över punkter ovanför vattnet: {{rows}}. Sätt deras höjd till 0 eller lägre.",
     "hint": "Klicka på kartan för att lägga till vägpunkter",
     "home": "Hem",
     "items_one": "{{count}} objekt",

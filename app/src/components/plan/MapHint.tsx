@@ -9,6 +9,7 @@ import { useDelivery } from "../../lib/deliveryState";
 import { useLanding } from "../../lib/landingState";
 import { cancelDraw, canFinish, drawPreview, finishDraw, undoDraw, useDraw, type DrawTool } from "../../lib/mapDraw";
 import { defaultFrameFor, framesFor } from "../../lib/missionCommands";
+import { newWaypointAlt } from "../../lib/mission";
 import { usePreview } from "../../lib/missionPreview";
 import { lineLength, roughTime, TOO_LONG_S } from "../../lib/survey";
 import { useSurfaceVehicle, useSurvey, useSurveyPrefs } from "../../lib/surveyState";
@@ -156,7 +157,8 @@ function WaypointBar() {
   const next = useApp((s) => Math.max(1, s.mission.length));
   const firmware = useApp((a) => a.t?.firmware);
   const surface = useSurfaceVehicle();
-  const { defaultWpAlt, defaultFrame } = useApp((s) => s.settings);
+  const { defaultFrame } = useApp((s) => s.settings);
+  const alt = useApp((s) => newWaypointAlt(s.settings.defaultWpAlt, s.t?.firmware, s.t?.class));
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -182,7 +184,7 @@ function WaypointBar() {
         ) : (
           <>
             <span className="num text-fg">
-              {fmtNum("alt", defaultWpAlt, 0)} {unitOf("alt")}
+              {fmtNum("alt", alt, 0)} {unitOf("alt")}
             </span>
             {frameKey && <span className="max-md:hidden">{t(frameKey)}</span>}
           </>
@@ -198,7 +200,8 @@ function WaypointBar() {
 export function NewPoints({ surface }: { surface: boolean }) {
   const { t } = useTranslation();
   const firmware = useApp((a) => a.t?.firmware);
-  const { defaultWpAlt, defaultFrame, planSpeed } = useApp((s) => s.settings);
+  const { defaultFrame, planSpeed } = useApp((s) => s.settings);
+  const alt = useApp((s) => newWaypointAlt(s.settings.defaultWpAlt, s.t?.firmware, s.t?.class));
   const set = useApp((s) => s.setSettings);
   const box = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState<number>();
@@ -219,7 +222,7 @@ export function NewPoints({ surface }: { surface: boolean }) {
         <>
           <b className="text-[13px] font-semibold">{t("mapDraw.newPoints")}</b>
           <Setting label={t("plan.defaultAlt")}>
-            <NumInput className="!h-7 w-20" dim="alt" digits={1} value={defaultWpAlt} onCommit={(v) => set({ defaultWpAlt: v })} />
+            <NumInput className="!h-7 w-20" dim="alt" digits={1} value={alt} onCommit={(v) => set({ defaultWpAlt: v })} />
             <span className="w-7 text-dim">{unitOf("alt")}</span>
           </Setting>
           <Setting label={t("mapDraw.measured")}>

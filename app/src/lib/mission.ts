@@ -15,6 +15,7 @@ export const CMD = {
 export const FRAME_GLOBAL = 0;
 export const FRAME_MISSION = 2;
 export const FRAME_RELATIVE = 3;
+const FRAME_RELATIVE_INT = 6;
 
 /** True for items drawn on the map (they have a position). */
 export function isNavWithPosition(it: MissionItem) {
@@ -47,13 +48,23 @@ export function divesUnder(firmware: string | null | undefined, vehicleClass: st
   return firmware === "ardupilot" && vehicleClass === "sub";
 }
 
-/** The altitude new waypoints get: the planner's default, or 0 on a vehicle that ignores it. */
+/** The altitude new waypoints get: the planner's default, 0 on a vehicle that ignores it, and never over the water on a submarine (tooHighForSub). */
 export function newWaypointAlt(defaultAlt: number, firmware: string | null | undefined, vehicleClass: string | null | undefined): number {
-  return ignoresAltitude(firmware, vehicleClass) ? 0 : defaultAlt;
+  return ignoresAltitude(firmware, vehicleClass) ? 0 : divesUnder(firmware, vehicleClass) ? Math.min(0, defaultAlt) : defaultAlt;
 }
 
-/** A new waypoint as the vehicle will fly it: at 0 on a rover or boat, whatever height the row before it has. */
+/** Heights counted from home. */
+const aboveHome = (it: MissionItem) => it.frame === FRAME_RELATIVE || it.frame === FRAME_RELATIVE_INT;
+
+/** The points a submarine leaves out: ArduSub skips each one that is over home ("Alt above home must be negative"; 0 is fine) and goes on with the next. */
+export function tooHighForSub(items: MissionItem[], firmware: string | null | undefined, vehicleClass: string | null | undefined): number[] {
+  if (!divesUnder(firmware, vehicleClass)) return [];
+  return items.flatMap((it, i) => (i > 0 && aboveHome(it) && it.z > 0 && isRoutePoint(it) ? [i] : []));
+}
+
+/** A new waypoint as the vehicle will fly it: at 0 on a rover or boat, whatever height the row before it has, and no higher than 0 on a submarine. */
 export function surfaceAlt(wp: MissionItem, firmware: string | null | undefined, vehicleClass: string | null | undefined): MissionItem {
+  if (divesUnder(firmware, vehicleClass) && aboveHome(wp) && wp.z > 0) return { ...wp, z: 0 };
   return ignoresAltitude(firmware, vehicleClass) ? { ...wp, z: 0 } : wp;
 }
 

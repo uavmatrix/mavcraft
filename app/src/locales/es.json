@@ -1149,6 +1149,7 @@
     "download": "Leer misión del vehículo",
     "downloaded": "Misión leída del vehículo",
     "empty": "Añade elementos antes de escribir",
+    "subSkips": "ArduSub omite los puntos por encima del agua: {{rows}}. Pon su altitud a 0 o menos.",
     "hint": "Haz clic en el mapa para añadir puntos de ruta",
     "home": "Casa",
     "items_one": "{{count}} elemento",

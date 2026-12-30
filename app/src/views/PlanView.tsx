@@ -20,7 +20,7 @@ import { PlanSyncChip } from "../components/plan/PlanSyncChip";
 import { flyPlanInSim } from "../lib/sitl";
 import { fmtDistance } from "../lib/geo";
 import { fieldText, fmtNum, fromDisplay, signedFixed, toDisplay, type Dim, unitOf, useUnits } from "../lib/units";
-import { bulkHeightRows, bulkValues, changeCommand, CMD, fmtDuration, heightRow, legs, missingPosition, missingTakeoff, movedTo, moveRows, newWaypointAlt, px4MissionNeeds, renumber, surfaceAlt, usesAlt, waypointAfter, withTakeoff } from "../lib/mission";
+import { bulkHeightRows, bulkValues, changeCommand, CMD, fmtDuration, heightRow, legs, missingPosition, missingTakeoff, movedTo, moveRows, newWaypointAlt, px4MissionNeeds, renumber, surfaceAlt, tooHighForSub, usesAlt, waypointAfter, withTakeoff } from "../lib/mission";
 import { insertRow, prevPos, removeRows, withCommandRow, withTakeoffRow } from "../lib/missionEdit";
 import { CATEGORIES, FRAMES, commandDef, commandsFor, defaultFrameFor, framesFor, paramField } from "../lib/missionCommands";
 import { useFieldKeys } from "../lib/fieldKeys";
@@ -293,6 +293,8 @@ export function PlanView() {
     const hit = await groundHits(fromVehicleHome(items));
     if (hit) s.toast("warn", t("profile.writeWarn", { count: hit }));
     else if (hit === null) s.toast("warn", t("planList.height.unchecked"));
+    const skipped = tooHighForSub(items, firmware, vehicleClass);
+    if (skipped.length) s.toast("warn", t("plan.subSkips", { rows: skipped.join(", ") }));
     // The vehicle the plan goes to: the chip next to Write follows this one write.
     const sysid = live.t?.sysid ?? 0;
     // Winch drops get holds long enough for this vehicle's winch (planned offline or for another one).
@@ -837,7 +839,7 @@ export function PlanView() {
                   {/* Narrow windows have no room for what new waypoints get: the bar on the map sets the same. */}
                   <label className="flex items-center gap-1 text-dim shrink-0 max-[1240px]:hidden">
                     <span>{t("plan.defaultAlt")}</span>
-                    <NumInput className="w-12" dim="alt" digits={1} value={s.settings.defaultWpAlt} onCommit={(v) => s.setSettings({ defaultWpAlt: v })} />
+                    <NumInput className="w-12" dim="alt" digits={1} value={wpAlt} onCommit={(v) => s.setSettings({ defaultWpAlt: v })} />
                     {unitOf("alt")}
                   </label>
                   <select className="input h-6 px-1 text-xs shrink-0 max-[1240px]:hidden" value={defaultFrameFor(s.settings.defaultFrame, firmware)} onChange={(e) => s.setSettings({ defaultFrame: Number(e.target.value) })} title={t("plan.defaultFrame")}>

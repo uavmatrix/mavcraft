@@ -25,7 +25,7 @@ describe("mission helpers", () => {
   });
 });
 
-import { bulkHeightRows, bulkValues, fmtDuration, heightRow, ignoresAltitude, legs, loiterRadius, missingPosition, movedTo, moveRows, newWaypointAlt, surfaceAlt, waypointAfter } from "./mission";
+import { bulkHeightRows, bulkValues, fmtDuration, heightRow, ignoresAltitude, legs, loiterRadius, missingPosition, movedTo, moveRows, newWaypointAlt, surfaceAlt, tooHighForSub, waypointAfter } from "./mission";
 
 describe("the flight home a Return row adds", () => {
   const row = (command: number, x = 0, y = 0): MissionItem => ({ ...newWaypoint(0, x, y, 30), command });
@@ -404,5 +404,23 @@ describe("jumpLegs", () => {
     expect(legs([wp, wp, wp, jump(4, 5), wp])).toEqual([]);
     expect(legs([wp, wp, wp, row(CMD.NAV_RETURN_TO_LAUNCH), jump(1, 5)])).toEqual([]);
     expect(legs([wp, wp, wp, jump(1, 5), jump(1, 5)])).toHaveLength(1);
+  });
+});
+
+describe("a submarine's points", () => {
+  // ArduSub skips a point over home: "Alt above home must be negative".
+  const at = (z: number, frame = 3, command = 16) => ({ seq: 0, frame, command, param1: 0, param2: 0, param3: 0, param4: 0, x: 48, y: 15, z }) as MissionItem;
+  it("start at the surface, not at the height aircraft get", () => {
+    expect(newWaypointAlt(30, "ardupilot", "sub")).toBe(0);
+    expect(newWaypointAlt(-10, "ardupilot", "sub")).toBe(-10);
+    expect(surfaceAlt(at(30), "ardupilot", "sub").z).toBe(0);
+    expect(surfaceAlt(at(-10), "ardupilot", "sub").z).toBe(-10);
+    // Over the bottom (frame 10), where ArduSub wants a height.
+    expect(surfaceAlt(at(5, 10), "ardupilot", "sub").z).toBe(5);
+  });
+  it("are named when it would skip them", () => {
+    const items = [at(100, 0), at(30), at(0), at(-10), at(5, 10), at(2, 6), at(30, 3, 195)];
+    expect(tooHighForSub(items, "ardupilot", "sub")).toEqual([1, 5]);
+    expect(tooHighForSub(items, "ardupilot", "copter")).toEqual([]);
   });
 });

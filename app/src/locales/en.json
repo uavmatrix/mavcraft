@@ -1126,6 +1126,7 @@
     "download": "Read mission from vehicle",
     "downloaded": "Mission read from vehicle",
     "empty": "Add items before writing",
+    "subSkips": "ArduSub skips points above the water: {{rows}}. Set their altitude to 0 or lower.",
     "hint": "Click the map to add waypoints",
     "home": "Home",
     "items_one": "{{count}} item",

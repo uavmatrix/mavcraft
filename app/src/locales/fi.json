@@ -1126,6 +1126,7 @@
     "download": "Lue lentosuunnitelma ilma-alukselta",
     "downloaded": "Lentosuunnitelma luettu ilma-alukselta",
     "empty": "Lisää kohteita ennen kirjoittamista",
+    "subSkips": "ArduSub ohittaa vedenpinnan yläpuoliset pisteet: {{rows}}. Aseta niiden korkeudeksi 0 tai alempi.",
     "hint": "Lisää välipisteitä napsauttamalla karttaa",
     "home": "Koti",
     "items_one": "{{count}} kohta",

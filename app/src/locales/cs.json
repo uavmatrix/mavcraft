@@ -1171,6 +1171,7 @@
     "download": "Načíst misi z vozidla",
     "downloaded": "Mise načtena z vozidla",
     "empty": "Před zápisem přidejte položky",
+    "subSkips": "ArduSub přeskočí body nad vodou: {{rows}}. Nastavte jim výšku 0 nebo nižší.",
     "hint": "Kliknutím na mapu přidáte body trasy",
     "home": "Domov",
     "items_one": "{{count}} položka",
