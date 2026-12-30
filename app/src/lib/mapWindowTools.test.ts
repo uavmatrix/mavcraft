@@ -43,10 +43,16 @@ it("keeps the footprints of the pictures taken when the map moves to its window 
   map.useMapTools.getState().set({ footprints: [shot(1), shot(2)] });
   await arrived();
   expect(main.useMapTools.getState().footprints).toEqual([shot(1), shot(2)]);
+  // The main window's page loaded again, while the map window stayed: it gets them back.
+  bus.on = bus.on.filter((l) => l.label !== "main");
+  const again = await load("main");
+  await again.serveMapWindow();
+  await arrived();
+  expect(again.useMapTools.getState().footprints).toEqual([shot(1), shot(2)]);
   // Cleared there: gone here too.
   map.useMapTools.getState().set({ footprints: [] });
   await arrived();
-  expect(main.useMapTools.getState().footprints).toEqual([]);
+  expect(again.useMapTools.getState().footprints).toEqual([]);
 }, 60_000);
 
 it("lets a click in the map window be the one a payload panel in the main window waits for", async () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fmtCoord } from "./coords";
-import { distBearing, fenceRadius, fmtDms, footprint, parseLatLon, parsePois } from "./mapTools";
+import { addFootprint, distBearing, fenceRadius, fmtDms, footprint, parseLatLon, parsePois, useMapTools } from "./mapTools";
 
 describe("coordinates", () => {
   it("reads decimal and DMS positions", () => {
@@ -38,6 +38,14 @@ describe("coordinates", () => {
 });
 
 describe("camera footprint", () => {
+  it("leaves one for a picture that two maps see", () => {
+    const [a, b] = [footprint(59.9, 10.7, 100, 0, 90, 90), footprint(59.901, 10.7, 100, 0, 90, 90)];
+    addFootprint(a);
+    addFootprint([...a]);
+    addFootprint(b);
+    expect(useMapTools.getState().footprints).toEqual([a, b]);
+  });
+
   it("is a rectangle whose size grows with altitude", () => {
     const f = footprint(59.9, 10.7, 100, 0, 90, 90);
     // 90° field of view at 100 m: 200 m across.

@@ -221,6 +221,13 @@ export function footprint(lat: number, lon: number, alt: number, heading: number
   });
 }
 
+/** Leave the footprint of a picture the vehicle reported. The Plan map and the map window both see it: that is one footprint. */
+export function addFootprint(f: Footprint) {
+  const s = useMapTools.getState();
+  if (s.footprints.slice(-5).some((o) => String(o) === String(f))) return;
+  s.set({ footprints: [...s.footprints, f].slice(-500) });
+}
+
 /** Leave a footprint under each vehicle that took a picture, where it was when it was asked for one. */
 export function stampFootprints(at: Pick<FleetVehicle, "lat" | "lon" | "alt_rel" | "heading" | "has_position">[]) {
   const s = useMapTools.getState();

@@ -32,6 +32,8 @@ const HELLO = "mavcraft://map-hello";
 const STATE = "mavcraft://map-state";
 /** From the map window: what changed there of `Shared`. */
 const TOOLS = "mavcraft://map-tools";
+/** To the map window: say all of it (the main window's page was loaded again and has none). */
+const ASK_TOOLS = "mavcraft://map-tools-ask";
 
 /** Of the map tools, what is one and the same in both windows until the app closes. */
 interface Shared {
@@ -141,6 +143,7 @@ export async function serveMapWindow() {
     }),
   );
   await listen<Shared>(TOOLS, (e) => takeTools(e.payload));
+  void emitTo(MAP_LABEL, ASK_TOOLS).catch(() => {});
   useMapTools.subscribe((s, p) => {
     const c = changed(s, p);
     if (c && !taking && useApp.getState().mapDetached) send(c);
@@ -223,4 +226,6 @@ export async function joinMainWindow(waitMs = 800): Promise<void> {
   });
   await emitTo("main", HELLO).catch(() => first());
   await Promise.race([ready, new Promise<void>((r) => setTimeout(r, waitMs))]);
+  // From here on this window has what the main window had, and more: say so when asked.
+  await listen(ASK_TOOLS, () => void emitTo("main", TOOLS, changed(useMapTools.getState())).catch(() => {}));
 }
