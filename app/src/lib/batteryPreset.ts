@@ -75,6 +75,16 @@ export async function boardKey(sysid: number): Promise<string | null> {
   return useLogbook.getState().view?.asking?.includes(sysid) ? "asking" : serialKey(sysid);
 }
 
+/** The same, waiting a few seconds for the answer. */
+export async function boardKeySoon(sysid: number, tries = 10): Promise<string | null> {
+  for (let i = 0; i < tries; i++) {
+    const key = await boardKey(sysid);
+    if (key !== "asking") return key;
+    await new Promise((r) => setTimeout(r, RETRY_MS));
+  }
+  return null;
+}
+
 /** The sensor whose scales wait for a reboot of the vehicle shown, if any. */
 export function useWaitingPreset(sysid: number | undefined, pre: string): BattPreset | undefined {
   const of = useLogbook((s) => (sysid === undefined ? undefined : fleetKey(s.view, sysid)));
@@ -83,8 +93,9 @@ export function useWaitingPreset(sysid: number | undefined, pre: string): BattPr
 
 const has = (p: BattPreset, params: Record<string, unknown>) => p.writes.every(([k]) => params[k] !== undefined);
 
+const RETRY_MS = 500;
 let busy = false;
-/** Write the scales that waited for the vehicle shown. Returns "again" when it hasn't said yet who it is. */
+/** Write the scales that waited for the vehicle shown. Returns "again" when it hasn't said yet who it is, or another call is at it. */
 export async function finishBattPresets(): Promise<"again" | void> {
   const ready = () => {
     const s = useApp.getState();
@@ -92,7 +103,8 @@ export async function finishBattPresets(): Promise<"again" | void> {
     if (!s.t || s.t.armed || s.paramProgress || s.paramsOf !== s.t.sysid) return [];
     return useBattPresets.getState().list.filter((p) => has(p, s.params));
   };
-  if (busy || !ready().length) return;
+  if (!ready().length) return;
+  if (busy) return "again";
   busy = true;
   try {
     const sysid = useApp.getState().t!.sysid;
@@ -100,13 +112,29 @@ export async function finishBattPresets(): Promise<"again" | void> {
     if (of === "asking") return "again";
     // Its parameters may be gone or another vehicle's by now: look again.
     for (const p of ready().filter((x) => x.of === of && useApp.getState().t?.sysid === sysid)) {
-      dropBattPreset(p.of, p.pre);
-      if (useApp.getState().params[`${p.pre}_MONITOR`]?.value !== p.monitor) continue;
-      await run(core.setParams(p.writes, sysid), "hardware.battery.presetApplied", { name: p.name });
+      const right = useApp.getState().params[`${p.pre}_MONITOR`]?.value === p.monitor;
+      // A write that fails keeps waiting: it is tried again when the parameters are read again.
+      if (right && (await run(core.setParams(p.writes, sysid), "hardware.battery.presetApplied", { name: p.name })) === undefined) continue;
+      // Another sensor picked meanwhile waits on.
+      if (useBattPresets.getState().list.includes(p)) dropBattPreset(p.of, p.pre);
     }
   } finally {
     busy = false;
   }
+}
+
+/** Try until nothing waits for the vehicle shown that can be written now. Returns how to stop. */
+export function keepFinishing(): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let stop = false;
+  const go = async () => {
+    if ((await finishBattPresets()) === "again" && !stop) timer = setTimeout(() => void go(), RETRY_MS);
+  };
+  void go();
+  return () => {
+    stop = true;
+    clearTimeout(timer);
+  };
 }
 
 /** What an earlier session left is gone. */
@@ -123,16 +151,6 @@ export function useFinishBattPresets() {
     fresh = true;
   }, []);
   useEffect(() => {
-    if (!waiting.length || loading || armed) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let stop = false;
-    const go = async () => {
-      if ((await finishBattPresets()) === "again" && !stop) timer = setTimeout(() => void go(), 500);
-    };
-    void go();
-    return () => {
-      stop = true;
-      clearTimeout(timer);
-    };
+    if (waiting.length && !loading && !armed) return keepFinishing();
   }, [waiting, params, loading, armed]);
 }

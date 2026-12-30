@@ -4,7 +4,7 @@ const invoke = vi.fn(async (_cmd: string, _args?: unknown): Promise<unknown> => 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (c: string, a?: unknown) => invoke(c, a), Channel: class {} }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
 
-import { dropBattPreset, finishBattPresets, keepBattPreset, useBattPresets, type BattPreset } from "./batteryPreset";
+import { boardKeySoon, dropBattPreset, finishBattPresets, keepBattPreset, keepFinishing, useBattPresets, type BattPreset } from "./batteryPreset";
 import { useLogbook } from "./logbook";
 import { useApp } from "./store";
 
@@ -59,6 +59,53 @@ describe("battery scales that wait for a reboot", () => {
     await finishBattPresets();
     expect(written()).toEqual([]);
     expect(useBattPresets.getState().list).toEqual([]);
+  });
+
+  it("keep waiting when the write fails", async () => {
+    shown("fc:aa", whole);
+    invoke.mockImplementation(async (c) => {
+      if (c === "set_params") throw new Error("no answer");
+      return 1;
+    });
+    await finishBattPresets();
+    expect(useBattPresets.getState().list).toEqual([cube]);
+    invoke.mockImplementation(async () => 1);
+    await finishBattPresets();
+    expect(useBattPresets.getState().list).toEqual([]);
+  });
+
+  it("are tried again until the vehicle has said who it is, also when a second look starts meanwhile", async () => {
+    vi.useFakeTimers();
+    try {
+      shown("fc:aa", whole, { asking: [1] });
+      const stopFirst = keepFinishing();
+      const stop = keepFinishing();
+      stopFirst();
+      await vi.advanceTimersByTimeAsync(1200);
+      expect(written()).toEqual([]);
+      shown("fc:aa", whole);
+      await vi.advanceTimersByTimeAsync(600);
+      expect(written()).toEqual([cube.writes]);
+      stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("wait for the vehicle's serial when a sensor is picked, but not forever", async () => {
+    vi.useFakeTimers();
+    try {
+      shown("fc:aa", whole, { asking: [1] });
+      const soon = boardKeySoon(1);
+      const never = boardKeySoon(1, 1);
+      await vi.advanceTimersByTimeAsync(600);
+      expect(await never).toBeNull();
+      shown("fc:aa", whole);
+      await vi.advanceTimersByTimeAsync(600);
+      expect(await soon).toBe("fc:aa");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("give way to a later pick for the same monitor", () => {
