@@ -167,7 +167,8 @@ pub(crate) async fn hud_out_start(
                 .map_err(io_err)?
                 .join(&product);
             if let Some(mb) = opts.max_mb.filter(|&m| m > 0) {
-                let running = crate::recordings_running(&state);
+                let streams = state.video.lock().unwrap();
+                let running: Vec<_> = crate::recordings_running(&streams).collect();
                 let max = mb.saturating_mul(1024 * 1024);
                 crate::prune_recordings(&dir, &product, max, &running);
             }

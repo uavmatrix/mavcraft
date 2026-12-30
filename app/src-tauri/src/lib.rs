@@ -2377,16 +2377,15 @@ fn recording_name(product: &str, ext: &str) -> String {
     )
 }
 
-/// The files being recorded to now: by the streams, and by the HUD output.
-fn recordings_running(state: &AppState) -> Vec<std::path::PathBuf> {
-    // The output first and on its own: it looks at the streams while it starts.
-    let mut files: Vec<_> = hudout::recording().into_iter().collect();
-    let streams = state.video.lock().unwrap();
-    files.extend(streams.values().filter_map(|s| {
+/// The files these streams are being recorded to now. Hold the streams' lock
+/// until after `prune_recordings`: no recording can start in between.
+fn recordings_running(
+    streams: &std::collections::HashMap<u64, Stream>,
+) -> impl Iterator<Item = std::path::PathBuf> + '_ {
+    streams.values().filter_map(|s| {
         let c = s.ctl.lock().unwrap();
         Some(c.recorder.as_ref()?.path().to_path_buf())
-    }));
-    files
+    })
 }
 
 /// Delete the oldest recordings in `dir` until they use at most `max_bytes`.
@@ -2449,8 +2448,10 @@ fn video_record(
     format: Option<String>,
     max_mb: Option<u64>,
 ) -> CmdResult<Option<String>> {
-    let running = recordings_running(&state);
+    // The HUD output first and on its own: it looks at the streams while it starts.
+    let mut running: Vec<_> = hudout::recording().into_iter().collect();
     let streams = state.video.lock().unwrap();
+    running.extend(recordings_running(&streams));
     let s = streams.get(&id).ok_or_else(|| io_err("no such stream"))?;
     let mut c = s.ctl.lock().unwrap();
     if !on {
