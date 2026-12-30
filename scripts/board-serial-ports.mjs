@@ -6,7 +6,10 @@
 //   node scripts/board-serial-ports.mjs /path/to/ardupilot
 //
 // SERIAL_ORDER in hwdef.dat is the source of truth for the UARTs; a README
-// label is used only when its UART agrees with hwdef.dat.
+// label is used only when its UART agrees with hwdef.dat. Comments in hwdef.dat
+// fill in the ports the README doesn't describe as something else.
+//
+// Boards that are in the file but not in this checkout keep their entry.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -47,13 +50,14 @@ function connectorIn(comment) {
   if (m) return `TELEM${m[1]}`;
   if (/i2c|mag|sbus|rc ?in|iomcu/i.test(comment)) return null;
   m = comment.match(/\bgps\s*(\d)?\b/i);
-  if (m) return `GPS${m[1] ?? "1"}`;
+  if (m) return `GPS${m[1] ?? (/second/i.test(comment) ? "2" : "1")}`;
   if (/\bdebug\b|\bconsole\b/i.test(comment) && !/swd|stlink|probe/i.test(comment)) return "DEBUG";
   return null;
 }
 
+const isUsb = (u) => /^OTG|^USB/i.test(u);
 const uartNo = (u) => {
-  if (/^OTG|^USB/i.test(u)) return `usb${u.match(/\d/)?.[0] ?? "1"}`;
+  if (isUsb(u)) return `usb${u.match(/\d/)?.[0] ?? "1"}`;
   const m = u.match(/U(S)?ART\s*(\d+)/i);
   return m ? `u${m[2]}` : u.toLowerCase();
 };
@@ -69,20 +73,26 @@ function connector(label) {
   return null;
 }
 
+/** README labels of a port wired to something other than a telemetry or GPS connector. */
+const OTHER_USE = /\b(vtx|displayport|rc ?in(put)?|esc)\b/i;
+
+/** The README's connector names by port, and the UARTs it gives another use. */
 function readmeLabels(dir) {
   const f = join(hw, dir, "README.md");
   const labels = {};
-  if (!existsSync(f)) return labels;
+  const other = new Set();
+  if (!existsSync(f)) return { labels, other };
   for (const line of readFileSync(f, "utf8").split("\n")) {
     const m = line.match(/SERIAL(\d+)\s*(?:->|=>|=|:)\s*([A-Za-z]+\s*\d*)\s*,?\s*\(([^)]*)\)/);
     if (!m) continue;
     const name = connector(m[3]);
     if (name) labels[Number(m[1])] = { uart: uartNo(m[2]), name };
+    else if (OTHER_USE.test(m[3]) && !connectorIn(m[3])) other.add(uartNo(m[2]));
   }
-  return labels;
+  return { labels, other };
 }
 
-const boards = {};
+const boards = existsSync(out) ? JSON.parse(readFileSync(out, "utf8")).boards : {};
 for (const dir of readdirSync(hw).sort()) {
   const file = join(hw, dir, "hwdef.dat");
   if (!existsSync(file)) continue;
@@ -102,6 +112,8 @@ for (const dir of readdirSync(hw).sort()) {
     if (tx && comment && gap < 4) {
       const name = connectorIn(comment);
       if (name && !commented[uartNo(tx[1])]) commented[uartNo(tx[1])] = name;
+      // It names this UART, not the next one down.
+      comment = null;
     }
     gap++;
     if (/^undef\s+SERIAL_ORDER/.test(l)) order = null;
@@ -111,17 +123,23 @@ for (const dir of readdirSync(hw).sort()) {
     if (bid) id = /^\d+$/.test(bid[1]) ? Number(bid[1]) : (ids.get(bid[1]) ?? null);
   }
   if (!order || id === null) continue;
-  const labels = readmeLabels(dir);
-  // "USART2 TELEM1": the UART, then the connector name when the README agrees.
-  boards[dir] = [
-    id,
-    ...order.map((u, n) => {
-      const uart = u === "EMPTY" ? "" : u.replace(/^OTG(\d)$/, "USB$1").replace(/^USB1$/, "USB");
-      const lab = labels[n];
-      const name = lab && lab.uart === uartNo(u) ? lab.name : commented[uartNo(u)];
-      return name ? `${uart} ${name}` : uart;
-    }),
-  ];
+  const { labels, other } = readmeLabels(dir);
+  const uarts = order.map((u) => (u === "EMPTY" ? "" : u.replace(/^OTG(\d)$/, "USB$1").replace(/^USB1$/, "USB")));
+  const fromReadme = order.map((u, n) => (!isUsb(u) && labels[n]?.uart === uartNo(u) ? labels[n].name : undefined));
+  const names = order.map((u, n) => {
+    if (isUsb(u)) return undefined;
+    if (fromReadme[n]) return fromReadme[n];
+    const name = other.has(uartNo(u)) ? undefined : commented[uartNo(u)];
+    // The README knows where this connector is, and it isn't here.
+    return fromReadme.includes(name) ? undefined : name;
+  });
+  // "USART2 TELEM1": the UART, then the connector name when one is known.
+  boards[dir] = [id, ...uarts.map((uart, n) => (names[n] ? `${uart} ${names[n]}` : uart))];
+}
+// Two ports called just "GPS": neither is known to be the first. Kept entries too.
+for (const row of Object.values(boards)) {
+  const gps = row.flatMap((p, i) => (/ GPS1$/.test(p) ? [i] : []));
+  if (gps.length > 1) for (const i of gps) row[i] = row[i].replace(/GPS1$/, "GPS");
 }
 writeFileSync(out, JSON.stringify({ source: "ArduPilot hwdef.dat and README.md", boards }) + "\n");
 console.log(`${Object.keys(boards).length} boards -> ${out}`);
