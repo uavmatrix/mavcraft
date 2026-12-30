@@ -160,7 +160,7 @@ export function JoystickPage() {
             <>
               {/* Side by side only where the channel table fits next to the inputs. */}
               <div className="flex flex-wrap gap-3 px-3 items-start">
-                <div className="flex-[1_1_280px] min-w-0">
+                <div className="flex-[1_1_280px] min-w-0 max-w-[320px]">
                   <Inputs api={api} profile={profile} update={update} label={label} />
                 </div>
                 <div className="flex-[999_1_540px] min-w-0">
