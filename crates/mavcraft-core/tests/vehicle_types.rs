@@ -73,6 +73,8 @@ struct FakeState {
     text: Option<String>,
     /// Refuse every command, saying this as ArduPilot does: before the ACK.
     refuse: Option<String>,
+    /// This many commands from the test get lost on the way.
+    lose: u32,
 }
 
 /// A minimal autopilot: heartbeats and position, ACKs every command and
@@ -122,6 +124,7 @@ impl Fake {
             list_late: false,
             text: None,
             refuse: None,
+            lose: 0,
         }));
         let got = Arc::new(Mutex::new(Vec::new()));
         let stop = Arc::new(AtomicBool::new(false));
@@ -234,6 +237,10 @@ impl Fake {
                                 MavCmd::MAV_CMD_SET_MESSAGE_INTERVAL
                                     | MavCmd::MAV_CMD_REQUEST_MESSAGE
                             );
+                            if !housekeeping && st.lock().unwrap().lose > 0 {
+                                st.lock().unwrap().lose -= 1;
+                                continue;
+                            }
                             if !housekeeping {
                                 got.lock().unwrap().push(Got { cmd: c.command, p });
                             }
@@ -720,6 +727,31 @@ fn a_refused_test_or_calibration_says_why() {
         t.elapsed() < Duration::from_millis(500),
         "{:?}",
         t.elapsed()
+    );
+    gcs.disconnect();
+}
+
+#[test]
+fn a_lost_calibration_cancel_is_sent_again() {
+    let (fake, gcs, _ev) = single(15239, AP, MavType::MAV_TYPE_QUADROTOR, None);
+    let lose = |n: u32| fake.st.lock().unwrap().lose = n;
+    lose(1);
+    gcs.mag_cal_start(0, true).expect("start");
+    lose(2);
+    gcs.mag_cal_cancel(0).expect("cancel");
+    lose(1);
+    gcs.mag_cal_accept(0).expect("accept");
+    lose(1);
+    gcs.px4_cal_cancel().expect("PX4 cancel");
+    let got: Vec<_> = fake.got().iter().map(|g| g.cmd).collect();
+    assert_eq!(
+        got,
+        [
+            MavCmd::MAV_CMD_DO_START_MAG_CAL,
+            MavCmd::MAV_CMD_DO_CANCEL_MAG_CAL,
+            MavCmd::MAV_CMD_DO_ACCEPT_MAG_CAL,
+            MavCmd::MAV_CMD_PREFLIGHT_CALIBRATION,
+        ]
     );
     gcs.disconnect();
 }

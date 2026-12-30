@@ -149,6 +149,23 @@ describe("cancelCalibration", () => {
     expect(useCal.getState().mag.running).toBe(false);
   });
 
+  it("stays on a compass calibration that the vehicle didn't say it stopped", async () => {
+    vehicle("ardupilot");
+    invoke.mockImplementation(async (cmd: unknown) => {
+      if (cmd === "mag_cal_cancel") throw { code: "timeout", detail: "command" };
+      return undefined;
+    });
+    useCal.getState().set({ mag: { running: true, progress: {}, reports: {}, autosave: true } });
+    expect(await cancelCalibration()).toBe(false);
+    expect(useCal.getState().mag.running).toBe(true);
+    // Leaving Setup goes on.
+    const p = cancelCalibration(true);
+    await tick();
+    answer(true);
+    expect(await p).toBe(true);
+    expect(useCal.getState().mag.running).toBe(false);
+  });
+
   it("cancels any PX4 calibration on the vehicle", async () => {
     vehicle("px4");
     usePx4Cal.getState().set({ ...PX4_CAL_IDLE, status: "running", sensor: "gyro" });

@@ -85,9 +85,11 @@ export async function cancelCalibration(leaving = false): Promise<boolean> {
       return true;
     }
     case "apMag": {
-      // Put the UI back even if the vehicle doesn't answer: it stops sending
-      // progress once it has cancelled, and nothing was stored.
-      await run(core.magCalCancel(0), "setup.cal.stopped");
+      const ok = await run(core.magCalCancel(0).then(() => true), "setup.cal.stopped");
+      // No answer: the vehicle may still calibrate, and with autosave store new
+      // offsets. Stay on it so that Cancel can be pressed again. Leaving Setup
+      // is not held up by a poor link.
+      if (ok === undefined && !leaving) return false;
       useCal.getState().set({ mag: { ...useCal.getState().mag, running: false, progress: {}, reports: {} } });
       return true;
     }

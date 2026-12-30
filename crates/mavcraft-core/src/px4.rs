@@ -239,13 +239,9 @@ impl Gcs {
     }
 
     /// Cancel the running PX4 calibration (PREFLIGHT_CALIBRATION with every
-    /// parameter zero).
+    /// parameter zero). Sent again until PX4 answers: a repeat does no harm.
     pub fn px4_cal_cancel(&self) -> Result<(), Error> {
-        self.command_once(
-            MavCmd::MAV_CMD_PREFLIGHT_CALIBRATION,
-            [0.0; 7],
-            Duration::from_secs(3),
-        )
+        self.command_long_inner(None, MavCmd::MAV_CMD_PREFLIGHT_CALIBRATION, [0.0; 7])
     }
 
     /// Select a PX4 airframe: writes `SYS_AUTOSTART`, asks PX4 to load that

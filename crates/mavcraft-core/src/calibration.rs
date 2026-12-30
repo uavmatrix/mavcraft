@@ -378,23 +378,26 @@ impl Gcs {
     /// Start onboard compass calibration for the compasses in `mask` (0 = all).
     /// Progress and results arrive as `MagCalProgress` / `MagCalReport` events.
     /// With `autosave` the vehicle stores good results itself.
+    ///
+    /// Start, cancel and accept are sent again until the vehicle answers: a
+    /// repeat does no harm, and one lost cancel leaves it calibrating.
     pub fn mag_cal_start(&self, mask: u8, autosave: bool) -> Result<(), Error> {
         self.require_disarmed()?;
         // Progress at 10 Hz and reports at 2 Hz while it runs.
         self.set_message_rate(191, 10.0)?;
         self.set_message_rate(192, 2.0)?;
-        self.command_once(
+        self.command_long_inner(
+            None,
             MavCmd::MAV_CMD_DO_START_MAG_CAL,
             [mask as f32, 1.0, autosave as u8 as f32, 0.0, 0.0, 0.0, 0.0],
-            Duration::from_secs(3),
         )
     }
 
     pub fn mag_cal_cancel(&self, mask: u8) -> Result<(), Error> {
-        let r = self.command_once(
+        let r = self.command_long_inner(
+            None,
             MavCmd::MAV_CMD_DO_CANCEL_MAG_CAL,
             [mask as f32, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-            Duration::from_secs(3),
         );
         self.mag_rates_off();
         r
@@ -402,10 +405,10 @@ impl Gcs {
 
     /// Store results that were not autosaved.
     pub fn mag_cal_accept(&self, mask: u8) -> Result<(), Error> {
-        let r = self.command_once(
+        let r = self.command_long_inner(
+            None,
             MavCmd::MAV_CMD_DO_ACCEPT_MAG_CAL,
             [mask as f32, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-            Duration::from_secs(3),
         );
         self.mag_rates_off();
         r
