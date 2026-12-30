@@ -142,6 +142,32 @@ export function errorText(e: unknown): string {
   return String(e);
 }
 
+/** The last refusal that popped up: the vehicle's reason it quotes, and the pop-up's text. */
+let refusal = { why: "" as unknown, shown: "", at: 0 };
+
+/**
+ * The vehicle says why it refuses in a text of its own, just before or after
+ * its answer. The refusal's pop-up quotes that text, so the text alone doesn't
+ * pop up as well. It stays in the Messages panel, and in a card with other texts.
+ */
+function oneRefusal(shown: string, why: unknown) {
+  refusal = { why, shown, at: Date.now() };
+  const { toasts, t: now, dismissToast } = useApp.getState();
+  if (!refusalUp()) return;
+  // Another vehicle's own text stays, even with the same words.
+  for (const x of toasts) if (x.autopilot && x.raw === why && (x.lines?.length ?? 1) === 1 && ofActive(x.sysid, now?.sysid)) dismissToast(x.id);
+}
+
+const ofActive = (sysid: number | null, active: number | undefined) => sysid === null || active === undefined || sysid === active;
+const refusalUp = () => useApp.getState().toasts.some((x) => x.text === refusal.shown && !x.autopilot);
+
+/** Pop up why a core call failed. A refusal is the vehicle's answer to a command; anything else is the app's. */
+export function toastFailure(e: unknown) {
+  const refused = isCoreError(e) && e.code === "rejected";
+  useApp.getState().toast("error", errorText(e), { source: refused ? "command" : "app", raw: noAnswerRaw(e) });
+  if (refused) oneRefusal(errorText(e), e.detail);
+}
+
 /** Run a core call; show an error toast on failure and an optional success toast. */
 export async function run<T>(p: Promise<T>, okKey?: string, okVars?: Record<string, unknown>): Promise<T | undefined> {
   try {
@@ -149,8 +175,7 @@ export async function run<T>(p: Promise<T>, okKey?: string, okVars?: Record<stri
     if (okKey) useApp.getState().toast("ok", t(okKey, okVars));
     return r;
   } catch (e) {
-    // A refusal is the vehicle's answer to a command; anything else is the app's.
-    useApp.getState().toast("error", errorText(e), { source: isCoreError(e) && e.code === "rejected" ? "command" : "app", raw: noAnswerRaw(e) });
+    toastFailure(e);
     return undefined;
   }
 }
@@ -184,6 +209,8 @@ export function popAutopilot(m: StatusText) {
   const kind = m.severity <= 3 ? "error" : m.severity === 4 ? "warn" : "info";
   const it = logItemFor(m);
   const sysid = it?.sysid ?? m.from?.sysid ?? null;
+  // The refusal that just popped up quotes it already.
+  if (text === refusal.why && Date.now() - refusal.at < 1000 && ofActive(sysid, s.t?.sysid) && refusalUp()) return;
   s.toast(kind, m.text, { item: it?.id, source: "autopilot", popupFrom: useMessagePrefs.getState().autopilotPopupFrom, raw: text, sysid, severity: m.severity, group: autopilotGroup(m, sysid) });
 }
 

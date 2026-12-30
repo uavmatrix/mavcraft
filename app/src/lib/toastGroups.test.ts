@@ -5,12 +5,13 @@ vi.mock("./windowBridge", () => ({ shareToast: vi.fn() }));
 
 import { useMessageLog, useMessagePrefs } from "./messageLog";
 import { TOAST_LINE_TTL, useApp } from "./store";
-import { autopilotGroup, popAutopilot } from "./actions";
+import { autopilotGroup, popAutopilot, run } from "./actions";
+import { send } from "./payload";
 
 const fleet = (sysid: number, text: string, severity = 3) => ({ severity, text: `David PI5: ${text}`, t_ms: 0, from: { sysid, text } });
 
 beforeEach(() => {
-  useMessagePrefs.getState().set({ silenced: [], muted: [], autopilotPopupFrom: "info" });
+  useMessagePrefs.getState().set({ silenced: [], muted: [], popupFrom: "info", autopilotPopupFrom: "info" });
   useMessageLog.setState({ app: [] });
   useApp.setState({ toasts: [], t: null });
 });
@@ -101,5 +102,51 @@ describe("grouped pop-ups", () => {
     for (let i = 0; i < 20; i++) useApp.getState().toast("warn", `Thing ${i}`);
     expect(useApp.getState().toasts.length).toBeLessThanOrEqual(8);
     expect(useApp.getState().toasts.at(-1)?.text).toBe("Thing 19");
+  });
+});
+
+describe("a refused command", () => {
+  const why = "Motor Test: Motor Emergency Stopped";
+  const refused = () => run(Promise.reject({ code: "rejected", message: `rejected: ${why}`, detail: why }));
+  const up = () => useApp.getState().toasts.map((x) => x.text);
+
+  it("pops up once: the vehicle's own text gives way to the refusal that quotes it", async () => {
+    popAutopilot({ severity: 2, text: why, t_ms: 0 });
+    popAutopilot({ severity: 2, text: "PreArm: Waiting for RC", t_ms: 0 });
+    await refused();
+    expect(up()).toEqual(["PreArm", expect.stringContaining(why)]);
+  });
+
+  it("pops up once when the vehicle's text comes after the refusal", async () => {
+    await refused();
+    popAutopilot({ severity: 2, text: why, t_ms: 0 });
+    popAutopilot({ severity: 2, text: "PreArm: Waiting for RC", t_ms: 0 });
+    expect(up()).toEqual([expect.stringContaining(why), "PreArm"]);
+  });
+
+  it("leaves the same words from another vehicle", async () => {
+    useApp.setState({ t: { sysid: 1 } as never });
+    popAutopilot(fleet(2, why, 2));
+    await refused();
+    popAutopilot(fleet(3, why, 2));
+    expect(up()).toHaveLength(3);
+  });
+
+  it("pops up once for a camera command too, which doesn't go through run()", async () => {
+    popAutopilot({ severity: 2, text: why, t_ms: 0 });
+    await send(() => Promise.reject({ code: "rejected", message: `rejected: ${why}`, detail: why }));
+    expect(up()).toEqual([expect.stringContaining(why)]);
+  });
+
+  it("leaves the vehicle's text when it shares a card, or when the refusal has no pop-up", async () => {
+    popAutopilot({ severity: 2, text: "Motor Test: RC not calibrated", t_ms: 0 });
+    popAutopilot({ severity: 2, text: why, t_ms: 0 });
+    await refused();
+    expect(up()).toHaveLength(2);
+    useApp.setState({ toasts: [] });
+    popAutopilot({ severity: 2, text: why, t_ms: 0 });
+    useMessagePrefs.getState().set({ popupFrom: "off" as never });
+    await refused();
+    expect(up()).toEqual(["Motor Test"]);
   });
 });

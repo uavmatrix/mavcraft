@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { core, isCoreError } from "../../lib/core";
-import { errorText, run } from "../../lib/actions";
+import { run, toastFailure } from "../../lib/actions";
 import { useApp, useVehicle } from "../../lib/store";
 import { NumberInput } from "../../components/NumberInput";
 import { SectionTitle } from "../../components/ParamControls";
@@ -59,7 +59,7 @@ export function UgvMotorTest({ boat }: { boat: boolean }) {
         clearTimeout(timer.current);
         setActive(null);
       }
-      useApp.getState().toast("error", errorText(e), { source: isCoreError(e) && e.code === "rejected" ? "command" : "app" });
+      toastFailure(e);
     }
   };
   const stop = () => {
