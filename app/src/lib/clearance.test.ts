@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MissionItem } from "./core";
-import { computeProfile, firstGroundHit, landsLevel, raiseRow, returnFlight, routeVertices, type ReturnFlight } from "./terrainProfile";
+import { computeProfile, firstGroundHit, landsLevel, raiseRow, returnFlight, routeVertices, withHighGround, type ReturnFlight } from "./terrainProfile";
 import { useApp } from "./store";
 import { useSurveyPrefs } from "./surveyState";
 import { legClearance, lowLegAt, lowestClearance, lowSamples, obstacles, samplesKey, topsFor } from "./clearance";
@@ -42,6 +42,27 @@ describe("clearance", () => {
     expect(legs[0].fix!.z).toBeGreaterThan(60);
     // After the fix nothing on that leg is under the minimum.
     expect((await minClearanceAfter(items, legs[0].fix!, 30, ridge)).filter((l) => l.seq === 3)).toEqual([]);
+  });
+
+  it("sees a ridge between the samples of a long route", async () => {
+    // 100 km there and back, sampled every 330 m; the ridge is 200 m across and rises 60 m over the route.
+    const items = [home, takeoff, wp(10.9, 60), wp(10, 60)];
+    const narrow = async (_lat: number, lon: number) => 100 + Math.max(0, 120 - Math.abs(lon - 10.3026) * 66_000);
+    const p = (await computeProfile(items, 30, narrow, null))!;
+    expect(p.samples.length).toBeLessThan(400);
+    expect(Math.min(...p.samples.map((s, i) => p.planned[i]! - p.ground[i]!))).toBeLessThan(-45);
+    expect((await firstGroundHit(items, narrow, null))?.seq).toBe(2);
+    // In the order they are flown, on the same leg.
+    expect(p.samples.every((s, i) => i === 0 || (s.d >= p.samples[i - 1].d && s.to >= p.samples[i - 1].to))).toBe(true);
+  });
+
+  it("adds the bump on a slope as well as the highest spot, and nothing on even ground", async () => {
+    const S = (d: number) => ({ d, lat: 0, lon: d, to: 1 });
+    // Down 200 m over 600 m, with a bump of 50 m at 450 m.
+    const slope = async (_: number, d: number) => 500 - d / 3 + (Math.abs(d - 450) < 20 ? 50 : 0) + (Math.abs(d - 30) < 5 ? 15 : 0);
+    expect((await withHighGround([S(0), S(600)], slope)).map((s) => s.d)).toEqual([0, 30, 450, 600]);
+    expect(await withHighGround([S(0), S(600)], async () => 100)).toHaveLength(2);
+    expect(await withHighGround([S(0), S(600)], async () => null)).toHaveLength(2);
   });
 
   it("counts buildings on top of the ground", async () => {

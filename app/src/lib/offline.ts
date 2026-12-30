@@ -253,7 +253,7 @@ async function elevationTile(x: number, y: number): Promise<Float32Array | null>
 }
 
 /** Ground height from Terrain Tiles, bilinear between pixels. */
-async function terrainTilesHeight(lat: number, lon: number): Promise<number | null> {
+export async function terrainTilesHeight(lat: number, lon: number): Promise<number | null> {
   const n = 2 ** ELEV_Z;
   const fx = ((lon + 180) / 360) * n;
   const r = (lat * Math.PI) / 180;
