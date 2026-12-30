@@ -70,7 +70,7 @@ import { useVehicleHomeKey, withVehicleHome } from "../lib/homeItem";
 import { useReturnTo } from "../lib/returnTo";
 import { homeSpot, mapSpot, spotNoteKey } from "../lib/mapSpot";
 import { newTileHealth, noteTile } from "../lib/tileHealth";
-import { TilesFailing } from "./TilesFailing";
+import { NOTICE, NOTICES, TilesFailing } from "./TilesFailing";
 import i18n from "../i18n";
 import { fixedUpright, frameIcon, vehicleIconSvg, type FrameIcon } from "./vehicleIcon";
 import { ICON_SCALE, iconPx, type IconSize } from "../lib/iconSize";
@@ -1065,7 +1065,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
   };
   // The map provider needs a key: on the 3D map too, where it stands with that map's own notices.
   const notice = problem ? (
-    <button className="btn shadow-lg" onClick={() => useApp.getState().set({ drawer: "map" })}>
+    <button className={NOTICE} onClick={() => useApp.getState().set({ drawer: "map" })}>
       <KeyRound size={13} className="text-warn" />
       {t(problem)}
     </button>
@@ -1083,7 +1083,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       )}
       {editable && <CursorInfo mapRef={mapRef} />}
       {/* In its own window the top right corner has the 2D/3D chip and + Gadget: a narrow one has no room beside them. */}
-      {!in3d && (notice || tilesFailing) && <div className={`absolute left-1/2 -translate-x-1/2 top-3 z-500 ${editable ? "mt-24" : windowed ? "mt-9" : ""}`}>{notice ?? <TilesFailing />}</div>}
+      {!in3d && (notice || tilesFailing) && <div className={`${NOTICES} top-3 z-500 ${editable ? "mt-24" : windowed ? "mt-9" : ""}`}>{notice ?? <TilesFailing />}</div>}
       {draft && <OfflineAreaPanel zoom={zoom} viewBounds={() => mapRef.current?.getBounds() ?? null} />}
       <div ref={readout} style={{ display: "none" }} className="absolute end-[calc(var(--plan-tools-end,0px)+46px)] bottom-[28px] z-500 h-[30px] px-2 rounded-md bg-panel/90 border border-line flex items-center gap-2 text-[11px] num pointer-events-none">
         <span className="text-muted" />
