@@ -5,8 +5,9 @@
 //   1. the Fly view loads, video first (phone layout A)
 //   2. connects to ArduCopter SITL on the host (tcp:10.0.2.2:5760) and hears it
 //   3. your position from the device's own location: Android asks for it, then a fix comes
-//   4. view only: the core refuses arm, mode and parameter writes
-//   5. plays an RTP/H.264 test stream (udp:5600) and measures the WebView
+//   4. the on-screen sticks take control of the vehicle
+//   5. view only: the core refuses arm, mode and parameter writes
+//   6. plays an RTP/H.264 test stream (udp:5600) and measures the WebView
 //      decoder latency (decode() to output) per frame
 // Screenshots and a summary go to OUT.
 // Usage: node android_smoke.mjs <cdp-url> <out-dir> [package]
@@ -196,6 +197,39 @@ try {
 } catch (e) {
   step("your position comes from the device", false, { error: e.message });
 }
+
+// The on-screen sticks: the only ones here, as gilrs has no Android support.
+const setSticks = (on) =>
+  page.evaluate((v) => {
+    const k = "mavcraft.settings";
+    const s = JSON.parse(localStorage.getItem(k) || "{}");
+    localStorage.setItem(k, JSON.stringify({ ...s, virtualSticks: v }));
+  }, on);
+const press = (label) =>
+  page.evaluate((l) => {
+    const b = [...document.querySelectorAll("button")].find((x) => x.textContent.trim() === l);
+    b?.click();
+    return !!b;
+  }, label);
+await setSticks(true);
+await page.reload();
+// The emulator can be too slow to keep feeding them (twice a second at least): then the press is
+// refused, or they had control and rightly let go. So press again, as a user would.
+let took = false;
+let hadControl = false;
+let sticks;
+for (let i = 0; i < 25 && !hadControl; i++) {
+  await sleep(1000);
+  took = (await press("Take control").catch(() => false)) || took;
+  if (!took) continue;
+  await sleep(500);
+  sticks = await invoke("joy_status");
+  hadControl = sticks.v?.enabled === true || sticks.v?.stopped === "device_lost";
+}
+await shot("2d-sticks");
+step("the on-screen sticks take control", hadControl, { pressed: took, status: sticks?.ok ? sticks.v : sticks?.e });
+await press("Release").catch(() => false);
+await setSticks(false);
 
 // View only: the core refuses what changes the vehicle.
 await invoke("set_view_only", { on: true });
