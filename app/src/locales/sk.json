@@ -1172,6 +1172,7 @@
     "download": "Načítať misiu z vozidla",
     "downloaded": "Misia načítaná z vozidla",
     "empty": "Pred zápisom pridajte položky",
+    "subSkips": "ArduSub preskočí body {{rows}}. Berie výšky 0 alebo nižšie od domova, alebo 0 a vyššie odo dna.",
     "hint": "Kliknutím na mapu pridáte body trasy",
     "home": "Domov",
     "items_one": "{{count}} položka",

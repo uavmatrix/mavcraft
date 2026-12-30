@@ -1149,6 +1149,7 @@
     "download": "Ler missão do veículo",
     "downloaded": "Missão lida do veículo",
     "empty": "Adicione itens antes de gravar",
+    "subSkips": "O ArduSub ignora os pontos {{rows}}. Ele aceita altitudes de 0 ou menos a partir da casa, ou de 0 ou mais a partir do fundo.",
     "hint": "Clique no mapa para adicionar pontos de passagem",
     "home": "Casa",
     "items_one": "{{count}} item",

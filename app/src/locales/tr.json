@@ -1126,6 +1126,7 @@
     "download": "Görevi araçtan oku",
     "downloaded": "Görev araçtan okundu",
     "empty": "Yazmadan önce öğe ekleyin",
+    "subSkips": "ArduSub {{rows}} noktalarını atlar. Evden 0 veya daha düşük, dipten 0 veya daha yüksek irtifaları kabul eder.",
     "hint": "Rota noktası eklemek için haritaya tıklayın",
     "home": "Ev",
     "items_one": "{{count}} öğe",

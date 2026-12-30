@@ -1149,6 +1149,7 @@
     "download": "Citește misiunea de la vehicul",
     "downloaded": "Misiunea a fost citită de la vehicul",
     "empty": "Adaugă elemente înainte de a scrie",
+    "subSkips": "ArduSub sare peste punctele {{rows}}. Acceptă altitudini de 0 sau mai jos față de punctul de start, ori de 0 sau mai sus față de fund.",
     "hint": "Apasă pe hartă ca să adaugi puncte de traseu",
     "home": "Punct de start",
     "items_one": "{{count}} element",

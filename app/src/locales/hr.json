@@ -1149,6 +1149,7 @@
     "download": "Čitaj misiju s vozila",
     "downloaded": "Misija pročitana s vozila",
     "empty": "Dodajte stavke prije zapisivanja",
+    "subSkips": "ArduSub preskače točke {{rows}}. Prihvaća visine 0 ili niže od početnog položaja, ili 0 i više od dna.",
     "hint": "Kliknite kartu za dodavanje putnih točaka",
     "home": "Početni položaj",
     "items_one": "{{count}} stavka",

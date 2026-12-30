@@ -31,7 +31,7 @@ export function appendWaypoint(lat: number, lon: number) {
   const s = useApp.getState();
   closePoint();
   const items = s.mission.length ? [...s.mission] : [homeItem()];
-  items.push(withPlannerDefaults(newWaypoint(items.length, lat, lon, newWaypointAlt(s.settings.defaultWpAlt, s.t?.firmware, s.t?.class), defaultFrameFor(s.settings.defaultFrame, s.t?.firmware))));
+  items.push(withPlannerDefaults(newWaypoint(items.length, lat, lon, newWaypointAlt(s.settings, s.t?.firmware, s.t?.class), defaultFrameFor(s.settings.defaultFrame, s.t?.firmware))));
   s.set({ mission: items, missionDirty: true, selectedWp: items.length - 1 });
   void verifyHeight(items.length - 1);
 }

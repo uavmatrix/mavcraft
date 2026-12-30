@@ -1126,6 +1126,7 @@
     "download": "Mission vom Fahrzeug lesen",
     "downloaded": "Mission vom Fahrzeug gelesen",
     "empty": "Füge Elemente hinzu, bevor du schreibst",
+    "subSkips": "ArduSub überspringt die Punkte {{rows}}. Es nimmt Höhen von 0 oder tiefer ab Home, oder 0 und höher ab dem Grund.",
     "hint": "Klicke auf die Karte, um Wegpunkte hinzuzufügen",
     "home": "Home",
     "items_one": "{{count}} Element",
