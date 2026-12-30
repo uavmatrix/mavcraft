@@ -25,7 +25,7 @@ import { insertRow, prevPos, removeRows, withCommandRow, withTakeoffRow } from "
 import { CATEGORIES, FRAMES, commandDef, commandsFor, defaultFrameFor, framesFor, paramField } from "../lib/missionCommands";
 import { useFieldKeys } from "../lib/fieldKeys";
 import { live, useApp } from "../lib/store";
-import { homeItem, useVehicleHomeKey, withVehicleHome } from "../lib/homeItem";
+import { fromVehicleHome, homeItem, useVehicleHomeKey, withVehicleHome } from "../lib/homeItem";
 import { ImportPanel } from "../components/ImportPanel";
 import { TerrainProfile } from "../components/TerrainProfile";
 import { ResizeGrip } from "../components/ResizeGrip";
@@ -47,7 +47,7 @@ import { LandingPanel } from "../components/LandingPanel";
 import { DeliveryPanel } from "../components/DeliveryPanel";
 import { AddMenu } from "../components/plan/AddMenu";
 import { RecoveryCard, UndoRedo } from "../components/plan/PlanHistory";
-import { asOneStep } from "../lib/planHistory";
+import { asOneStep, asPartOfLastStep } from "../lib/planHistory";
 import { MenuRow, OverflowRow, type OverflowItem } from "../components/plan/OverflowRow";
 import { blockAt, deliveryBlocks, fitWinchHolds, gapOutsideBlocks, nudgeTarget, pv, winchTiming, withWholeBlocks } from "../lib/delivery";
 import { DeliveryRow } from "../components/DeliveryRow";
@@ -288,7 +288,8 @@ export function PlanView() {
     // A plugin (NOTAMs, for example) says something blocks this route: warn, as for airspace; Write stays the pilot's.
     const blocks = currentFindings(items).filter((f) => f.level === "block");
     if (blocks.length) s.toast("warn", t("airspace.pluginUploadWarn", { text: blocks.length > 1 ? `${blocks[0].text} (+${blocks.length - 1})` : blocks[0].text }));
-    const hit = await groundHits(items);
+    // Checked and shown from where this vehicle takes off, not from where the plan was made.
+    const hit = await groundHits(fromVehicleHome(items));
     if (hit) s.toast("warn", t("profile.writeWarn", { count: hit }));
     else if (hit === null && !surface) s.toast("warn", t("planList.height.unchecked"));
     // The vehicle the plan goes to: the chip next to Write follows this one write.
@@ -296,7 +297,7 @@ export function PlanView() {
     // Winch drops get holds long enough for this vehicle's winch (planned offline or for another one).
     const params = useApp.getState().params;
     const fit = pv(params, "WINCH_RATE_MAX") !== undefined ? fitWinchHolds(ensureHome(items), winchTiming(params)) : null;
-    const plan = fit?.changed ? fit.mission : ensureHome(items);
+    const plan = fromVehicleHome(fit?.changed ? fit.mission : ensureHome(items));
     if (fit?.changed) s.toast("info", t("delivery.holdsFitted", { count: fit.changed }));
     const epoch = startWrite(sysid);
     try {
@@ -305,7 +306,9 @@ export function PlanView() {
       // Only if nothing was edited meanwhile: then keep the home row that went
       // with it, so the screen shows what the vehicle has. Newer edits stay
       // (and show as not on the vehicle yet).
-      if (useApp.getState().mission === items) s.set(plan === items ? { missionDirty: false } : { mission: plan, missionDirty: false });
+      const show = () => s.set(plan === items ? { missionDirty: false } : { mission: plan, missionDirty: false });
+      // Home alone is no step to undo.
+      if (useApp.getState().mission === items) (fit?.changed ? asOneStep : asPartOfLastStep)(show);
     } catch (e) {
       const refused = isCoreError(e) && e.code === "mission_rejected";
       const f = refused ? missionRefusalText(e.detail) : { text: t("plan.writeFailed", { why: errorText(e) }), item: null };
