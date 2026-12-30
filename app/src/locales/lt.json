@@ -4516,6 +4516,7 @@
       "title": "Ryšiai",
       "primary": "Pagrindinis",
       "noVehicle": "Aparato dar negirdėta",
+      "second": "Antras ryšys su {{name}}",
       "remove": "Uždaryti šį ryšį",
       "udpPort": "UDP prievadas",
       "add": "Pridėti ryšį",

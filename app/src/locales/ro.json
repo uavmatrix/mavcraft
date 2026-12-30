@@ -4472,6 +4472,7 @@
       "title": "Legături",
       "primary": "Principală",
       "noVehicle": "Niciun vehicul auzit încă",
+      "second": "A doua legătură cu {{name}}",
       "remove": "Închide această legătură",
       "udpPort": "Port UDP",
       "add": "Adaugă legătură",

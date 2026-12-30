@@ -4427,6 +4427,7 @@
       "title": "Forbindelser",
       "primary": "Primær",
       "noVehicle": "Intet køretøj hørt endnu",
+      "second": "Forbindelse nummer to til {{name}}",
       "remove": "Luk denne forbindelse",
       "udpPort": "UDP-port",
       "add": "Tilføj forbindelse",

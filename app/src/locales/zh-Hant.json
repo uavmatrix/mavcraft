@@ -4404,6 +4404,7 @@
       "title": "連線",
       "primary": "主要",
       "noVehicle": "尚未收到任何載具訊號",
+      "second": "{{name}} 的第二條連線",
       "remove": "關閉此連線",
       "udpPort": "UDP 埠",
       "add": "新增連線",

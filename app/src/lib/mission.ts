@@ -54,12 +54,28 @@ export function usesAlt(it: MissionItem) {
   return def ? def.pos || !!def.alt : it.frame !== FRAME_MISSION;
 }
 
-/** What the rows of a bulk edit have now: the height of the first that has one, and their
+/** A home to set and camera targets: their height is the place's own, not one to fly at. */
+const PLACE_HEIGHT = new Set<number>([179, 195, 201]);
+
+/**
+ * The rows of `sel` that one height for all of them is for: those flown at it.
+ * A landing's height is the ground's (a plane flares there) and a camera
+ * target's is its own, so they keep theirs unless nothing else is picked.
+ * INAV flies to a landing at its height.
+ */
+export function bulkHeightRows(items: MissionItem[], sel: number[], firmware?: string | null): number[] {
+  const all = sel.filter((i) => i > 0 && items[i] && usesAlt(items[i]));
+  const flown = all.filter((i) => !PLACE_HEIGHT.has(items[i].command) && (firmware === "inav" || !isLanding(items[i])));
+  return flown.length ? flown : all;
+}
+
+/** What the rows of a bulk edit have now: the height of the first that takes one, and their
  *  command when they all share it. The home row (0) is never edited, so it doesn't count. */
-export function bulkValues(items: MissionItem[], sel: number[]): { alt: number | null; command: number | null } {
+export function bulkValues(items: MissionItem[], sel: number[], firmware?: string | null): { alt: number | null; command: number | null } {
   const rows = sel.filter((i) => i > 0 && items[i]).map((i) => items[i]);
   const same = rows.length > 0 && rows.every((r) => r.command === rows[0].command);
-  return { alt: rows.find(usesAlt)?.z ?? null, command: same ? rows[0].command : null };
+  const high = bulkHeightRows(items, sel, firmware)[0];
+  return { alt: high === undefined ? null : items[high].z, command: same ? rows[0].command : null };
 }
 
 /** Loiter radius of a mission row, m, as the maps draw it (0: not a loiter, or no radius set). */

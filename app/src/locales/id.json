@@ -4407,6 +4407,7 @@
       "title": "Tautan",
       "primary": "Utama",
       "noVehicle": "Belum ada kendaraan terdengar",
+      "second": "Tautan kedua ke {{name}}",
       "remove": "Tutup tautan ini",
       "udpPort": "Port UDP",
       "add": "Tambah tautan",

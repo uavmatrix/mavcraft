@@ -1420,6 +1420,15 @@ impl Drop for Fanout {
     }
 }
 
+/// The links on which fleet vehicle `sysid` is heard beside its own.
+fn second_link(gcs: &Gcs, sysid: u8) -> Vec<String> {
+    let all = gcs.pairing().second_links;
+    all.into_iter()
+        .filter(|l| l.sysid == sysid)
+        .map(|l| l.link)
+        .collect()
+}
+
 #[test]
 fn same_vehicle_on_two_links_is_not_an_id_clash() {
     let (gcs, events) = gcs();
@@ -1432,7 +1441,7 @@ fn same_vehicle_on_two_links_is_not_an_id_clash() {
         imu_noise: true,
         ..Default::default()
     };
-    let _relay = Fanout::start(14972, [14970, 14971]);
+    let relay = Fanout::start(14972, [14970, 14971]);
     let _a = Sim::start_with("udpout:127.0.0.1:14972", noisy(3, 0)).unwrap();
     wait_until("vehicle 3", Duration::from_secs(5), || gcs.target().0 == 3);
     // Heard on both links for a while: never offered as a clash.
@@ -1453,6 +1462,10 @@ fn same_vehicle_on_two_links_is_not_an_id_clash() {
             if used != ignored && [used, ignored].iter().all(|u| u.contains("1497")))
     });
     assert!(told, "no SameVehicleTwoLinks event");
+    let other = second_link(&gcs, 3);
+    assert_eq!(other.len(), 1, "heard on its second link: {other:?}");
+    let own = gcs.fleet()[0].link.clone();
+    assert_ne!(other[0], own);
 
     // A different vehicle with the same id on a third link is still a clash.
     gcs.add_link(&udp(14973)).unwrap();
@@ -1464,6 +1477,14 @@ fn same_vehicle_on_two_links_is_not_an_id_clash() {
             .any(|c| c.sysid == 3 && c.clash && c.link == "udpin:127.0.0.1:14973")
     });
     assert_eq!(gcs.fleet().len(), 1);
+
+    // Its second link goes quiet: no longer one.
+    assert_eq!(second_link(&gcs, 3), other);
+    let port = if own.ends_with("14970") { 14971 } else { 14970 };
+    relay.down.store(port, std::sync::atomic::Ordering::SeqCst);
+    wait_until("second link gone", Duration::from_secs(20), || {
+        second_link(&gcs, 3).is_empty()
+    });
 }
 
 /// USB and a telemetry radio to one vehicle: each port gets messages of its
@@ -1506,6 +1527,9 @@ fn one_vehicle_on_two_of_its_ports_is_not_an_id_clash() {
         .filter(|e| matches!(e, CoreEvent::SameVehicleTwoLinks { sysid: 3, .. }))
         .count();
     assert_eq!(told, 1, "the user is told once");
+    let other = second_link(&gcs, 3);
+    assert_eq!(other.len(), 1, "heard on its second link: {other:?}");
+    assert_ne!(other[0], gcs.fleet()[0].link);
 
     // Still clashes: another flight controller with the same id, and one that
     // reports the same serial (simulators can) but started later.
@@ -1519,6 +1543,7 @@ fn one_vehicle_on_two_of_its_ports_is_not_an_id_clash() {
     sleep(Duration::from_secs(3));
     assert!(clash(14783) && clash(14784));
     assert_eq!(gcs.fleet().len(), 1);
+    assert_eq!(second_link(&gcs, 3), other, "a clash is no second link");
 }
 
 /// One of the two links to a vehicle goes down: the vehicle still heard on

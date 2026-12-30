@@ -4428,6 +4428,7 @@
       "title": "Kapcsolatok",
       "primary": "Elsődleges",
       "noVehicle": "Még nem érkezett jelzés járműtől",
+      "second": "Második kapcsolat: {{name}}",
       "remove": "Kapcsolat bezárása",
       "udpPort": "UDP port",
       "add": "Kapcsolat hozzáadása",

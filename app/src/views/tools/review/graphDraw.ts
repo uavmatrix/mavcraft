@@ -264,7 +264,7 @@ export function drawGraph(g: CanvasRenderingContext2D, s: GraphScene, c: Palette
       g.font = `600 ${SANS}`;
       g.fillStyle = "rgba(0,0,0,0.8)";
       g.textAlign = "left";
-      g.fillText(fitText(g, modeName(m.name), x1 - x0 - 8), x0 + 4, 3 + (M.top - 4) / 2 + 0.5);
+      g.fillText(fitText(g, modeName(m.name, info), x1 - x0 - 8), x0 + 4, 3 + (M.top - 4) / 2 + 0.5);
     }
   }
   g.font = MONO;

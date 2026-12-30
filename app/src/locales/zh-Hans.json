@@ -4404,6 +4404,7 @@
       "title": "链路",
       "primary": "主链路",
       "noVehicle": "尚未收到飞行器信号",
+      "second": "{{name}} 的第二条链路",
       "remove": "关闭此链路",
       "udpPort": "UDP 端口",
       "add": "添加链路",

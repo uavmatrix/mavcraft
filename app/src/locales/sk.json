@@ -4516,6 +4516,7 @@
       "title": "Spojenia",
       "primary": "Hlavné",
       "noVehicle": "Zatiaľ nebolo počuť žiadne vozidlo",
+      "second": "Druhé spojenie s {{name}}",
       "remove": "Zatvoriť toto spojenie",
       "udpPort": "Port UDP",
       "add": "Pridať spojenie",

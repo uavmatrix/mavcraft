@@ -4428,6 +4428,7 @@
       "title": "Verbindungen",
       "primary": "Primär",
       "noVehicle": "Noch kein Fahrzeug gehört",
+      "second": "Zweite Verbindung zu {{name}}",
       "remove": "Diese Verbindung schließen",
       "udpPort": "UDP-Port",
       "add": "Verbindung hinzufügen",

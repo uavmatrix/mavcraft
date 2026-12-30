@@ -4516,6 +4516,7 @@
       "title": "Łącza",
       "primary": "Główne",
       "noVehicle": "Nie słyszano jeszcze pojazdu",
+      "second": "Drugie łącze do {{name}}",
       "remove": "Zamknij to łącze",
       "udpPort": "Port UDP",
       "add": "Dodaj łącze",

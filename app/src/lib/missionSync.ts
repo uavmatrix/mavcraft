@@ -8,6 +8,8 @@ import { commandDef } from "./missionCommands";
 import { flightOrder, vehicleSpeeds, type SpeedModel } from "./missionStats";
 import { paramValue, type Params } from "./paramNames";
 import { breachAt, placeZones, type FenceZone } from "./geofence";
+import { blockAt, deliveryBlocks } from "./delivery";
+import { routeEnd } from "./landing";
 
 export type SyncPattern = "offset" | "split";
 /** Which side of the route the copies go: around it, or all to one side. */
@@ -141,6 +143,13 @@ export function looksLikeLanes(items: MissionItem[], wps: number[]): boolean {
   return dirs.every((d, k) => Math.abs(d[0] * dirs[0][1] - d[1] * dirs[0][0]) < sin10 && (k === 0 || d[0] * dirs[k - 1][0] + d[1] * dirs[k - 1][1] < 0));
 }
 
+/**
+ * Rows that do something once, where they stand: a vehicle whose share comes
+ * later must not do it at its start. Letting go of a load or a parachute, a
+ * servo or relay (they can hold one), a picture, a wait.
+ */
+const DEEDS = new Set<number>([112, 113, 114, 181, 182, 183, 184, 189, 203, 208, 211, 42600]);
+
 /** Plain waypoints, the rows a survey's lanes are made of. */
 const LANE_CMDS: number[] = [CMD.NAV_WAYPOINT, 82];
 
@@ -170,18 +179,34 @@ function rejump(items: MissionItem[], idx: number[]): MissionItem[] {
  * first waypoint (takeoff, camera settings), its own run of waypoints with
  * the settings that applied there, and the rows after the last waypoint
  * (return, landing). Runs have about the same length; when the waypoints come
- * in pairs (survey lanes) a run never cuts a lane in two.
+ * in pairs (survey lanes) a run never cuts a lane in two. A landing stays whole,
+ * with its approach, for everybody; what is done at one place, such as a
+ * delivery, stays whole for one of them.
  */
 export function splitRoute(items: MissionItem[], n: number): MissionItem[][] {
-  const wps = items.map((it, i) => (i > 0 && LANE_CMDS.includes(it.command) && isNavWithPosition(it) ? i : -1)).filter((i) => i >= 0);
+  const closing = routeEnd(items);
+  const wps = items.map((it, i) => (i > 0 && i < closing && LANE_CMDS.includes(it.command) && isNavWithPosition(it) ? i : -1)).filter((i) => i >= 0);
   // Survey lanes come in pairs: a share is whole lanes, and the short leg
   // between two lanes belongs to nobody. Any other route is shared by legs,
   // so a share ends on the waypoint where the next one starts.
   const lanes = wps.length >= 2 * n && looksLikeLanes(items, wps);
-  const units = lanes ? wps.length / 2 : wps.length - 1;
-  if (n <= 1 || units < n) return Array.from({ length: Math.max(1, n) }, () => items.map((it) => ({ ...it })));
+  // Where a share can start: at a lane, or at a waypoint away from the one before.
+  const away = (k: number) => {
+    const f = localFrame(items[wps[k]].x, items[wps[k]].y);
+    return Math.hypot(...f.to(items[wps[k - 1]].x, items[wps[k - 1]].y)) > 0.01;
+  };
+  const stops = wps.map((_, k) => k).filter((k) => (lanes ? k % 2 === 0 : k === 0 || away(k)));
+  const units = lanes ? stops.length : stops.length - 1;
+  if (n <= 1 || units < n) {
+    // Too few places to share: everybody flies all of it, but only the first delivers.
+    const gone = new Set(deliveryBlocks(items).flatMap((b) => Array.from({ length: b.count - (b.delivery.after === "rtl" ? 1 : 0) }, (_, k) => b.start + k)));
+    const rest = items.map((_, i) => i).filter((i) => !gone.has(i));
+    return Array.from({ length: Math.max(1, n) }, (_, s) => (s === 0 || !gone.size ? items.map((it) => ({ ...it })) : rejump(items, rest)));
+  }
   const first = wps[0];
-  const last = wps[wps.length - 1];
+  // A delivery at the last place is part of the route, not of the way home.
+  const drop = blockAt(deliveryBlocks(items), wps[wps.length - 1]);
+  const last = drop ? drop.start + drop.count - 1 - (drop.delivery.after === "rtl" ? 1 : 0) : wps[wps.length - 1];
   const head = items.slice(0, first);
   const tail = items.slice(last + 1);
   const body = items.slice(first, last + 1);
@@ -194,30 +219,27 @@ export function splitRoute(items: MissionItem[], n: number): MissionItem[][] {
     along.push(along[k - 1] + Math.hypot(b[0] - a[0], b[1] - a[1]));
   }
   const total = along[along.length - 1];
-  const step = lanes ? 2 : 1;
-  // Where each share starts, as an index into wps; the last entry ends the last share.
-  const cuts = [0];
+  // Where each share starts, as an index into stops, then into wps.
+  const starts = [0];
   for (let s = 1; s < n; s++) {
     const want = (total * s) / n;
-    const lo = cuts[s - 1] + step;
-    const hi = (lanes ? wps.length : wps.length - 1) - (n - s) * step;
+    const lo = starts[s - 1] + 1;
     let best = lo;
-    for (let k = lo; k <= hi; k += step) if (Math.abs(along[k] - want) < Math.abs(along[best] - want)) best = k;
-    cuts.push(best);
+    for (let k = lo; k <= units - (n - s); k++) if (Math.abs(along[stops[k]] - want) < Math.abs(along[stops[best]] - want)) best = k;
+    starts.push(best);
   }
-  cuts.push(lanes ? wps.length : wps.length - 1);
+  const cuts = starts.map((k) => stops[k]);
   const out: MissionItem[][] = [];
   for (let s = 0; s < n; s++) {
     const from = wps[cuts[s]] - first;
     // Lanes: up to the next share's first waypoint. Legs: up to and with it.
-    let end = lanes ? (cuts[s + 1] < wps.length ? wps[cuts[s + 1]] - first : body.length) : wps[cuts[s + 1]] - first + 1;
-    if (s === n - 1) end = body.length;
+    let end = s === n - 1 ? body.length : wps[cuts[s + 1]] - first + (lanes ? 0 : 1);
     // Settings rows (camera trigger, speed) that came before this share,
     // the latest of each command, so a share starts as the whole plan would.
     // Each command where it last came, in that order.
     const carried = new Map<number, number>();
     body.slice(0, from).forEach((it, k) => {
-      if (isRoutePoint(it) || it.command === CMD.DO_JUMP || commandDef(it.command)?.cat === "nav") return;
+      if (isRoutePoint(it) || it.command === CMD.DO_JUMP || DEEDS.has(it.command) || commandDef(it.command)?.cat === "nav") return;
       carried.delete(it.command);
       carried.set(it.command, first + k);
     });

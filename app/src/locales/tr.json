@@ -4428,6 +4428,7 @@
       "title": "Bağlantılar",
       "primary": "Birincil",
       "noVehicle": "Henüz hiçbir araçtan ses yok",
+      "second": "İkinci bağlantı: {{name}}",
       "remove": "Bu bağlantıyı kapat",
       "udpPort": "UDP portu",
       "add": "Bağlantı ekle",
