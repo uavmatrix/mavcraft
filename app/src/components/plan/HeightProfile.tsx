@@ -189,6 +189,11 @@ export function HeightProfile({ onSelect, onOpen, lead, empty }: { onSelect: (se
       <div className="flex items-center gap-3 ps-3 pe-4 pt-2 text-xs whitespace-nowrap shrink-0">
         {lead}
         <span className="flex-1" />
+        {chart && found && groundMissing(found) && hv === null && (
+          <span className="text-warn truncate min-w-0" title={t("planList.height.unchecked")}>
+            {t("planList.height.unchecked")}
+          </span>
+        )}
         {/* The place under the pointer: up here, where it covers no point. */}
         {hv !== null && !moving && chart && (
           <div className="num text-[11px] flex gap-2.5 truncate max-lg:hidden">

@@ -9,7 +9,7 @@ import { fmtDistance } from "../lib/geo";
 import { useVehicleHomeKey } from "../lib/homeItem";
 import { groundElevation } from "../lib/offline";
 import { niceStep } from "../lib/heightChart";
-import { computeProfile, groundMissing, inFrame, useFlightKey, useGroundRetry, useProfileCursor, useProfilePrefs, type Profile, type ProfileFrame } from "../lib/terrainProfile";
+import { computeProfile, groundMissing, inFrame, useFlightKey, useMissingGround, useProfileCursor, useProfilePrefs, type Profile, type ProfileFrame } from "../lib/terrainProfile";
 import { fmtNum, fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { useApp } from "../lib/store";
 import { legClearance, lowSamples, topsFor, useBuildingTops } from "../lib/clearance";
@@ -42,7 +42,7 @@ export function TerrainProfile({ items, onSelect }: { items: MissionItem[]; onSe
 
   // Recompute after edits settle; a newer run wins. Also for another vehicle: it may fly home and to a landing another way.
   const flight = useFlightKey();
-  const retry = useGroundRetry((r) => r.n);
+  const retry = useMissingGround(profile);
   const turn = useRef(0);
   useEffect(() => {
     const my = ++turn.current;
@@ -64,7 +64,7 @@ export function TerrainProfile({ items, onSelect }: { items: MissionItem[]; onSe
   const tops = useBuildingTops((st) => topsFor(profile, st, buildings));
   const legs = useMemo(() => (profile ? legClearance(profile, tops, minClearance, (seq) => items[seq]?.z ?? 0) : []), [profile, tops, minClearance, items]);
 
-  const missing = !!profile && groundMissing(profile);
+  const missing = !!profile && profile.total > 0 && groundMissing(profile);
 
   const chart = useMemo(() => {
     if (!profile || profile.total <= 0) return null;
@@ -197,7 +197,7 @@ export function TerrainProfile({ items, onSelect }: { items: MissionItem[]; onSe
             {t("profile.warn", { count: legs.length, clearance: fmtNum("alt", Math.min(...legs.map((x) => x.clearance)), 0), unit: unitOf("alt") })}
           </button>
         ) : (
-          profile && (missing ? drawn && <span className="text-warn line-clamp-2" title={t("planList.height.unchecked")}>{t("planList.height.unchecked")}</span> : <span className="text-ok">{t("profile.clear")}</span>)
+          profile && profile.total > 0 && (missing ? drawn && <span className="text-warn line-clamp-2" title={t("planList.height.unchecked")}>{t("planList.height.unchecked")}</span> : <span className="text-ok">{t("profile.clear")}</span>)
         )}
       </div>
       <div ref={box} className="relative flex-1 min-w-0">
@@ -208,7 +208,7 @@ export function TerrainProfile({ items, onSelect }: { items: MissionItem[]; onSe
             <span className="block text-warn">{t("planList.height.unchecked")}</span>
             {t("terrain.why.noData")}
           </p>
-        ) : !profile || !chart ? (
+        ) : !profile || !chart || profile.total <= 0 ? (
           <p className="p-3 text-dim">{busy ? t("profile.loading") : t("profile.empty")}</p>
         ) : (
           <svg width={w} height={H} className="block select-none" onMouseMove={onMove} onMouseLeave={leave}>
