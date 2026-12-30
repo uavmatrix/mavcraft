@@ -5,7 +5,7 @@
 import type { FleetVehicle, MissionItem } from "./core";
 import { CMD, heightAboveHome, isNavWithPosition, keepsHeight, renumber, speedChange, usesAlt } from "./mission";
 import { commandDef } from "./missionCommands";
-import { vehicleSpeeds, type SpeedModel } from "./missionStats";
+import { flightOrder, vehicleSpeeds, type SpeedModel } from "./missionStats";
 import { paramValue, type Params } from "./paramNames";
 import { breachAt, placeZones, type FenceZone } from "./geofence";
 
@@ -324,6 +324,28 @@ export function returnModel(v: Pick<FleetVehicle, "firmware" | "class" | "vtol">
 export interface Flown {
   track: TrackPoint[];
   ret: { t: number; circle: number } | null;
+  /** Points of `track` for one time through the plan; the rest are the passes after it of a jump without end. */
+  once: number;
+  /** A jump repeats without end. */
+  endless: boolean;
+}
+
+/** Most rows a route is flown for the check, its repeats counted. */
+const MAX_ROWS = 5000;
+
+/**
+ * The rows in the order they are flown, every repeat of a DO_JUMP included.
+ * A jump without end is taken two more times, so the check also sees one
+ * vehicle start its next pass while another is still on the one before.
+ */
+function flown(items: MissionItem[]): { order: number[]; once: number; endless: boolean } {
+  const { order, endless } = flightOrder(items, MAX_ROWS);
+  if (!endless) return { order, once: order.length, endless };
+  const more = flightOrder(items.map((it) => (it.command === CMD.DO_JUMP && it.param2 < 0 ? { ...it, param2: 2 } : it)), MAX_ROWS).order;
+  // What comes after a jump without end is never flown.
+  const last = items.findIndex((it, i) => i > 0 && it.command === CMD.DO_JUMP && it.param2 < 0);
+  const end = last < 0 ? -1 : more.findIndex((i) => i > last);
+  return { order: end < 0 ? more : more.slice(0, end), once: order.length, endless };
 }
 
 /** The points of `flyRoute`. */
@@ -364,7 +386,10 @@ export function flyRoute(items: MissionItem[], start: { lat: number; lon: number
     cur = { ...cur, t };
     out.push(cur);
   };
-  for (let i = 1; i < items.length; i++) {
+  const { order, once, endless } = flown(items);
+  let first = 0;
+  for (const [k, i] of order.entries()) {
+    if (k === once) first = out.length;
     const it = items[i];
     const set = speedChange(it);
     if (set?.sets === "up") up = set.v;
@@ -398,7 +423,7 @@ export function flyRoute(items: MissionItem[], start: { lat: number; lon: number
     const h = commandDef(it.command)?.holdS;
     if (h) hold(h([it.param1, it.param2, it.param3, it.param4]));
   }
-  return { track: out, ret };
+  return { track: out, ret, once: first || out.length, endless };
 }
 
 /** Where a track is at time `t` (on its start spot before, at its end after). */
@@ -571,6 +596,28 @@ export function separation(tracks: SepTrack[]): Closest[] {
   return out.sort((x, y) => x.dist - y.dist);
 }
 
+/** A track to draw: lines without the legs a repeat flies again (dashes on top of each other fill in). */
+export function drawnTrack(tr: TrackPoint[]): TrackPoint[][] {
+  const seen = new Set<string>();
+  const lines: TrackPoint[][] = [];
+  let line: TrackPoint[] = [];
+  for (let i = 1; i < tr.length; i++) {
+    const a = tr[i - 1];
+    const b = tr[i];
+    const key = `${a.lat},${a.lon},${a.alt}>${b.lat},${b.lon},${b.alt}`;
+    if (seen.has(key)) {
+      if (line.length) lines.push(line);
+      line = [];
+      continue;
+    }
+    seen.add(key);
+    if (!line.length) line.push(a);
+    line.push(b);
+  }
+  if (line.length) lines.push(line);
+  return lines;
+}
+
 /** Flown length (horizontal, m) and time (s, without the start delay) of a track. */
 export function trackStats(tr: TrackPoint[]) {
   let dist = 0;
@@ -672,8 +719,10 @@ export interface SyncRow {
   items: MissionItem[];
   /** Seconds after the first vehicle starts. */
   delay: number;
+  /** Length (m) and time (s) of its route, repeats included; of one pass when a jump never ends (`endless`). */
   dist: number;
   time: number;
+  endless: boolean;
   check: VehicleCheck;
   track: TrackPoint[];
   /** Home's sea-level height, when known. */
@@ -724,11 +773,11 @@ export function planSync(items: MissionItem[], vehicles: FleetVehicle[], o: Sync
     // Fly the speed the timing assumes, not each vehicle's own cruise speed.
     const items = withSpeed(b.items, o.speed, v.class === "plane");
     const homeAlt = v.has_home ? v.home_alt : undefined;
-    const { track: tr, ret } = flyRoute(items, s, o.speed, delay, homeAlt, back(v));
-    const st = trackStats(tr);
+    const { track: tr, ret, once, endless } = flyRoute(items, s, o.speed, delay, homeAlt, back(v));
+    const st = trackStats(tr.slice(0, once));
     const check = checkVehicle(v, items, placeZones(zones, homes[v.sysid] ?? null), union(v.sysid));
     if (ret && guessed(v)) check.warnings.push(msg("returnGuessed"));
-    return { sysid: b.sysid, slot, items, delay, dist: st.dist, time: st.time, check, track: tr, homeAlt, returnAt: ret?.t ?? null, circle: ret?.circle };
+    return { sysid: b.sysid, slot, items, delay, dist: st.dist, time: st.time, check, track: tr, homeAlt, returnAt: ret?.t ?? null, circle: ret?.circle, endless };
   });
   const closest = separation(rows.map((r) => ({ sysid: r.sysid, track: r.track, base: r.homeAlt, circle: r.circle })));
   const c = closest[0];

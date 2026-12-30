@@ -186,8 +186,10 @@ export function FleetMissionPanel() {
                   <div className="flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: vehicleColor(r.sysid) }} />
                     <b className="font-semibold truncate flex-1">{vehicleName(r.sysid)}</b>
-                    <span className="num text-muted">
-                      {fmtDist(r.dist)} · {fmtDuration(r.time)}
+                    <span className="num text-muted" title={r.endless ? t("missionStats.endless") : undefined}>
+                      {fmtDist(r.dist)}
+                      {r.endless && "+"} · {fmtDuration(r.time)}
+                      {r.endless && "+"}
                       {r.delay > 0 && ` · ${isolate(`+${Math.round(r.delay)} s`)}`}
                     </span>
                   </div>
