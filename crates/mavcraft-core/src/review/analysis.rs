@@ -1036,14 +1036,75 @@ fn gps_px4(log: &ReviewLog) -> Check {
 
 // ------------------------------------------------------------------ EKF
 
-fn ekf_verdict(
-    key: &str,
-    ratios: &[(&str, Column)],
-    failures: usize,
-    fail_t: Option<f64>,
-) -> Check {
+/// The EKF's test ratios in flight, of the core it flew on at the time.
+struct Ratios {
+    fields: Vec<(&'static str, Column)>,
+    /// The message of the core flown, from each time on.
+    from: Vec<(f64, String)>,
+}
+
+impl Ratios {
+    /// A log with one estimator's numbers.
+    fn of(log: &ReviewLog, key: &str, names: &[&'static str]) -> Self {
+        Self::flown(log, vec![key.into()], names, |_| None)
+    }
+
+    /// Every core runs all the time and logs its own ratios; the vehicle
+    /// flies on one of them. One with a bad IMU, that the EKF switched away
+    /// from or never used, must not fail a flight, nor a good one that isn't
+    /// flown pass it. `core(t)`: the number of the one flown on at `t`, the
+    /// first when the log doesn't say.
+    fn flown(
+        log: &ReviewLog,
+        keys: Vec<String>,
+        names: &[&'static str],
+        core: impl Fn(f64) -> Option<f64>,
+    ) -> Self {
+        let mut out = Self {
+            fields: Vec::new(),
+            from: Vec::new(),
+        };
+        let all_time = log.info().armed.is_empty();
+        for name in names {
+            let mut at: Vec<(f64, f64, usize)> = Vec::new();
+            for (n, key) in keys.iter().enumerate() {
+                let Some(c) = log.column(key, name) else {
+                    continue;
+                };
+                at.extend((0..c.t.len()).filter_map(|i| {
+                    let t = c.t[i];
+                    let on = core(t).unwrap_or(0.0) == n as f64;
+                    (on && (all_time || log.armed_at(t))).then_some((t, c.v[i], n))
+                }));
+            }
+            at.sort_by(|a, b| a.0.total_cmp(&b.0));
+            if out.from.is_empty() {
+                for (t, _, n) in &at {
+                    if out.from.last().is_none_or(|f| f.1 != keys[*n]) {
+                        out.from.push((*t, keys[*n].clone()));
+                    }
+                }
+            }
+            if !at.is_empty() {
+                let (t, v) = at.into_iter().map(|a| (a.0, a.1)).unzip();
+                out.fields.push((name, Column { t, v }));
+            }
+        }
+        out
+    }
+
+    /// The message of the core flown at `t` (the first one, without a time).
+    fn key(&self, t: Option<f64>) -> &str {
+        let i = t.map_or(0, |t| self.from.partition_point(|f| f.0 <= t));
+        self.from
+            .get(i.saturating_sub(1))
+            .map_or("", |f| f.1.as_str())
+    }
+}
+
+fn ekf_verdict(ratios: &Ratios, failures: usize, fail_t: Option<f64>) -> Check {
     let mut worst = (0.0, "", None);
-    for (name, c) in ratios {
+    for (name, c) in &ratios.fields {
         if let Some(p) = percentile(&c.v, 99.5) {
             if p > worst.0 {
                 worst = (p, *name, max_at(c).map(|m| m.1));
@@ -1054,9 +1115,9 @@ fn ekf_verdict(
         return check("ekf", Status::Fail, "failsafe")
             .v("count", failures as u64)
             .at(fail_t)
-            .show(key, worst.1);
+            .show(ratios.key(fail_t), worst.1);
     }
-    if ratios.is_empty() {
+    if ratios.fields.is_empty() {
         return check("ekf", Status::Na, "noData");
     }
     let (status, reason) = if worst.0 > 1.0 {
@@ -1067,7 +1128,7 @@ fn ekf_verdict(
         (Status::Pass, "ok")
     };
     let field = if worst.1.is_empty() {
-        ratios[0].0
+        ratios.fields[0].0
     } else {
         worst.1
     };
@@ -1075,11 +1136,16 @@ fn ekf_verdict(
         .v("ratio", r2(worst.0))
         .v("which", field)
         .at((status != Status::Pass).then_some(worst.2).flatten())
-        .show(key, field)
+        .show(ratios.key(worst.2), field)
 }
 
 fn ekf_ap(log: &ReviewLog) -> Check {
-    let key = log.key("XKF4", 0).or_else(|| log.key("NKF4", 0));
+    // By core number (C).
+    let keys: Vec<String> = ["XKF4", "NKF4"]
+        .iter()
+        .map(|m| (0..8).map_while(|i| log.key(m, i)).collect())
+        .find(|k: &Vec<_>| !k.is_empty())
+        .unwrap_or_default();
     let mut fail_t = None;
     let failures = log
         .info()
@@ -1098,7 +1164,7 @@ fn ekf_ap(log: &ReviewLog) -> Check {
             _ => false,
         })
         .count();
-    let Some(key) = key else {
+    if keys.is_empty() {
         return if failures > 0 {
             check("ekf", Status::Fail, "failsafe")
                 .v("count", failures as u64)
@@ -1106,18 +1172,19 @@ fn ekf_ap(log: &ReviewLog) -> Check {
         } else {
             check("ekf", Status::Na, "noData")
         };
-    };
-    let ratios: Vec<(&str, Column)> = ["SV", "SP", "SH", "SM", "SVT"]
-        .iter()
-        .filter_map(|f| Some((*f, flying(log, &*log.column(&key, f)?))))
-        .collect();
-    ekf_verdict(&key, &ratios, failures, fail_t)
+    }
+    // PI: the core flown on. All the cores log it.
+    let pi = log.column(&keys[0], "PI");
+    let ratios = Ratios::flown(log, keys, &["SV", "SP", "SH", "SM", "SVT"], |t| {
+        pi.as_ref()?.at(t)
+    });
+    ekf_verdict(&ratios, failures, fail_t)
 }
 
 /// A telemetry log: ArduPilot's EKF_STATUS_REPORT (the same numbers as XKF4
 /// in the log on the vehicle), or PX4's ESTIMATOR_STATUS.
 fn ekf_tlog(log: &ReviewLog) -> Check {
-    let known: [(&str, &[&str]); 2] = [
+    let known: [(&str, &[&'static str]); 2] = [
         (
             "EKF_STATUS_REPORT",
             &[
@@ -1139,32 +1206,31 @@ fn ekf_tlog(log: &ReviewLog) -> Check {
         ),
     ];
     for (key, fields) in known {
-        let ratios: Vec<(&str, Column)> = fields
-            .iter()
-            .filter_map(|f| Some((*f, flying(log, &*log.column(key, f)?))))
-            .filter(|(_, c)| !c.v.is_empty())
-            .collect();
-        if !ratios.is_empty() {
-            return ekf_verdict(key, &ratios, 0, None);
+        let ratios = Ratios::of(log, key, fields);
+        if !ratios.fields.is_empty() {
+            return ekf_verdict(&ratios, 0, None);
         }
     }
     check("ekf", Status::Na, "noData")
 }
 
 fn ekf_px4(log: &ReviewLog) -> Check {
-    let Some(key) = log.key("estimator_status", 0) else {
+    let keys: Vec<String> = (0..9)
+        .map_while(|i| log.key("estimator_status", i))
+        .collect();
+    if keys.is_empty() {
         return check("ekf", Status::Na, "noData");
-    };
-    let ratios: Vec<(&str, Column)> = [
+    }
+    // With an estimator per IMU and compass, which of them is flown on.
+    let primary = log.col("estimator_selector_status", "primary_instance");
+    let names = [
         "vel_test_ratio",
         "pos_test_ratio",
         "hgt_test_ratio",
         "mag_test_ratio",
-    ]
-    .iter()
-    .filter_map(|f| Some((*f, flying(log, &*log.column(&key, f)?))))
-    .collect();
-    ekf_verdict(&key, &ratios, 0, None)
+    ];
+    let ratios = Ratios::flown(log, keys, &names, |t| primary.as_ref()?.at(t));
+    ekf_verdict(&ratios, 0, None)
 }
 
 // ------------------------------------------------------------------ motors
