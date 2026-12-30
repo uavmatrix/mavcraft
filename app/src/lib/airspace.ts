@@ -154,6 +154,8 @@ interface PathPoint {
   agl: number | null;
   /** The start of a leg of its own: not flown to from the point before. */
   start?: boolean;
+  /** Flown to at a height over the ground (a terrain frame): it goes up and down with the ground on the way. */
+  terrain?: boolean;
 }
 
 const FRAME_TERRAIN = 10;
@@ -191,7 +193,8 @@ export function missionPath(items: MissionItem[], homeAmsl: number | null, groun
     const last = out.at(-1);
     const cmd = it.command;
     if (cmd === CMD.NAV_RETURN_TO_LAUNCH) {
-      if (!home || !last) continue;
+      if (!home || !out.length) continue;
+      const last = { ...out.at(-1)!, terrain: false };
       // Comes back at its height, or at its return height, then lands at home or at the rally point it picks.
       // After a landing it stays where it is: no climb.
       const landed = items.slice(1, i).some(isLanding);
@@ -245,7 +248,7 @@ export function missionPath(items: MissionItem[], homeAmsl: number | null, groun
       amsl = homeA !== null ? homeA + it.z : null;
       agl = g0 !== null && g !== null ? it.z + g0 - g : home ? it.z : null;
     }
-    out.push({ seq: i, lat, lon, amsl, agl });
+    out.push({ seq: i, lat, lon, amsl, agl, ...(it.frame === FRAME_TERRAIN || it.frame === FRAME_TERRAIN_INT ? { terrain: true } : {}) });
   }
   const jumps = jumpLegs(items, out.map((p) => p.seq)).flatMap((j) => {
     const from = out.filter((p) => p.seq === j.from).at(-1)!;
@@ -290,8 +293,13 @@ const STEP_M = 50;
 /** Spacing in height, so a straight descent can't skip a zone between its ends, metres. */
 const STEP_UP_M = 5;
 
-/** Points along the path every ~50 m (every ~5 m of climb or descent), heights eased linearly between rows. */
-export function samplePath(path: PathPoint[]): PathPoint[] {
+/**
+ * Points along the path every ~50 m (every ~5 m of climb or descent), heights eased linearly
+ * between rows. `ground`: the ground under each of these points (samplePath without it gives
+ * them), for the hills and valleys between two rows: over them a level leg's height over the
+ * ground changes, and a terrain-following leg's height above sea level.
+ */
+export function samplePath(path: PathPoint[], ground?: (number | null)[]): PathPoint[] {
   const out: PathPoint[] = [];
   const lerp = (a: number | null, b: number | null, k: number) => (a === null || b === null ? null : a + (b - a) * k);
   const rise = (a: number | null, b: number | null) => (a === null || b === null ? 0 : Math.abs(b - a));
@@ -305,17 +313,25 @@ export function samplePath(path: PathPoint[]): PathPoint[] {
     const d = distanceM(a.lat, a.lon, b.lat, b.lon);
     const up = Math.max(rise(a.amsl, b.amsl), rise(a.agl, b.agl));
     const n = Math.min(400, Math.max(1, Math.ceil(d / STEP_M), Math.ceil(up / STEP_UP_M)));
+    const from = out.length - 1;
     for (let k = 1; k <= n; k++) {
       const f = k / n;
-      out.push({ seq: b.seq, lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + (b.lon - a.lon) * f, amsl: lerp(a.amsl, b.amsl, f), agl: lerp(a.agl, b.agl, f) });
+      const p: PathPoint = { seq: b.seq, lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + (b.lon - a.lon) * f, amsl: lerp(a.amsl, b.amsl, f), agl: lerp(a.agl, b.agl, f) };
+      // How much the ground here is over the line between the ground at the two rows.
+      const here = ground?.[from + k] ?? null;
+      const line = lerp(ground?.[from] ?? null, ground?.[from + n] ?? null, f);
+      const hill = here === null || line === null ? 0 : here - line;
+      if (b.terrain) p.amsl = p.amsl === null ? null : p.amsl + hill;
+      else p.agl = p.agl === null ? null : p.agl - hill;
+      out.push(p);
     }
   }
   return out;
 }
 
-/** Airspace the mission path enters, in the order it enters them. */
-export function checkMission(path: PathPoint[], airspace: Airspace[], include: (a: Airspace) => boolean = () => true): Conflict[] {
-  const samples = samplePath(path);
+/** Airspace the mission path enters, in the order it enters them. `ground`: as for samplePath. */
+export function checkMission(path: PathPoint[], airspace: Airspace[], include: (a: Airspace) => boolean = () => true, ground?: (number | null)[]): Conflict[] {
+  const samples = samplePath(path, ground);
   const found = new Map<string, Conflict>();
   for (const a of airspace) {
     if (!include(a)) continue;

@@ -263,7 +263,11 @@ async function terrainTilesHeight(lat: number, lon: number): Promise<number | nu
   if (ty < 0 || ty >= n) return null;
   const k = `${tx}/${ty}`;
   let p = decoded.get(k);
-  if (!p) {
+  if (p) {
+    // Last used, last to go: a route can come back over its start.
+    decoded.delete(k);
+    decoded.set(k, p);
+  } else {
     p = elevationTile(tx, ty).catch(() => null);
     decoded.set(k, p);
     // Keep about 48 decoded tiles (12 MB), what a route of 200 km goes over.
