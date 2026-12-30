@@ -48,7 +48,7 @@ export function CompassOrder() {
   const [busy, setBusy] = useState(false);
   const { rebooting, reboot } = useCompassReboot();
   const rows = useRef<HTMLDivElement>(null);
-  const { drag, grip } = useRowDrag(rows, (from, to) => move(from, to));
+  const { drag, grip } = useRowDrag(rows, busy || rebooting ? null : (draft ?? order?.entries ?? []).map((c) => c.id).join(), (from, to) => move(from, to));
   const sysid = useApp((s) => s.t?.sysid ?? 0);
   // A saved order that a reboot hasn't applied yet. The parameters alone can't
   // show it: a removed compass leaves the others in their slots.
@@ -125,22 +125,29 @@ export function CompassOrder() {
 
 /** Drags a row of `list` by its grip. Pointer events, not HTML drag and drop:
  *  that never drops in the Windows webview (its native file-drop handler
- *  takes it) and doesn't start on touch screens. Escape or leaving cancels. */
-function useRowDrag(list: React.RefObject<HTMLElement | null>, onDrop: (from: number, to: number) => void) {
+ *  takes it) and doesn't start on touch screens. Escape or leaving cancels, and
+ *  so does another list (`key`) meanwhile: the rows are other compasses then. */
+function useRowDrag(list: React.RefObject<HTMLElement | null>, key: string | null, onDrop: (from: number, to: number) => void) {
   const [drag, setDrag] = useState<{ from: number; over: number } | null>(null);
   const drop = useRef(onDrop);
   useEffect(() => void (drop.current = onDrop));
   const cancel = useRef<(() => void) | null>(null);
-  useEffect(() => () => cancel.current?.(), []);
+  useEffect(() => () => cancel.current?.(), [key]);
 
   const grip = (from: number, e: React.PointerEvent) => {
     if (e.button !== 0 || cancel.current) return;
     e.preventDefault();
     const id = e.pointerId;
     let over = from;
+    const body = document.body.style;
+    const { cursor, userSelect } = body;
+    body.cursor = "grabbing";
+    body.userSelect = "none";
     setDrag({ from, over });
     const end = (dropped: boolean) => {
       cancel.current = null;
+      body.cursor = cursor;
+      body.userSelect = userSelect;
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onCancel);
