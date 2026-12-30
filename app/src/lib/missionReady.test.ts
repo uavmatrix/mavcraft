@@ -15,11 +15,13 @@ describe("missionBlocks", () => {
 
   it("names a vehicle without a mission", () => {
     expect(missionBlocks({ ...base, mission_state: 1 })).toEqual(["noMission"]);
+    // PX4 too: it arms, refuses Mission mode and is disarmed again.
+    expect(missionBlocks({ ...base, firmware: "px4", mission_state: 1 })).toEqual(["noMission"]);
   });
 
   it("leaves planes and PX4 to say for themselves", () => {
     expect(missionBlocks({ ...base, class: "plane", ekf_flags: 0xa7 })).toEqual([]);
-    expect(missionBlocks({ ...base, firmware: "px4", mission_state: 1 })).toEqual([]);
+    expect(missionBlocks({ ...base, firmware: "px4", ekf_flags: 0xa7 })).toEqual([]);
     expect(missionBlocks(null)).toEqual([]);
   });
 });
