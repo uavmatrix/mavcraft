@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("./core", () => ({ core: {}, isCoreError: (e: unknown) => typeof e === "object" && e !== null && "code" in e, onCoreEvent: vi.fn(), subscribeTelemetry: vi.fn() }));
 
-import { errorText } from "./actions";
+import { errorText, run } from "./actions";
+import { useApp } from "./store";
 
 describe("refusals", () => {
   it("shows the vehicle's own reason", () => {
@@ -47,5 +48,11 @@ describe("link errors", () => {
     for (const detail of ["calibration", "command", "parameter write"]) {
       expect(errorText({ code: "timeout", detail })).toBe("The autopilot did not answer. Check the link and try again.");
     }
+  });
+  it("keeps the missing answers apart for muting", async () => {
+    const toast = vi.spyOn(useApp.getState(), "toast").mockImplementation(() => {});
+    await run(Promise.reject({ code: "timeout", detail: "command" }));
+    await run(Promise.reject({ code: "timeout", detail: "file transfer" }));
+    expect(toast.mock.calls.map((c) => c[2]?.raw)).toEqual(["Timed out: command", "Timed out: file transfer"]);
   });
 });

@@ -60,6 +60,10 @@ export function ftpErrorText(detail: string): string | null {
  *  autopilot is all there is to say. "calibration" is also a motor test. */
 const NO_ANSWER = new Set(["file transfer", "command", "calibration", "compass-motor calibration stop", "parameter read", "parameter write"]);
 
+/** The text a missing answer is muted and silenced by: which one it was. The
+ *  shown sentence is the same for all, and muting one must not hide the others. */
+const noAnswerRaw = (e: unknown) => (isCoreError(e) && e.code === "timeout" && e.detail ? `${t("errors.timeout")}: ${e.detail}` : undefined);
+
 /**
  * What to do about a refusal the vehicle explained in its own, terse words
  * (ArduPilot), as an i18n key under errors.hint, or null.
@@ -146,7 +150,7 @@ export async function run<T>(p: Promise<T>, okKey?: string, okVars?: Record<stri
     return r;
   } catch (e) {
     // A refusal is the vehicle's answer to a command; anything else is the app's.
-    useApp.getState().toast("error", errorText(e), { source: isCoreError(e) && e.code === "rejected" ? "command" : "app" });
+    useApp.getState().toast("error", errorText(e), { source: isCoreError(e) && e.code === "rejected" ? "command" : "app", raw: noAnswerRaw(e) });
     return undefined;
   }
 }
