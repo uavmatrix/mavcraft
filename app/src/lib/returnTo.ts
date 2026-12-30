@@ -6,8 +6,10 @@ import { useMemo } from "react";
 import type { MissionItem } from "./core";
 import { distanceM } from "./geo";
 import { useGeo, type RallyPoint } from "./geofence";
+import { homeAmsl } from "./homeItem";
 import { CMD, isRoutePoint } from "./mission";
 import { paramValue } from "./paramNames";
+import { useApp } from "./store";
 import { planVehicle, usePlanVehicle, type PlanVehicle } from "./surveyState";
 import type { LatLon } from "./survey";
 import type { ReturnFlight } from "./terrainProfile";
@@ -44,6 +46,9 @@ export function returnToRule(rally: RallyPoint[], v: PlanVehicle): ReturnTo | un
   return undefined;
 }
 
+/** Whether a connected vehicle doesn't have the plan's rally points yet, so that it would fly home. */
+export const rallyUnsent = (): boolean => useGeo.getState().rallyDirty && useApp.getState().vehicleSeen;
+
 /** The rule for the vehicle a plan is worked out for (planVehicle) and the rally points on the map. */
 export const returnTo = (): ReturnTo | undefined => returnToRule(useGeo.getState().rally, planVehicle());
 
@@ -51,7 +56,7 @@ export const returnTo = (): ReturnTo | undefined => returnToRule(useGeo.getState
 export function returnToKey(rally = useGeo.getState().rally): string {
   if (!rally.length) return "";
   const v = planVehicle();
-  return JSON.stringify([rally, v.firmware, v.class, ...["RALLY_LIMIT_KM", "RALLY_INCL_HOME", "RTL_TYPE"].map((n) => paramValue(v.params, n, v.firmware) ?? null)]);
+  return JSON.stringify([rally, rallyUnsent(), v.firmware, v.class, ...["RALLY_LIMIT_KM", "RALLY_INCL_HOME", "RTL_TYPE"].map((n) => paramValue(v.params, n, v.firmware) ?? null)]);
 }
 
 /** returnTo for a component: a new function when the place to return to may be another. */
@@ -94,8 +99,9 @@ export function rallyTaken(items: MissionItem[], to: ReturnTo | undefined): Rall
 }
 
 /** Where a Return ends for the mission stats' walk, with the height over home it is flown at; null: home. */
-export const returnPlace = (to: ReturnTo | undefined, ret: ReturnFlight | null, home: MissionItem | undefined) => (from: LatLon) => {
+export const returnPlace = (to: ReturnTo | undefined, ret: ReturnFlight | null, plan: MissionItem[]) => (from: LatLon) => {
+  const home = plan[0];
   const r = home && to?.(from, { lat: home.x, lon: home.y });
   // The ground under the point isn't looked up here: a height counted from it is taken as unknown.
-  return r ? { lat: r.lat, lon: r.lon, alt: ret ? returnHeight(ret, rallyOverHome(r, null, home.z)) : null } : null;
+  return r ? { lat: r.lat, lon: r.lon, alt: ret ? returnHeight(ret, rallyOverHome(r, null, homeAmsl(plan))) : null } : null;
 };

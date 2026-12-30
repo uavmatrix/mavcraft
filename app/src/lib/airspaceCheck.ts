@@ -3,23 +3,12 @@
 // rings, against the path the mission flies.
 import { checkMission, missionBbox, missionPath, nearAirports, shown, useAirspacePrefs, type Conflict, type NearAirport } from "./airspace";
 import { queryAirports, queryAirspace } from "./airspaceData";
-import { withVehicleHome } from "./homeItem";
+import { homeAmsl, withVehicleHome } from "./homeItem";
 import { isNavWithPosition, newWaypoint } from "./mission";
 import { groundElevation } from "./offline";
 import { rallyTaken } from "./returnTo";
-import { live } from "./store";
 import { landsLevel, returnFlight } from "./terrainProfile";
 import type { MissionItem } from "./core";
-
-const FRAME_GLOBAL = 0;
-
-/** Home's height AMSL: the mission's home row, else the vehicle's home. */
-export function homeAmsl(items: MissionItem[]): number | null {
-  const h = items[0];
-  if (h && h.frame === FRAME_GLOBAL && h.z !== 0 && (h.x !== 0 || h.y !== 0)) return h.z;
-  const t = live.t;
-  return t?.has_home && Number.isFinite(t.home_alt) ? t.home_alt : null;
-}
 
 export interface AirspaceResult {
   conflicts: Conflict[];

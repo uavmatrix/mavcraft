@@ -51,7 +51,7 @@ export function useMissionStats() {
     const track = newTrack();
     const [lat, lon, alt] = vHome.split(",").map(Number);
     const plan = withVehicleHome(items, vHome ? { lat, lon, alt } : null);
-    return { stats: missionStats(plan, model, { groundAt, track, surface, returnPlace: returnPlace(backTo, returnFlight(), plan[0]) }), track };
+    return { stats: missionStats(plan, model, { groundAt, track, surface, returnPlace: returnPlace(backTo, returnFlight(), plan) }), track };
   }, [items, vHome, own, planSpeed, groundAt, surface, backTo]);
 
   const learned = vehicleSeen && firmware ? learnedAll[vehicleKey({ firmware, class: cls, sysid })] : undefined;

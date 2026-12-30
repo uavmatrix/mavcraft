@@ -196,17 +196,22 @@ export function missionPath(items: MissionItem[], homeAmsl: number | null, groun
       // After a landing it stays where it is: no climb.
       const landed = items.slice(1, i).some(isLanding);
       const rally = landed ? null : (flight.ret?.to?.(last, home) ?? null);
-      const [dest, gd] = rally ? [rally, ground(rally.lat, rally.lon)] : [home, g0];
-      const back = landed || !flight.ret ? null : returnHeight(flight.ret, rally && rallyOverHome(rally, gd, homeA));
-      const over = last.amsl !== null && homeA !== null ? last.amsl - homeA : last.agl;
-      const at = back === null || over === null ? over : flight.ret!.slope ? back : Math.max(over, back);
-      const lift = at !== null && over !== null ? at - over : 0;
-      // Climbs to it where it is, unless it flies there in a straight line.
-      if (lift > 0 && !flight.ret!.slope) out.push({ ...last, seq: i, amsl: last.amsl === null ? null : last.amsl + lift, agl: last.agl === null ? null : last.agl + lift });
-      const amsl = last.amsl === null ? null : last.amsl + lift;
-      const { lat, lon } = dest;
-      out.push({ ...last, seq: i, lat, lon, amsl, agl: rally && amsl !== null && gd !== null ? amsl - gd : at });
-      out.push({ seq: i, lat, lon, amsl: rally ? gd : homeA, agl: 0 });
+      // While the vehicle doesn't have the rally points it flies home: there and back the same way, then home.
+      const from = out.length;
+      for (const to of rally && flight.ret?.unsent ? [rally, null] : [rally]) {
+        const [dest, gd] = to ? [to, ground(to.lat, to.lon)] : [home, g0];
+        const back = landed || !flight.ret ? null : returnHeight(flight.ret, to && rallyOverHome(to, gd, homeA));
+        const over = last.amsl !== null && homeA !== null ? last.amsl - homeA : last.agl;
+        const at = back === null || over === null ? over : flight.ret!.slope ? back : Math.max(over, back);
+        const lift = at !== null && over !== null ? at - over : 0;
+        if (rally && !to) out.push(...out.slice(from, -1).reverse(), { ...last, seq: i });
+        // Climbs to it where it is, unless it flies there in a straight line.
+        if (lift > 0 && !flight.ret!.slope) out.push({ ...last, seq: i, amsl: last.amsl === null ? null : last.amsl + lift, agl: last.agl === null ? null : last.agl + lift });
+        const amsl = last.amsl === null ? null : last.amsl + lift;
+        const { lat, lon } = dest;
+        out.push({ ...last, seq: i, lat, lon, amsl, agl: to && amsl !== null && gd !== null ? amsl - gd : at });
+        out.push({ seq: i, lat, lon, amsl: to ? gd : homeA, agl: 0 });
+      }
       continue;
     }
     const hasPos = isRoutePoint(it) && (it.x !== 0 || it.y !== 0);

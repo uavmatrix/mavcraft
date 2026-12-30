@@ -902,9 +902,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       if (low && profile) line = runs((i) => low[i] && hits.get(profile.vertices[profile.samples[i].to].seq) === hit);
       for (const l of lowLegs) {
         if (low && !l.jump) continue;
-        // The flight home after a Return row ends over home, or over the rally point it goes to.
-        const end = l.ret ? profile?.jumps?.find((j) => j.ret)?.vertices[1] : undefined;
-        const [a, b] = [at(l.fromSeq), end ? ([end.lat, end.lon] as [number, number]) : at(l.ret ? 0 : l.seq)];
+        const [a, b] = [at(l.fromSeq), l.end ? ([l.end.lat, l.end.lon] as [number, number]) : at(l.seq)];
         if (a && b && l.clearance < 0 === hit) line.push([a, b]);
       }
       if (line.length) g.addLayer(L.polyline(line, { color: hit ? "#ef4444" : "#facc15", weight: 5, interactive: false, pane: LOW_PANE }));

@@ -6,7 +6,8 @@ import { destination } from "./geo";
 import { newWaypoint } from "./mission";
 import { missionStats, vehicleSpeeds } from "./missionStats";
 import { rallyOverHome, rallyTaken, returnHeight, returnPlace, returnToKey, returnToRule } from "./returnTo";
-import { computeProfile, returnFlight } from "./terrainProfile";
+import { useApp } from "./store";
+import { computeProfile, returnFlight, type ReturnFlight } from "./terrainProfile";
 
 const home = { lat: 47.26, lon: 11.34 };
 /** A place `n` m north and `e` m east of home. */
@@ -60,7 +61,10 @@ describe("the place a Return row takes the vehicle to", () => {
 describe("a plan with a rally point", () => {
   const plan = [h, wp(1, 300, 0, 80), wp(2, 300, 300, 80), rtl];
   const r = rally(200, 420);
-  afterEach(() => useGeo.getState().set({ rally: [] }));
+  afterEach(() => {
+    useGeo.getState().set({ rally: [], rallyDirty: false });
+    useApp.setState({ vehicleSeen: false, t: null });
+  });
   const flat = async () => 577;
 
   it("checks the ground on the way to it, at its height", async () => {
@@ -93,10 +97,49 @@ describe("a plan with a rally point", () => {
     useGeo.getState().set({ rally: [r] });
     const model = { ...vehicleSpeeds({}, "ardupilot", "copter").model, cruise: 10 };
     const ret = returnFlight();
-    const there = missionStats(plan, model, { returnPlace: returnPlace(ret!.to, ret, h) })!;
+    const there = missionStats(plan, model, { returnPlace: returnPlace(ret!.to, ret, plan) })!;
     const back = missionStats(plan, model)!;
     expect(there.returnDistance).toBeCloseTo(156, 0);
     expect(back.returnDistance).toBeCloseTo(424, 0);
     expect(there.maxAlt).toBe(90);
+  });
+  it("checks the way home as well while the vehicle doesn't have the points", async () => {
+    useApp.setState({ vehicleSeen: true, t: { firmware: "ardupilot", class: "copter", vtol: "no" } } as never);
+    useGeo.getState().set({ rally: [r], rallyDirty: true });
+    const ends = async () => (await computeProfile(plan, 20, flat, { ...returnFlight()!, alt: 15 }))!.jumps!.map((j) => [j.vertices[1].lat, !!j.ret!.unsent]);
+    expect(await ends()).toEqual([[r.lat, false], [home.lat, true]]);
+    const path = missionPath(plan, 577, () => 577, { ret: returnFlight(), level: true });
+    expect(path.at(-1)).toMatchObject({ lat: home.lat, lon: home.lon, agl: 0 });
+    expect(path.some((p) => p.lat === r.lat)).toBe(true);
+    const unsent = returnToKey();
+    useGeo.getState().set({ rallyDirty: false }); // written
+    expect(returnToKey()).not.toBe(unsent);
+    expect(await ends()).toEqual([[r.lat, false]]);
+  });
+
+  const to = (rp: typeof r) => () => rp;
+  const last = async (ret: ReturnFlight, z = 80, ground: (lat: number) => number = () => 577) =>
+    (await computeProfile([h, wp(1, 300, 0, z), wp(2, 300, 300, z), rtl], 20, async (lat) => ground(lat), ret))!.jumps!.at(-1)!;
+  it("ArduPlane flies a straight slope to the point's own height", async () => {
+    const j = await last({ alt: 100, slope: true, to: to(rally(200, 420, 40)) });
+    expect(j.vertices.map((v) => v.amsl)).toEqual([657, 617]);
+    expect(j.ret).toEqual({ lift: 0 });
+  });
+  it("PX4 comes its return height over the point", async () => {
+    const j = await last({ alt: 60, slope: false, over: true, to: to(r) });
+    expect(j.vertices.map((v) => v.amsl)).toEqual([727, 727]);
+    expect(j.ret).toEqual({ lift: 70 });
+  });
+  it("takes a point's height above sea level or above its ground", async () => {
+    const ret = { alt: 15, slope: false };
+    expect((await last({ ...ret, to: to(rally(200, 420, 700, 0)) })).vertices[1].amsl).toBe(700);
+    const hill = rally(200, 420, 90, 10);
+    expect((await last({ ...ret, to: to(hill) }, 80, (lat) => (lat === hill.lat ? 600 : 577))).vertices[1].amsl).toBe(690);
+    const model = { ...vehicleSpeeds({}, "ardupilot", "copter").model, cruise: 10 };
+    const max = (items: MissionItem[], rp: typeof r) => missionStats(items, model, { returnPlace: returnPlace(to(rp), ret, items) })!.maxAlt;
+    expect(max(plan, rally(200, 420, 700, 0))).toBe(123);
+    // A home row at 0 m is one whose height isn't known: no climb to 700 m over home.
+    expect(max([{ ...h, z: 0 }, ...plan.slice(1)], rally(200, 420, 700, 0))).toBe(80);
+    expect(max(plan, hill)).toBe(80);
   });
 });
