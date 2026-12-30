@@ -6236,7 +6236,7 @@
     "rates": "Penjanje / spuštanje",
     "defaults": "Zadano",
     "ratesVehicle": "Iz parametara vozila.",
-    "ratesDefault": "Zadane brzine multikoptera: povežite vozilo da koristite njegove.",
+    "ratesDefault": "Zadane brzine: povežite vozilo da koristite njegove.",
     "useVehicleSpeed": "Koristi brzinu vozila ({{speed}})",
     "useVehicleSpeedHint": "Postavlja brzinu plana na parametar krstareće brzine vozila.",
     "terrainGuessed": "Još nema podataka o nadmorskoj visini za visine u okviru terena: računaju se kao visine iznad početnog položaja."

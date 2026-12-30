@@ -6175,7 +6175,7 @@
     "rates": "Pag-akyat / pagbaba",
     "defaults": "Default",
     "ratesVehicle": "Mula sa mga parameter ng sasakyan.",
-    "ratesDefault": "Default na rate ng copter: magkonekta ng sasakyan para magamit ang sarili nitong rate.",
+    "ratesDefault": "Default na rate: magkonekta ng sasakyan para magamit ang sarili nitong rate.",
     "useVehicleSpeed": "Gamitin ang bilis ng sasakyan ({{speed}})",
     "useVehicleSpeedHint": "Itakda ang bilis ng plano sa cruise speed parameter ng sasakyan.",
     "terrainGuessed": "Wala pang elevation data para sa mga taas ng terrain-frame: binibilang ang mga ito bilang taas mula sa home."

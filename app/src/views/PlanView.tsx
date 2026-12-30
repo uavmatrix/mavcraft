@@ -38,7 +38,7 @@ import { rallyForFile, replacesGeo } from "../lib/geofenceImport";
 import "../lib/surveyImport";
 import { deletePickedGeo, openGeoItems, placedZones, useGeo } from "../lib/geofence";
 import { planExtent } from "../lib/planExtent";
-import { useSurvey } from "../lib/surveyState";
+import { usePlanVehicle, useSurvey } from "../lib/surveyState";
 import { useLanding } from "../lib/landingState";
 import { useDelivery } from "../lib/deliveryState";
 import { GeoList, GeoToolbar, LayerSwitch } from "../components/plan/GeoPanel";
@@ -395,17 +395,18 @@ export function PlanView() {
     update(withCommandRow(b, at, command, planCenter()), [at]);
   };
 
-  const vtol = s.profile?.kind.vtol === "yes";
-  // Climb and descent rates for the ETA column: the vehicle's own when one is connected.
+  // Climb and descent rates for the ETA column: the vehicle's own when one is connected, else of the one picked to plan for.
+  const flown = usePlanVehicle();
   const rates = useMemo(() => {
-    const m = vehicleSpeeds(s.vehicleSeen ? s.params : {}, s.vehicleSeen ? firmware : "ardupilot", s.vehicleSeen ? vehicleClass : "copter", s.vehicleSeen && vtol).model;
+    const m = vehicleSpeeds(flown.params, flown.firmware, flown.class, flown.vtol).model;
     return { up: m.up, down: m.down };
-  }, [s.vehicleSeen, s.params, firmware, vehicleClass, vtol]);
+  }, [flown]);
   // A rover or boat ignores waypoint altitude: no gradient, no climb time, no default height to pick.
   const surface = ignoresAltitude(firmware, vehicleClass);
+  const flownSurface = ignoresAltitude(flown.firmware, flown.class);
   // The first leg starts at the home the home row shows.
   const vHome = useVehicleHomeKey();
-  const L = useMemo(() => legs(withVehicleHome(items), s.settings.planSpeed, rates, surface), [items, vHome, s.settings.planSpeed, rates, surface]);
+  const L = useMemo(() => legs(withVehicleHome(items), s.settings.planSpeed, rates, flownSurface), [items, vHome, s.settings.planSpeed, rates, flownSurface]);
   const statsOpen = useEnergy((e) => e.open);
   // The column names follow the picked row (not a delivery's rows: its group line has its own columns).
   const plainSel = sel.filter((k) => !blockAt(blocks, k));

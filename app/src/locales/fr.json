@@ -6236,7 +6236,7 @@
     "rates": "Montée / descente",
     "defaults": "Valeurs par défaut",
     "ratesVehicle": "D’après les paramètres du véhicule.",
-    "ratesDefault": "Valeurs par défaut pour un copter : connectez un véhicule pour utiliser les siennes.",
+    "ratesDefault": "Valeurs par défaut : connectez un véhicule pour utiliser les siennes.",
     "useVehicleSpeed": "Utiliser la vitesse du véhicule ({{speed}})",
     "useVehicleSpeedHint": "Règle la vitesse du plan sur le paramètre de vitesse de croisière du véhicule.",
     "terrainGuessed": "Pas encore de données d’altitude pour les hauteurs en repère terrain : elles sont comptées comme hauteurs au-dessus de l’origine.",

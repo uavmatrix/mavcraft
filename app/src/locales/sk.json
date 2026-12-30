@@ -6298,7 +6298,7 @@
     "rates": "Stúpanie / klesanie",
     "defaults": "Predvolené",
     "ratesVehicle": "Z parametrov vozidla.",
-    "ratesDefault": "Predvolené rýchlosti multikoptéry: pripojte vozidlo, aby sa použili jeho vlastné.",
+    "ratesDefault": "Predvolené rýchlosti: pripojte vozidlo, aby sa použili jeho vlastné.",
     "useVehicleSpeed": "Použiť rýchlosť vozidla ({{speed}})",
     "useVehicleSpeedHint": "Nastaviť plánovanú rýchlosť na parameter cestovnej rýchlosti vozidla.",
     "terrainGuessed": "Zatiaľ nie sú údaje o nadmorskej výške pre výšky vzhľadom na terén: počítajú sa ako výšky nad domovom."

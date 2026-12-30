@@ -6140,7 +6140,7 @@
     "rates": "爬升 / 下降",
     "defaults": "默认值",
     "ratesVehicle": "来自飞行器的参数。",
-    "ratesDefault": "默认多旋翼速率：连接飞行器即可使用其自身数值。",
+    "ratesDefault": "默认速率：连接飞行器即可使用其自身数值。",
     "useVehicleSpeed": "使用飞行器速度（{{speed}}）",
     "useVehicleSpeedHint": "将规划速度设为飞行器的巡航速度参数。",
     "terrainGuessed": "尚无地形坐标系高度的高程数据：按离家高度计算。"
