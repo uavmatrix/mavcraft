@@ -1171,7 +1171,9 @@ fn udp_out(
         r.findings.push(finding("dnsFailed", Level::Error, &hp));
         return r;
     };
-    let sock = match UdpSocket::bind("0.0.0.0:0").and_then(|s| s.connect(addr).map(|_| s)) {
+    let sock = match UdpSocket::bind(crate::link::any_port_for(&addr))
+        .and_then(|s| s.connect(addr).map(|_| s))
+    {
         Ok(s) => s,
         Err(e) => {
             let mut f = finding("openFailed", Level::Error, &hp);
