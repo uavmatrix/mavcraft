@@ -360,6 +360,10 @@ describe("bulkHeightRows", () => {
     expect(bulkHeightRows(items, [0, 1, 2, 3, 4, 5, 6])).toEqual([1, 2]);
     expect(bulkValues(items, [5, 2]).alt).toBe(40);
   });
+  it("gives it to a change of height on the way", () => {
+    const change = { ...newWaypoint(3, 0, 0, 60, 2), command: 113 };
+    expect(bulkHeightRows(renumber([items[0], items[2], change, roi, land]), [1, 2, 3, 4])).toEqual([1, 2]);
+  });
   it("changes them when they are all that is picked", () => {
     expect(bulkHeightRows(items, [5, 6])).toEqual([5, 6]);
     expect(bulkHeightRows(items, [3, 4])).toEqual([4]);

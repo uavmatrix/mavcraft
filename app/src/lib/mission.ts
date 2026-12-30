@@ -54,6 +54,9 @@ export function usesAlt(it: MissionItem) {
   return def ? def.pos || !!def.alt : it.frame !== FRAME_MISSION;
 }
 
+/** A home to set and camera targets: their height is the place's own, not one to fly at. */
+const PLACE_HEIGHT = new Set<number>([179, 195, 201]);
+
 /**
  * The rows of `sel` that one height for all of them is for: those flown at it.
  * A landing's height is the ground's (a plane flares there) and a camera
@@ -62,7 +65,7 @@ export function usesAlt(it: MissionItem) {
  */
 export function bulkHeightRows(items: MissionItem[], sel: number[], firmware?: string | null): number[] {
   const all = sel.filter((i) => i > 0 && items[i] && usesAlt(items[i]));
-  const flown = all.filter((i) => items[i].command <= 95 && (firmware === "inav" || !isLanding(items[i])));
+  const flown = all.filter((i) => !PLACE_HEIGHT.has(items[i].command) && (firmware === "inav" || !isLanding(items[i])));
   return flown.length ? flown : all;
 }
 
