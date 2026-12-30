@@ -7,6 +7,8 @@ import {
   linkRole,
   needsReboot,
   notes,
+  offeredBits,
+  OPTION_BITS,
   portRows,
   risksOf,
   setBits,
@@ -57,6 +59,16 @@ describe("options", () => {
     expect(setBits(0)).toEqual([]);
     expect(setBits(1 + 8)).toEqual(["InvertRX", "SwapTXRX"]);
     expect(setBits(4096)).toEqual(["Ignore Streamrate"]);
+  });
+  it("doesn't offer the two bits that keep ArduPilot 4.7 from arming", () => {
+    const bits = OPTION_BITS.map(([bit]) => ({ bit }));
+    const nums = (value: number, p = {}) => offeredBits(bits, value, p).map((b) => b.bit);
+    const v47 = { MAV1_OPTIONS: { value: 0 } };
+    expect(nums(0)).toContain(10);
+    expect(nums(0)).toContain(12);
+    expect(nums(0, v47)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11]);
+    // One that is on can still be turned off.
+    expect(nums(1024, v47)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   });
 });
 
