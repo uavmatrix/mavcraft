@@ -108,15 +108,20 @@ export function watchCompassReboots() {
   useFleet.subscribe((s, before) => {
     const { sysids, orders } = useCompassCalReboot.getState();
     if (!sysids.length && !orders.length) return;
-    const left = stillWaiting(sysids, s.vehicles, before.vehicles);
-    if (left.length !== sysids.length) save(left);
-    // Unlike a calibration, a new order doesn't always stop it from arming,
-    // and a lost link says little: for the vehicle in use the core tells a
-    // restart by its boot clock ("vehicleRestarted"). Others have no such clock here.
+    // For the vehicle in use the core tells a restart by its boot clock
+    // ("vehicleRestarted"): a lost link says little then, and it reads armed
+    // during a motor test too. Others have no such clock here, and with its
+    // link closed there is none for the vehicle in use either.
     const active = useApp.getState().t?.sysid;
-    const others = orders.filter((id) => id !== active);
-    const waiting = stillWaiting(others, s.vehicles.map((v) => ({ ...v, armed: false })), before.vehicles);
-    const leftOrders = orders.filter((id) => id === active || waiting.includes(id));
+    const leftOf = (ids: readonly number[], fleet: Seen[]) => {
+      const clocked = (id: number) => id === active && fleet.some((v) => v.sysid === id);
+      const others = stillWaiting(ids.filter((id) => !clocked(id)), fleet, before.vehicles);
+      return ids.filter((id) => clocked(id) || others.includes(id));
+    };
+    const left = leftOf(sysids, s.vehicles);
+    if (left.length !== sysids.length) save(left);
+    // Unlike a calibration, a new order doesn't always stop it from arming.
+    const leftOrders = leftOf(orders, s.vehicles.map((v) => ({ ...v, armed: false })));
     if (leftOrders.length !== orders.length) saveOrders(leftOrders);
   });
 }
