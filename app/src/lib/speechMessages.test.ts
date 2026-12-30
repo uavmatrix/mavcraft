@@ -1,12 +1,12 @@
 // Ava saying drone messages: the drone's name first, offline use, and a slow,
 // failing or missing voice service. Nothing may wait for the network.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const spoken: string[] = [];
 const synth = vi.hoisted(() => {
   const s = {
-    queue: [] as { text: string; onend?: () => void }[],
-    speak(u: { text: string; onend?: () => void }) {
+    queue: [] as { text: string; lang: string; onend?: () => void }[],
+    speak(u: { text: string; lang: string; onend?: () => void }) {
       s.queue.push(u);
       // The system voice finishes at once.
       queueMicrotask(() => u.onend?.());
@@ -20,6 +20,7 @@ const synth = vi.hoisted(() => {
   (globalThis as Record<string, unknown>).SpeechSynthesisUtterance = class {
     onend?: () => void;
     onerror?: () => void;
+    lang = "";
     volume = 1;
     rate = 1;
     voice: unknown = null;
@@ -65,11 +66,12 @@ vi.mock("./vehicleInvoke", () => ({
   }),
 }));
 
+import i18n from "../i18n";
 import { useAlerts } from "./alerts";
 import { addPack, removePacks } from "./voice/clips";
 import { setPatterns } from "./voice/messages";
 import { resetOnline } from "./voice/online";
-import { sayLine, stopSpeaking } from "./speech";
+import { sayAlert, sayLine, stopSpeaking } from "./speech";
 
 const settle = () => new Promise((r) => setTimeout(r, 20));
 
@@ -234,5 +236,44 @@ describe("drone messages in Ava's voice", () => {
     expect(said()).toEqual([]);
     expect(played).toEqual([["online:field pi5", "c/prearm", "c/wait"]]);
     removePacks("test-da");
+  });
+});
+
+describe("the system voice's language", () => {
+  const langs = () => synth.queue.map((u) => [u.text, u.lang]);
+  beforeAll(async () => {
+    await i18n.changeLanguage("de");
+  });
+  afterAll(async () => {
+    await i18n.changeLanguage("en");
+  });
+
+  it("is English for an autopilot's message in a German app", async () => {
+    core.service = "offline";
+    sayLine("Winch: line is slack at 12 m", true); // nothing Ava can say
+    await settle();
+    useAlerts.getState().set({ natural: false });
+    sayLine("Compass not calibrated", true);
+    sayLine("Compass not calibrated", true, "Feld 5");
+    expect(langs()).toEqual([
+      ["Winch: line is slack at 12 m", "en"],
+      ["Compass not calibrated", "en"],
+      // The drone's name is the pilot's own word.
+      ["Feld 5", ""],
+      ["Compass not calibrated", "en"],
+    ]);
+  });
+
+  it("is the app's for the pilot's own warnings and messages in another alphabet", () => {
+    useAlerts.getState().set({ natural: false });
+    sayLine("Akku bald leer", true, undefined, true);
+    sayLine("电池电压低", true);
+    expect(langs()).toEqual([["Akku bald leer", ""], ["电池电压低", ""]]);
+  });
+
+  it("is the alert's own when Ava has no pack for the app's language", () => {
+    // Ava speaks English here, but this pack has no clips for the alert.
+    sayAlert("linkLost", () => ({}), true);
+    expect(langs()).toEqual([["Link lost", "en"]]);
   });
 });
