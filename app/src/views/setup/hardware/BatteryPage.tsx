@@ -29,7 +29,8 @@ import {
 import { useBatteries, watchBatteries } from "../../../lib/battery";
 import { useAlerts } from "../../../lib/alerts";
 import { useMonitorParams } from "../../../lib/batteryParams";
-import { boardKey, dropBattPreset, keepBattPreset, useWaitingPreset } from "../../../lib/batteryPreset";
+import { boardKey } from "../../../lib/boardKey";
+import { dropBattPreset, keepBattPreset, useWaitingPreset } from "../../../lib/batteryPreset";
 import { docFor, loadArduPilotDocs, useParamDocs, valueList } from "../../../lib/paramDocs";
 import { useApp, useVehicle } from "../../../lib/store";
 import { ParamNumber, ParamSelect, Row, SectionTitle, useParam } from "../../../components/ParamControls";

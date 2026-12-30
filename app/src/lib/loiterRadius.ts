@@ -7,6 +7,7 @@
 // "Only this flight" remembers each vehicle's old value (from the job's
 // Param step) and writes it back when the vehicle disarms.
 import { create } from "zustand";
+import { boardKey, lastBoardKey } from "./boardKey";
 import type { FleetVehicle, VehicleCommands } from "./core";
 import { destination } from "./geo";
 import { definePrefs } from "./prefs";
@@ -131,11 +132,18 @@ export async function startLoiterBridge(popout: boolean) {
 
 // --------------------------------------------------- only this flight
 
-/** `restore`: per sysid, the signed value to write back on disarm. */
+/** `restore`: per vehicle (`restoreKey`), the signed value to write back on disarm. */
 export const useLoiterPrefs = definePrefs("loiter", {
   onlyThisFlight: false,
   restore: {} as Record<string, number>,
 });
+
+/**
+ * Whose old value it is: the flight controller's own key. The next plane often
+ * has the same id, and its radius is its own. One that doesn't tell its serial
+ * goes by its id, and only ever matches another that doesn't.
+ */
+export const restoreKey = (sysid: number, board: string | null) => board ?? `id:${sysid}`;
 
 /** How long a request to remember an old value waits for its write, ms. */
 const PENDING_MS = 30_000;
@@ -158,53 +166,57 @@ export function forgetOldRadius(sysid: number) {
  * should undo, keep the first old value (later changes in the same flight
  * must not overwrite what it had before the flight).
  */
-export function onLoiterParam(sysid: number, name: string, from: number | null, now = Date.now()) {
+export function onLoiterParam(sysid: number, name: string, from: number | null, now = Date.now(), board = lastBoardKey(sysid)) {
   if (!name.endsWith("LOITER_RAD")) return;
   const until = pending.get(sysid);
   pending.delete(sysid);
   if (until === undefined || until < now || from === null) return;
   const p = useLoiterPrefs.getState();
-  if (String(sysid) in p.restore) return;
-  p.set({ restore: { ...p.restore, [sysid]: from } });
+  const key = restoreKey(sysid, board);
+  if (key in p.restore) return;
+  p.set({ restore: { ...p.restore, [key]: from } });
 }
 
 /**
  * The vehicles to put back now: those with a remembered value that are
- * connected and disarmed. Pure, for the fleet watcher and tests.
+ * connected and disarmed. `board` tells which flight controller an id is.
  */
-export function restoresDue(restore: Record<string, number>, vehicles: Pick<FleetVehicle, "sysid" | "armed" | "health">[]): [number, number][] {
-  const out: [number, number][] = [];
-  for (const [k, value] of Object.entries(restore)) {
-    const v = vehicles.find((x) => x.sysid === Number(k));
-    if (v && !v.armed && v.health !== "lost") out.push([v.sysid, value]);
+export function restoresDue(restore: Record<string, number>, vehicles: Pick<FleetVehicle, "sysid" | "armed" | "health">[], board: (sysid: number) => string | null = lastBoardKey): [number, string, number][] {
+  if (!Object.keys(restore).length) return [];
+  const out: [number, string, number][] = [];
+  for (const v of vehicles) {
+    const key = restoreKey(v.sysid, board(v.sysid));
+    if (key in restore && !v.armed && v.health !== "lost") out.push([v.sysid, key, restore[key]]);
   }
   return out;
 }
 
 /** Wait between tries when a write back fails, ms. */
 const RETRY_MS = 15_000;
-/** Per sysid: a write back is running (Infinity) or may be tried again after this time. */
-const restoring = new Map<number, number>();
+/** Per vehicle: a write back is running (Infinity) or may be tried again after this time. */
+const restoring = new Map<string, number>();
 
 /**
  * Fleet update (main window only): write back the remembered radius of each
  * vehicle that disarmed, exactly as it was. `send` runs the write and says
- * whether the vehicle took it; the value is forgotten only then.
+ * whether the vehicle took it; the value is forgotten only then. The vehicle
+ * is asked who it is first: the last answer can be of the one before it.
  */
-export function checkLoiterRestore(vehicles: Pick<FleetVehicle, "sysid" | "armed" | "health">[], send: (sysid: number, value: number) => Promise<boolean>, now = Date.now()) {
+export function checkLoiterRestore(vehicles: Pick<FleetVehicle, "sysid" | "armed" | "health">[], send: (sysid: number, value: number) => Promise<boolean>, now = Date.now(), ask: (sysid: number) => Promise<string | null> = boardKey) {
   const restore = useLoiterPrefs.getState().restore;
-  for (const [sysid, value] of restoresDue(restore, vehicles)) {
-    if ((restoring.get(sysid) ?? 0) > now) continue;
-    restoring.set(sysid, Infinity);
-    send(sysid, value)
+  for (const [sysid, key, value] of restoresDue(restore, vehicles)) {
+    if ((restoring.get(key) ?? 0) > now) continue;
+    restoring.set(key, Infinity);
+    ask(sysid)
+      .then((board) => restoreKey(sysid, board) === key && send(sysid, value))
       .catch(() => false)
       .then((ok) => {
         if (ok) {
           const r = { ...useLoiterPrefs.getState().restore };
-          if (r[sysid] === value) delete r[sysid];
+          if (r[key] === value) delete r[key];
           useLoiterPrefs.getState().set({ restore: r });
-          restoring.delete(sysid);
-        } else restoring.set(sysid, Date.now() + RETRY_MS);
+          restoring.delete(key);
+        } else restoring.set(key, Date.now() + RETRY_MS);
       });
   }
 }

@@ -9,7 +9,8 @@ import { useEffect } from "react";
 import { create } from "zustand";
 import { run } from "./actions";
 import { core } from "./core";
-import { refreshLogbook, useLogbook } from "./logbook";
+import { boardKey } from "./boardKey";
+import { useLogbook } from "./logbook";
 import { fleetKey } from "./setupWizard";
 import { useApp } from "./store";
 
@@ -62,17 +63,6 @@ export const keepBattPreset = (p: BattPreset) => save([...without(p.of, p.pre), 
 export function dropBattPreset(of: string, pre: string) {
   const list = without(of, pre);
   if (list.length !== useBattPresets.getState().list.length) save(list);
-}
-
-const serialKey = (sysid: number) => {
-  const key = fleetKey(useLogbook.getState().view, sysid);
-  return key?.startsWith("fc:") ? key : null;
-};
-
-/** The key of the flight controller on this system id, asked for now; null when it doesn't say, "asking" while its answer is on its way. */
-export async function boardKey(sysid: number): Promise<string | null> {
-  await refreshLogbook();
-  return useLogbook.getState().view?.asking?.includes(sysid) ? "asking" : serialKey(sysid);
 }
 
 /** The sensor whose scales wait for a reboot of the vehicle shown, if any. */
