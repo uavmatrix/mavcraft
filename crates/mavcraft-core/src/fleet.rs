@@ -21,6 +21,7 @@ use crate::autopilot::{
     self, same_vehicle, Commands, Firmware, FlightMode, Kind, Land, Orbit, OrbitMethod, Takeoff,
     VehicleClass, Vtol,
 };
+use crate::gcs::logbook::FcSerial;
 use crate::gcs::{refusal_reason, CoreEvent, Gcs, LinkRef, GCS_SYSID};
 use crate::link::Connection;
 use crate::logging::OpKind;
@@ -88,9 +89,9 @@ pub(crate) struct Entry {
     /// the high latency one: heard there again, it moves back.
     pub(crate) left_url: Option<String>,
     /// Its flight controller's serial number, for the logbook.
-    pub(crate) fc: crate::gcs::logbook::FcSerial,
+    pub(crate) fc: FcSerial,
     /// When it started, to tell a second link to it from another vehicle
-    /// (see [`Candidate::is_same`]).
+    /// (see [`Who::is_same`]).
     pub(crate) started: Option<Started>,
     /// It joined on one of the app's own simulators' links. Kept with the
     /// vehicle: the link's mark goes when the link starts closing, while the
@@ -216,44 +217,50 @@ pub(crate) struct Candidate {
     first_seen: Instant,
     /// The UI was told about this clash after its check.
     announced: bool,
-    /// With a fleet vehicle's id: which flight controller this is, and when
-    /// it started.
-    fc: crate::gcs::logbook::FcSerial,
+    /// With a fleet vehicle's id: is it that vehicle?
+    who: Who,
+}
+
+/// Whether a vehicle with a fleet vehicle's id is the fleet's own vehicle,
+/// heard on a second link.
+#[derive(Default)]
+struct Who {
+    fc: FcSerial,
     started: Option<Started>,
     /// How often it was asked for those, and when last.
     asks: u8,
     asked: Option<Instant>,
-    /// It is the fleet's own vehicle, heard on a second link.
+    /// It is the fleet's own vehicle.
     same: bool,
-    /// The fleet vehicle's stay (`FcSerial::visit`) for which that was found.
-    /// None: to be checked again.
-    checked: Option<u64>,
+    /// The stays (`FcSerial::visit`) of the two for which that was found.
+    checked: Option<(u64, u64)>,
 }
 
-impl Candidate {
-    /// This is the fleet's own vehicle `e`, heard on a second link: the same
-    /// flight controller serial, started at the same moment. A vehicle sends
-    /// each of its own ports (USB and a telemetry radio) messages of their
-    /// own, so [`crate::mirror`] finds nothing in common there. The serial
-    /// alone isn't enough: simulators on one computer can share it.
-    fn is_same(&self, e: &Entry) -> bool {
+impl Who {
+    /// The same flight controller serial as the fleet's vehicle, started at
+    /// the same moment. A vehicle sends each of its own ports (USB and a
+    /// telemetry radio) messages of their own, so [`crate::mirror`] finds
+    /// nothing in common there. The serial alone isn't enough: simulators can
+    /// share it.
+    fn is_same(&self, own: &FcSerial, started: Option<Started>) -> bool {
         let serial = self.fc.sure_serial();
-        serial.is_some()
-            && serial == e.fc.sure_serial()
-            && matches!((self.started, e.started), (Some(a), Some(b)) if a.same_as(b))
+        serial.is_some_and(|s| s != PX4_SIM_SERIAL)
+            && serial == own.sure_serial()
+            && matches!((self.started, started), (Some(a), Some(b)) if a.same_as(b))
     }
 
     /// Compare with the fleet vehicle that has its id, on each heartbeat.
     /// Returns whether to ask who it is (again). Once found the same, it
     /// stays so until one of the two went quiet, and then until the new
     /// answers are in: the vehicle may just have restarted.
-    fn compare(&mut self, e: &Entry, now: Instant) -> bool {
-        if self.same && self.checked == Some(e.fc.visit()) {
+    fn compare(&mut self, own: &FcSerial, started: Option<Started>, now: Instant) -> bool {
+        let visits = Some((self.fc.visit(), own.visit()));
+        if self.same && self.checked == visits {
             return false;
         }
-        if self.is_same(e) {
+        if self.is_same(own, started) {
             self.same = true;
-            self.checked = Some(e.fc.visit());
+            self.checked = visits;
             self.asks = 0;
             self.asked = None;
             return false;
@@ -273,11 +280,13 @@ impl Candidate {
     /// Quiet for a while: someone may have switched on another vehicle there.
     fn back_after_gap(&mut self) {
         self.fc.back_after_gap();
-        self.checked = None;
         self.asks = 0;
         self.asked = None;
     }
 }
+
+/// Every PX4 simulator has this serial.
+const PX4_SIM_SERIAL: &str = "4954414c44494e4f";
 
 /// Asks for who a vehicle with a fleet vehicle's id is, and the time between.
 const WHO_TRIES: u8 = 4;
@@ -1248,9 +1257,9 @@ impl Gcs {
                     .filter(|c| c.compid == hdr.component_id)
                 {
                     if let MavMessage::AUTOPILOT_VERSION(v) = msg {
-                        c.fc.on_version(v);
+                        c.who.fc.on_version(v);
                     }
-                    c.started = Started::from_message(msg).or(c.started);
+                    c.who.started = Started::from_message(msg).or(c.who.started);
                 }
             }
             if !f.vehicles.contains_key(&sysid) || foreign {
@@ -1302,18 +1311,13 @@ impl Gcs {
                             armed: false,
                             first_seen: Instant::now(),
                             announced: false,
-                            fc: Default::default(),
-                            started: None,
-                            asks: 0,
-                            asked: None,
-                            same: false,
-                            checked: None,
+                            who: Who::default(),
                         });
                         if fresh || c.last_seen.elapsed() > Duration::from_secs(30) {
                             new_candidate = true;
                         }
                         if c.last_seen.elapsed() > QUIET_GAP {
-                            c.back_after_gap();
+                            c.who.back_after_gap();
                         }
                         // A clash after its check: show it now.
                         if !c.announced && c.first_seen.elapsed() >= CLASH_CHECK {
@@ -1324,15 +1328,16 @@ impl Gcs {
                         // It may come back set to another component id.
                         c.compid = hdr.component_id;
                         if let Some(e) = f.vehicles.get(&sysid).filter(|_| foreign && may_ask) {
-                            let was = c.same;
-                            if c.compare(e, c.last_seen) {
-                                ask_who =
-                                    Some((src.conn.clone(), c.compid, e.conn.clone(), e.compid));
+                            let was = c.who.same;
+                            if c.who.compare(&e.fc, e.started, c.last_seen) {
+                                let no_serial = e.fc.sure_serial().is_none();
+                                let own = (e.conn.clone(), e.link_url.clone(), e.compid);
+                                ask_who = Some((src.conn.clone(), c.compid, own, no_serial));
                             }
-                            if c.same != was {
+                            if c.who.same != was {
                                 new_candidate = true;
                             }
-                            if c.same && !was {
+                            if c.who.same && !was {
                                 log::info!(target: "mavcraft::link",
                                     "vehicle {sysid}: the same flight controller on two links, not an id clash");
                                 two_links = Some((e.link_url.clone(), src.url.clone()));
@@ -1492,9 +1497,15 @@ impl Gcs {
         if new_candidate {
             self.emit(CoreEvent::PairingChanged);
         }
-        if let Some((conn, comp, own_conn, own_comp)) = ask_who {
+        if let Some((conn, comp, (own_conn, _, own_comp), no_serial)) =
+            ask_who.filter(|(_, _, (_, own_url, _), _)| !self.is_hl_link(own_url))
+        {
             self.ask_message(&conn, sysid, comp, MSG_AUTOPILOT_VERSION);
             self.ask_message(&conn, sysid, comp, MSG_SYSTEM_TIME);
+            // The logbook asks for it too, but gives up after a few tries.
+            if no_serial {
+                self.ask_message(&own_conn, sysid, own_comp, MSG_AUTOPILOT_VERSION);
+            }
             self.ask_message(&own_conn, sysid, own_comp, MSG_SYSTEM_TIME);
         }
         if let Some((used, ignored)) = two_links {
@@ -2134,7 +2145,7 @@ impl Gcs {
                     let clash = own.is_some_and(|l| l != *link_id);
                     // The same vehicle as the one in the fleet: not a clash.
                     let same = clash
-                        && (c.same || own.is_some_and(|l| f.mirrors.same(*sysid, l, *link_id)));
+                        && (c.who.same || own.is_some_and(|l| f.mirrors.same(*sysid, l, *link_id)));
                     !same && (!clash || c.first_seen.elapsed() >= CLASH_CHECK)
                 })
                 .map(|((sysid, link_id), c)| {
@@ -5023,6 +5034,79 @@ fn wait_fleet<T>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn fc(uid: u64) -> FcSerial {
+        let mut fc = FcSerial::default();
+        answer(&mut fc, uid);
+        fc
+    }
+
+    fn answer(fc: &mut FcSerial, uid: u64) {
+        fc.on_version(&mavlink::dialects::ardupilotmega::AUTOPILOT_VERSION_DATA {
+            uid,
+            ..Default::default()
+        });
+    }
+
+    #[test]
+    fn who_is_the_same_needs_the_serial_and_the_start() {
+        let t = Instant::now();
+        let same = |uid, start, own_uid, own_start: Option<f64>| {
+            let mut w = Who {
+                fc: fc(uid),
+                started: Some(Started(start)),
+                ..Default::default()
+            };
+            w.compare(&fc(own_uid), own_start.map(Started), t);
+            w.same
+        };
+        assert!(same(7, -100.0, 7, Some(-100.0)));
+        assert!(same(7, -100.0, 7, Some(-102.9)));
+        assert!(!same(7, -100.0, 7, Some(-103.1)), "another start");
+        assert!(!same(7, -100.0, 8, Some(-100.0)), "another board");
+        assert!(!same(7, -100.0, 7, None), "no answer");
+        assert!(!same(0, -100.0, 0, Some(-100.0)), "no serial");
+        let px4_sim = u64::from_str_radix(PX4_SIM_SERIAL, 16).unwrap();
+        assert!(
+            !same(px4_sim, 0.0, px4_sim, Some(0.0)),
+            "two PX4 simulators"
+        );
+    }
+
+    #[test]
+    fn who_is_asked_a_few_times() {
+        let t = Instant::now();
+        let mut w = Who::default();
+        let own = fc(7);
+        let asked: Vec<u64> = (0..60)
+            .filter(|s| w.compare(&own, None, t + Duration::from_secs(*s)))
+            .collect();
+        assert_eq!(asked, [0, 3, 6, 9]);
+        assert!(!w.same);
+    }
+
+    #[test]
+    fn who_is_checked_again_after_a_gap() {
+        let t = Instant::now();
+        let start = Some(Started(0.0));
+        let (mut w, mut own) = (Who::default(), fc(7));
+        w.fc = fc(7);
+        w.started = start;
+        assert!(!w.compare(&own, start, t) && w.same);
+        // The own link was quiet: asked again, and still the same meanwhile.
+        own.back_after_gap();
+        assert!(w.compare(&own, start, t) && w.same);
+        answer(&mut own, 7);
+        assert!(!w.compare(&own, start, t) && w.same);
+        // The second link was quiet, and another board answers there.
+        w.back_after_gap();
+        assert!(w.compare(&own, start, t) && w.same);
+        answer(&mut w.fc, 8);
+        for s in 0..20 {
+            w.compare(&own, start, t + Duration::from_secs(s));
+        }
+        assert!(!w.same, "a clash after all");
+    }
 
     #[test]
     fn home_keeps_its_height_only_off_the_ground() {
