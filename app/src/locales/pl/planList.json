@@ -36,7 +36,8 @@
     "more_other": "i {{count}} kolejnych miejsc",
     "point": "Wysokość punktu trasy {{n}}",
     "resize": "Przeciągnij, aby wykres wysokości był wyższy lub niższy",
-    "empty": "Wysokość trasy nad ziemią pojawi się tutaj, gdy będą dwa punkty."
+    "empty": "Wysokość trasy nad ziemią pojawi się tutaj, gdy będą dwa punkty.",
+    "unchecked": "Nie udało się sprawdzić całej trasy względem ziemi: brakuje wysokości terenu."
   },
   "row": {
     "aboveHome": "Nad startem",

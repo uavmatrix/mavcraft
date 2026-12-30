@@ -13,7 +13,7 @@ import { useApp } from "../../lib/store";
 import type { MissionItem } from "../../lib/core";
 import { groundElevation } from "../../lib/offline";
 import { useVehicleHomeKey, vehicleHomeKey } from "../../lib/homeItem";
-import { computeProfile, returnFlightKey, useFlightKey, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
+import { computeProfile, groundMissing, returnFlightKey, sameGround, useFlightKey, useMissingGround, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
 import { legClearance, topsFor, useBuildingTops, useLowLegs, type LegClearance } from "../../lib/clearance";
 import { useMap3d } from "../../lib/map3d";
 import { fmtNum, unitOf, useUnits } from "../../lib/units";
@@ -23,17 +23,19 @@ export const hitsGround = (legs: LegClearance[]) => legs.filter((l) => l.clearan
 
 /** How many legs of `mission` go into the ground. Uses the chip's check when it was made for this
  *  very mission, else checks now (a check still running must not let Write through unwarned).
- *  Null when the ground isn't known in time. */
+ *  Null when the ground isn't known in time, or not everywhere and no leg goes into what is known. */
 export async function groundHits(mission: MissionItem[], waitMs = 3000): Promise<number | null> {
   if (useApp.getState().settings.elevationProvider === "off" || mission.length < 2) return 0;
   const low = useLowLegs.getState();
-  if (low.mission === mission && low.home === vehicleHomeKey() && low.ret === returnFlightKey()) return hitsGround(low.legs).length;
+  if (low.mission === mission && low.home === vehicleHomeKey() && low.ret === returnFlightKey()) return hitsGround(low.legs).length || (low.profile && groundMissing(low.profile) ? null : 0);
   const minClearance = useProfilePrefs.getState().minClearance;
-  const timeout = new Promise<null>((r) => window.setTimeout(() => r(null), waitMs));
+  const timeout = new Promise<"late">((r) => window.setTimeout(() => r("late"), waitMs));
   const p = await Promise.race([computeProfile(mission, minClearance, groundElevation).catch(() => null), timeout]);
-  if (!p) return null;
+  if (p === "late") return null;
+  // No route: nothing to run into the ground.
+  if (!p) return 0;
   const tops = topsFor(p, useBuildingTops.getState(), useMap3d.getState().buildings);
-  return hitsGround(legClearance(p, tops, minClearance, (seq) => mission[seq]?.z ?? 0)).length;
+  return hitsGround(legClearance(p, tops, minClearance, (seq) => mission[seq]?.z ?? 0)).length || (groundMissing(p) ? null : 0);
 }
 
 /** Legs named one by one in the list. */
@@ -53,6 +55,8 @@ export function TerrainCheck() {
   // How the vehicle flies home after a Return row and to a landing: another vehicle, or another return height, is another flight to check.
   // So is another vehicle picked to plan for while none is connected.
   const ret = useFlightKey();
+  // No internet yet: the check comes by itself once the missing ground can be read.
+  const retry = useMissingGround(checked?.profile ?? null);
   const [open, setOpen] = useState(false);
   const fresh = !!checked && checked.mission === mission && checked.minClearance === minClearance && checked.home === vHome && checked.ret === ret;
 
@@ -61,14 +65,19 @@ export function TerrainCheck() {
     let stale = false;
     const timer = window.setTimeout(async () => {
       const p = provider !== "off" && mission.length > 1 ? await computeProfile(mission, minClearance, groundElevation).catch(() => null) : null;
-      if (!stale) setChecked(p ? { profile: p, mission, minClearance, home: vHome, ret } : null);
+      if (stale) return;
+      setChecked((was) =>
+        !p ? null
+        : // Asked again and still missing: the same profile, so a point that is dragged on it stays under the pointer.
+          was && was.mission === mission && was.minClearance === minClearance && was.home === vHome && was.ret === ret && sameGround(was.profile, p) ? was
+        : { profile: p, mission, minClearance, home: vHome, ret },
+      );
     }, 200);
     return () => {
       stale = true;
       window.clearTimeout(timer);
     };
-  }, [mission, minClearance, provider, vHome, ret]);
-
+  }, [mission, minClearance, provider, vHome, ret, retry]);
   const profile = checked?.profile ?? null;
   const tops = useBuildingTops((st) => topsFor(profile, st, buildings));
   const legs = useMemo(

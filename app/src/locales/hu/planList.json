@@ -34,7 +34,8 @@
     "more_other": "és még {{count}} hely",
     "point": "A(z) {{n}}. útpont magassága",
     "resize": "Húzza, hogy a magassági profil magasabb vagy alacsonyabb legyen",
-    "empty": "Itt jelenik meg az útvonal magassága a talaj felett, ha két pont van."
+    "empty": "Itt jelenik meg az útvonal magassága a talaj felett, ha két pont van.",
+    "unchecked": "A teljes útvonalat nem lehetett a talajhoz képest ellenőrizni: hiányoznak a terepmagasságok."
   },
   "row": {
     "aboveHome": "Home pont felett",
