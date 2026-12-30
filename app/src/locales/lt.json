@@ -3533,6 +3533,7 @@
       "plugIn": "Jei nepasirodo, atjunkite USB kabelį ir vėl prijunkite.",
       "findHelp": "Prijungus per USB, plokštė paleidžiama iš naujo į savo įkroviklį. Kitu atveju prijunkite ją paspaudę Rasti plokštę.",
       "usbOnly": "Prijungta per {{link}}. Programinė įranga įdiegiama tik per USB: atjunkite plokštę, paspauskite Įdiegti arba Rasti plokštę, tada per 30 sekundžių prijunkite ją prie šio kompiuterio.",
+      "mspBoard": "Šioje plokštėje veikia {{firmware}} ir nėra ArduPilot ar PX4 bootloader, todėl čia jos rasti nepavyks. Įdiekite iš DFU režimo.",
       "cancel": "Atšaukti",
       "filter": "Filtras",
       "localFile": "Vietinis failas",

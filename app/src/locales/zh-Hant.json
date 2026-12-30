@@ -3440,6 +3440,7 @@
       "plugIn": "若未出現，請拔除 USB 線後重新插入。",
       "findHelp": "透過 USB 連接時，電路板會自動重新啟動進入 bootloader。否則請在按下尋找電路板後再插入。",
       "usbOnly": "已透過 {{link}} 連接。韌體只能透過 USB 安裝：請拔除電路板，按下安裝或尋找電路板，然後在 30 秒內將其插入此電腦。",
+      "mspBoard": "此電路板執行 {{firmware}}，沒有 ArduPilot 或 PX4 開機載入程式，因此在這裡找不到。請在 DFU 模式下安裝。",
       "cancel": "取消",
       "filter": "篩選",
       "localFile": "本機檔案",

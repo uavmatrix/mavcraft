@@ -3459,6 +3459,7 @@
       "plugIn": "Kung hindi lumabas, tanggalin ang USB cable at isaksak muli.",
       "findHelp": "Kapag nakakonekta sa USB, nagre-restart ang board papunta sa bootloader nito. Kung hindi, isaksak ito pagkatapos pindutin ang Find board.",
       "usbOnly": "Nakakonekta sa {{link}}. Sa USB lang nag-i-install ang firmware: tanggalin ang board, pindutin ang Install o Find board, saka isaksak ito sa computer na ito sa loob ng 30 segundo.",
+      "mspBoard": "{{firmware}} ang tumatakbo sa board na ito at wala itong ArduPilot o PX4 bootloader, kaya hindi ito mahahanap dito. Mag-install mula sa DFU mode.",
       "cancel": "Kanselahin",
       "filter": "I-filter",
       "localFile": "Lokal na file",

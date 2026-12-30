@@ -3459,6 +3459,7 @@
       "plugIn": "If it doesn't show up, unplug the USB cable and plug it back in.",
       "findHelp": "Connected over USB, the board restarts into its bootloader. Otherwise plug it in after pressing Find board.",
       "usbOnly": "Connected over {{link}}. Firmware installs over USB only: unplug the board, press Install or Find board, then plug it into this computer within 30 seconds.",
+      "mspBoard": "This board runs {{firmware}} and has no ArduPilot or PX4 bootloader, so it can't be found here. Install from DFU mode.",
       "cancel": "Cancel",
       "filter": "Filter",
       "localFile": "Local file",

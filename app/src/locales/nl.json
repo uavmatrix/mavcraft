@@ -3459,6 +3459,7 @@
       "plugIn": "Als het niet verschijnt, haal dan de USB-kabel los en steek hem weer in.",
       "findHelp": "Via USB start het bord opnieuw op in de bootloader. Anders steek je het in nadat je op Bord zoeken hebt gedrukt.",
       "usbOnly": "Verbonden via {{link}}. Firmware wordt alleen via USB geïnstalleerd: haal het bord los, druk op Installeren of Bord zoeken en steek het binnen 30 seconden in deze computer.",
+      "mspBoard": "Dit board draait {{firmware}} en heeft geen ArduPilot- of PX4-bootloader, dus het is hier niet te vinden. Installeer vanuit de DFU-modus.",
       "cancel": "Annuleren",
       "filter": "Filter",
       "localFile": "Lokaal bestand",

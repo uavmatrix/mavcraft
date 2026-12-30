@@ -3532,6 +3532,7 @@
       "plugIn": "Pokud se neobjeví, odpojte kabel USB a znovu jej připojte.",
       "findHelp": "Připojená přes USB se deska restartuje do svého bootloaderu. Jinak ji po stisknutí Najít desku připojte.",
       "usbOnly": "Připojeno přes {{link}}. Firmware se instaluje jen přes USB: odpojte desku, stiskněte Instalovat nebo Najít desku a do 30 sekund ji připojte k tomuto počítači.",
+      "mspBoard": "Na této desce běží {{firmware}} a nemá bootloader ArduPilot ani PX4, takže ji zde nelze najít. Instalujte z režimu DFU.",
       "cancel": "Zrušit",
       "filter": "Filtr",
       "localFile": "Místní soubor",

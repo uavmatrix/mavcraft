@@ -3496,6 +3496,7 @@
       "plugIn": "Se non compare, scollega il cavo USB e ricollegalo.",
       "findHelp": "Collegata via USB, la scheda si riavvia nel suo bootloader. Altrimenti collegala dopo aver premuto Trova scheda.",
       "usbOnly": "Collegata tramite {{link}}. Il firmware si installa solo via USB: scollega la scheda, premi Installa o Trova scheda, poi collegala a questo computer entro 30 secondi.",
+      "mspBoard": "Questa scheda usa {{firmware}} e non ha un bootloader ArduPilot o PX4, quindi qui non può essere trovata. Installa dalla modalità DFU.",
       "cancel": "Annulla",
       "filter": "Filtro",
       "localFile": "File locale",
