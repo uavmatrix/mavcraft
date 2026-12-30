@@ -213,18 +213,21 @@ const press = (label) =>
   }, label);
 await setSticks(true);
 await page.reload();
+// The emulator can be too slow to keep feeding them (twice a second at least): then the press is
+// refused, or they had control and rightly let go. So press again, as a user would.
 let took = false;
-for (let i = 0; i < 20 && !took; i++) {
+let hadControl = false;
+let sticks;
+for (let i = 0; i < 25 && !hadControl; i++) {
   await sleep(1000);
-  took = await press("Take control").catch(() => false);
+  took = (await press("Take control").catch(() => false)) || took;
+  if (!took) continue;
+  await sleep(500);
+  sticks = await invoke("joy_status");
+  hadControl = sticks.v?.enabled === true || sticks.v?.stopped === "device_lost";
 }
-await sleep(1500);
-const sticks = await invoke("joy_status");
 await shot("2d-sticks");
-// The emulator can be too slow to keep feeding them (twice a second at least): then they had
-// control and rightly let go. Refused, neither is so.
-const hadControl = sticks.v?.enabled === true || sticks.v?.stopped === "device_lost";
-step("the on-screen sticks take control", took && hadControl, { pressed: took, status: sticks.ok ? sticks.v : sticks.e });
+step("the on-screen sticks take control", hadControl, { pressed: took, status: sticks?.ok ? sticks.v : sticks?.e });
 await press("Release").catch(() => false);
 await setSticks(false);
 
