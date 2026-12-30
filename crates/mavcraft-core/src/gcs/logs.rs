@@ -45,7 +45,7 @@ pub(super) struct Logs {
 struct Forward {
     /// UDP socket that forwards every frame from the vehicle, when enabled.
     sock: Option<UdpSocket>,
-    /// Counts the settings asked for: the latest one wins, also when an
+    /// Counts the changes asked for: the latest one wins, also when an
     /// earlier one's name takes longer to look up.
     asked: u64,
 }
@@ -108,35 +108,43 @@ impl Gcs {
         }
     }
 
-    /// Forward every frame from the vehicle to `host:port` over UDP, or stop
-    /// forwarding when `target` is empty. An error leaves it off: whoever got
-    /// the traffic before is no longer who the user wants it to go to.
+    /// Stop forwarding. The number returned is for `set_forward`: once this
+    /// was called again, a target set with an earlier number changes nothing.
+    pub fn stop_forward(&self) -> u64 {
+        let mut f = self.inner.logs.forward.lock().unwrap();
+        f.sock = None;
+        f.asked += 1;
+        f.asked
+    }
+
+    /// Forward every frame from the vehicle to `host:port` over UDP. `asked`
+    /// is the number `stop_forward` gave: whoever got the traffic before is no
+    /// longer who the user wants it to go to, also when this target fails.
     /// Looking up a name can take many seconds: don't call it on the UI thread.
-    pub fn set_forward(&self, target: Option<&str>) -> Result<(), Error> {
-        self.set_forward_with(target, crate::link::udp_target)
+    pub fn set_forward(&self, target: &str, asked: u64) -> Result<(), Error> {
+        self.set_forward_with(target, asked, crate::link::udp_target)
     }
 
     fn set_forward_with(
         &self,
-        target: Option<&str>,
+        target: &str,
+        asked: u64,
         look_up: impl FnOnce(&str) -> std::io::Result<SocketAddr>,
     ) -> Result<(), Error> {
-        let asked = {
-            let mut f = self.inner.logs.forward.lock().unwrap();
-            f.sock = None;
-            f.asked += 1;
-            f.asked
-        };
-        let Some(t) = target.map(str::trim).filter(|t| !t.is_empty()) else {
-            return Ok(());
-        };
-        let addr = look_up(t).map_err(|_| Error::BadAddress(t.to_string()))?;
-        let sock =
-            UdpSocket::bind(crate::link::any_port_for(&addr)).map_err(crate::view_only::io_err)?;
-        sock.connect(addr).map_err(crate::view_only::io_err)?;
+        let t = target.trim();
+        let sock = look_up(t)
+            .map_err(|_| Error::BadAddress(t.to_string()))
+            .and_then(|addr| {
+                let sock = UdpSocket::bind(crate::link::any_port_for(&addr))
+                    .map_err(crate::view_only::io_err)?;
+                sock.connect(addr).map_err(crate::view_only::io_err)?;
+                Ok(sock)
+            });
         let mut f = self.inner.logs.forward.lock().unwrap();
+        // Another target, or none, was asked for meanwhile: this one's
+        // failure is no news either.
         if f.asked == asked {
-            f.sock = Some(sock);
+            f.sock = Some(sock?);
         }
         Ok(())
     }
@@ -854,32 +862,51 @@ mod tests {
     use super::*;
 
     /// Ask for a target whose name takes long to look up, do `meanwhile`, let
-    /// the look-up finish, and say where the traffic goes then.
-    fn after_a_slow_look_up(meanwhile: impl FnOnce(&Gcs)) -> Option<SocketAddr> {
+    /// the look-up end with `found`, and say what came of it and where the
+    /// traffic goes then.
+    fn after_a_slow_look_up(
+        found: Option<u16>,
+        meanwhile: &dyn Fn(&Gcs),
+    ) -> (Result<(), Error>, Option<u16>) {
         let gcs = Gcs::new(Arc::new(|_| {}));
-        let (started, asked) = mpsc::channel();
-        let (answer, answered) = mpsc::channel::<SocketAddr>();
+        let asked = gcs.stop_forward();
+        let (looking, looks) = mpsc::channel();
+        let (answer, answered) = mpsc::channel::<Option<u16>>();
         let slow = gcs.clone();
         let slow = thread::spawn(move || {
-            slow.set_forward_with(Some("tablet:14445"), |_| {
-                started.send(()).unwrap();
-                Ok(answered.recv().unwrap())
+            slow.set_forward_with("tablet:14445", asked, |_| {
+                looking.send(()).unwrap();
+                let port = answered.recv().unwrap();
+                port.map(|p| SocketAddr::from(([127, 0, 0, 1], p)))
+                    .ok_or_else(|| std::io::Error::other("no such name"))
             })
         });
-        asked.recv().unwrap();
+        looks.recv().unwrap();
         meanwhile(&gcs);
-        answer.send("127.0.0.1:14898".parse().unwrap()).unwrap();
-        slow.join().unwrap().unwrap();
+        answer.send(found).unwrap();
+        let result = slow.join().unwrap();
         let f = gcs.inner.logs.forward.lock().unwrap();
-        f.sock.as_ref().map(|s| s.peer_addr().unwrap())
+        let to = f.sock.as_ref().map(|s| s.peer_addr().unwrap().port());
+        (result, to)
     }
 
     #[test]
     fn the_latest_forwarding_target_wins_over_a_slow_look_up() {
-        let to = |port: u16| Some(SocketAddr::from(([127, 0, 0, 1], port)));
-        assert_eq!(after_a_slow_look_up(|_| {}), to(14_898));
-        let other = after_a_slow_look_up(|g| g.set_forward(Some("127.0.0.1:14899")).unwrap());
-        assert_eq!(other, to(14_899));
-        assert_eq!(after_a_slow_look_up(|g| g.set_forward(None).unwrap()), None);
+        let other = |g: &Gcs| {
+            let asked = g.stop_forward();
+            g.set_forward("127.0.0.1:14899", asked).unwrap();
+        };
+        let off = |g: &Gcs| {
+            g.stop_forward();
+        };
+        let slow = after_a_slow_look_up;
+        assert!(matches!(
+            slow(Some(14_898), &|_| {}),
+            (Ok(()), Some(14_898))
+        ));
+        assert!(matches!(slow(None, &|_| {}), (Err(_), None)));
+        assert!(matches!(slow(Some(14_898), &other), (Ok(()), Some(14_899))));
+        assert!(matches!(slow(None, &other), (Ok(()), Some(14_899))));
+        assert!(matches!(slow(Some(14_898), &off), (Ok(()), None)));
     }
 }

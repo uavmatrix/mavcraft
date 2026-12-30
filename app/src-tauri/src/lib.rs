@@ -231,12 +231,20 @@ fn gcs_set_identity(state: State<'_, AppState>, sysid: u8, heartbeat: bool) {
     state.gcs.set_identity(sysid, heartbeat);
 }
 
-/// Forward all vehicle traffic over UDP to `host:port`; empty stops forwarding.
-/// Not on the main thread: looking up a name can take many seconds, and the
-/// whole window waited for it.
+/// Stop forwarding the vehicle traffic. The number returned is for
+/// `gcs_set_forward`. On the main thread, so the numbers follow the order the
+/// window asked in.
 #[tauri::command]
-async fn gcs_set_forward(state: State<'_, AppState>, target: Option<String>) -> CmdResult<()> {
-    blocking(&state.gcs, move |g| g.set_forward(target.as_deref())).await
+fn gcs_stop_forward(state: State<'_, AppState>) -> u64 {
+    state.gcs.stop_forward()
+}
+
+/// Forward all vehicle traffic over UDP to `host:port`, unless forwarding was
+/// changed again since `asked`. Not on the main thread: looking up a name can
+/// take many seconds, and the whole window waited for it.
+#[tauri::command]
+async fn gcs_set_forward(state: State<'_, AppState>, target: String, asked: u64) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.set_forward(&target, asked)).await
 }
 
 #[tauri::command]
@@ -3065,6 +3073,7 @@ pub fn run() {
             signing_set,
             signing_send_key,
             gcs_set_stream_rates,
+            gcs_stop_forward,
             gcs_set_forward,
             logs::logs_list,
             logs::logs_library,
