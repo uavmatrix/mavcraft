@@ -22,6 +22,7 @@ use std::time::{Duration, Instant};
 
 use mavlink::dialects::ardupilotmega::*;
 use mavlink::MavHeader;
+use mavlink::Message as _;
 use serde::{Deserialize, Serialize};
 
 use crate::autopilot::Firmware;
@@ -295,6 +296,34 @@ pub struct Store {
     /// Recordings we started on cameras that never report them, by vehicle,
     /// component and camera, with the start: kept the same way.
     kept_recordings: Vec<(u8, u8, u8, Instant)>,
+    /// What goes on until it is told to stop, with the message that stops it
+    /// (see [`Gcs::payload_let_go`]).
+    running: Vec<(Running, MavMessage)>,
+}
+
+/// A movement a gimbal or camera keeps up by itself once started.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Running {
+    Gimbal,
+    Zoom,
+    Focus,
+}
+
+/// COMMAND_LONG to a component of a vehicle.
+fn command_msg(sys: u8, comp: u8, cmd: MavCmd, p: [f32; 7]) -> MavMessage {
+    MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
+        param1: p[0],
+        param2: p[1],
+        param3: p[2],
+        param4: p[3],
+        param5: p[4],
+        param6: p[5],
+        param7: p[6],
+        command: cmd,
+        target_system: sys,
+        target_component: comp,
+        confirmation: 0,
+    })
 }
 
 impl Store {
@@ -322,6 +351,7 @@ impl Store {
                 search_id: self.search_id.wrapping_add(1),
                 kept_tracks: kept,
                 kept_recordings: recordings,
+                running: std::mem::take(&mut self.running),
                 ..Default::default()
             };
         }
@@ -1164,19 +1194,30 @@ impl Gcs {
         if !crate::autopilot::safe_without_kind(cmd, p[0]) {
             self.require_kind()?;
         }
-        self.send(&MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
-            param1: p[0],
-            param2: p[1],
-            param3: p[2],
-            param4: p[3],
-            param5: p[4],
-            param6: p[5],
-            param7: p[6],
-            command: cmd,
-            target_system: sys,
-            target_component: comp,
-            confirmation: 0,
-        }))
+        self.send(&command_msg(sys, comp, cmd, p))
+    }
+
+    /// Remember how to stop what is about to start, or (`None`) that it stopped.
+    fn note_running(&self, what: Running, stop: Option<MavMessage>) {
+        let mut s = self.inner.payload.lock().unwrap();
+        s.running.retain(|r| r.0 != what);
+        s.running.extend(stop.map(|m| (what, m)));
+    }
+
+    /// Another vehicle became active: a gimbal still turning, or a camera
+    /// still zooming or focusing, on the vehicle before it (`old`) is told to
+    /// stop. Whoever holds the button can't any more: what they send goes to
+    /// the active vehicle.
+    pub(crate) fn payload_let_go(&self, old: u8) {
+        let running = std::mem::take(&mut self.inner.payload.lock().unwrap().running);
+        for (_, stop) in running {
+            if stop.target_system_id() == Some(old) {
+                // Not answered or not checked: more than one, in case it is lost.
+                for _ in 0..3 {
+                    let _ = self.send_to_vehicle(old, &stop);
+                }
+            }
+        }
     }
 
     fn find_gimbal(&self, r: PartRef) -> Result<GimbalView, Error> {
@@ -1255,6 +1296,7 @@ impl Gcs {
     ) -> Result<(), Error> {
         let me = self.aiming();
         let g = me.find_gimbal(r)?;
+        me.note_running(Running::Gimbal, None);
         if !pitch.is_finite() || !yaw.is_finite() {
             return Err(Error::Rejected("out of range".into()));
         }
@@ -1322,6 +1364,7 @@ impl Gcs {
     ) -> Result<(), Error> {
         let me = self.aiming();
         let g = me.find_gimbal(r)?;
+        me.note_running(Running::Gimbal, None);
         let spot = |v: f32| v.is_finite() && (-1.0..=1.0).contains(&v);
         // Any real field of view; 0° and 180° have no tangent.
         let fov = |v: f32| v.is_finite() && v > 0.0 && v < 180.0;
@@ -1426,15 +1469,13 @@ impl Gcs {
             }
             Protocol::V2 => {
                 me.gimbal_control(&g, false);
-                let lock = g.locked;
-                me.set_pitchyaw(
-                    &g,
-                    f32::NAN,
-                    f32::NAN,
-                    pitch_rate.to_radians(),
-                    yaw_rate.to_radians(),
-                    lock,
-                )
+                let rates = |pitch: f32, yaw: f32| {
+                    let (p, y) = (pitch.to_radians(), yaw.to_radians());
+                    me.pitchyaw_msg(&g, f32::NAN, f32::NAN, p, y, g.locked)
+                };
+                let end = if stop { None } else { Some(rates(0.0, 0.0)?) };
+                me.note_running(Running::Gimbal, end);
+                me.send(&rates(pitch_rate, yaw_rate)?)
             }
             Protocol::V1 => {
                 if stop {
@@ -1458,6 +1499,7 @@ impl Gcs {
     pub fn gimbal_mode(&self, r: PartRef, mode: GimbalMode) -> Result<(), Error> {
         let me = self.aiming();
         let g = me.find_gimbal(r)?;
+        me.note_running(Running::Gimbal, None);
         let ok = match mode {
             GimbalMode::Retract => g.can_retract,
             GimbalMode::Neutral => g.can_neutral,
@@ -1547,13 +1589,25 @@ impl Gcs {
         yaw_rate: f32,
         lock: bool,
     ) -> Result<(), Error> {
+        self.send(&self.pitchyaw_msg(g, pitch, yaw, pitch_rate, yaw_rate, lock)?)
+    }
+
+    fn pitchyaw_msg(
+        &self,
+        g: &GimbalView,
+        pitch: f32,
+        yaw: f32,
+        pitch_rate: f32,
+        yaw_rate: f32,
+        lock: bool,
+    ) -> Result<MavMessage, Error> {
         let (sys, _) = self.require_vehicle()?;
         let flags = if lock {
             GimbalManagerFlags::GIMBAL_MANAGER_FLAGS_YAW_LOCK
         } else {
             GimbalManagerFlags::empty()
         };
-        self.send(&MavMessage::GIMBAL_MANAGER_SET_PITCHYAW(
+        Ok(MavMessage::GIMBAL_MANAGER_SET_PITCHYAW(
             GIMBAL_MANAGER_SET_PITCHYAW_DATA {
                 flags,
                 pitch: pitch.to_radians(),
@@ -1682,19 +1736,16 @@ impl Gcs {
             }
             Zoom::Level(_) => return Err(Error::Rejected("out of range".into())),
         };
-        let res = self.command_long_to(
-            Some(c.comp),
-            MavCmd::MAV_CMD_SET_CAMERA_ZOOM,
-            [
-                kind as u32 as f32,
-                v,
-                self.camera_command_number(&c),
-                0.0,
-                0.0,
-                0.0,
-                0.0,
-            ],
+        let number = self.camera_command_number(&c);
+        let p = |v: f32| [kind as u32 as f32, v, number, 0.0, 0.0, 0.0, 0.0];
+        let cmd = MavCmd::MAV_CMD_SET_CAMERA_ZOOM;
+        let on = matches!(zoom, Zoom::Step(d) if d != 0);
+        let sys = self.require_vehicle()?.0;
+        self.note_running(
+            Running::Zoom,
+            on.then(|| command_msg(sys, c.comp, cmd, p(0.0))),
         );
+        let res = self.command_long_to(Some(c.comp), cmd, p(v));
         if matches!(zoom, Zoom::Level(_) | Zoom::Step(0)) {
             self.camera_refresh(&c);
         }
@@ -1710,19 +1761,16 @@ impl Gcs {
             Focus::Step(d) => (SetFocusType::FOCUS_TYPE_CONTINUOUS, d.signum() as f32),
             Focus::Auto => (SetFocusType::FOCUS_TYPE_AUTO, 0.0),
         };
-        self.command_long_to(
-            Some(c.comp),
-            MavCmd::MAV_CMD_SET_CAMERA_FOCUS,
-            [
-                kind as u32 as f32,
-                v,
-                self.camera_command_number(&c),
-                0.0,
-                0.0,
-                0.0,
-                0.0,
-            ],
-        )
+        let number = self.camera_command_number(&c);
+        let p = |v: f32| [kind as u32 as f32, v, number, 0.0, 0.0, 0.0, 0.0];
+        let cmd = MavCmd::MAV_CMD_SET_CAMERA_FOCUS;
+        let on = matches!(focus, Focus::Step(d) if d != 0);
+        let sys = self.require_vehicle()?.0;
+        self.note_running(
+            Running::Focus,
+            on.then(|| command_msg(sys, c.comp, cmd, p(0.0))),
+        );
+        self.command_long_to(Some(c.comp), cmd, p(v))
     }
 
     pub fn camera_mode(&self, r: PartRef, mode: CameraModeName) -> Result<(), Error> {

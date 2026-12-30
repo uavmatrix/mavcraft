@@ -2019,6 +2019,7 @@ impl Gcs {
         self.inner.attitude_count.store(0, Ordering::Relaxed);
         drop(tx);
         if old != 0 {
+            self.payload_let_go(old);
             let conn = self.inner.fleet.lock().unwrap().conn_of(old);
             if let Some(c) = conn {
                 self.request_streams_on(&c, old, old_comp, false);

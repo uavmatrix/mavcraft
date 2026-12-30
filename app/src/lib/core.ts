@@ -1971,14 +1971,14 @@ export const core = {
   cameraStopTracking: (expect: number, part: PartRef) => invoke<void>("camera_stop_tracking", { expect, part }),
   /** The ground point at spot x, y (-1..1 from the centre, right and down positive) of gimbal `part`'s picture; field of view in degrees. `expect`: the video's drone (refused if another is active). */
   videoPoint: (expect: number, part: PartRef, x: number, y: number, hfov: number, vfov: number) => invoke<VideoPointAnswer>("video_point", { expect, part, x, y, hfov, vfov }),
-  /** Degrees per second, pitch up and yaw right positive; 0, 0 stops. */
-  gimbalRate: (part: PartRef, pitch: number, yaw: number) => invoke<void>("gimbal_rate", { part, pitch, yaw }),
+  /** Degrees per second, pitch up and yaw right positive; 0, 0 stops. `expect`: the gimbal's vehicle (refused if another is active; the core then stops this one itself). */
+  gimbalRate: (expect: number, part: PartRef, pitch: number, yaw: number) => invoke<void>("gimbal_rate", { expect, part, pitch, yaw }),
   gimbalMode: (part: PartRef, mode: "retract" | "neutral") => invoke<void>("gimbal_mode", { part, mode }),
   gimbalTakeControl: (part: PartRef) => invoke<void>("gimbal_take_control", { part }),
   cameraPhoto: (part: PartRef) => invoke<void>("camera_photo", { part }),
   cameraVideo: (part: PartRef, start: boolean) => invoke<void>("camera_video", { part, start }),
-  cameraZoom: (part: PartRef, zoom: Zoom) => invoke<void>("camera_zoom", { part, zoom }),
-  cameraFocus: (part: PartRef, focus: Focus) => invoke<void>("camera_focus", { part, focus }),
+  cameraZoom: (expect: number, part: PartRef, zoom: Zoom) => invoke<void>("camera_zoom", { expect, part, zoom }),
+  cameraFocus: (expect: number, part: PartRef, focus: Focus) => invoke<void>("camera_focus", { expect, part, focus }),
   cameraMode: (part: PartRef, mode: "image" | "video") => invoke<void>("camera_mode", { part, mode }),
   // Serial ports: which SERIALn carries this link (ArduPilot)
   serialPortsGcs: () => invoke<import("./serialPorts").GcsPorts>("serial_ports_gcs"),

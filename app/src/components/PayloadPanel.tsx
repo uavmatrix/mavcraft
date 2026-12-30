@@ -104,9 +104,9 @@ export function PayloadPanel({
       ) : (
         <>
           {/* Another vehicle's gimbal or camera is another part: what was held or dragged ends. */}
-          {gimbal && <GimbalSection key={`g${view!.sysid}/${gimbal.comp}/${gimbal.device}`} g={gimbal} all={view!.gimbals} choose={setGSel} />}
+          {gimbal && <GimbalSection key={`g${view!.sysid}/${gimbal.comp}/${gimbal.device}`} sysid={view!.sysid} g={gimbal} all={view!.gimbals} choose={setGSel} />}
           {gimbal && camera && <div className="h-px bg-line/60 mx-2.5" />}
-          {camera && <CameraSection key={`c${view!.sysid}/${camera.comp}/${camera.device}`} c={camera} all={view!.cameras} choose={setCSel} />}
+          {camera && <CameraSection key={`c${view!.sysid}/${camera.comp}/${camera.device}`} sysid={view!.sysid} c={camera} all={view!.cameras} choose={setCSel} />}
         </>
       )}
       {menu && <PayloadMenu g={g} at={menu} frame={frame} onClose={() => setMenu(null)} returnFocus={returnFocus} />}
@@ -155,7 +155,7 @@ function SectionHead({ icon: Icon, title, parts, current, choose, badge, childre
   );
 }
 
-function GimbalSection({ g, all, choose }: { g: GimbalView; all: GimbalView[]; choose: (r: PartRef) => void }) {
+function GimbalSection({ sysid, g, all, choose }: { sysid: number; g: GimbalView; all: GimbalView[]; choose: (r: PartRef) => void }) {
   const { t } = useTranslation();
   const ref = refOf(g);
   const roiPick = useMapTools((s) => s.roiPick);
@@ -199,7 +199,7 @@ function GimbalSection({ g, all, choose }: { g: GimbalView; all: GimbalView[]; c
         </div>
       )}
       <div className="flex gap-2 px-2.5">
-        <Pad g={g} aim={aim} />
+        <Pad sysid={sysid} g={g} aim={aim} />
         {g.has_pitch && <Slider vertical label={t("payload.pitch")} min={g.pitch_min} max={g.pitch_max} value={pitch} live={g.pitch} onDrag={(v) => aim(v, yaw, false)} onCommit={(v) => aim(v, yaw, true)} />}
       </div>
       {g.has_yaw && (
@@ -287,7 +287,7 @@ function Tool({ icon: Icon, label, onClick, disabled, active, title }: { icon: L
  * works as a joystick (rate control, springs back on release); a double
  * click aims straight at that spot.
  */
-function Pad({ g, aim }: { g: GimbalView; aim: (pitch: number, yaw: number, wait: boolean) => void }) {
+function Pad({ sysid, g, aim }: { sysid: number; g: GimbalView; aim: (pitch: number, yaw: number, wait: boolean) => void }) {
   const { t } = useTranslation();
   const box = useRef<HTMLDivElement>(null);
   const [knob, setKnob] = useState<{ x: number; y: number } | null>(null);
@@ -299,7 +299,8 @@ function Pad({ g, aim }: { g: GimbalView; aim: (pitch: number, yaw: number, wait
   const zeroX = g.yaw_max > g.yaw_min ? clampTo(-g.yaw_min / (g.yaw_max - g.yaw_min), 0, 1) : 0.5;
 
   const start = (e: React.PointerEvent) => {
-    if (e.button !== 0) return;
+    // One finger at a time: a second would start another turn.
+    if (e.button !== 0 || letGo.current) return;
     e.preventDefault();
     e.stopPropagation();
     const el = box.current!;
@@ -314,7 +315,7 @@ function Pad({ g, aim }: { g: GimbalView; aim: (pitch: number, yaw: number, wait
     setKnob(cur);
     const tick = () => {
       const rates = padRates(g.has_yaw ? cur.x : 0, cur.y, PAD_RATE);
-      stream(() => core.gimbalRate(ref, rates.pitch, rates.yaw));
+      stream(() => core.gimbalRate(sysid, ref, rates.pitch, rates.yaw));
     };
     tick();
     const id = setInterval(tick, 80);
@@ -330,7 +331,7 @@ function Pad({ g, aim }: { g: GimbalView; aim: (pitch: number, yaw: number, wait
       el.removeEventListener("pointercancel", up);
       setKnob(null);
       // Always stop, so the gimbal never keeps turning.
-      void core.gimbalRate(ref, 0, 0).catch(() => {});
+      void core.gimbalRate(sysid, ref, 0, 0).catch(() => {});
     };
     letGo.current = up;
     el.addEventListener("pointermove", move);
@@ -446,7 +447,7 @@ function Slider({ label, min, max, value, live: actual, vertical, onDrag, onComm
 
 // ---------------------------------------------------------------- camera
 
-function CameraSection({ c, all, choose }: { c: CameraView; all: CameraView[]; choose: (r: PartRef) => void }) {
+function CameraSection({ sysid, c, all, choose }: { sysid: number; c: CameraView; all: CameraView[]; choose: (r: PartRef) => void }) {
   const { t } = useTranslation();
   const ref = refOf(c);
   const rec = recordState(c);
@@ -511,15 +512,15 @@ function CameraSection({ c, all, choose }: { c: CameraView; all: CameraView[]; c
               <span className="w-10 text-[9.5px] uppercase tracking-wider text-dim" data-gl="label">
                 {t("payload.zoom")}
               </span>
-              <Hold icon={Minus} label={t("payload.zoomOut")} on={() => void core.cameraZoom(ref, { type: "step", value: -1 }).catch(() => {})} off={() => void core.cameraZoom(ref, { type: "step", value: 0 }).catch(() => {})} />
+              <Hold icon={Minus} label={t("payload.zoomOut")} on={() => void core.cameraZoom(sysid, ref, { type: "step", value: -1 }).catch(() => {})} off={() => void core.cameraZoom(sysid, ref, { type: "step", value: 0 }).catch(() => {})} />
               {c.zoom !== null ? (
                 <div className="flex-1">
-                  <Slider label={t("payload.zoomLevel")} min={0} max={100} value={zoomDrag ?? c.zoom} live={c.zoom} onDrag={setZoomDrag} onCommit={(v) => (setZoomDrag(null), void send(() => core.cameraZoom(ref, { type: "level", value: v })))} />
+                  <Slider label={t("payload.zoomLevel")} min={0} max={100} value={zoomDrag ?? c.zoom} live={c.zoom} onDrag={setZoomDrag} onCommit={(v) => (setZoomDrag(null), void send(() => core.cameraZoom(sysid, ref, { type: "level", value: v })))} />
                 </div>
               ) : (
                 <span className="flex-1" />
               )}
-              <Hold icon={Plus} label={t("payload.zoomIn")} on={() => void core.cameraZoom(ref, { type: "step", value: 1 }).catch(() => {})} off={() => void core.cameraZoom(ref, { type: "step", value: 0 }).catch(() => {})} />
+              <Hold icon={Plus} label={t("payload.zoomIn")} on={() => void core.cameraZoom(sysid, ref, { type: "step", value: 1 }).catch(() => {})} off={() => void core.cameraZoom(sysid, ref, { type: "step", value: 0 }).catch(() => {})} />
               <span className="num w-8 text-end text-[11px] text-muted" data-gl="value">{c.zoom === null ? "" : isolate(`${Math.round(zoomDrag ?? c.zoom)}%`)}</span>
             </div>
           )}
@@ -528,11 +529,11 @@ function CameraSection({ c, all, choose }: { c: CameraView; all: CameraView[]; c
               <span className="w-10 text-[9.5px] uppercase tracking-wider text-dim" data-gl="label">
                 {t("payload.focus")}
               </span>
-              <Hold icon={Minus} label={t("payload.focusNear")} on={() => void core.cameraFocus(ref, { type: "step", value: -1 }).catch(() => {})} off={() => void core.cameraFocus(ref, { type: "step", value: 0 }).catch(() => {})} />
-              <button className="btn h-6 flex-1 text-[11px]" onClick={() => void send(() => core.cameraFocus(ref, { type: "auto" }))} title={t("payload.autoFocusHint")}>
+              <Hold icon={Minus} label={t("payload.focusNear")} on={() => void core.cameraFocus(sysid, ref, { type: "step", value: -1 }).catch(() => {})} off={() => void core.cameraFocus(sysid, ref, { type: "step", value: 0 }).catch(() => {})} />
+              <button className="btn h-6 flex-1 text-[11px]" onClick={() => void send(() => core.cameraFocus(sysid, ref, { type: "auto" }))} title={t("payload.autoFocusHint")}>
                 <Focus size={11} /> <span data-gl="label">{t("payload.autoFocus")}</span>
               </button>
-              <Hold icon={Plus} label={t("payload.focusFar")} on={() => void core.cameraFocus(ref, { type: "step", value: 1 }).catch(() => {})} off={() => void core.cameraFocus(ref, { type: "step", value: 0 }).catch(() => {})} />
+              <Hold icon={Plus} label={t("payload.focusFar")} on={() => void core.cameraFocus(sysid, ref, { type: "step", value: 1 }).catch(() => {})} off={() => void core.cameraFocus(sysid, ref, { type: "step", value: 0 }).catch(() => {})} />
               <span className="w-8" />
             </div>
           )}

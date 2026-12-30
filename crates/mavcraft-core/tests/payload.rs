@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 use mavcraft_core::fleet::{FleetAction, FleetStep};
 use mavcraft_core::payload::{CameraModeName, GimbalMode, PartRef, Protocol, Search, Zoom};
 use mavcraft_core::{CoreEvent, Error, EventSink, Gcs, LinkConfig};
-use mavcraft_sim::Sim;
+use mavcraft_sim::{Sim, SimOptions};
 
 fn wait_until(what: &str, timeout: Duration, mut f: impl FnMut() -> bool) {
     let t = Instant::now();
@@ -380,4 +380,46 @@ fn tracks_an_object_and_stops() {
     });
     // Aiming by hand works again.
     gcs.gimbal_point(g, -30.0, 0.0, false, true).unwrap();
+}
+
+/// The pad or a zoom button is held while another vehicle becomes active: the
+/// stop that follows can't reach the first one any more, so the switch sends it.
+#[test]
+fn another_active_vehicle_stops_the_gimbal_and_the_zoom() {
+    let port = 14638;
+    let (_sim, gcs) = setup(port);
+    let (g, c) = found(&gcs);
+    let _second = Sim::start_with(
+        &format!("udpout:127.0.0.1:{port}"),
+        SimOptions {
+            sysid: 2,
+            board: 1,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    wait_until("second vehicle", Duration::from_secs(8), || {
+        gcs.pair_add(2, &format!("udpin:127.0.0.1:{port}")).is_ok()
+    });
+    let one = gcs.for_vehicle(Some(1));
+    one.gimbal_rate(g, 0.0, 5.0).unwrap();
+    one.camera_zoom(c, Zoom::Step(1)).unwrap();
+    gcs.set_active(2).unwrap();
+    // What the held pad still sends is for the first vehicle only.
+    assert!(one.gimbal_rate(g, 0.0, 5.0).is_err());
+    gcs.set_active(1).unwrap();
+    found(&gcs);
+    let yaw = || gcs.payload().gimbals[0].yaw;
+    wait_until("gimbal attitude", Duration::from_secs(5), || {
+        yaw().is_some()
+    });
+    let before = yaw().unwrap();
+    sleep(Duration::from_secs(1));
+    let after = yaw().unwrap();
+    assert!((after - before).abs() < 1.0, "{before} {after}");
+    // The simulator zooms 25 % a second; this asks for where it is now.
+    gcs.camera_zoom(c, Zoom::Step(0)).unwrap();
+    sleep(Duration::from_millis(500));
+    let zoom = gcs.payload().cameras[0].zoom.unwrap();
+    assert!(zoom < 25.0, "{zoom}");
 }
