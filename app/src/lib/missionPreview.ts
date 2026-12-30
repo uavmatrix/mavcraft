@@ -128,10 +128,11 @@ export function cameraStates(items: MissionItem[], order: number[], relAlt: (it:
         s = it.x === 0 && it.y === 0 ? { ...s, roi: null } : { ...s, roi: { lat: it.x, lon: it.y, alt: relAlt(it) } };
         break;
       case DO_SET_ROI:
-        // param1 is the ROI mode: PX4 looks at the place only with 3 (a location). ArduPilot
-        // doesn't read it, and Mission Planner leaves it 0.
-        if ((firmware !== "px4" || Math.round(it.param1) === 3) && (it.x !== 0 || it.y !== 0)) s = { ...s, roi: { lat: it.x, lon: it.y, alt: relAlt(it) } };
-        else if (it.x === 0 && it.y === 0) s = { ...s, roi: null };
+        // INAV has no such row. param1 is the ROI mode: PX4 looks at the place only with 3 (a
+        // location) and lets go with 0. ArduPilot doesn't read it, and Mission Planner leaves it 0.
+        if (firmware === "inav") break;
+        if ((it.x === 0 && it.y === 0) || (firmware === "px4" && Math.round(it.param1) === 0)) s = { ...s, roi: null };
+        else if (firmware !== "px4" || Math.round(it.param1) === 3) s = { ...s, roi: { lat: it.x, lon: it.y, alt: relAlt(it) } };
         break;
       case DO_SET_ROI_NONE:
         s = { ...s, roi: null };
