@@ -260,6 +260,10 @@ describe("vehicleSpeeds", () => {
     const plan = [home(), takeoff(30), wp(1000, 0, 60), rtl()];
     expect(missionStats(plan, { ...m(0), cruise: 20 })).toMatchObject({ end: "loiter", open: true });
     expect(missionStats(plan, { ...m(1), cruise: 20 })).toMatchObject({ end: "rtl", open: false });
+    // Planned before any vehicle told where home is.
+    const nowhere = [{ ...home(), x: 0, y: 0 }, ...plan.slice(1)];
+    expect(missionStats(nowhere, { ...m(0), cruise: 20 })).toMatchObject({ end: "loiter", open: true });
+    expect(missionStats(nowhere, { ...m(1), cruise: 20 })).toMatchObject({ end: "rtl", open: false });
   });
   it("comes home at the height it has with RTL_ALT 0", () => {
     expect(vehicleSpeeds({ RTL_ALT: { value: 0 } }, "ardupilot", "copter").model.rtlAlt).toBeNull();

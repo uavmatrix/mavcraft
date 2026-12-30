@@ -546,7 +546,9 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
         vertical(rel(it));
         continue;
       case CMD.NAV_RETURN_TO_LAUNCH: {
-        out.end = m.fixedWing ? "loiter" : "rtl";
+        // A wait that never ends circles or hovers over home, also when home isn't known yet.
+        out.open = !m.fixedWing && m.rtlLoiterS < 0;
+        out.end = m.fixedWing || out.open ? "loiter" : "rtl";
         if (!homeOk) break;
         stop();
         const place = opt.returnPlace?.({ lat, lon }) ?? { lat: home.x, lon: home.y, alt: m.rtlAlt };
@@ -555,14 +557,9 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
         if (at !== null && alt < at && !m.rtlSlope) vertical(at, "ret");
         legTo(place.lat, place.lon, m.rtlSlope ? (at ?? alt) : alt, m.rtlSpeed ?? v, true);
         stop("ret");
-        if (!m.fixedWing) {
-          if (m.rtlLoiterS < 0) {
-            out.end = "loiter";
-            out.open = true;
-          } else {
-            spend(m.rtlLoiterS, "ret");
-            land("ret");
-          }
+        if (out.end === "rtl") {
+          spend(m.rtlLoiterS, "ret");
+          land("ret");
         }
         break;
       }
