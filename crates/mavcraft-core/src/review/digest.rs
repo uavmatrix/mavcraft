@@ -17,6 +17,7 @@ use serde_json::{json, Map, Value};
 
 use super::{analysis, percentile, Column, Event, Format, ReviewLog};
 use crate::autopilot::VehicleClass;
+use crate::logging::anon::coord_param;
 
 /// One vital sign: where it is in each log format, and how to scale it.
 struct Vital {
@@ -505,7 +506,7 @@ fn event_json(e: &Event) -> Value {
             json!({"t": round(*t, 1), "what": if m.is_empty() { format!("EV {id}") } else { format!("EV {m}") }})
         }
         Event::Text { t, level, text } => {
-            json!({"t": round(*t, 1), "what": text, "level": level_name(*level)})
+            json!({"t": round(*t, 1), "what": no_place(text), "level": level_name(*level)})
         }
     }
 }
@@ -1000,20 +1001,73 @@ fn resolve_key(log: &ReviewLog, message: &str) -> Option<String> {
 /// Whether a log field holds a geographic position (latitude/longitude),
 /// in any of the formats. Those never go to the assistant.
 pub fn is_position(message: &str, field: &str) -> bool {
+    // uORB messages nest: `current.lat` of position_setpoint_triplet.
+    let field = field.rsplit('.').next().unwrap_or(field);
     let f = field.to_ascii_lowercase();
-    let m = message.to_ascii_uppercase();
     if f.starts_with("lat") && !f.starts_with("lateral")
         || f.starts_with("lon") && !f.starts_with("longitudinal")
         || f.starts_with("lng")
+        // `ref_lat` of vehicle_local_position.
+        || f.split('_')
+            .any(|w| matches!(w, "lat" | "lon" | "lng" | "latitude" | "longitude"))
+        // DataFlash prefixes them: HLat, TLng, OALat. PM's NLon counts loops.
+        || field.ends_with("Lat")
+        || field.ends_with("Lng")
+        || field == "HLon"
     {
         return true;
     }
-    // Mission items carry latitude/longitude in x/y.
-    (m.starts_with("MISSION_ITEM")
-        || m.starts_with("SET_POSITION_TARGET_GLOBAL")
-        || m.starts_with("POSITION_TARGET_GLOBAL")
-        || m.starts_with("COMMAND_INT"))
-        && (f == "x" || f == "y")
+    // Under names that don't say so.
+    let m = message
+        .split('[')
+        .next()
+        .unwrap_or(message)
+        .to_ascii_uppercase();
+    match m.as_str() {
+        // A command's place, and a guided target given as a location.
+        "MAVC" => f == "x" || f == "y",
+        "GUIP" => f == "px" || f == "py",
+        "OABR" => matches!(f.as_str(), "dlt" | "dlg" | "olt" | "olg"),
+        "COMMAND_LONG" | "VEHICLE_COMMAND" => f == "param5" || f == "param6",
+        "ORBIT_EXECUTION_STATUS" | "ORBIT_STATUS" => f == "x" || f == "y",
+        // Mission items carry latitude/longitude in x/y.
+        _ => {
+            (m.starts_with("MISSION_ITEM")
+                || m.starts_with("SET_POSITION_TARGET_GLOBAL")
+                || m.starts_with("POSITION_TARGET_GLOBAL")
+                || m.starts_with("COMMAND_INT"))
+                && (f == "x" || f == "y")
+        }
+    }
+}
+
+/// A text without the coordinates in it: each becomes "(not shared)".
+/// ArduPilot's scripts write them as "POI 47.1234567, 11.1234567, ..." or as
+/// they get them, times 1e7: "New target 471234567 111234567 ...".
+fn no_place(text: &str) -> String {
+    let of_number = |c: char| c.is_ascii_digit() || c == '.' || c == '-';
+    let exact = |n: &str| n.split_once('.').is_some_and(|(_, d)| d.len() >= 5);
+    let e7 = |n: &str| {
+        let n = n.trim_start_matches('-');
+        (8..=10).contains(&n.len()) && !n.contains(['.', '-'])
+    };
+    // One long whole number is a serial number or a time.
+    let pair = text.split(|c| !of_number(c)).filter(|n| e7(n)).count() >= 2;
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(i) = rest.find(of_number) {
+        let (before, from) = rest.split_at(i);
+        let end = from.find(|c| !of_number(c)).unwrap_or(from.len());
+        let (number, after) = from.split_at(end);
+        out.push_str(before);
+        out.push_str(if exact(number) || pair && e7(number) {
+            "(not shared)"
+        } else {
+            number
+        });
+        rest = after;
+    }
+    out + rest
 }
 
 /// A field between two times: statistics and a coarse shape (`points`
@@ -1039,6 +1093,10 @@ pub fn field_stats(
     };
     if is_position(&key, &fname) {
         return json!({"error": format!("{key}.{fname} is a position; positions are never shared with the assistant")});
+    }
+    // Every parameter in one column, those that hold a place among them.
+    if ["PARM", "PARAM_"].iter().any(|m| key.starts_with(m)) {
+        return json!({"error": format!("{key} holds the parameters; use log_params for them")});
     }
     let Some(col) = log.column(&key, &fname) else {
         return json!({"error": "could not read that field"});
@@ -1207,7 +1265,14 @@ pub fn find_params(log: &ReviewLog, query: &str) -> Value {
     let list: Map<String, Value> = seen
         .into_iter()
         .take(150)
-        .map(|(n, v)| (n, exact(v)))
+        .map(|(n, v)| {
+            let v = if coord_param(&n) {
+                json!("a position, never shared with the assistant")
+            } else {
+                exact(v)
+            };
+            (n, v)
+        })
         .collect();
     json!({"total": total, "params": list, "note": "values as stored when the log was written"})
 }
@@ -1342,6 +1407,17 @@ mod tests {
             ("vehicle_global_position", "latitude_deg"),
             ("MISSION_ITEM_INT", "x"),
             ("CMD", "Lng"),
+            ("RFRN", "HLat"),
+            ("RFRN", "HLon"),
+            ("OABR", "DLt"),
+            ("MAVC", "X"),
+            ("GUIP", "pY"),
+            ("COMMAND_LONG", "param5"),
+            ("ORBIT_EXECUTION_STATUS", "x"),
+            ("vehicle_command[0]", "param6"),
+            ("orbit_status", "y"),
+            ("vehicle_local_position", "ref_lat"),
+            ("position_setpoint_triplet", "current.lon"),
         ] {
             assert!(is_position(m, f), "{m}.{f}");
         }
@@ -1351,6 +1427,10 @@ mod tests {
             ("LOCAL_POSITION_NED", "x"),
             ("vehicle_local_position", "x"),
             ("ATT", "Roll"),
+            ("PM", "NLon"),
+            ("MAVC", "P1"),
+            ("COMMAND_LONG", "param1"),
+            ("position_setpoint_triplet", "current.vx"),
         ] {
             assert!(!is_position(m, f), "{m}.{f}");
         }
@@ -1372,6 +1452,46 @@ mod tests {
         assert!(r["error"].as_str().unwrap().contains("position"), "{r}");
         assert!(!r.to_string().contains("3536"));
         assert!(field_stats(&log, "GPS", "Alt", None, None, false, 10)["stats"].is_object());
+    }
+
+    /// The place spelled out in a text (ArduPilot's mount-poi script) or set
+    /// in a parameter.
+    #[test]
+    fn positions_in_texts_and_parameters_stay_home() {
+        let mut w = Writer::new();
+        w.fmt(136, "MSG", "QZ", "TimeUS,Message");
+        w.fmt(137, "PARM", "QNff", "TimeUS,Name,Value,Default");
+        let poi = "POI -35.3632621, 149.1652374, 584.00 (asml)";
+        let place = ["AHRS_ORIG_LAT", "SIH_LOC_LAT0"].map(|n| (n, -35.363_26));
+        for (name, v) in place.into_iter().chain([("AHRS_EKF_TYPE", 3.0)]) {
+            w.msg("PARM", &[V::U(1), V::S(name), V::F(v), V::F(0.0)]);
+        }
+        w.msg("MSG", &[V::U(1_000_000), V::S(poi)]);
+        w.msg("MSG", &[V::U(2_000_000), V::S("Mission: 3 WP")]);
+        let log = ReviewLog::from_bytes("poi.bin".into(), w.buf).unwrap();
+        let all = events(&log, 0.0, 10.0, "");
+        assert_eq!(
+            all["events"][0]["what"],
+            "POI (not shared), (not shared), 584.00 (asml)"
+        );
+        assert_eq!(all["events"][1]["what"], "Mission: 3 WP");
+        let p = find_params(&log, "")["params"].clone();
+        assert_eq!(p["AHRS_EKF_TYPE"], 3);
+        let column = field_stats(&log, "PARM", "Value", None, None, false, 10);
+        for out in [all, digest(&log), json!(p), column] {
+            assert!(!out.to_string().contains("35.36"), "{out}");
+        }
+        for (text, want) in [
+            ("Lat 35.3632621", "Lat (not shared)"),
+            (
+                "New target -353632621 1491652374 58400 frame 0",
+                "New target (not shared) (not shared) 58400 frame 0",
+            ),
+            ("GPS 1: u-blox 1048576123", "GPS 1: u-blox 1048576123"),
+            ("Alt 584.25 m, 2-3 left", "Alt 584.25 m, 2-3 left"),
+        ] {
+            assert_eq!(no_place(text), want);
+        }
     }
 
     #[test]
