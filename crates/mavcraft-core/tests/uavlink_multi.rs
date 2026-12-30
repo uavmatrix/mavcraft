@@ -30,19 +30,20 @@ fn two_drones_over_two_direct_links() {
     // The second drone's owner approves a little later.
     let (id_b, addr_b, fc_b) = start_drone(&rt, Duration::from_secs(2), Arc::new(Mutex::new(None)));
     assert_ne!(id_a, id_b);
-    let sim = |port: u16, sysid: u8| {
+    let sim = |port: u16, sysid: u8, board: u8| {
         Sim::start_with(
             &format!("udpout:127.0.0.1:{port}"),
             SimOptions {
                 sysid,
+                board,
                 px4: false,
                 ..Default::default()
             },
         )
         .unwrap()
     };
-    let _sim_a = sim(fc_a, 1);
-    let _sim_b = sim(fc_b, 1);
+    let _sim_a = sim(fc_a, 1, 0);
+    let _sim_b = sim(fc_b, 1, 1);
     uavlink::add_address_hint(&id_a, vec![addr_a]);
     uavlink::add_address_hint(&id_b, vec![addr_b]);
 

@@ -89,6 +89,9 @@ pub(crate) struct Entry {
     pub(crate) left_url: Option<String>,
     /// Its flight controller's serial number, for the logbook.
     pub(crate) fc: crate::gcs::logbook::FcSerial,
+    /// When it started, to tell a second link to it from another vehicle
+    /// (see [`Candidate::is_same`]).
+    pub(crate) started: Option<Started>,
     /// It joined on one of the app's own simulators' links. Kept with the
     /// vehicle: the link's mark goes when the link starts closing, while the
     /// vehicle is still in the fleet and its flight not yet logged.
@@ -213,6 +216,92 @@ pub(crate) struct Candidate {
     first_seen: Instant,
     /// The UI was told about this clash after its check.
     announced: bool,
+    /// With a fleet vehicle's id: which flight controller this is, and when
+    /// it started.
+    fc: crate::gcs::logbook::FcSerial,
+    started: Option<Started>,
+    /// How often it was asked for those, and when last.
+    asks: u8,
+    asked: Option<Instant>,
+    /// It is the fleet's own vehicle, heard on a second link.
+    same: bool,
+    /// The fleet vehicle's stay (`FcSerial::visit`) for which that was found.
+    /// None: to be checked again.
+    checked: Option<u64>,
+}
+
+impl Candidate {
+    /// This is the fleet's own vehicle `e`, heard on a second link: the same
+    /// flight controller serial, started at the same moment. A vehicle sends
+    /// each of its own ports (USB and a telemetry radio) messages of their
+    /// own, so [`crate::mirror`] finds nothing in common there. The serial
+    /// alone isn't enough: simulators on one computer can share it.
+    fn is_same(&self, e: &Entry) -> bool {
+        let serial = self.fc.sure_serial();
+        serial.is_some()
+            && serial == e.fc.sure_serial()
+            && matches!((self.started, e.started), (Some(a), Some(b)) if a.same_as(b))
+    }
+
+    /// Compare with the fleet vehicle that has its id, on each heartbeat.
+    /// Returns whether to ask who it is (again). Once found the same, it
+    /// stays so until one of the two went quiet, and then until the new
+    /// answers are in: the vehicle may just have restarted.
+    fn compare(&mut self, e: &Entry, now: Instant) -> bool {
+        if self.same && self.checked == Some(e.fc.visit()) {
+            return false;
+        }
+        if self.is_same(e) {
+            self.same = true;
+            self.checked = Some(e.fc.visit());
+            self.asks = 0;
+            self.asked = None;
+            return false;
+        }
+        if self.asked.is_some_and(|t| now - t < WHO_RETRY) {
+            return false;
+        }
+        if self.asks >= WHO_TRIES {
+            self.same = false;
+            return false;
+        }
+        self.asks += 1;
+        self.asked = Some(now);
+        true
+    }
+
+    /// Quiet for a while: someone may have switched on another vehicle there.
+    fn back_after_gap(&mut self) {
+        self.fc.back_after_gap();
+        self.checked = None;
+        self.asks = 0;
+        self.asked = None;
+    }
+}
+
+/// Asks for who a vehicle with a fleet vehicle's id is, and the time between.
+const WHO_TRIES: u8 = 4;
+const WHO_RETRY: Duration = Duration::from_secs(3);
+
+/// When a vehicle started, by its boot clock: seconds since the app's own
+/// first look at the clock (negative: before it).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Started(f64);
+
+impl Started {
+    fn from_message(msg: &MavMessage) -> Option<Self> {
+        static EPOCH: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
+        let MavMessage::SYSTEM_TIME(t) = msg else {
+            return None;
+        };
+        let now = EPOCH.get_or_init(Instant::now).elapsed().as_secs_f64();
+        Some(Started(now - t.time_boot_ms as f64 / 1000.0))
+    }
+
+    /// The same start, give or take what a slow radio delays a message.
+    fn same_as(self, o: Self) -> bool {
+        (self.0 - o.0).abs() < 3.0
+    }
 }
 
 /// A vehicle `pair_add` put in the fleet.
@@ -230,6 +319,8 @@ struct Added {
 const ORIGIN_ALREADY_SET: &str = "ORIGIN_ALREADY_SET";
 const MSG_HOME_POSITION: u32 = 242;
 const MSG_GPS_GLOBAL_ORIGIN: u32 = 49;
+const MSG_AUTOPILOT_VERSION: u32 = 148;
+const MSG_SYSTEM_TIME: u32 = 2;
 
 const CLASH_CHECK: Duration = Duration::from_secs(3);
 
@@ -1063,8 +1154,13 @@ impl Gcs {
         let mut armed = None;
         // The same vehicle found on a second link: (link used, link ignored).
         let mut two_links: Option<(String, String)> = None;
+        // A vehicle with a fleet vehicle's id: ask it who it is.
+        let mut ask_who = None;
+        // Not on a satellite link, where every byte costs.
+        let may_ask = !self.is_hl_link(&src.url);
         {
             let mut f = self.inner.fleet.lock().unwrap();
+            let f = &mut *f;
             if f.ignored.get(&src.url).is_some_and(|s| s.contains(&sysid)) {
                 return;
             }
@@ -1145,6 +1241,18 @@ impl Gcs {
                     }
                 }
             }
+            if foreign {
+                if let Some(c) = f
+                    .candidates
+                    .get_mut(&(sysid, src.id))
+                    .filter(|c| c.compid == hdr.component_id)
+                {
+                    if let MavMessage::AUTOPILOT_VERSION(v) = msg {
+                        c.fc.on_version(v);
+                    }
+                    c.started = Started::from_message(msg).or(c.started);
+                }
+            }
             if !f.vehicles.contains_key(&sysid) || foreign {
                 if let MavMessage::HEARTBEAT(h) = msg {
                     // A link pinned to one vehicle (a simulator) never brings
@@ -1194,9 +1302,18 @@ impl Gcs {
                             armed: false,
                             first_seen: Instant::now(),
                             announced: false,
+                            fc: Default::default(),
+                            started: None,
+                            asks: 0,
+                            asked: None,
+                            same: false,
+                            checked: None,
                         });
                         if fresh || c.last_seen.elapsed() > Duration::from_secs(30) {
                             new_candidate = true;
+                        }
+                        if c.last_seen.elapsed() > QUIET_GAP {
+                            c.back_after_gap();
                         }
                         // A clash after its check: show it now.
                         if !c.announced && c.first_seen.elapsed() >= CLASH_CHECK {
@@ -1206,6 +1323,21 @@ impl Gcs {
                         c.last_seen = Instant::now();
                         // It may come back set to another component id.
                         c.compid = hdr.component_id;
+                        if let Some(e) = f.vehicles.get(&sysid).filter(|_| foreign && may_ask) {
+                            let was = c.same;
+                            if c.compare(e, c.last_seen) {
+                                ask_who =
+                                    Some((src.conn.clone(), c.compid, e.conn.clone(), e.compid));
+                            }
+                            if c.same != was {
+                                new_candidate = true;
+                            }
+                            if c.same && !was {
+                                log::info!(target: "mavcraft::link",
+                                    "vehicle {sysid}: the same flight controller on two links, not an id clash");
+                                two_links = Some((e.link_url.clone(), src.url.clone()));
+                            }
+                        }
                         c.armed = h
                             .base_mode
                             .contains(MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED);
@@ -1239,6 +1371,7 @@ impl Gcs {
                                 hl: None,
                                 left_url: None,
                                 fc: Default::default(),
+                                started: None,
                                 simulated,
                             },
                         );
@@ -1314,6 +1447,7 @@ impl Gcs {
                     if let MavMessage::AUTOPILOT_VERSION(v) = msg {
                         e.fc.on_version(v);
                     }
+                    e.started = Started::from_message(msg).or(e.started);
                     let cut = e.state.take_cut_texts();
                     let whole = e.state.apply(hdr.sequence, msg);
                     for st in cut.into_iter().chain(whole) {
@@ -1357,6 +1491,11 @@ impl Gcs {
         }
         if new_candidate {
             self.emit(CoreEvent::PairingChanged);
+        }
+        if let Some((conn, comp, own_conn, own_comp)) = ask_who {
+            self.ask_message(&conn, sysid, comp, MSG_AUTOPILOT_VERSION);
+            self.ask_message(&conn, sysid, comp, MSG_SYSTEM_TIME);
+            self.ask_message(&own_conn, sysid, own_comp, MSG_SYSTEM_TIME);
         }
         if let Some((used, ignored)) = two_links {
             self.emit(CoreEvent::SameVehicleTwoLinks {
@@ -1994,8 +2133,9 @@ impl Gcs {
                     let own = f.vehicles.get(sysid).map(|e| e.link_id);
                     let clash = own.is_some_and(|l| l != *link_id);
                     // The same vehicle as the one in the fleet: not a clash.
-                    let mirror = own.is_some_and(|l| clash && f.mirrors.same(*sysid, l, *link_id));
-                    !mirror && (!clash || c.first_seen.elapsed() >= CLASH_CHECK)
+                    let same = clash
+                        && (c.same || own.is_some_and(|l| f.mirrors.same(*sysid, l, *link_id)));
+                    !same && (!clash || c.first_seen.elapsed() >= CLASH_CHECK)
                 })
                 .map(|((sysid, link_id), c)| {
                     let clash = f.vehicles.get(sysid).is_some_and(|e| e.link_id != *link_id);
@@ -2073,6 +2213,7 @@ impl Gcs {
                 hl: None,
                 left_url: None,
                 fc: Default::default(),
+                started: None,
                 simulated,
             },
         );
@@ -3992,17 +4133,21 @@ impl Gcs {
     /// without waiting for its acknowledgement.
     fn request_message_from(&self, v: &Target, id: u32) {
         if let Ok(conn) = v.conn() {
-            let _ = self.tx(
-                &conn,
-                &MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
-                    param1: id as f32,
-                    command: MavCmd::MAV_CMD_REQUEST_MESSAGE,
-                    target_system: v.sys,
-                    target_component: v.comp,
-                    ..Default::default()
-                }),
-            );
+            self.ask_message(&conn, v.sys, v.comp, id);
         }
+    }
+
+    fn ask_message(&self, conn: &Connection, sys: u8, comp: u8, id: u32) {
+        let _ = self.tx(
+            conn,
+            &MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
+                param1: id as f32,
+                command: MavCmd::MAV_CMD_REQUEST_MESSAGE,
+                target_system: sys,
+                target_component: comp,
+                ..Default::default()
+            }),
+        );
     }
 
     /// After the vehicle accepted a new home: wait until it reports it
