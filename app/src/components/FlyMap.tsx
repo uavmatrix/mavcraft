@@ -67,6 +67,7 @@ import { useBlocker } from "../lib/placement";
 import { pxPerMetre, updateLines, linesHtml } from "./headingLines";
 import { syncTip } from "./vehicleTip";
 import { useVehicleHomeKey, withVehicleHome } from "../lib/homeItem";
+import { useReturnTo } from "../lib/returnTo";
 import { homeSpot, mapSpot, spotNoteKey } from "../lib/mapSpot";
 import { newTileHealth, noteTile } from "../lib/tileHealth";
 import { TilesFailing } from "./TilesFailing";
@@ -901,8 +902,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       if (low && profile) line = runs((i) => low[i] && hits.get(profile.vertices[profile.samples[i].to].seq) === hit);
       for (const l of lowLegs) {
         if (low && !l.jump) continue;
-        // The flight home after a Return row ends over home.
-        const [a, b] = [at(l.fromSeq), at(l.ret ? 0 : l.seq)];
+        const [a, b] = [at(l.fromSeq), l.end ? ([l.end.lat, l.end.lon] as [number, number]) : at(l.seq)];
         if (a && b && l.clearance < 0 === hit) line.push([a, b]);
       }
       if (line.length) g.addLayer(L.polyline(line, { color: hit ? "#ef4444" : "#facc15", weight: 5, interactive: false, pane: LOW_PANE }));
@@ -916,6 +916,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
 
   // Mission overlay
   const vehicleHome = useVehicleHomeKey();
+  const backTo = useReturnTo();
   useEffect(() => {
     const layer = missionLayer.current!;
     layer.clearLayers();
@@ -1013,8 +1014,11 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     // So is the flight home after a Return row, which the ground check follows too.
     const seqs = legs.map((v) => v.seq);
     const back = legs[0]?.seq === 0 ? returnLeg(route, seqs) : null;
-    for (const j of [...jumpLegs(route, seqs), ...(back ? [{ from: back.from, to: 0 }] : [])]) {
-      const line = [j.from, j.to].map((seq) => legs.find((v) => v.seq === seq)!).map((v): [number, number] => [v.lat, v.lon]);
+    const at = (seq: number) => legs.find((v) => v.seq === seq)!;
+    // It ends at home, or at the rally point the vehicle picks instead.
+    const ways = [...jumpLegs(route, seqs).map((j) => [at(j.from), at(j.to)]), ...(back ? [[at(back.from), backTo?.(at(back.from), legs[0]) ?? legs[0]]] : [])];
+    for (const way of ways) {
+      const line = way.map((v): [number, number] => [v.lat, v.lon]);
       if (editable) layer.addLayer(L.polyline(line, { color: "#0a0a0a", weight: 6, opacity: 0.45, interactive: false }));
       layer.addLayer(L.polyline(line, { color: ROUTE_COLOR, weight: editable ? 3.5 : 2.5, dashArray: editable ? "9 8" : "1 7", interactive: false }));
     }
@@ -1039,7 +1043,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       layer.addLayer(dot);
     }
     return offPins;
-  }, [mission, selected, editable, editingDelivery, vehicleHome]);
+  }, [mission, selected, editable, editingDelivery, vehicleHome, backTo]);
 
   // A phone shows the 2D map only: 3D needs the camera bar, Layers and tilt controls the small screen has no room for.
   const in3d = useMap3d((p) => (editable ? p.plan : p.fly)) && !isPhone;
