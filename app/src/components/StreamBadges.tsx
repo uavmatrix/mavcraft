@@ -17,13 +17,14 @@ export function OutputBadges() {
 
 /**
  * That this stream records, and what it is being sent to. Without a picture
- * all of it goes on one line at the bottom: in a small panel the notice that
- * the video is lost (VideoNotice) stands where the outputs are otherwise.
+ * all of it goes on one line. In a small panel (up to 21rem high) that line is
+ * at the bottom: the notice that the video is lost (VideoNotice) stands where
+ * the outputs are otherwise.
  */
 export function StreamBadges({ url, primary, lost }: { url: string; primary: boolean; lost: boolean }) {
   if (lost)
     return (
-      <div className="absolute inset-x-0 bottom-3 flex flex-wrap-reverse justify-center gap-1 pointer-events-none" data-testid="stream-badges">
+      <div className="absolute inset-x-0 bottom-8 [@container(max-height:21rem)]:bottom-3 flex justify-center gap-1 pointer-events-none">
         <RecBadge url={url} />
         {primary && <LiveBadge />}
         {primary && <HudOutBadge />}

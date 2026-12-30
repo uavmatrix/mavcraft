@@ -18,12 +18,13 @@ beforeAll(() => {
   Object.assign(useHudOut.getInitialState(), { running: true, since: Date.now() });
 });
 
-it("leaves the place of the 'Lost video' notice free: all badges on the bottom line", () => {
+it("leaves the place of the 'Lost video' notice free: all badges on one line", () => {
   const html = renderToStaticMarkup(<StreamBadges url={url} primary lost />);
   for (const text of ["REC", "LIVE", "OUT"]) expect(html).toContain(text);
-  // One row, below the notice (VideoNotice stands 16% up).
+  // One row that doesn't wrap, in a small panel below the notice (VideoNotice stands 16% up).
   expect(html.match(/absolute/g)).toHaveLength(1);
-  expect(html).not.toContain("bottom-8");
+  expect(html).toContain("[@container(max-height:21rem)]:bottom-3");
+  expect(html).not.toContain("flex-wrap");
 });
 
 it("keeps the outputs above the line for messages while the picture is live", () => {
