@@ -177,27 +177,29 @@ export function TerrainProfile({ items, onSelect }: { items: MissionItem[]; onSe
             </button>
           ))}
         </div>
-        <label className="flex items-center gap-1 text-dim" title={t("profile.minClearanceHint")}>
-          {t("profile.minClearance")}
-          <input
-            className="input h-5 w-10 px-1 num text-end text-[10.5px]"
-            type="number"
-            min={0}
-            value={Math.round(toDisplay("alt", minClearance))}
-            onChange={(e) => {
-              const n = Number(e.target.value);
-              if (isFinite(n) && n >= 0) useProfilePrefs.getState().set({ minClearance: fromDisplay("alt", n) });
-            }}
-          />
-          {unitOf("alt")}
-        </label>
+        {!profile?.surface && (
+          <label className="flex items-center gap-1 text-dim" title={t("profile.minClearanceHint")}>
+            {t("profile.minClearance")}
+            <input
+              className="input h-5 w-10 px-1 num text-end text-[10.5px]"
+              type="number"
+              min={0}
+              value={Math.round(toDisplay("alt", minClearance))}
+              onChange={(e) => {
+                const n = Number(e.target.value);
+                if (isFinite(n) && n >= 0) useProfilePrefs.getState().set({ minClearance: fromDisplay("alt", n) });
+              }}
+            />
+            {unitOf("alt")}
+          </label>
+        )}
         {profile && legs.length > 0 ? (
           <button className="flex items-center gap-1 text-bad text-start" onClick={() => onSelect(legs[0].seq)} title={t("profile.warnHint")}>
             <AlertTriangle size={11} className="shrink-0" />
             {t("profile.warn", { count: legs.length, clearance: fmtNum("alt", Math.min(...legs.map((x) => x.clearance)), 0), unit: unitOf("alt") })}
           </button>
         ) : (
-          profile && profile.total > 0 && (missing ? drawn && <span className="text-warn line-clamp-2" title={t("planList.height.unchecked")}>{t("planList.height.unchecked")}</span> : <span className="text-ok">{t("profile.clear")}</span>)
+          profile && profile.total > 0 && !profile.surface && (missing ? drawn && <span className="text-warn line-clamp-2" title={t("planList.height.unchecked")}>{t("planList.height.unchecked")}</span> : <span className="text-ok">{t("profile.clear")}</span>)
         )}
       </div>
       <div ref={box} className="relative flex-1 min-w-0">
@@ -205,7 +207,7 @@ export function TerrainProfile({ items, onSelect }: { items: MissionItem[]; onSe
           <p className="p-3 text-dim">{t("profile.noElevation")}</p>
         ) : missing && !drawn ? (
           <p className="p-3 text-dim">
-            <span className="block text-warn">{t("planList.height.unchecked")}</span>
+            {!profile?.surface && <span className="block text-warn">{t("planList.height.unchecked")}</span>}
             {t("terrain.why.noData")}
           </p>
         ) : !profile || !chart || profile.total <= 0 ? (
