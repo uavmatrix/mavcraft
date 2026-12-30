@@ -11,7 +11,7 @@ import { errorText } from "../../lib/actions";
 import { pointingError, trackerState, useFollow } from "../../lib/follow";
 import { useFleet, vehicleName } from "../../lib/fleet";
 import { useApp } from "../../lib/store";
-import { openTools } from "../../lib/tools";
+import { openTools, useTools } from "../../lib/tools";
 import { linkLabel } from "../../lib/linkLabel";
 import { AXES, type Axis, AXIS_PARAMS, changedLimits, limitsProblem, moveOutput, outputOf, outputParams, outputsOf, pwmLimits, testPwm, testRange, TRACKER_PARAMS, type TrackerParams, waitingLabel, writeInTurn } from "../../lib/trackerSetup";
 import { SectionTitle } from "../../components/ParamControls";
@@ -139,7 +139,7 @@ function NoTracker() {
         <button className="btn h-7 gap-1.5 bg-primary border-primary text-primary-fg font-semibold" onClick={() => useApp.getState().showDrawer("link")}>
           <Plug size={12} /> {t("tracker.none.openConnections")}
         </button>
-        <button className="btn h-7 gap-1.5" onClick={() => void openTools("firmware")}>
+        <button className="btn h-7 gap-1.5" onClick={() => (useTools.getState().set({ fwWant: "AntennaTracker" }), void openTools("firmware"))}>
           <Cpu size={12} /> {t("tracker.none.openFirmware")}
         </button>
       </div>

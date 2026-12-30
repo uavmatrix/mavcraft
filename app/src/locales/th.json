@@ -3476,7 +3476,8 @@
         "Plane": "Plane",
         "Rover": "Rover",
         "Sub": "Sub",
-        "Heli": "Heli"
+        "Heli": "Heli",
+        "AntennaTracker": "เสาอากาศติดตาม"
       },
       "stage": {
         "erase": "กำลังลบ",

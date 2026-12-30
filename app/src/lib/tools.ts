@@ -136,7 +136,7 @@ export function rankChoices(list: FirmwareChoice[], boardId: number | null, name
 }
 
 /** The ArduPilot builds listed on the Firmware page, by vehicle. */
-export const FW_VEHICLES = ["Copter", "Plane", "Rover", "Sub", "Heli"] as const;
+export const FW_VEHICLES = ["Copter", "Plane", "Rover", "Sub", "Heli", "AntennaTracker"] as const;
 export type FwVehicle = (typeof FW_VEHICLES)[number];
 
 /** The build that fits a connected vehicle, or null when its type has none in the list. */
@@ -144,6 +144,7 @@ export function fwVehicleOf(cls: string | null | undefined, mavType: number | un
   if (cls === "copter") return mavType === 4 ? "Heli" : "Copter"; // MAV_TYPE_HELICOPTER
   if (cls === "plane") return "Plane";
   if (cls === "rover" || cls === "boat") return "Rover";
+  if (mavType === 5) return "AntennaTracker"; // MAV_TYPE_ANTENNA_TRACKER
   return cls === "sub" ? "Sub" : null;
 }
 
@@ -295,6 +296,8 @@ export interface ToolsStore {
   /** The last retry: attempt number and what went wrong before it. */
   fwRetry: { attempt: number; detail: string } | null;
   /** The connected vehicle's board, kept between visits to the page, by its link and system id. */
+  /** The build type to show on the Firmware page, set by the page that sent the user there. Taken once. */
+  fwWant: FwVehicle | null;
   fwVehicle: { link: string; info: VehicleBoard } | null;
   set: (p: Partial<ToolsStore>) => void;
 }
@@ -330,6 +333,7 @@ export const useTools = create<ToolsStore>((set) => ({
   fw: null,
   fwPhase: null,
   fwRetry: null,
+  fwWant: null,
   fwVehicle: null,
   set: (p) => set(p),
 }));

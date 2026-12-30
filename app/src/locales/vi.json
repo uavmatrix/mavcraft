@@ -3476,7 +3476,8 @@
         "Plane": "Máy bay",
         "Rover": "Rover",
         "Sub": "Tàu ngầm",
-        "Heli": "Trực thăng"
+        "Heli": "Trực thăng",
+        "AntennaTracker": "Anten theo dõi"
       },
       "stage": {
         "erase": "Đang xóa",

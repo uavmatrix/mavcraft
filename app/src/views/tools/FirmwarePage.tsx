@@ -171,6 +171,18 @@ export function FirmwarePage() {
     if (!picked.current.ap && !boardAway && (vehicleFw === "px4" || vehicleFw === "ardupilot")) showAp(vehicleFw);
   }, [vehicleFw, boardAway]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Sent here for one type (Setup › Antenna tracker). Not while a drone is on
+  // USB: Install would write it to that drone.
+  const want = st.fwWant;
+  useEffect(() => {
+    if (!want) return;
+    useTools.getState().set({ fwWant: null });
+    if (boardAway || linkIsUsb(linkUrl)) return;
+    picked.current = { ap: true, kind: true };
+    showAp("ardupilot");
+    showKind(want);
+  }, [want]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const resetLive = () => useTools.getState().set({ fw: null, fwDownload: null, fwSearching: false, fwPhase: null, fwRetry: null });
 
   const detect = async (waitS = 30, passive = false) => {
@@ -248,6 +260,7 @@ export function FirmwarePage() {
       </Header>
       {dfuMode ? (
         <DfuPanel
+          kind={kind}
           onBack={() => setDfuMode(false)}
           onBootloader={(autopilot) => {
             // The new bootloader waits for firmware: find it and carry on

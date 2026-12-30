@@ -3493,7 +3493,8 @@
         "Plane": "Fly",
         "Rover": "Rover",
         "Sub": "Ubåt",
-        "Heli": "Helikopter"
+        "Heli": "Helikopter",
+        "AntennaTracker": "Antennesporer"
       },
       "stage": {
         "erase": "Sletter",

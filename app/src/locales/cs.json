@@ -3566,7 +3566,8 @@
         "Plane": "Letadlo (Plane)",
         "Rover": "Rover",
         "Sub": "Ponorka (Sub)",
-        "Heli": "Vrtulník (Heli)"
+        "Heli": "Vrtulník (Heli)",
+        "AntennaTracker": "Anténní tracker"
       },
       "stage": {
         "erase": "Mazání",

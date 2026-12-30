@@ -80,9 +80,10 @@ describe("the build for a connected vehicle", () => {
     expect(fwVehicleOf("rover", 10)).toBe("Rover");
     expect(fwVehicleOf("boat", 11)).toBe("Rover");
     expect(fwVehicleOf("sub", 12)).toBe("Sub");
+    expect(fwVehicleOf("other", 5)).toBe("AntennaTracker");
   });
   it("is unknown for the rest", () => {
-    expect(fwVehicleOf("other", 5)).toBeNull();
+    expect(fwVehicleOf("other", 7)).toBeNull(); // a blimp
     expect(fwVehicleOf(null, undefined)).toBeNull();
   });
 });

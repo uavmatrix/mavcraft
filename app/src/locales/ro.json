@@ -3530,7 +3530,8 @@
         "Plane": "Avion",
         "Rover": "Rover",
         "Sub": "Submarin",
-        "Heli": "Elicopter"
+        "Heli": "Elicopter",
+        "AntennaTracker": "Tracker de antenă"
       },
       "stage": {
         "erase": "Se șterge",

@@ -3530,7 +3530,8 @@
         "Plane": "Zrakoplov",
         "Rover": "Rover",
         "Sub": "Podmornica",
-        "Heli": "Helikopter"
+        "Heli": "Helikopter",
+        "AntennaTracker": "Antenski tragač"
       },
       "stage": {
         "erase": "Brisanje",

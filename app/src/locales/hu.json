@@ -3493,7 +3493,8 @@
         "Plane": "Repülőgép",
         "Rover": "Rover",
         "Sub": "Tengeralattjáró",
-        "Heli": "Helikopter"
+        "Heli": "Helikopter",
+        "AntennaTracker": "Antennakövető"
       },
       "stage": {
         "erase": "Törlés",
