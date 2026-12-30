@@ -12,7 +12,7 @@ import { fmtBytes } from "../../lib/tools";
 import { useApp } from "../../lib/store";
 import { openTools } from "../../lib/tools";
 import { closeLog, fmtLogTime, fmtUtc, openLog, TABS, useReview, useReviewPrefs } from "../../lib/review";
-import { FIELDS_MAX, FIELDS_MIN, clamp, clampShare, followPopoutFull, setReviewFull, showBoth, shownPanels, useReviewFull, useReviewLayout } from "../../lib/reviewLayout";
+import { FIELDS_MAX, FIELDS_MIN, clamp, clampShare, followPopoutFull, roomFor, setReviewFull, showBoth, shownPanels, useReviewFull, useReviewLayout } from "../../lib/reviewLayout";
 import { POPOUT } from "../../lib/popout";
 import { overlayOpen } from "../../lib/windowBridge";
 import { shortcutKey } from "../../lib/windowKeys";
@@ -38,7 +38,7 @@ export function ReviewPage() {
   const report = useReview((s) => s.report);
   const set = useReview((s) => s.set);
   const box = useRef<HTMLDivElement>(null);
-  const narrow = useNarrow(box);
+  const { narrow, forced } = useRoom(box);
   useReviewKeys();
 
   // Drop a log on the window to open it.
@@ -84,7 +84,7 @@ export function ReviewPage() {
             ))}
           </div>
         )}
-        {info && tab === "graph" && <LayoutControls narrow={narrow} />}
+        {info && tab === "graph" && <LayoutControls forced={forced} />}
         {info && <SaveMenu />}
         {info && <FullButton />}
         <button className="btn h-7 shrink-0 whitespace-nowrap" onClick={() => void openLog()} disabled={!!loading}>
@@ -100,7 +100,7 @@ export function ReviewPage() {
       {!info ? (
         <Empty />
       ) : tab === "graph" ? (
-        <GraphPage narrow={narrow} />
+        <GraphPage narrow={narrow} forced={forced} />
       ) : tab === "report" ? (
         <ReportPanel />
       ) : tab === "photos" ? (
@@ -113,17 +113,18 @@ export function ReviewPage() {
   );
 }
 
-/** Narrower than this the map goes under the graph and the field list over it. */
-const NARROW = 700;
-
-function useNarrow(el: React.RefObject<HTMLElement | null>): boolean {
-  const [narrow, setNarrow] = useState(false);
+function useRoom(el: React.RefObject<HTMLElement | null>) {
+  const [room, setRoom] = useState(roomFor(Infinity, Infinity));
   useEffect(() => {
-    const ro = new ResizeObserver(() => el.current && setNarrow(el.current.clientWidth < NARROW));
+    const ro = new ResizeObserver(() => {
+      if (!el.current) return;
+      const now = roomFor(el.current.clientWidth, el.current.clientHeight);
+      setRoom((was) => (was.narrow === now.narrow && was.forced === now.forced ? was : now));
+    });
     ro.observe(el.current!);
     return () => ro.disconnect();
   }, [el]);
-  return narrow;
+  return room;
 }
 
 /** F full screen, G graph only, M measure, Escape out of full screen; and out of it when the page is left. */
@@ -169,7 +170,7 @@ function useReviewKeys() {
 }
 
 /** The graph with its field list, timeline, map and messages, each as big as the operator made it. */
-function GraphPage({ narrow }: { narrow: boolean }) {
+function GraphPage({ narrow, forced }: ReturnType<typeof roomFor>) {
   const { t } = useTranslation();
   const report = useReview((s) => s.report);
   const set = useReview((s) => s.set);
@@ -180,7 +181,7 @@ function GraphPage({ narrow }: { narrow: boolean }) {
   const work = useRef<HTMLDivElement>(null);
   const side = useRef<HTMLDivElement>(null);
   const show = shownPanels(saved);
-  const below = saved.below || narrow;
+  const below = forced ? forced === "below" : saved.below;
   const l = { ...saved, ...live };
   // On a phone the field list lies over the graph, and is closed until asked for.
   const [fieldsOpen, setFieldsOpen] = useState(false);
@@ -222,12 +223,15 @@ function GraphPage({ narrow }: { narrow: boolean }) {
       <div ref={work} className={`flex-1 min-w-0 min-h-0 flex ${below || !show.graph ? "flex-col" : ""}`}>
         {show.graph && (
           <div className={`relative flex-1 min-h-0 flex flex-col ${narrow ? "min-w-0" : "min-w-[260px]"}`} data-review-panel="graph">
-            {narrow && (
-              <button className="btn h-7 m-1.5 mb-0 self-start text-[11.5px]" aria-expanded={fieldsOpen} onClick={() => setFieldsOpen(!fieldsOpen)}>
-                {t("review.layout.panel.fields")}
-              </button>
-            )}
-            <LogGraph />
+            <LogGraph
+              lead={
+                narrow && (
+                  <button className="btn h-6 px-2 text-[11.5px]" aria-expanded={fieldsOpen} onClick={() => setFieldsOpen(!fieldsOpen)}>
+                    {t("review.layout.panel.fields")}
+                  </button>
+                )
+              }
+            />
             <Timeline />
             {narrow && fieldsOpen && <button className="absolute inset-0 z-10 bg-black/40" aria-label={t("common.close")} onClick={() => setFieldsOpen(false)} />}
           </div>
