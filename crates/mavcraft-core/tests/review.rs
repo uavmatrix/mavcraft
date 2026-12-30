@@ -49,6 +49,9 @@ struct Opts {
     rpm: Option<fn(u64, f64) -> f64>,
     /// Outputs (0 to 3) held at their lowest at a second of the flight.
     held: fn(u64, f64) -> bool,
+    /// The camera shots at these seconds of the log say 0, 0: the vehicle
+    /// didn't know where it was.
+    lost_shots: fn(f64) -> bool,
     /// Parameters changed at a second of the log.
     later: &'static [(f64, &'static str, f64)],
     /// Copter's own take-off and landing events, at these seconds.
@@ -71,6 +74,7 @@ impl Default for Opts {
             rate: None,
             rpm: None,
             held: |_, _| false,
+            lost_shots: |_| false,
             later: &[],
             air: None,
         }
@@ -363,6 +367,11 @@ fn copter_bin(o: &Opts) -> Vec<u8> {
         );
         if flying && i % 50 == 0 && (20.0..=95.0).contains(&s) {
             img += 1;
+            let (lat, lon) = if (o.lost_shots)(s) {
+                (0.0, 0.0)
+            } else {
+                (lat, lon)
+            };
             w.msg(
                 "CAM",
                 &[
@@ -1048,6 +1057,49 @@ fn geotag_by_triggers_and_by_time() {
     // Originals untouched.
     assert!(exif::read_gps(&std::fs::read(dir.join("IMG_0005.JPG")).unwrap()).is_none());
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// ArduPilot logs 0, 0 for a shot it takes before it knows where it is
+/// (AP_Camera's Write_CameraInfo). Such a photo is never placed at 0, 0.
+#[test]
+fn a_shot_without_a_position_is_not_placed_at_zero() {
+    let photos: Vec<geotag::Photo> = (0..16)
+        .map(|k| geotag::Photo {
+            path: format!("IMG_{k:04}.JPG"),
+            name: format!("IMG_{k:04}.JPG"),
+            taken_us: None,
+            utc_offset_s: None,
+            has_gps: false,
+        })
+        .collect();
+    let all = open(copter_bin(&Opts::default()), "flight.bin");
+    let want = geotag::preview(&all, &photos, Mode::Triggers { skip: 0 });
+
+    // The track knows where the vehicle was: the shot goes there.
+    let some = Opts {
+        lost_shots: |s| s < 26.0,
+        ..Opts::default()
+    };
+    let log = open(copter_bin(&some), "flight.bin");
+    let got = geotag::preview(&log, &photos, Mode::Triggers { skip: 0 });
+    assert_eq!((got.triggers, got.matched), (16, 16));
+    for (a, b) in want.photos.iter().zip(&got.photos) {
+        let d = mavcraft_core::review::haversine(a.lat, a.lon, b.lat, b.lon);
+        assert!(d < 1.0, "{} is {d} m off", a.name);
+    }
+
+    // No GPS until 27 s: the first two shots stay without a place, and the
+    // third is still the third photo's.
+    let none = Opts {
+        gps_status: |s| if s < 27.0 { 1 } else { 3 },
+        ..some
+    };
+    let log = open(copter_bin(&none), "flight.bin");
+    let got = geotag::preview(&log, &photos, Mode::Triggers { skip: 0 });
+    assert_eq!((got.triggers, got.matched), (16, 14));
+    assert_eq!(got.photos[0].status, MatchStatus::Outside);
+    assert_eq!(got.photos[1].status, MatchStatus::Outside);
+    assert_eq!(got.photos[2].lat, want.photos[2].lat);
 }
 
 /// A PX4 multicopter flight: 60 s at 10 Hz, armed 5-55 s.

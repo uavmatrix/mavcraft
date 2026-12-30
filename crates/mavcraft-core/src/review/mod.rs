@@ -376,6 +376,14 @@ pub struct Trigger {
     pub yaw: Option<f64>,
 }
 
+impl Trigger {
+    /// Whether the shot has a place on the map. 0, 0 is what vehicles and
+    /// cameras send when they don't know where they are.
+    pub fn has_position(&self) -> bool {
+        self.lat != 0.0 || self.lon != 0.0
+    }
+}
+
 pub(crate) enum Inner {
     Df(dataflash::DataFlash),
     Ul(ulog::ULog),
@@ -685,12 +693,23 @@ impl ReviewLog {
     }
 
     /// Camera shots the log recorded (ArduPilot CAM/TRIG, PX4 camera_capture).
+    ///
+    /// A shot logged without a position (ArduPilot before its first position,
+    /// a MAVLink camera without a GPS) says 0, 0. It gets the vehicle's place
+    /// on the track, or stays without one ([`Trigger::has_position`]): it is
+    /// still a shot, so the photos after it keep their number.
     pub fn triggers(&self) -> Vec<Trigger> {
-        match &self.inner {
+        let mut out = match &self.inner {
             Inner::Df(_) => dataflash::triggers(self),
             Inner::Ul(_) => ulog::triggers(self),
             Inner::Tl(t) => t.triggers(),
+        };
+        for tr in out.iter_mut().filter(|tr| !tr.has_position()) {
+            if let Some((lat, lon, alt)) = self.track.at(tr.t) {
+                (tr.lat, tr.lon, tr.alt) = (lat, lon, alt);
+            }
         }
+        out
     }
 
     /// UTC (µs) at log time `t`, when the log has GPS time.
