@@ -169,6 +169,8 @@ describe("a mission without a landing sequence", () => {
     expect(lacksLanding(null)).toBe(false);
     expect(lacksLanding(t({ sysid: 2 }))).toBe(false);
     expect(lacksLanding(t({ mission_total: 5 }))).toBe(false);
+    // It sends neither a count nor an id: a mission put there from elsewhere wouldn't show.
+    expect(lacksLanding(t({ mission_total: null }))).toBe(false);
     startWrite(1);
     expect(lacksLanding(t())).toBe(false);
   });

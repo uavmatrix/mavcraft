@@ -144,10 +144,12 @@ export function syncView(items: MissionItem[], sysid: number | null | undefined,
   return { kind: "onVehicle", count: s.count, at: s.at, how: s.how };
 }
 
-/** Whether the mission `t`'s vehicle holds is known to have no landing sequence. Not when it was replaced from elsewhere, or isn't known. */
+/** Whether the mission `t`'s vehicle holds is known to have no landing sequence. Not when it was replaced from elsewhere, or isn't known, and not when the vehicle says nothing about its mission: a swap from elsewhere wouldn't show. */
 export function lacksLanding(t: (Pick<Telemetry, "sysid"> & Parameters<typeof vehiclePlan>[0]) | null | undefined, st = usePlanOnVehicle.getState(), now = Date.now()): boolean {
   const s = t ? st.synced[t.sysid] : undefined;
-  return !!t && !!s?.count && !s.landing && st.writing !== t.sysid && syncView([], t.sysid, vehiclePlan(t), { ...st, failed: null }, now).kind === "edited";
+  if (!t || !s?.count || s.landing || st.writing === t.sysid) return false;
+  const vp = vehiclePlan(t);
+  return (vp.total != null || vp.missionId !== 0) && syncView([], t.sysid, vp, { ...st, failed: null }, now).kind === "edited";
 }
 
 /** Start a write to `sysid`; pass what it returns to `wrote` or `writeFailed`. */
