@@ -47,6 +47,7 @@ import { jobLabel,
   retryFailed,
   setHudPinned,
   confirmPlan,
+  nameVehicle,
   setVehicleMeta,
   vehicleMetaOf,
   toggleInGroup,
@@ -845,9 +846,11 @@ function RenameDialog({ sysid }: { sysid: number }) {
   const { t } = useTranslation();
   const meta = vehicleMetaOf(sysid, useApp((s) => s.settings.vehicleMeta));
   const [name, setName] = useState(meta?.name ?? "");
-  const [color, setColor] = useState(vehicleColor(sysid));
+  // Its colour now is marked, but only one picked here is saved: naming the active vehicle leaves its icon orange.
+  const [picked, setPicked] = useState<string>();
+  const color = picked ?? vehicleColor(sysid);
   const save = () => {
-    setVehicleMeta(sysid, { name: name.trim() || undefined, color });
+    nameVehicle(sysid, name, picked);
     close();
   };
   return (
@@ -872,7 +875,7 @@ function RenameDialog({ sysid }: { sysid: number }) {
                 key={c}
                 className="w-6 h-6 rounded-full grid place-items-center"
                 style={{ background: c, boxShadow: c === color ? "0 0 0 2px var(--panel), 0 0 0 4px var(--fg)" : undefined }}
-                onClick={() => setColor(c)}
+                onClick={() => setPicked(c)}
               >
                 {c === color && <Check size={12} className="text-black" />}
               </button>

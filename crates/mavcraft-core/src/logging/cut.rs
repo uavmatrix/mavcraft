@@ -145,6 +145,17 @@ fn carry_rule(name: &str) -> Option<Carry> {
     })
 }
 
+/// The list a `New ...` message starts afresh: ArduPilot writes one, then
+/// every item, each time a list is uploaded in flight.
+fn new_list(text: &str) -> Option<&'static str> {
+    Some(match text.trim() {
+        "New mission" => "CMD",
+        "New rally" => "RALY",
+        "New fence" => "FNCE",
+        _ => return None,
+    })
+}
+
 /// A message's time in µs, as logged.
 fn bin_time(f: &Fmt, payload: &[u8]) -> Option<u64> {
     let (ti, ms) = f.time?;
@@ -216,6 +227,15 @@ fn cut_bin(data: &[u8], from_us: u64, to_us: u64) -> Result<Cut, Error> {
         if t >= t0 {
             body.push(i);
             continue;
+        }
+        if f.name == "MSG" {
+            // A shorter mission must not keep the last items of the one before.
+            if let Some(list) = DataFlash::get_text(f, p, "Message").and_then(|m| new_list(&m)) {
+                last_by.retain(|(typ, _), _| {
+                    let f = df.fmts[*typ as usize].as_ref();
+                    f.is_none_or(|f| f.name != list)
+                });
+            }
         }
         match carry_rule(&f.name) {
             Some(Carry::All) => carried.push(i),

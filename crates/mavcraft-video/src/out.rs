@@ -561,6 +561,11 @@ impl Output {
         }
     }
 
+    /// The file being recorded to.
+    pub fn recording(&self) -> Option<PathBuf> {
+        Some(self.recorder.as_ref()?.path().to_path_buf())
+    }
+
     pub fn stats(&self) -> OutputStats {
         OutputStats {
             frames: self.frames.load(Ordering::Relaxed),
@@ -569,10 +574,7 @@ impl Output {
             width: self.track.as_ref().map(|t| t.width).unwrap_or(0),
             height: self.track.as_ref().map(|t| t.height).unwrap_or(0),
             codec: self.track.as_ref().map(|t| t.codec.clone()),
-            recording: self
-                .recorder
-                .as_ref()
-                .map(|r| r.path().display().to_string()),
+            recording: self.recording().map(|p| p.display().to_string()),
             error: self.error.clone(),
             live: self.live.as_ref().map(|l| l.status()),
         }

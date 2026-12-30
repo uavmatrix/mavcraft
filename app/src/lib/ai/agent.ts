@@ -185,6 +185,11 @@ export async function converse(
     if (!a.calls.length || round === MAX_ROUNDS) break;
     const results = [];
     for (const call of a.calls) {
+      // Stopped while an earlier one was still reading a log: the rest don't run, so no setting changes after Stop.
+      if (cancelled()) {
+        results.push({ id: call.id, content: JSON.stringify({ error: "stopped" }), isError: true });
+        continue;
+      }
       // A tool the model wasn't offered is refused like an unknown one.
       const offered = tools.some((t) => t.name === call.name);
       const r: ToolResult = !offered
