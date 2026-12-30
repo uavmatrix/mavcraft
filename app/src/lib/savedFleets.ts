@@ -2,6 +2,7 @@
 // start, and a set of links can be saved as a named fleet (or a file) and
 // opened again in one step. Only link addresses and Connect IDs are kept,
 // never keys: each UAVcast drone still decides whether this computer may connect.
+import { create } from "zustand";
 import i18n from "../i18n";
 import { core } from "./core";
 import { errorText, rememberLink } from "./actions";
@@ -75,14 +76,20 @@ export function cleanLinks(urls: unknown, max = MAX_FLEET_LINKS): string[] {
 
 // ---------------------------------------------------------------- last time
 
-/** Set while links are being reopened, so the half-open set isn't saved as "last time". */
-let restoring = false;
-/**
- * Links from last time that did not open on start (the drone may be off). They
- * stay on the "last time" list until they open, or the user disconnects or
- * switches link.
- */
-let pending: string[] = [];
+/** How reopening links goes, for Connections. */
+export const useReopen = create(() => ({
+  /** Set while links are being reopened, so the half-open set isn't saved as "last time". */
+  restoring: false,
+  /**
+   * Links from last time that did not open on start (the drone may be off). They
+   * stay on the "last time" list until they open, or the user disconnects or
+   * switches link.
+   */
+  pending: [] as string[],
+}));
+const setRestoring = (restoring: boolean) => useReopen.setState({ restoring });
+const pending = () => useReopen.getState().pending;
+const setPending = (pending: string[]) => useReopen.setState({ pending });
 /** Bumped whenever the user leaves the current links; a reopen in progress stops at the next step. */
 let session = 0;
 
@@ -102,7 +109,7 @@ export async function closeIfRemoved(url: string, main: boolean): Promise<boolea
 
 /** Stop tracking "last time" while links are being reopened (from before the main link opens). */
 export function holdOpenLinks(on: boolean) {
-  restoring = on;
+  setRestoring(on);
   if (on) allowRemoved();
 }
 
@@ -111,11 +118,11 @@ export function noteOpenLinks(links: string[], connected: boolean, demo: boolean
   // Simulators are gone after a restart: never reopen their links. The core
   // knows its own (the demo's links open before it reports `demo`).
   links = links.filter((u) => !simLinks.has(u) && !sims.includes(u));
-  if (restoring || demo || !connected || links.length === 0) return;
+  if (useReopen.getState().restoring || demo || !connected || links.length === 0) return;
   // A replay stands in for the live links only for a while: they stay "last time".
   if (links.some(isReplayLink)) return;
-  pending = pending.filter((u) => !links.includes(u));
-  const clean = cleanLinks([...links, ...pending]);
+  setPending(pending().filter((u) => !links.includes(u)));
+  const clean = cleanLinks([...links, ...pending()]);
   const prev = useSavedFleets.getState().lastOpen;
   if (clean.length === prev.length && clean.every((u, i) => u === prev[i])) return;
   useSavedFleets.getState().set({ lastOpen: clean });
@@ -135,7 +142,7 @@ export function stopReopening() {
 export function forgetOpenLinks() {
   stopReopening();
   allowRemoved();
-  pending = [];
+  setPending([]);
   useSavedFleets.getState().set({ lastOpen: [], beforeReplay: [], loadedId: "" });
 }
 
@@ -193,7 +200,7 @@ export async function reopenAfterReplay(settleMs = 400) {
     useApp.getState().set({ connected: false });
     const failed = await openLinks(links, mine);
     if (mine !== session) return;
-    pending = failed;
+    setPending(failed);
     const after = await core.linkInfo().catch(() => null);
     if (mine !== session) return;
     if (after) noteOpenLinks(after.links ?? [], after.connected, after.demo, after.simLinks);
@@ -213,7 +220,7 @@ export async function reopenAfterReplay(settleMs = 400) {
  */
 async function openLinks(links: string[], mine: number): Promise<string[]> {
   const failed: string[] = [];
-  restoring = true;
+  setRestoring(true);
   dropped.clear();
   try {
     for (const u of links) {
@@ -245,7 +252,7 @@ async function openLinks(links: string[], mine: number): Promise<string[]> {
       }
     }
   } finally {
-    restoring = false;
+    setRestoring(false);
   }
   // Still removed: not a failure. Removed and taken back: kept for next start.
   return failed.filter((u) => !dropped.has(u));
@@ -254,7 +261,7 @@ async function openLinks(links: string[], mine: number): Promise<string[]> {
 /** Drop one link from "last time" (a drone the user forgot). */
 export function dropOpenLink(url: string) {
   dropped.add(url);
-  pending = pending.filter((u) => u !== url);
+  setPending(pending().filter((u) => u !== url));
   const { lastOpen, beforeReplay } = useSavedFleets.getState();
   if (lastOpen.includes(url)) useSavedFleets.getState().set({ lastOpen: lastOpen.filter((u) => u !== url) });
   // Forgotten during a replay: it must not come back when the replay closes.
@@ -264,7 +271,7 @@ export function dropOpenLink(url: string) {
 /** The user took back removing a link. If it was open last time (`last`), it stays on that list until it opens. */
 export function undropOpenLink(url: string, last: boolean) {
   dropped.delete(url);
-  if (last && !pending.includes(url)) pending = [...pending, url];
+  if (last && !pending().includes(url)) setPending([...pending(), url]);
 }
 
 /**
@@ -296,12 +303,12 @@ export async function restoreOtherLinks(main: string, want: string[]) {
       }
     }
   } finally {
-    restoring = false;
+    setRestoring(false);
   }
   if (mine !== session) return;
   // Keep the failed ones for next start: the drone may just be off now.
   failed = failed.filter((u) => !dropped.has(u));
-  pending = failed;
+  setPending(failed);
   const info = await core.linkInfo().catch(() => null);
   if (mine !== session) return;
   if (info) noteOpenLinks(info.links ?? [], info.connected, info.demo, info.simLinks);
@@ -462,16 +469,16 @@ export async function openTogether(links: string[], again = false) {
       const mine = session;
       // Kept from the start: with every drone still off, the list is there for the next try or the next start.
       const kept = (l: string[]) => l.filter((u) => !simLinks.has(u));
-      pending = kept(cleanLinks(links));
-      useSavedFleets.getState().set({ lastOpen: pending });
+      setPending(kept(cleanLinks(links)));
+      useSavedFleets.getState().set({ lastOpen: pending() });
       if (useApp.getState().connected) await core.disconnect().catch(() => {});
       useApp.getState().set({ connected: false });
       const failed = await openLinks(cleanLinks(links), mine);
       if (mine !== session) return;
+      // The ones that didn't open stay on the list for next start: the drone may just be off.
+      setPending(kept(failed));
       const info = await core.linkInfo().catch(() => null);
       if (mine !== session) return;
-      // The ones that didn't open stay on the list for next start: the drone may just be off.
-      pending = kept(failed);
       if (info) noteOpenLinks(info.links ?? [], info.connected, info.demo, info.simLinks);
       if (failed.length) useApp.getState().toast("warn", i18n.t("fleets.restoreFailed", { count: failed.length }));
     });
