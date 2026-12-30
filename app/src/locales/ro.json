@@ -5265,6 +5265,11 @@
       "body": "Vehiculul este armat. Pe o legătură prin satelit se trimit doar comenzi, fără heartbeat, ceea ce poate declanșa failsafe-ul GCS (revenire sau aterizare).",
       "ok": "Marchează ca legătură prin satelit"
     },
+    "ownHeartbeatArmed": {
+      "title": "Opriți heartbeat-ul către un vehicul armat?",
+      "body": "Vehiculul este armat. Cu această modificare nu mai primește heartbeat-ul acestei stații de sol, ceea ce poate declanșa failsafe-ul GCS (revenire sau aterizare).",
+      "ok": "Schimbă oricum"
+    },
     "safetyOff": {
       "title": "Opriți comutatorul de siguranță?",
       "body": "Ieșirile devin active: motoarele și servo-urile se pot mișca cât timp vehiculul este armat.",

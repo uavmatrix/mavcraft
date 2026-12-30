@@ -5211,6 +5211,11 @@
       "body": "Araç kilidi açık. Uydu bağlantısında yalnızca komutlar gönderilir, heartbeat gönderilmez; bu, aracın YKİ failsafe'ini (dönüş veya iniş) tetikleyebilir.",
       "ok": "Uydu bağlantısı olarak işaretle"
     },
+    "ownHeartbeatArmed": {
+      "title": "Kilidi açık araca giden heartbeat durdurulsun mu?",
+      "body": "Araç kilidi açık. Bu değişiklikle araç bu yer istasyonunun heartbeat'ini artık almaz; bu, aracın YKİ failsafe'ini (dönüş veya iniş) tetikleyebilir.",
+      "ok": "Yine de değiştir"
+    },
     "safetyOff": {
       "title": "Güvenlik anahtarı kapatılsın mı?",
       "body": "Çıkışlar canlı olur: araç kilidi açıkken motorlar ve servolar hareket edebilir.",

@@ -4,9 +4,25 @@
 // Cursor-on-Target output (TAK) is started the same way.
 
 import { invoke } from "./vehicleInvoke";
-import { useApp } from "./store";
+import { useApp, type Settings } from "./store";
 import { errorText } from "./actions";
 import i18n from "../i18n";
+
+/** The system ID of the heartbeat in view only (core: view_only.rs). */
+const VIEW_ONLY_SYSID = 253;
+
+type Identity = Pick<Settings, "gcsSysid" | "gcsHeartbeat" | "viewOnly">;
+
+/**
+ * Whether vehicles stop hearing our heartbeat when the settings go from `now`
+ * to `next`: it is turned off, or comes from another system ID (view only
+ * has its own). A vehicle that follows this ground station then runs into its
+ * GCS failsafe a few seconds later.
+ */
+export function stopsHeartbeat(now: Identity, next: Identity): boolean {
+  const from = (s: Identity) => (!s.gcsHeartbeat ? null : s.viewOnly ? VIEW_ONLY_SYSID : s.gcsSysid);
+  return !now.viewOnly && from(now) !== null && from(next) !== from(now);
+}
 
 /** Push the saved ground station settings to the core. Forwarding errors reject. */
 export async function applyGroundStation(): Promise<void> {

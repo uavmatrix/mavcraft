@@ -5210,6 +5210,11 @@
       "body": "The vehicle is armed. On a satellite link only commands are sent, no heartbeat, which can trigger its GCS failsafe (return or land).",
       "ok": "Mark as satellite link"
     },
+    "ownHeartbeatArmed": {
+      "title": "Stop the heartbeat to an armed vehicle?",
+      "body": "The vehicle is armed. With this change it no longer hears this ground station's heartbeat, which can trigger its GCS failsafe (return or land).",
+      "ok": "Change anyway"
+    },
     "safetyOff": {
       "title": "Turn the safety switch off?",
       "body": "The outputs go live: motors and servos can move when the vehicle is armed.",

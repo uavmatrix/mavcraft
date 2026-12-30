@@ -5209,6 +5209,11 @@
       "body": "Køretøjet er armeret. Over en satellitforbindelse sendes kun kommandoer, ingen heartbeat, hvilket kan udløse dets GCS-failsafe (retur eller landing).",
       "ok": "Markér som satellitforbindelse"
     },
+    "ownHeartbeatArmed": {
+      "title": "Stop heartbeat til et armeret køretøj?",
+      "body": "Køretøjet er armeret. Med denne ændring hører det ikke længere denne jordstations heartbeat, hvilket kan udløse dets GCS-failsafe (retur eller landing).",
+      "ok": "Skift alligevel"
+    },
     "safetyOff": {
       "title": "Slå sikkerhedskontakten fra?",
       "body": "Udgangene bliver aktive: motorer og servoer kan bevæge sig, når køretøjet er armeret.",
