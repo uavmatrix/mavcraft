@@ -849,7 +849,8 @@ pub(crate) fn track(log: &ReviewLog) -> Track {
     tr
 }
 
-/// camera_capture (with position) or camera_trigger (position from the track).
+/// camera_capture (with position) or camera_trigger (without: `ReviewLog::triggers`
+/// takes it from the track).
 pub(crate) fn triggers(log: &ReviewLog) -> Vec<Trigger> {
     if let (Some(lat), Some(lon)) = (
         log.col("camera_capture", "lat"),
@@ -857,7 +858,6 @@ pub(crate) fn triggers(log: &ReviewLog) -> Vec<Trigger> {
     ) {
         let alt = log.col("camera_capture", "alt");
         let out: Vec<Trigger> = (0..lat.t.len().min(lon.t.len()))
-            .filter(|&i| lat.v[i] != 0.0)
             .map(|i| Trigger {
                 t: lat.t[i],
                 lat: lat.v[i],
@@ -878,15 +878,12 @@ pub(crate) fn triggers(log: &ReviewLog) -> Vec<Trigger> {
     };
     seq.t
         .iter()
-        .filter_map(|&t| {
-            let (lat, lon, alt) = log.track().at(t)?;
-            Some(Trigger {
-                t,
-                lat,
-                lon,
-                alt,
-                yaw: None,
-            })
+        .map(|&t| Trigger {
+            t,
+            lat: 0.0,
+            lon: 0.0,
+            alt: 0.0,
+            yaw: None,
         })
         .collect()
 }
