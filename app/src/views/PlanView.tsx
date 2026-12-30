@@ -20,7 +20,7 @@ import { PlanSyncChip } from "../components/plan/PlanSyncChip";
 import { flyPlanInSim } from "../lib/sitl";
 import { fmtDistance } from "../lib/geo";
 import { fieldText, fmtNum, fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
-import { bulkValues, CMD, fmtDuration, heightRow, legs, missingPosition, missingTakeoff, movedTo, moveRows, newWaypointAlt, px4MissionNeeds, renumber, surfaceAlt, usesAlt, waypointAfter, withCommand, withTakeoff } from "../lib/mission";
+import { bulkValues, changeCommand, CMD, fmtDuration, heightRow, legs, missingPosition, missingTakeoff, movedTo, moveRows, newWaypointAlt, px4MissionNeeds, renumber, surfaceAlt, usesAlt, waypointAfter, withTakeoff } from "../lib/mission";
 import { insertRow, prevPos, removeRows, withCommandRow, withTakeoffRow } from "../lib/missionEdit";
 import { CATEGORIES, FRAMES, commandDef, commandsFor, defaultFrameFor, framesFor, paramField } from "../lib/missionCommands";
 import { useFieldKeys } from "../lib/fieldKeys";
@@ -548,7 +548,8 @@ export function PlanView() {
     setSel(withWholeBlocks([i], blocks));
     s.set({ selectedWp: i });
   };
-  const command = (i: number, c: number) => update(items.map((x, j) => (j === i ? withCommand(x, c, prevPos(items, i) ?? planCenter(), firmware) : x)));
+  const wpAlt = newWaypointAlt(s.settings.defaultWpAlt, firmware, vehicleClass);
+  const command = (i: number, c: number) => update(items.map((x, j) => (j === i ? changeCommand(items, i, c, wpAlt, prevPos(items, i) ?? planCenter(), firmware) : x)));
   const speedTo = (i: number, v: number) => {
     const plane = s.profile ? s.profile.commands.speed === "air" : vehicleClass === "plane";
     const r = withSpeedOn(items, i, v, plane ? 0 : 1);
@@ -1407,6 +1408,7 @@ function HomeRow({ it, blocked, onInsert }: { it: MissionItem; blocked: boolean;
 /** Edit several rows at once: altitude, frame, command, delete. */
 function BulkBar({ items, sel, count, onApply, onDelete }: { items: MissionItem[]; sel: number[]; count: number; onApply: (next: MissionItem[]) => void; onDelete: () => void }) {
   const firmware = useApp((a) => a.t?.firmware);
+  const wpAlt = useApp((a) => newWaypointAlt(a.settings.defaultWpAlt, a.t?.firmware, a.t?.class));
   const { t } = useTranslation();
   const set = new Set(sel);
   // What the selected rows have now: their height starts from the first with one, never from home's.
@@ -1432,7 +1434,7 @@ function BulkBar({ items, sel, count, onApply, onDelete }: { items: MissionItem[
         ))}
       </select>
       <span className="text-dim ms-2">{t("plan.command")}</span>
-      <CommandSelect value={has.command} onChange={(c) => apply((it, i) => (it.command === c ? it : withCommand(it, c, prevPos(items, i) ?? planCenter(), firmware)))} className="w-44" />
+      <CommandSelect value={has.command} onChange={(c) => apply((it, i) => (it.command === c ? it : changeCommand(items, i, c, wpAlt, prevPos(items, i) ?? planCenter(), firmware)))} className="w-44" />
       <span className="flex-1" />
       <button className="btn h-6 px-2 text-bad" onClick={onDelete}>
         <Trash2 size={12} /> {t("plan.deleteSelected")}

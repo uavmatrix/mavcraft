@@ -2452,15 +2452,8 @@ fn video_record(
             log::info!("recording: deleted {n} old recording(s) to stay under {mb} MB");
         }
     }
-    let mut path = dir.join(recording_name(&product, &ext));
-    // Two files in the same second (a view swap): don't overwrite the first.
-    let mut n = 2;
-    while path.exists() {
-        let stem = recording_name(&product, &ext).replace(&format!(".{ext}"), "");
-        path = dir.join(format!("{stem}-{n}.{ext}"));
-        n += 1;
-    }
-    c.record_to = Some(path);
+    // A second file in the same second gets a number when it is opened.
+    c.record_to = Some(dir.join(recording_name(&product, &ext)));
     if let Err(e) = c.open_recorder() {
         c.record_to = None;
         return Err(CmdError {
@@ -2468,7 +2461,8 @@ fn video_record(
             detail: Some(e),
         });
     }
-    // The file actually written: an H.265 stream's goes to .mkv.
+    // The file actually written: an H.265 stream's goes to .mkv, and one
+    // whose name was taken has a number.
     Ok(c.recording_path())
 }
 
