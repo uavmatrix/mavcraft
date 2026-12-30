@@ -36,7 +36,7 @@ pub struct FirmwareChoice {
     pub autopilot: &'static str,
     /// Copter, Plane, Rover, Sub, Heli, AntennaTracker, Blimp; for PX4 the board target.
     pub vehicle: String,
-    /// The board name in the manifest (e.g. CubeOrange, CubeOrange-heli, px4_fmu-v5_default).
+    /// The board name in the manifest (e.g. CubeOrange, CubeOrange-bdshot, px4_fmu-v5_default).
     pub platform: String,
     pub version: String,
     pub channel: Channel,
@@ -63,6 +63,8 @@ struct ApEntry {
     platform: String,
     #[serde(default)]
     vehicletype: String,
+    #[serde(rename = "mav-type", default)]
+    mav_type: String,
     #[serde(rename = "mav-firmware-version-type", default)]
     version_type: String,
     #[serde(rename = "mav-firmware-version", default)]
@@ -71,6 +73,20 @@ struct ApEntry {
     git: String,
     #[serde(default)]
     latest: Option<u8>,
+}
+
+impl ApEntry {
+    /// The vehicle the build is for. Helicopter builds stand in the list as
+    /// "Copter" under the board's plain name, like the multicopter build of
+    /// the same board: only their MAV type tells them apart
+    /// (ArduPilot's Tools/scripts/generate_manifest.py).
+    fn vehicle(&self) -> String {
+        if self.vehicletype == "Copter" && self.mav_type == "HELICOPTER" {
+            "Heli".into()
+        } else {
+            self.vehicletype.clone()
+        }
+    }
 }
 
 /// Parse the ArduPilot manifest JSON and keep the `.apj` builds for
@@ -91,7 +107,7 @@ pub fn parse_ardupilot(json: impl Read, board_id: u32) -> Result<Vec<FirmwareCho
         };
         let c = FirmwareChoice {
             autopilot: "ardupilot",
-            vehicle: e.vehicletype,
+            vehicle: e.vehicle(),
             platform: e.platform,
             version: e.version,
             channel,
@@ -146,7 +162,7 @@ pub fn parse_ardupilot_hex(json: impl Read) -> Result<Vec<FirmwareChoice>, Error
         let latest = e.latest == Some(1);
         let c = FirmwareChoice {
             autopilot: "ardupilot",
-            vehicle: e.vehicletype,
+            vehicle: e.vehicle(),
             platform: e.platform,
             version: e.version,
             channel,
@@ -439,11 +455,11 @@ mod tests {
     use super::*;
 
     const AP: &str = r#"{"format-version":"1.0.0","firmware":[
+      {"board_id":140,"format":"apj","platform":"CubeOrange","vehicletype":"Copter","mav-type":"HELICOPTER","mav-firmware-version-type":"OFFICIAL","mav-firmware-version":"4.5.7","url":"u5"},
       {"board_id":140,"format":"apj","platform":"CubeOrange","vehicletype":"Copter","mav-firmware-version-type":"OFFICIAL","mav-firmware-version":"4.5.6","url":"u1","git-sha":"a","latest":0},
       {"board_id":140,"format":"apj","platform":"CubeOrange","vehicletype":"Copter","mav-firmware-version-type":"OFFICIAL","mav-firmware-version":"4.5.7","url":"u2","git-sha":"b","latest":1},
       {"board_id":140,"format":"hex","platform":"CubeOrange","vehicletype":"Copter","mav-firmware-version-type":"OFFICIAL","mav-firmware-version":"4.5.7","url":"u3"},
       {"board_id":140,"format":"apj","platform":"CubeOrange","vehicletype":"Plane","mav-firmware-version-type":"BETA","mav-firmware-version":"4.6.0","url":"u4"},
-      {"board_id":140,"format":"apj","platform":"CubeOrange-heli","vehicletype":"Heli","mav-firmware-version-type":"OFFICIAL","mav-firmware-version":"4.5.7","url":"u5"},
       {"board_id":9,"format":"apj","platform":"Pixhawk1","vehicletype":"Copter","mav-firmware-version-type":"OFFICIAL","mav-firmware-version":"4.5.7","url":"u6"},
       {"board_id":140,"format":"apj","platform":"CubeOrange","vehicletype":"Copter","mav-firmware-version-type":"WEIRD","url":"u7"}
     ]}"#;
@@ -456,6 +472,55 @@ mod tests {
         assert_eq!(v[0].channel, Channel::Stable);
         assert_eq!(v[2].channel, Channel::Beta);
         assert!(parse_ardupilot(AP.as_bytes(), 1).unwrap().is_empty());
+    }
+
+    /// A board's helicopter build has the same type, name and version as its
+    /// multicopter build, in any order (as generate_manifest.py writes them).
+    #[test]
+    fn helicopter_builds_are_not_the_copter_ones() {
+        let entry = |mav: &str, format: &str, dir: &str| {
+            format!(
+                r#"{{"board_id":1063,"format":"{format}","platform":"CubeOrangePlus","vehicletype":"Copter","mav-type":"{mav}","mav-firmware-version-type":"OFFICIAL","mav-firmware-version":"4.6.3","latest":0,"url":"{dir}.{format}"}}"#
+            )
+        };
+        for heli_first in [true, false] {
+            let mut e = vec![
+                entry("HELICOPTER", "apj", "CubeOrangePlus-heli/arducopter-heli"),
+                entry("Copter", "apj", "CubeOrangePlus/arducopter"),
+                entry(
+                    "HELICOPTER",
+                    "hex",
+                    "CubeOrangePlus-heli/arducopter-heli_with_bl",
+                ),
+                entry("Copter", "hex", "CubeOrangePlus/arducopter_with_bl"),
+            ];
+            if !heli_first {
+                e.reverse();
+            }
+            let json = format!(r#"{{"firmware":[{}]}}"#, e.join(","));
+            let apj = parse_ardupilot(json.as_bytes(), 1063).unwrap();
+            let hex = parse_ardupilot_hex(json.as_bytes()).unwrap();
+            let got = |v: &[FirmwareChoice]| -> Vec<(String, String)> {
+                v.iter()
+                    .map(|c| (c.vehicle.clone(), c.url.clone()))
+                    .collect()
+            };
+            let want = |v: &str, u: &str| (v.to_string(), u.to_string());
+            assert_eq!(
+                got(&apj),
+                [
+                    want("Copter", "CubeOrangePlus/arducopter.apj"),
+                    want("Heli", "CubeOrangePlus-heli/arducopter-heli.apj"),
+                ]
+            );
+            assert_eq!(
+                got(&hex),
+                [
+                    want("Copter", "CubeOrangePlus/arducopter_with_bl.hex"),
+                    want("Heli", "CubeOrangePlus-heli/arducopter-heli_with_bl.hex"),
+                ]
+            );
+        }
     }
 
     #[test]
