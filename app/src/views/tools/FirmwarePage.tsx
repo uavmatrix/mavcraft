@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, Circle, Cpu, FileUp, Loader2, RotateCcw, Search, Usb, Unplug, Zap } from "lucide-react";
 import { errorText, run } from "../../lib/actions";
+import { useVehicleLink } from "../../lib/fleet";
 import { useApp } from "../../lib/store";
 import { FW_FINAL, fmtBytes, frac, installSteps, linkIsUsb, FW_VEHICLES, fwVehicleOf, rankChoices, tools, useTools, type BootloaderBoard, type Channel, type FirmwareChoice, type Fit, type FwVehicle, type ImageInfo, type InstallStep } from "../../lib/tools";
 import { isCoreError } from "../../lib/core";
@@ -17,7 +18,9 @@ export function FirmwarePage() {
   const { t } = useTranslation();
   const vehicleSeen = useApp((s) => s.vehicleSeen && !s.vehicleLost);
   const vehicleFw = useApp((s) => s.t?.firmware);
-  const linkUrl = useApp((s) => (s.connected && !s.demo ? s.linkUrl : null));
+  // The link of the vehicle in use. Other vehicles' links say nothing about its board.
+  const vehicleLink = useVehicleLink();
+  const linkUrl = useApp((s) => s.connected && !s.demo) ? vehicleLink : null;
   const st = useTools();
   const [board, setBoard] = useState<BootloaderBoard | null>(null);
   const [ap, setAp] = useState<Ap>(vehicleFw === "px4" ? "px4" : "ardupilot");
@@ -39,6 +42,7 @@ export function FirmwarePage() {
   const [fileInfo, setFileInfo] = useState<ImageInfo | null>(null);
   const [result, setResult] = useState<{ ok: boolean; text: string; retry?: boolean } | null>(null);
   const [flashing, setFlashing] = useState(false);
+  const [detecting, setDetecting] = useState(false);
   // Shape of the running install (fixed when it starts).
   const [run0, setRun0] = useState<{ fromUrl: boolean; reconnect: boolean } | null>(null);
   // DFU mode: boards without an ArduPilot/PX4 bootloader (new, bricked, Betaflight).
@@ -57,12 +61,13 @@ export function FirmwarePage() {
   );
 
   // The connected vehicle tells us its board (no bootloader needed to list
-  // firmware). Kept between visits; asked again for a new link, with retries.
-  const linkKey = useApp((s) => s.linkUrl ?? "");
+  // firmware). Kept between visits; asked again for another vehicle or link, with retries.
+  const sysid = useApp((s) => s.t?.sysid);
+  const linkKey = `${vehicleLink ?? ""}|${sysid ?? ""}`;
   const cached = st.fwVehicle;
   const vehicle = cached && cached.link === linkKey ? cached.info : null;
   useEffect(() => {
-    if (!vehicleSeen || vehicle) return;
+    if (!vehicleSeen || sysid === undefined || vehicle) return;
     let stop = false;
     void (async () => {
       for (let i = 0; i < 3 && !stop; i++) {
@@ -78,7 +83,7 @@ export function FirmwarePage() {
     return () => {
       stop = true;
     };
-  }, [vehicleSeen, linkKey, vehicle]);
+  }, [vehicleSeen, sysid, linkKey, vehicle]);
 
   const boardId = board?.board_id ?? (vehicle && vehicle.board_id > 0 ? vehicle.board_id : null);
   // What the board calls itself: the bootloader's USB name, else the banner of the running firmware.
@@ -154,17 +159,20 @@ export function FirmwarePage() {
     setKind(v);
     dropPick();
   };
-  // Follow the connected vehicle. Kept when it goes away (it restarts into its bootloader).
+  // Follow the connected vehicle. Kept when it goes away: it restarts into its
+  // bootloader, and another vehicle that takes its place says nothing about the board.
+  const boardAway = detecting || !!board || flashing;
   useEffect(() => {
-    if (vehicleKind && !picked.current.kind) showKind(vehicleKind);
-  }, [vehicleKind]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (vehicleKind && !picked.current.kind && !boardAway) showKind(vehicleKind);
+  }, [vehicleKind, boardAway]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!picked.current.ap && (vehicleFw === "px4" || vehicleFw === "ardupilot")) showAp(vehicleFw);
-  }, [vehicleFw]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!picked.current.ap && !boardAway && (vehicleFw === "px4" || vehicleFw === "ardupilot")) showAp(vehicleFw);
+  }, [vehicleFw, boardAway]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const resetLive = () => useTools.getState().set({ fw: null, fwDownload: null, fwSearching: false, fwPhase: null, fwRetry: null });
 
   const detect = async (waitS = 30, passive = false) => {
+    setDetecting(true);
     setResult(null);
     resetLive();
     try {
@@ -172,6 +180,7 @@ export function FirmwarePage() {
     } catch (e) {
       setResult({ ok: false, text: errorText(e) });
     } finally {
+      setDetecting(false);
       resetLive();
     }
   };

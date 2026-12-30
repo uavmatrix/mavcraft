@@ -26,10 +26,14 @@ fn wait_until(what: &str, timeout: Duration, mut f: impl FnMut() -> bool) {
 }
 
 fn heartbeat() -> Vec<u8> {
+    heartbeat_of(1)
+}
+
+fn heartbeat_of(system_id: u8) -> Vec<u8> {
     let mut raw = MAVLinkV2MessageRaw::new();
     raw.serialize_message(
         MavHeader {
-            system_id: 1,
+            system_id: system_id.into(),
             component_id: 1,
             sequence: 0,
         },
@@ -203,4 +207,66 @@ fn closing_gives_the_port_back() {
         assert!(t.elapsed() < Duration::from_secs(1), "{name}: slow");
         wait_until("the closed port", Duration::from_secs(1), || !device.held());
     }
+}
+
+/// The firmware page restarts and lets go of the vehicle in use only, on its
+/// own serial link. It used the first link opened, whoever is on it.
+#[test]
+fn the_bootloader_is_for_the_vehicle_in_use() {
+    let gcs = Gcs::new(Arc::new(|_| {}));
+    let net = LinkConfig::Udp {
+        bind: "127.0.0.1".into(),
+        port: 14_893,
+    };
+    let device = Device::plug_in("mavcraft-usb-board", heartbeat_of(1));
+    let usb = device.link().to_url();
+    gcs.connect(&device.link()).unwrap();
+    gcs.add_link(&net).unwrap();
+    let on_air = Arc::new(AtomicBool::new(true));
+    let sending = on_air.clone();
+    let other = spawn(move || {
+        let s = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+        while sending.load(Ordering::SeqCst) {
+            let _ = s.send_to(&heartbeat_of(2), "127.0.0.1:14893");
+            sleep(Duration::from_millis(100));
+        }
+    });
+    wait_until("both vehicles", Duration::from_secs(5), || {
+        for v in gcs.pairing().candidates {
+            let _ = gcs.pair_add(v.sysid, &v.link);
+        }
+        gcs.fleet().len() == 2
+    });
+
+    // On the network: nothing to restart over USB, and vehicle 1 keeps its link.
+    gcs.set_active(2).unwrap();
+    assert_eq!(gcs.usb_board(), None);
+
+    gcs.set_active(1).unwrap();
+    let (hold, sysid) = gcs.usb_board().unwrap();
+    assert_eq!((hold.url.as_str(), sysid), (usb.as_str(), Some(1)));
+
+    // Only that link closes for the bootloader, and it comes back beside the other.
+    gcs.remove_link(&usb).unwrap();
+    assert_eq!(gcs.link_urls(), [net.to_url()]);
+    assert_eq!(gcs.usb_board(), None);
+    gcs.reopen_held(&device.link(), &hold).unwrap();
+    assert_eq!(gcs.link_urls().len(), 2);
+
+    on_air.store(false, Ordering::SeqCst);
+    other.join().unwrap();
+    gcs.disconnect();
+}
+
+/// A board that says nothing (its firmware is broken) still has to give up
+/// its port, but there is no vehicle to restart.
+#[test]
+fn a_silent_board_only_gives_up_its_port() {
+    let device = Device::plug_in("mavcraft-silent-board", vec![]);
+    let gcs = Gcs::new(Arc::new(|_| {}));
+    gcs.connect(&device.link()).unwrap();
+    let (hold, sysid) = gcs.usb_board().unwrap();
+    assert_eq!((hold.url, sysid), (device.link().to_url(), None));
+    gcs.disconnect();
+    assert_eq!(gcs.usb_board(), None);
 }

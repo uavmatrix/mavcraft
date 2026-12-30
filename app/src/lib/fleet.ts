@@ -326,6 +326,18 @@ export function useFleetShown() {
   return fleet || (one && ground);
 }
 
+/** The open link the shown vehicle is heard on, else the first link: with several open, that one can be another vehicle's. */
+export const vehicleLinkOf = (sysid: number | undefined, f: Pick<FleetStore, "vehicles" | "links">, first: string | null): string | null => {
+  const own = f.vehicles.find((v) => v.sysid === sysid)?.link;
+  return own && f.links.includes(own) ? own : first;
+};
+
+export function useVehicleLink(): string | null {
+  const sysid = useApp((s) => s.t?.sysid);
+  const first = useApp((s) => s.linkUrl);
+  return useFleet((f) => vehicleLinkOf(sysid, f, first));
+}
+
 // ------------------------------------------------------------------ selection and groups
 
 export function select(sysid: number, additive: boolean) {

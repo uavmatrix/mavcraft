@@ -685,6 +685,11 @@ impl Gcs {
         SerialPause(self.clone())
     }
 
+    /// Someone holds a [`SerialPause`].
+    pub fn serial_paused(&self) -> bool {
+        *self.inner.serial_pauses.lock().unwrap() > 0
+    }
+
     /// `open_link` for a link that is being reopened.
     fn reopen_link(&self, cfg: &LinkConfig) -> Option<ActiveLink> {
         // Held while the port opens: no pause can start in between.
@@ -705,6 +710,31 @@ impl Gcs {
             pin: self.link_pin(url),
             sim: self.is_sim_link(url),
         }
+    }
+
+    /// The serial link to close to reach the bootloader of a board on USB,
+    /// and the vehicle to restart into it: the vehicle in use, when it is on
+    /// a serial link. Else a serial link without a vehicle in the fleet (a
+    /// board without working firmware), and no vehicle to restart. Never
+    /// another vehicle's link: with several open, the first may be anyone's.
+    pub fn usb_board(&self) -> Option<(LinkHold, Option<u8>)> {
+        let serial = |url: &str| {
+            matches!(LinkConfig::parse(url), Ok(LinkConfig::Serial { .. }))
+                && self.link_is_open(url)
+        };
+        let fleet = self.fleet();
+        let own = fleet.iter().find(|v| v.sysid == self.target().0);
+        if let Some(v) = own.filter(|v| serial(&v.link)) {
+            return Some((self.link_hold(&v.link), Some(v.sysid)));
+        }
+        let waiting = self.pairing().candidates;
+        let taken = |url: &String| {
+            fleet.iter().any(|v| v.link == *url)
+                || waiting.iter().any(|c| c.armed && c.link == *url)
+        };
+        let mut urls = self.link_urls().into_iter();
+        let url = urls.find(|u| serial(u) && !taken(u))?;
+        Some((self.link_hold(&url), None))
     }
 
     /// Open a link again that was closed for a moment, with the pin and
