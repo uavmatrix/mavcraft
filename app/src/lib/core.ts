@@ -1872,9 +1872,9 @@ export const core = {
   planOpenPath: (path: string) => invoke<Opened>("plan_open_path", { path }),
   /** Windows: open Settings › Default apps on this app's page; false elsewhere. */
   openDefaultAppsSettings: () => invoke<boolean>("open_default_apps_settings"),
-  /** Save as QGC .plan (with fence and rally) or .waypoints, by the extension picked. */
+  /** Save as QGC .plan (with fence and rally) or .waypoints, by the extension picked. Null: cancelled; true: saved without the fence and rally points, which a .waypoints file has no room for. */
   planSave: (items: MissionItem[], fence?: PlanFence, rally?: RallyPoint[], vehicle?: { autopilot: number; mav_type: number }) =>
-    invoke<boolean>("plan_save", { items, fence, rally, vehicle }),
+    invoke<boolean | null>("plan_save", { items, fence, rally, vehicle }),
   /** Stop one stream (or all); returns a recording it finished, if any. */
   videoStop: (id?: number) => invoke<string | null>("video_stop", { id }),
   /** Show another sender on a UDP stream's port (from its sources notice); null for the first. */

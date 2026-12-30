@@ -1130,6 +1130,7 @@
     "read": "读取",
     "save": "将航线保存到文件",
     "saved": "航线已保存",
+    "savedNoGeo": "已保存，但不含地理围栏和集结点。.waypoints 文件无法包含它们：如需保留，请另存为 .plan。",
     "speedMs": "速度 m/s",
     "title": "航线规划",
     "unsaved": "未保存",

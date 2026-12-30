@@ -1163,6 +1163,7 @@
     "read": "Leggi",
     "save": "Salva piano su file",
     "saved": "Piano salvato",
+    "savedNoGeo": "Salvato senza geofence e punti rally. Un file .waypoints non può contenerli: salva come .plan per conservarli.",
     "speedMs": "Velocità m/s",
     "title": "Piano",
     "unsaved": "Non salvato",

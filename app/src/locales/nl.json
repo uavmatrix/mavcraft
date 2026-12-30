@@ -1140,6 +1140,7 @@
     "read": "Lezen",
     "save": "Plan opslaan naar bestand",
     "saved": "Plan opgeslagen",
+    "savedNoGeo": "Opgeslagen zonder geofence en rallypunten. Een .waypoints-bestand kan ze niet bevatten: sla op als .plan om ze te behouden.",
     "speedMs": "Snelheid m/s",
     "title": "Plan",
     "unsaved": "Niet opgeslagen",

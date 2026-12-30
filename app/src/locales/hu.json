@@ -1140,6 +1140,7 @@
     "read": "Beolvasás",
     "save": "Terv mentése fájlba",
     "saved": "Terv mentve",
+    "savedNoGeo": "Mentve a geokerítés és a gyülekezőpontok nélkül. A .waypoints fájl nem tudja tárolni őket: mentsd .plan fájlként, hogy megmaradjanak.",
     "speedMs": "Sebesség m/s",
     "title": "Tervezés",
     "unsaved": "Nincs mentve",

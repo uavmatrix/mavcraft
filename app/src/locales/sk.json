@@ -1188,6 +1188,7 @@
     "read": "Načítať",
     "save": "Uložiť plán do súboru",
     "saved": "Plán uložený",
+    "savedNoGeo": "Uložené bez geofence a bodov rally. Súbor .waypoints ich nedokáže obsahovať: uložte plán ako .plan, aby zostali zachované.",
     "speedMs": "Rýchlosť m/s",
     "title": "Plán",
     "unsaved": "Neuložené",

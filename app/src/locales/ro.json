@@ -1163,6 +1163,7 @@
     "read": "Citește",
     "save": "Salvează planul în fișier",
     "saved": "Plan salvat",
+    "savedNoGeo": "Salvat fără gard și punctele de adunare. Un fișier .waypoints nu le poate conține: salvați ca .plan pentru a le păstra.",
     "speedMs": "Viteză m/s",
     "title": "Plan",
     "unsaved": "Nesalvat",

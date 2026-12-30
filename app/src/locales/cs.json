@@ -1185,6 +1185,7 @@
     "read": "Načíst",
     "save": "Uložit plán do souboru",
     "saved": "Plán uložen",
+    "savedNoGeo": "Uloženo bez geofence a bodů shromáždění. Soubor .waypoints je neumí uložit: uložte plán jako .plan, abyste je zachovali.",
     "speedMs": "Rychlost m/s",
     "title": "Plán",
     "unsaved": "Neuloženo",

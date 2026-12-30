@@ -1140,6 +1140,7 @@
     "read": "Read",
     "save": "Save plan to file",
     "saved": "Plan saved",
+    "savedNoGeo": "Saved without the fence and rally points. A .waypoints file can't hold them: save as .plan to keep them.",
     "speedMs": "Speed m/s",
     "title": "Plan",
     "unsaved": "Unsaved",

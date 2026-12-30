@@ -1140,6 +1140,7 @@
     "read": "Les",
     "save": "Lagre plan til fil",
     "saved": "Plan lagret",
+    "savedNoGeo": "Lagret uten gjerde og samlingspunkter. En .waypoints-fil kan ikke inneholde dem: lagre som .plan for å beholde dem.",
     "speedMs": "Fart m/s",
     "title": "Plan",
     "unsaved": "Ikke lagret",

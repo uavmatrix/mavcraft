@@ -1132,6 +1132,7 @@
     "read": "Đọc",
     "save": "Lưu kế hoạch ra tệp",
     "saved": "Đã lưu kế hoạch",
+    "savedNoGeo": "Đã lưu mà không có hàng rào và điểm tập kết. Tệp .waypoints không thể chứa chúng: lưu dưới dạng .plan để giữ lại.",
     "speedMs": "Tốc độ m/s",
     "title": "Kế hoạch",
     "unsaved": "Chưa lưu",

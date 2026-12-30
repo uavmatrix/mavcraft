@@ -1132,6 +1132,7 @@
     "read": "읽기",
     "save": "파일로 계획 저장",
     "saved": "계획 저장됨",
+    "savedNoGeo": "펜스와 랠리 지점 없이 저장했습니다. .waypoints 파일에는 담을 수 없습니다. 함께 보관하려면 .plan으로 저장하세요.",
     "speedMs": "속도 m/s",
     "title": "계획",
     "unsaved": "저장 안 됨",

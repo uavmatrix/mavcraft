@@ -1191,13 +1191,14 @@ fn named(path: &std::path::Path, known: &[&str]) -> std::path::PathBuf {
 }
 
 /// Save the mission as a QGC `.plan` (with fence and rally points) or a Mission Planner `.waypoints`, by the chosen extension.
+/// None: cancelled. True: the plan has a fence or rally points, which the `.waypoints` file doesn't.
 #[tauri::command]
 async fn plan_save(
     items: Vec<MissionItem>,
     fence: Option<mavcraft_core::plan_file::PlanFence>,
     rally: Option<Vec<mavcraft_core::plan_file::RallyPoint>>,
     vehicle: Option<mavcraft_core::plan_file::PlanVehicle>,
-) -> CmdResult<bool> {
+) -> CmdResult<Option<bool>> {
     let mut items = items;
     mission::renumber(&mut items);
     let Some(file) = crate::dialog::AsyncFileDialog::new()
@@ -1207,24 +1208,20 @@ async fn plan_save(
         .save_file()
         .await
     else {
-        return Ok(false);
+        return Ok(None);
     };
     let path = named(file.path(), &["plan", "waypoints", "txt"]);
-    let waypoints = path
-        .extension()
-        .is_some_and(|e| !e.eq_ignore_ascii_case("plan"));
+    let waypoints = !mavcraft_core::plan_file::is_plan(&path);
+    let fence = fence.unwrap_or_default();
+    let rally = rally.unwrap_or_default();
+    let left_out = mavcraft_core::plan_file::leaves_out(&path, &fence, &rally);
     let text = if waypoints {
         mission::to_waypoints_file(&items)
     } else {
-        mavcraft_core::plan_file::to_plan_file(
-            &items,
-            &fence.unwrap_or_default(),
-            &rally.unwrap_or_default(),
-            vehicle.unwrap_or_default(),
-        )
+        mavcraft_core::plan_file::to_plan_file(&items, &fence, &rally, vehicle.unwrap_or_default())
     };
     std::fs::write(path, text).map_err(io_err)?;
-    Ok(true)
+    Ok(Some(left_out))
 }
 
 async fn save_text(default: &str, filter: &str, ext: &str, text: String) -> CmdResult<bool> {

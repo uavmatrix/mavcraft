@@ -1164,6 +1164,7 @@
     "read": "Čitaj",
     "save": "Spremi plan u datoteku",
     "saved": "Plan spremljen",
+    "savedNoGeo": "Spremljeno bez geoograde i pričuvnih točaka. Datoteka .waypoints ne može ih sadržavati: spremite kao .plan da ih zadržite.",
     "speedMs": "Brzina m/s",
     "title": "Plan",
     "unsaved": "Nespremljeno",

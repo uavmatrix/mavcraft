@@ -1132,6 +1132,7 @@
     "read": "Baca",
     "save": "Simpan rencana ke file",
     "saved": "Rencana disimpan",
+    "savedNoGeo": "Disimpan tanpa pagar dan titik rally. File .waypoints tidak dapat memuatnya: simpan sebagai .plan agar tetap ada.",
     "speedMs": "Kecepatan m/dtk",
     "title": "Rencana",
     "unsaved": "Belum disimpan",

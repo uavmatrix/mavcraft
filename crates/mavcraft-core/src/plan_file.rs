@@ -74,6 +74,23 @@ pub struct PlanFence {
     pub ret: Option<FenceReturn>,
 }
 
+impl PlanFence {
+    pub fn is_empty(&self) -> bool {
+        self.polygons.is_empty() && self.circles.is_empty() && self.ret.is_none()
+    }
+}
+
+/// Whether a plan saved at `path` is a `.plan`; else it is a `.waypoints` file.
+pub fn is_plan(path: &std::path::Path) -> bool {
+    path.extension()
+        .is_none_or(|e| e.eq_ignore_ascii_case("plan"))
+}
+
+/// Whether a plan saved at `path` loses its fence or rally points: a `.waypoints` file holds the mission only.
+pub fn leaves_out(path: &std::path::Path, fence: &PlanFence, rally: &[RallyPoint]) -> bool {
+    !is_plan(path) && !(fence.is_empty() && rally.is_empty())
+}
+
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
 pub struct RallyPoint {
     pub lat: f64,
@@ -510,6 +527,35 @@ pub fn to_plan_file(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_waypoints_file_leaves_out_fence_and_rally_points() {
+        let path = std::path::Path::new;
+        let none = PlanFence::default();
+        // A fence can be nothing but its return point.
+        let ret = PlanFence {
+            ret: Some(FenceReturn {
+                lat: 47.26,
+                lon: 11.34,
+                alt: 0.0,
+            }),
+            ..Default::default()
+        };
+        let rally = [RallyPoint {
+            lat: 47.26,
+            lon: 11.34,
+            alt: 90.0,
+            frame: None,
+            ground: None,
+        }];
+        for name in ["a.waypoints", "a.txt"] {
+            assert!(leaves_out(path(name), &ret, &[]));
+            assert!(leaves_out(path(name), &none, &rally));
+            assert!(!leaves_out(path(name), &none, &[]));
+        }
+        assert!(!leaves_out(path("a.plan"), &ret, &rally));
+        assert!(!leaves_out(path("a.PLAN"), &ret, &rally));
+    }
 
     #[test]
     fn keeps_the_fence_return_point() {

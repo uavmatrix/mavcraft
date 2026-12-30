@@ -1140,6 +1140,7 @@
     "read": "Lesen",
     "save": "Plan in Datei speichern",
     "saved": "Plan gespeichert",
+    "savedNoGeo": "Ohne Geofence und Sammelpunkte gespeichert. Eine .waypoints-Datei kann sie nicht enthalten: Als .plan speichern, um sie zu behalten.",
     "speedMs": "Geschw. m/s",
     "title": "Planen",
     "unsaved": "Nicht gespeichert",

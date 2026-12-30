@@ -1140,6 +1140,7 @@
     "read": "Lue",
     "save": "Tallenna suunnitelma tiedostoon",
     "saved": "Suunnitelma tallennettu",
+    "savedNoGeo": "Tallennettu ilman geoaitaa ja kokoontumispisteitä. .waypoints-tiedosto ei voi sisältää niitä: tallenna .plan-tiedostona, jotta ne säilyvät.",
     "speedMs": "Nopeus m/s",
     "title": "Suunnitelma",
     "unsaved": "Tallentamaton",

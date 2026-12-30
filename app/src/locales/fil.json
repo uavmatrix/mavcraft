@@ -1140,6 +1140,7 @@
     "read": "Basahin",
     "save": "I-save ang plano sa file",
     "saved": "Na-save ang plano",
+    "savedNoGeo": "Na-save nang wala ang geofence at mga rally point. Hindi sila kayang ilagay sa .waypoints file: i-save bilang .plan para manatili ang mga ito.",
     "speedMs": "Bilis m/s",
     "title": "Plano",
     "unsaved": "Hindi pa na-save",
