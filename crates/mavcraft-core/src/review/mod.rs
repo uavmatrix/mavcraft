@@ -153,6 +153,9 @@ pub struct LogInfo {
     /// Armed stretches as `[t0, t1]`.
     pub armed: Vec<[f64; 2]>,
     pub params: usize,
+    /// Outputs that drive a motor, counted from 1, lift motors first. Empty
+    /// when the log doesn't say which do.
+    pub motors: Vec<usize>,
     pub stats: Stats,
 }
 
@@ -444,6 +447,7 @@ impl ReviewLog {
                 events: Vec::new(),
                 armed: Vec::new(),
                 params: 0,
+                motors: Vec::new(),
                 stats: Stats::default(),
             },
             data,
@@ -503,6 +507,7 @@ impl ReviewLog {
             Inner::Tl(t) => t.track(),
         };
         self.info.stats = self.stats();
+        self.info.motors = analysis::motor_outputs(self);
     }
 
     fn stats(&self) -> Stats {

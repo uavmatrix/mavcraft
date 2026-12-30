@@ -25,6 +25,8 @@
 //! - ESCs: 0 RPM for a second in flight while the others turn.
 //! - Arming checks: any that were off during the flight.
 
+use std::collections::BTreeMap;
+
 use serde::Serialize;
 use serde_json::{json, Map, Value};
 
@@ -1244,6 +1246,51 @@ fn has_lift_motors(log: &ReviewLog) -> bool {
     multi && log.param("H_RSC_MODE").is_none()
 }
 
+/// What each ArduPilot output does, as (output, function), by the
+/// SERVOn_FUNCTION parameters.
+fn output_functions(log: &ReviewLog) -> Vec<(usize, usize)> {
+    let function = |(name, v): (String, f64)| {
+        let n = name.strip_prefix("SERVO")?.strip_suffix("_FUNCTION")?;
+        Some((n.parse().ok()?, v as usize))
+    };
+    // A parameter set again in the log comes again: the last one counts.
+    let last: BTreeMap<_, _> = log.params().into_iter().filter_map(function).collect();
+    last.into_iter().filter(|(n, _)| *n <= 16).collect()
+}
+
+/// The motor an output function is: 33..40 are motors 1..8 and 82..85 are
+/// 9..12.
+fn motor_of(function: usize) -> Option<usize> {
+    match function {
+        33..=40 => Some(function - 32),
+        82..=85 => Some(function - 73),
+        _ => None,
+    }
+}
+
+/// The outputs that drive a motor, counted from 1: the lift motors in their
+/// order, then the throttle of a plane or rover (70, or 73 and 74 for left and
+/// right). Empty when the log doesn't say.
+pub(super) fn motor_outputs(log: &ReviewLog) -> Vec<usize> {
+    if log.info().format == Format::ULog {
+        let n = log.param("CA_ROTOR_COUNT").unwrap_or(0.0) as usize;
+        return (1..=n.min(12)).collect();
+    }
+    // A traditional helicopter has its swashplate on motors 1 to 3.
+    if log.param("H_RSC_MODE").is_some() {
+        return Vec::new();
+    }
+    let mut outs: Vec<(usize, usize)> = output_functions(log)
+        .into_iter()
+        .filter_map(|(n, f)| match f {
+            70 | 73 | 74 => Some((f, n)),
+            _ => Some((motor_of(f)?, n)),
+        })
+        .collect();
+    outs.sort();
+    outs.into_iter().map(|(_, n)| n).collect()
+}
+
 fn motors(log: &ReviewLog, df: bool) -> Check {
     if !has_lift_motors(log) {
         return check("motors", Status::Na, "notMulti");
@@ -1267,17 +1314,10 @@ fn motors(log: &ReviewLog, df: bool) -> Check {
         let Some(key) = log.key(name, 0) else {
             return check("motors", Status::Na, "noData");
         };
-        // SERVOn_FUNCTION 33..40 are motors 1..8 and 82..85 are 9..12, on any
-        // output; without params, C1..C4.
-        let mut chans: Vec<(usize, usize)> = (1..=16)
-            .filter_map(|n| {
-                let f = log.param(&format!("SERVO{n}_FUNCTION"))? as usize;
-                match f {
-                    33..=40 => Some((f - 32, n)),
-                    82..=85 => Some((f - 73, n)),
-                    _ => None,
-                }
-            })
+        // On any output; without params, C1..C4.
+        let mut chans: Vec<(usize, usize)> = output_functions(log)
+            .into_iter()
+            .filter_map(|(n, f)| Some((motor_of(f)?, n)))
             .collect();
         if chans.is_empty() && df {
             chans = (1..=4).map(|n| (n, n)).collect();
