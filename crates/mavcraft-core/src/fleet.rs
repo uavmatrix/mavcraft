@@ -523,11 +523,13 @@ impl Fleet {
     }
 
     /// Whether what component `compid` of `sysid` sends on `link_id` goes into
-    /// the log. A vehicle on two links sends everything twice: a log with both
-    /// copies has each message and photo twice, and where one link is slower,
-    /// mode changes that never happened. Its second link counts once its own
+    /// the log and on to another ground station. A vehicle on two links sends
+    /// everything twice: a log with both copies has each message and photo
+    /// twice, and where one link is slower, mode changes that never happened.
+    /// Each link numbers its messages, so another ground station takes the mix
+    /// for a link that loses most of them. Its second link counts once its own
     /// is quiet, and for a component heard only there (a camera).
-    pub(crate) fn logged_from(&mut self, sysid: u8, compid: u8, link_id: u32) -> bool {
+    pub(crate) fn taken_from(&mut self, sysid: u8, compid: u8, link_id: u32) -> bool {
         let Some(e) = self.vehicles.get(&sysid) else {
             return true;
         };
