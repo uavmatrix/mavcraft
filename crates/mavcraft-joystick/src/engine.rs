@@ -681,7 +681,12 @@ impl Joystick {
                 let kind = self.inner.gcs.vehicle_kind();
                 // MANUAL_CONTROL carries roll, pitch, throttle and yaw from
                 // channels 1-4, whatever the vehicle's channel map says.
-                let roles = match resolve_output(profile.output, kind.firmware, kind.class) {
+                // While sending, by what is sent: the profile can change meanwhile.
+                let output = match sh.session.as_ref().filter(|s| s.waiting.is_none()) {
+                    Some(s) => s.output,
+                    None => resolve_output(profile.output, kind.firmware, kind.class),
+                };
+                let roles = match output {
                     OutputMode::ManualControl => [0, 1, 2, 3],
                     _ => roles,
                 };

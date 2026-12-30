@@ -231,7 +231,7 @@ fn manual_control_ignores_the_channel_map() {
         r.joy.live().roles == [2, 1, 0, 3]
     });
     p.output = OutputMode::ManualControl;
-    r.joy.set_profile("pad", p);
+    r.joy.set_profile("pad", p.clone());
     wait_until("fixed channels", Duration::from_secs(4), || {
         r.joy.live().roles == [0, 1, 2, 3]
     });
@@ -244,6 +244,16 @@ fn manual_control_ignores_the_channel_map() {
     r.dev.set("pad", "a0", 1.0);
     sleep(Duration::from_millis(200));
     assert_eq!(r.joy.enable(false), Ok(()));
+    // The profile's output only counts from the next time it is turned on.
+    p.output = OutputMode::RcOverride;
+    r.joy.set_profile("pad", p);
+    sleep(Duration::from_millis(300));
+    assert!(r.joy.status().enabled);
+    assert_eq!(r.joy.live().roles, [0, 1, 2, 3]);
+    r.joy.disable();
+    wait_until("the channel map again", Duration::from_secs(4), || {
+        r.joy.live().roles == [2, 1, 0, 3]
+    });
     r.joy.shutdown();
 }
 
