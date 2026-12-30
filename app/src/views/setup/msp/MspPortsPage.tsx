@@ -97,7 +97,8 @@ function InavPorts() {
       setBoard(back);
       setEdit(back);
       setPending(false);
-      if (sysid !== undefined) noteMspRestart(sysid, "ports");
+      // Nothing to restart for when the board kept its old ports.
+      if (sysid !== undefined && (pending || JSON.stringify(back) !== JSON.stringify(board))) noteMspRestart(sysid, "ports");
       const kept = want.every((p) => back.some((b) => JSON.stringify(b) === JSON.stringify(p)));
       setMsg(kept ? { ok: true, text: t("setup.msp.ports.saved") } : { ok: false, text: t("setup.msp.ports.notKept") });
     } catch (e) {
@@ -219,7 +220,7 @@ function BfPorts() {
       setBoard(back);
       setEdit(Object.fromEntries(Object.values(back).map((x) => [x.name, x.value])));
       setPending(false);
-      if (sysid !== undefined) noteMspRestart(sysid, "ports");
+      if (sysid !== undefined && (pending || Object.values(back).some((x) => x.value !== board[x.name]?.value))) noteMspRestart(sysid, "ports");
       // Betaflight drops clashing port claims when it reloads its settings,
       // including ones not edited here: compare every setting.
       const dropped = Object.keys(want).filter((n) => want[n] != null && back[n]?.value !== want[n]);
