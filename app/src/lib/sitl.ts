@@ -678,7 +678,7 @@ export function prepareSimPlan(plan: MissionItem[], cls: SimClass | null, autopi
     params: plane && autopilot === "ardupilot" ? { RTL_ALTITUDE: { value: 100 } } : {},
     t: { firmware: autopilot, class: plane ? "plane" : "copter" },
     profile: null,
-  });
+  }, []);
   void firstGroundHit(out, groundElevation, ret, cls === "multirotor" || cls === "heli" || (cls === "vtol" && autopilot === "ardupilot")).then((hit) => {
     if (hit) useApp.getState().toast("warn", i18n.t("sim.intoTerrain", { n: hit.seq, m: Math.max(1, Math.round(-hit.clearance)) }));
   });

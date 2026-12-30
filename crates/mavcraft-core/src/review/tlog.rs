@@ -764,6 +764,19 @@ mod tests {
         d
     }
 
+    /// The mode comes once a second with the heartbeat: a formula at the
+    /// attitude's times reads the last one, not a number between two modes.
+    #[test]
+    fn a_formula_reads_the_mode_of_the_last_heartbeat() {
+        let log = ReviewLog::from_bytes(PathBuf::from("a.tlog"), sample()).unwrap();
+        let mode = log
+            .formula("HEARTBEAT.custom_mode + 0 * ATTITUDE.roll")
+            .unwrap();
+        assert!(mode.v.len() >= 600);
+        assert!(mode.v.iter().all(|v| v.is_nan() || [0.0, 5.0].contains(v)));
+        assert_eq!((mode.at(9.95), mode.at(10.05)), (Some(0.0), Some(5.0)));
+    }
+
     #[test]
     fn a_tlog_opens_in_log_review() {
         let log = ReviewLog::from_bytes(PathBuf::from("flight.tlog"), sample()).unwrap();

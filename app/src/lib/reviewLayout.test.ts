@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { clampShare, showBoth, showGraph, shownPanels, togglePanel, useReviewLayout } from "./reviewLayout";
+import { clampShare, roomFor, showBoth, showGraph, shownPanels, togglePanel, useReviewLayout } from "./reviewLayout";
 
 const all = { view: "both", fields: true, map: true, messages: true } as const;
 
@@ -39,5 +39,18 @@ describe("review layout", () => {
   it("never lets a panel swallow the other", () => {
     expect(clampShare(-1)).toBeGreaterThan(0.1);
     expect(clampShare(2)).toBeLessThan(0.9);
+  });
+});
+
+describe("where the map goes", () => {
+  it("is up to the operator where there is room", () => {
+    expect(roomFor(1300, 800)).toEqual({ narrow: false, forced: null });
+    expect(roomFor(830, 330)).toEqual({ narrow: false, forced: null });
+  });
+
+  it("is under the graph on a narrow page, but beside it on a phone held sideways", () => {
+    expect(roomFor(560, 900)).toEqual({ narrow: true, forced: "below" });
+    // 780 x 360 less the bars: under the graph the curves had about 40 px.
+    expect(roomFor(680, 322)).toEqual({ narrow: true, forced: "beside" });
   });
 });

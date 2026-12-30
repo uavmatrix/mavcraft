@@ -99,6 +99,16 @@ impl Shift {
         }
         self.deg(lat, lon)
     }
+
+    /// Whether a point (degrees) is near where the log starts ([`NEAR_DEG`]).
+    fn near(&self, lat: f64, lon: f64) -> bool {
+        let dlon = (lon - self.from.1).abs();
+        (lat - self.from.0).abs() <= NEAR_DEG && dlon.min(360.0 - dlon) <= NEAR_DEG
+    }
+
+    fn near_e7(&self, lat: i32, lon: i32) -> bool {
+        self.near(lat as f64 / E7, lon as f64 / E7)
+    }
 }
 
 fn valid_e7(lat: i32, lon: i32) -> bool {
@@ -183,6 +193,10 @@ fn positional(cmd: MavCmd) -> bool {
             | MAV_CMD_DO_REPOSITION
             | MAV_CMD_DO_ORBIT
             | MAV_CMD_DO_LAND_START
+            | MAV_CMD_DO_RETURN_PATH_START
+            | MAV_CMD_DO_FIGURE_EIGHT
+            | MAV_CMD_NAV_ARC_WAYPOINT
+            | MAV_CMD_CONDITION_GATE
     )
 }
 
@@ -197,6 +211,12 @@ fn global_frame(f: MavFrame) -> bool {
             | MAV_FRAME_GLOBAL_TERRAIN_ALT
             | MAV_FRAME_GLOBAL_TERRAIN_ALT_INT
     )
+}
+
+/// A command known to have a position in x/y, in a frame where that is a
+/// latitude and longitude.
+fn at_place(cmd: MavCmd, frame: MavFrame) -> bool {
+    positional(cmd) && global_frame(frame)
 }
 
 /// What to do with one message.
@@ -362,10 +382,23 @@ fn shift_message(m: &mut MavMessage, s: &Shift) -> Act {
             e7!(d.next_lat, d.next_lon);
         }
         M::WATER_DEPTH(d) => e7!(d.lat, d.lng),
-        M::MISSION_ITEM_INT(d) if global_frame(d.frame) && positional(d.command) => e7!(d.x, d.y),
-        M::MISSION_ITEM(d) if global_frame(d.frame) && positional(d.command) => fl!(d.x, d.y),
-        M::COMMAND_INT(d) if global_frame(d.frame) && positional(d.command) => e7!(d.x, d.y),
-        M::COMMAND_LONG(d) if positional(d.command) => fl!(d.param5, d.param6),
+        // PX4's circle, twice a second or more. Its frame says whether x/y are
+        // a position.
+        M::ORBIT_EXECUTION_STATUS(d) if global_frame(d.frame) => e7!(d.x, d.y),
+        // Commands: those known to take a position, and any whose x/y are at
+        // the site, whatever the command and the frame.
+        M::MISSION_ITEM_INT(d) if at_place(d.command, d.frame) || s.near_e7(d.x, d.y) => {
+            e7!(d.x, d.y)
+        }
+        M::MISSION_ITEM(d) if at_place(d.command, d.frame) || s.near(d.x as f64, d.y as f64) => {
+            fl!(d.x, d.y)
+        }
+        M::COMMAND_INT(d) if at_place(d.command, d.frame) || s.near_e7(d.x, d.y) => {
+            e7!(d.x, d.y)
+        }
+        M::COMMAND_LONG(d) if positional(d.command) || s.near(d.param5 as f64, d.param6 as f64) => {
+            fl!(d.param5, d.param6)
+        }
         _ => return Act::Keep,
     }
     if n > 0 {
@@ -681,15 +714,14 @@ fn write_pos(b: &mut [u8], (o, t): (usize, u8), scale: Scale, v: f64) {
     }
 }
 
-/// How the pair holds a position in this message, if it holds one. `from`
+/// How the pair holds a position in this message, if it holds one. `shift.from`
 /// is where the log starts.
-fn scale_of(p: &Pair, m: &[u8], from: (f64, f64)) -> Option<Scale> {
+fn scale_of(p: &Pair, m: &[u8], shift: &Shift) -> Option<Scale> {
     let near = |scale: Scale| {
         let (Some(a), Some(b)) = (read_pos(m, p.lat, scale), read_pos(m, p.lon, scale)) else {
             return false;
         };
-        let dlon = (b - from.1).abs();
-        (a - from.0).abs() <= NEAR_DEG && dlon.min(360.0 - dlon) <= NEAR_DEG
+        shift.near(a, b)
     };
     match p.kind {
         PairKind::Named => Some(Scale::Typed),
@@ -823,7 +855,7 @@ pub(crate) fn bin_bytes(data: &[u8]) -> Result<(Vec<u8>, AnonReport), Error> {
                 }
             }
             for p in &t.pairs {
-                let Some(scale) = scale_of(p, &m, from) else {
+                let Some(scale) = scale_of(p, &m, &shift) else {
                     continue;
                 };
                 if let (Some(a), Some(b)) = (read_pos(&m, p.lat, scale), read_pos(&m, p.lon, scale))
@@ -988,6 +1020,94 @@ mod tests {
         assert!(matches!(msgs[5], MavMessage::STATUSTEXT(_)));
         // Times stay.
         assert_eq!(log.frames[1].t_us, t0 + 1000);
+    }
+
+    /// PX4's orbit status and a waypoint gate, as PX4 v1.18 SITL sends them,
+    /// and commands the shift doesn't know.
+    #[test]
+    fn tlog_orbits_and_every_command_at_the_site_move() {
+        let (lat, lon) = (596_123_507, 104_567_498);
+        let orbit = |frame, x, y| {
+            MavMessage::ORBIT_EXECUTION_STATUS(ORBIT_EXECUTION_STATUS_DATA {
+                radius: 15.0,
+                frame,
+                x,
+                y,
+                ..Default::default()
+            })
+        };
+        let item = |command, frame, x, y| {
+            MavMessage::MISSION_ITEM_INT(MISSION_ITEM_INT_DATA {
+                command,
+                frame,
+                x,
+                y,
+                ..Default::default()
+            })
+        };
+        let user = |param5, param6| {
+            MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
+                command: MavCmd::MAV_CMD_USER_1,
+                param5,
+                param6,
+                ..Default::default()
+            })
+        };
+        use MavCmd::*;
+        use MavFrame::*;
+        let msgs = [
+            MavMessage::GLOBAL_POSITION_INT(GLOBAL_POSITION_INT_DATA {
+                lat,
+                lon,
+                ..Default::default()
+            }),
+            orbit(MAV_FRAME_GLOBAL, lat, lon),
+            // In metres (× 1e4) from the origin: no position.
+            orbit(MAV_FRAME_LOCAL_NED, 250_000, -120_000),
+            item(
+                MAV_CMD_CONDITION_GATE,
+                MAV_FRAME_GLOBAL_RELATIVE_ALT_INT,
+                lat,
+                lon,
+            ),
+            // Known to have a position, far from the site.
+            item(
+                MAV_CMD_DO_RETURN_PATH_START,
+                MAV_FRAME_GLOBAL,
+                650_000_000,
+                lon,
+            ),
+            item(MAV_CMD_SPATIAL_USER_1, MAV_FRAME_MISSION, lat, lon),
+            item(MAV_CMD_DO_JUMP, MAV_FRAME_MISSION, 3, 2),
+            user(59.612_35, 10.456_75),
+            user(3.0, 2.0),
+        ];
+        let data = msgs
+            .iter()
+            .zip(1u64..)
+            .flat_map(|(m, i)| frame(1_796_990_400_000_000 + i, 1, m));
+        let (out, report) = tlog_bytes(data.collect()).unwrap();
+        assert_eq!((report.moved, report.dropped), (6, 0));
+        let log = Tlog::from_bytes(out);
+        let xy: Vec<(f64, f64)> = log
+            .frames
+            .iter()
+            .filter_map(|f| match log.decode(f)?.1 {
+                MavMessage::ORBIT_EXECUTION_STATUS(d) => Some((d.x as f64, d.y as f64)),
+                MavMessage::MISSION_ITEM_INT(d) => Some((d.x as f64, d.y as f64)),
+                MavMessage::COMMAND_LONG(d) => Some((d.param5 as f64, d.param6 as f64)),
+                _ => None,
+            })
+            .collect();
+        let at = (1e7, 1e7);
+        assert_eq!(xy[0], at);
+        assert_eq!(xy[1], (250_000.0, -120_000.0));
+        assert_eq!(xy[2], at);
+        assert!((xy[3].0 - 6.387_649_3e7).abs() < 2.0, "{:?}", xy[3]);
+        assert_eq!(xy[4], at);
+        assert_eq!(xy[5], (3.0, 2.0));
+        assert!((xy[6].0 - 1.0).abs() < 1e-4 && (xy[6].1 - 1.0).abs() < 1e-4);
+        assert_eq!(xy[7], (3.0, 2.0));
     }
 
     fn fmt(typ: u8, name: &str, format: &str, cols: &str) -> Vec<u8> {

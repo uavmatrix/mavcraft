@@ -25,13 +25,15 @@
 //! Fields of one message share their samples. Fields of different messages
 //! are lined up in time: the one logged most often gives the times, and the
 //! others are read between their own samples (straight lines, nothing before
-//! the first or after the last). A parameter holds its value until it changes.
+//! the first or after the last). An angle that goes round takes the short way
+//! (359° to 1° is over north), a mode, state or count keeps its value until
+//! the next one, and so does a parameter ([`Between`]).
 
 use std::sync::Arc;
 
 use serde::Serialize;
 
-use super::{Column, ReviewLog};
+use super::{Column, Inner, ReviewLog};
 
 /// The message key a formula is graphed under: `column("=", "<formula>")`.
 pub const CALC_KEY: &str = "=";
@@ -599,9 +601,120 @@ fn bin(op: &str, a: f64, b: f64) -> f64 {
     }
 }
 
-/// `col` read at the times `t` (ascending): between its samples on a straight
-/// line, or the sample before when `hold`. NaN outside it.
-fn resample(col: &Column, t: &[f64], hold: bool) -> Vec<f64> {
+/// How a field is read between two of its samples.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Between {
+    /// On a straight line.
+    Line,
+    /// On a line that takes the short way round, for an angle; the number is
+    /// a full turn in the field's unit.
+    Turn(f64),
+    /// The value of the sample before: there is no mode 3½ between 3 and 4.
+    Step,
+    /// The same, and also after the last sample: logged when it changes, so
+    /// it is still true.
+    Hold,
+}
+
+/// DataFlash messages ArduPilot writes when something changes, not over and over.
+const ON_CHANGE: [&str; 2] = ["MODE", "ARM"];
+
+/// Telemetry fields that hold a mode, a state or a count, by message ("" for any).
+const TLOG_STATES: [(&str, &str); 8] = [
+    ("HEARTBEAT", ""),
+    ("EXTENDED_SYS_STATE", ""),
+    ("MISSION_CURRENT", ""),
+    ("MISSION_ITEM_REACHED", ""),
+    ("", "fix_type"),
+    ("", "satellites_visible"),
+    ("", "base_mode"),
+    ("", "custom_mode"),
+];
+
+/// Angles that go round: headings, courses, bearings and roll, as logged by
+/// ArduPilot (`ATT.Yaw`, `GPS.GCrs`), PX4 and MAVLink (`VFR_HUD.heading`).
+const ROUND: [&str; 21] = [
+    "yaw",
+    "desyaw",
+    "roll",
+    "desroll",
+    "nav_roll",
+    "gcrs",
+    "hdg",
+    "heading",
+    "crs",
+    "course",
+    "cog",
+    "cog_rad",
+    "navbrg",
+    "targbrg",
+    "brg",
+    "direction",
+    "nav_bearing",
+    "target_bearing",
+    "yaw_body",
+    "roll_body",
+    "true_heading",
+];
+
+/// A full turn in centidegrees.
+const CDEG_TURN: f64 = 36_000.0;
+
+/// A full turn in the unit of `field`, or None when it isn't an angle that
+/// goes round. `plain` is what a heading without a unit is in: degrees in a
+/// DataFlash log, radians in a ULog, unknown in a telemetry log.
+fn full_turn(msg: &str, field: &str, unit: Option<&str>, plain: Option<f64>) -> Option<f64> {
+    // `current.yaw` and `q_yaw[0]` by their own name.
+    let name = field.rsplit('.').next().unwrap_or(field);
+    let name = name.split('[').next().unwrap_or(name);
+    if !ROUND.iter().any(|r| name.eq_ignore_ascii_case(r)) {
+        return None;
+    }
+    match unit.map(str::to_ascii_lowercase).as_deref() {
+        Some("deg" | "degrees" | "°" | "degheading") => Some(360.0),
+        Some("cdeg" | "centideg") => Some(CDEG_TURN),
+        Some("rad") => Some(std::f64::consts::TAU),
+        Some(_) => None,
+        // How fast it turns, under the angle's name (vehicle_rates_setpoint.yaw).
+        None if msg.to_ascii_lowercase().contains("rate") => None,
+        None => plain,
+    }
+}
+
+/// Whether a field is a set of flags by its name, whatever its size: the
+/// bits between two samples' bits mean nothing.
+fn is_flags(field: &str) -> bool {
+    let f = field.to_ascii_lowercase();
+    // XKF4's filter status and timeouts, SYS_STATUS's sensors.
+    matches!(field, "SS" | "TS")
+        || ["flag", "mask", "onboard_control_sensors"]
+            .iter()
+            .any(|w| f.contains(w))
+}
+
+/// Between the angles `a` and `b`, `k` of the way (0..1) the short way round.
+/// Stays on the scale the two are on: 0..turn, or ± half a turn.
+fn turn_between(a: f64, b: f64, k: f64, turn: f64) -> f64 {
+    let half = turn / 2.0;
+    let d = (b - a + half).rem_euclid(turn) - half;
+    let v = a + d * k;
+    let lo = if a < 0.0 || b < 0.0 { -half } else { 0.0 };
+    if (lo..=lo + turn).contains(&v) {
+        v
+    } else {
+        (v - lo).rem_euclid(turn) + lo
+    }
+}
+
+/// `col` read at the times `t` (ascending): its own samples, and between them
+/// as `how` says. NaN before the first and (but for [`Between::Hold`]) after
+/// the last.
+fn resample(col: &Column, t: &[f64], how: Between) -> Vec<f64> {
+    // MAVLink's "heading unknown" in centidegrees: a gap, as on the graph.
+    let known = |v: f64| match how {
+        Between::Turn(CDEG_TURN) if v == f64::from(u16::MAX) => f64::NAN,
+        _ => v,
+    };
     let mut out = Vec::with_capacity(t.len());
     let mut j = 0;
     for &x in t {
@@ -615,17 +728,22 @@ fn resample(col: &Column, t: &[f64], hold: bool) -> Vec<f64> {
             while k + 1 < col.t.len() && col.t[k + 1] == x {
                 k += 1;
             }
-            col.v[k]
+            known(col.v[k])
         } else if j == 0 {
             f64::NAN
-        } else if hold {
+        } else if how == Between::Hold {
             col.v[j - 1]
         } else if j >= col.t.len() {
             f64::NAN
         } else {
             let (t0, t1) = (col.t[j - 1], col.t[j]);
-            let (v0, v1) = (col.v[j - 1], col.v[j]);
-            v0 + (v1 - v0) * (x - t0) / (t1 - t0)
+            let (v0, v1) = (known(col.v[j - 1]), known(col.v[j]));
+            let k = (x - t0) / (t1 - t0);
+            match how {
+                Between::Turn(turn) => turn_between(v0, v1, k, turn),
+                Between::Step | Between::Hold => v0,
+                Between::Line => v0 + (v1 - v0) * k,
+            }
         };
         out.push(v);
     }
@@ -812,12 +930,38 @@ impl ReviewLog {
         (!key.contains('[')).then(|| self.key(key, 0)).flatten()
     }
 
+    /// How the field `field` of message `key` is read between its samples.
+    fn between(&self, key: &str, field: &str) -> Between {
+        let m = self.info().messages.iter().find(|m| m.key == key);
+        let name = m.map_or(key, |m| m.name.as_str());
+        let state = match &self.inner {
+            Inner::Df(_) if ON_CHANGE.contains(&name) => return Between::Hold,
+            Inner::Df(d) => d.is_byte(key, field),
+            Inner::Ul(u) => u.is_byte(key, field),
+            Inner::Tl(_) => TLOG_STATES
+                .iter()
+                .any(|(m, f)| (m.is_empty() || *m == name) && (f.is_empty() || *f == field)),
+        };
+        if state || is_flags(field) {
+            return Between::Step;
+        }
+        let unit = m
+            .and_then(|m| m.fields.iter().find(|f| f.name == field))
+            .and_then(|f| f.unit.as_deref());
+        let plain = match &self.inner {
+            Inner::Df(_) => Some(360.0),
+            Inner::Ul(_) => Some(std::f64::consts::TAU),
+            Inner::Tl(_) => None,
+        };
+        full_turn(name, field, unit, plain).map_or(Between::Line, Between::Turn)
+    }
+
     /// The columns a parsed formula reads, or the first one the log lacks.
     #[allow(clippy::type_complexity)]
     fn formula_columns(
         &self,
         p: &Parsed,
-    ) -> Result<(Vec<(String, Arc<Column>)>, Vec<Column>), FormulaError> {
+    ) -> Result<(Vec<(String, Arc<Column>, Between)>, Vec<Column>), FormulaError> {
         let mut fields = Vec::new();
         for (at, key, field) in &p.fields {
             let unknown = || FormulaError::UnknownField {
@@ -826,7 +970,8 @@ impl ReviewLog {
             };
             let k = self.formula_key(key).ok_or_else(unknown)?;
             let col = self.column(&k, field).ok_or_else(unknown)?;
-            fields.push((format!("{k}.{field}"), col));
+            let how = self.between(&k, field);
+            fields.push((format!("{k}.{field}"), col, how));
         }
         let mut params = Vec::new();
         for (at, name) in &p.params {
@@ -876,8 +1021,11 @@ impl ReviewLog {
                 t
             }
         };
-        let fields: Vec<Vec<f64>> = fields.iter().map(|f| resample(&f.1, &t, false)).collect();
-        let params: Vec<Vec<f64>> = params.iter().map(|c| resample(c, &t, true)).collect();
+        let fields: Vec<Vec<f64>> = fields.iter().map(|f| resample(&f.1, &t, f.2)).collect();
+        let params: Vec<Vec<f64>> = params
+            .iter()
+            .map(|c| resample(c, &t, Between::Hold))
+            .collect();
         let eval = Eval {
             t: &t,
             fields: &fields,
@@ -980,13 +1128,53 @@ mod tests {
             v: vec![0.0, 20.0, 40.0],
         };
         let t = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0];
-        let got = resample(&slow, &t, false);
+        let got = resample(&slow, &t, Between::Line);
         assert_eq!(&got[..5], [0.0, 10.0, 20.0, 30.0, 40.0]);
         assert!(got[5].is_nan());
         // A parameter holds its value.
-        let held = resample(&slow, &t, true);
+        let held = resample(&slow, &t, Between::Hold);
         assert_eq!(held, [0.0, 0.0, 20.0, 20.0, 40.0, 40.0]);
-        assert!(resample(&slow, &[-1.0], true)[0].is_nan());
+        assert!(resample(&slow, &[-1.0], Between::Hold)[0].is_nan());
+        // A state too, but it isn't known after its last sample.
+        let state = resample(&slow, &t, Between::Step);
+        assert_eq!(&state[..5], [0.0, 0.0, 20.0, 20.0, 40.0]);
+        assert!(state[5].is_nan());
+    }
+
+    #[test]
+    fn angles_take_the_short_way() {
+        let read = |v: [f64; 2], turn: f64| {
+            let col = Column {
+                t: vec![0.0, 1.0],
+                v: v.to_vec(),
+            };
+            resample(&col, &[0.0, 0.25, 0.75, 1.0], Between::Turn(turn))
+        };
+        assert_eq!(read([358.0, 2.0], 360.0), [358.0, 359.0, 1.0, 2.0]);
+        assert_eq!(read([2.0, 358.0], 360.0), [2.0, 1.0, 359.0, 358.0]);
+        assert_eq!(read([10.0, 90.0], 360.0), [10.0, 30.0, 70.0, 90.0]);
+        // On ±180, where a telemetry log can have them.
+        assert_eq!(read([178.0, -178.0], 360.0), [178.0, 179.0, -179.0, -178.0]);
+        assert_eq!(read([-2.0, 2.0], 360.0), [-2.0, -1.0, 1.0, 2.0]);
+        // Centidegrees, where 65535 means unknown.
+        assert_eq!(read([35_800.0, 200.0], CDEG_TURN)[1..3], [35_900.0, 100.0]);
+        let gap = read([65_535.0, 200.0], CDEG_TURN);
+        assert!(gap[..3].iter().all(|v| v.is_nan()) && gap[3] == 200.0);
+
+        let tau = std::f64::consts::TAU;
+        let turn = |msg, field, unit| full_turn(msg, field, unit, Some(tau));
+        assert_eq!(turn("GPS", "GCrs", Some("degheading")), Some(360.0));
+        assert_eq!(turn("GPS2_RAW", "cog", Some("cdeg")), Some(CDEG_TURN));
+        assert_eq!(turn("vehicle_local_position", "heading", None), Some(tau));
+        let triplet = "position_setpoint_triplet";
+        assert_eq!(turn(triplet, "current.yaw", None), Some(tau));
+        assert_eq!(turn("vehicle_rates_setpoint", "yaw", None), None);
+        assert_eq!(turn("RATE", "Yaw", Some("deg/s")), None);
+        assert_eq!(turn("ATT", "Pitch", Some("deg")), None);
+        assert_eq!(turn("GPS", "Alt", Some("m")), None);
+        assert_eq!(full_turn("X", "yaw", None, None), None);
+        assert!(is_flags("Flags") && is_flags("SS") && !is_flags("GCrs"));
+        assert!(is_flags("onboard_control_sensors_health"));
     }
 
     #[test]

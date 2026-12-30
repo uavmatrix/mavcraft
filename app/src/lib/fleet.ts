@@ -337,6 +337,16 @@ export const vehicleLinkOf = (sysid: number | undefined, f: Pick<FleetStore, "ve
   return own && f.links.includes(own) ? own : first;
 };
 
+/**
+ * Whether vehicle `sysid` is heard on an open link that wasn't the first one,
+ * `was`: then a new first link (that one was closed) is about another vehicle.
+ */
+export function onOtherLink(sysid: number | undefined, was: string | null): boolean {
+  const f = useFleet.getState();
+  const own = f.vehicles.find((v) => v.sysid === sysid)?.link;
+  return !!own && own !== was && f.links.includes(own);
+}
+
 export function useVehicleLink(): string | null {
   const sysid = useApp((s) => s.t?.sysid);
   const first = useApp((s) => s.linkUrl);

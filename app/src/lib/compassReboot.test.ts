@@ -39,6 +39,20 @@ describe("a compass calibration waits for a reboot", () => {
     expect(waiting()).toEqual([1]);
   });
 
+  it("goes on for the vehicle in use while a motor test makes it read armed, or its link is silent", () => {
+    useFleet.setState({ vehicles: [v(1, true), v(2)] });
+    expect(waiting()).toEqual([1, 2]);
+    useFleet.setState({ vehicles: [v(1, false, "lost"), v(2)] });
+    expect(waiting()).toEqual([1, 2]);
+    // The core saw it start again.
+    clearCompassCal(1);
+    expect(waiting()).toEqual([2]);
+    // Its link was closed: nothing tells a restart any more.
+    noteCompassCal(1);
+    useFleet.setState({ vehicles: [v(2)] });
+    expect(waiting()).toEqual([2]);
+  });
+
   it("is known to every window, and gone in the next session", () => {
     const mem = new Map<string, string>();
     vi.stubGlobal("localStorage", { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) });

@@ -8,11 +8,11 @@ import { Cable, ChevronRight, Globe, Network, Plus, Radio, Search, Stethoscope, 
 import { core, type SerialPortInfo } from "../lib/core";
 import { HelpTip } from "./HelpTip";
 import { definePrefs } from "../lib/prefs";
-import { autoDetect, errorText } from "../lib/actions";
+import { autoDetect } from "../lib/actions";
 import { connectAnother, connectTo } from "../lib/connectTo";
 import { removeConnection } from "../lib/removeConnection";
 import { guardLinkChange } from "../lib/safety";
-import { applyGroundStation } from "../lib/groundStation";
+import { applyGroundStationOrSay } from "../lib/groundStation";
 import { useApp, type Settings as AppSettings } from "../lib/store";
 import { startDemoMode, startSim } from "../lib/demo";
 import { closeAddDrone, refreshLinks, useFleet } from "../lib/fleet";
@@ -453,12 +453,7 @@ function GroundStationSection() {
   // Any drone, not only the active one: our system ID and heartbeat go to all of them.
   const flying = useFleet((f) => f.vehicles.some((v) => v.armed));
   const armed = flying || !!s.t?.armed;
-  const apply = () => {
-    applyGroundStation().catch((e) => {
-      s.setSettings({ mavForward: false });
-      s.toast("error", t("groundStation.forwardError", { error: errorText(e) }));
-    });
-  };
+  const apply = () => void applyGroundStationOrSay();
   const set = (p: Partial<AppSettings>) => {
     s.setSettings(p);
     apply();
