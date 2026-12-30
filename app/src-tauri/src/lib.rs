@@ -154,7 +154,7 @@ pub(crate) struct AppState {
     video: Mutex<std::collections::HashMap<u64, Stream>>,
     video_seq: std::sync::atomic::AtomicU64,
     /// The vehicle's network address, when a probe saw it (for RTSP on the vehicle).
-    vehicle_ip: Mutex<Option<std::net::IpAddr>>,
+    vehicle_ip: Mutex<Option<(String, std::net::IpAddr)>>,
     /// Counts demo-mode starts and ends, so a stale watcher knows to stop.
     demo_gen: std::sync::atomic::AtomicU64,
     /// Closes when demo mode's watcher has let go of its port.
@@ -311,7 +311,7 @@ async fn auto_connect(
         });
     }
     if let Some(d) = &found {
-        *state.vehicle_ip.lock().unwrap() = d.peer;
+        *state.vehicle_ip.lock().unwrap() = d.peer.map(|ip| (d.link.to_url(), ip));
     }
     let (cfg, hit) = match found.map(|d| d.link) {
         Some(c) => (c, true),
@@ -418,6 +418,16 @@ struct VideoSource {
     from: Option<String>,
 }
 
+/// The address of a link's host, which can be a name ("drone.local"). One is
+/// enough: the same camera at two addresses would be two sources.
+async fn vehicle_ip(host: &str) -> Option<std::net::IpAddr> {
+    let look = tokio::net::lookup_host((host, 0));
+    match tokio::time::timeout(Duration::from_secs(2), look).await {
+        Ok(Ok(a)) => a.map(|a| a.ip()).min_by_key(|ip| ip.is_ipv6()),
+        _ => None,
+    }
+}
+
 /// Look for video: streams the vehicle's cameras announce over MAVLink, RTP
 /// arriving on UDP 5600-5602, and RTSP servers on the vehicle's address.
 #[tauri::command]
@@ -429,18 +439,19 @@ async fn video_detect(
     let announced = tauri::async_runtime::spawn_blocking(move || {
         g.video_stream_uris(Duration::from_millis(1200))
     });
-    // Vehicle hosts: the probe's peer, or the host of a TCP / UDP-out link.
-    let mut hosts: Vec<std::net::IpAddr> =
-        state.vehicle_ip.lock().unwrap().iter().copied().collect();
-    if let Some(url) = state.gcs.link_url() {
-        if let Ok(LinkConfig::Tcp { host, .. } | LinkConfig::UdpOut { host, .. }) =
-            LinkConfig::parse(&url)
-        {
-            if let Ok(ip) = host.parse() {
-                if !hosts.contains(&ip) {
-                    hosts.push(ip);
-                }
-            }
+    // The link of the vehicle in use, as its cameras are the ones asked above.
+    let url = state.gcs.vehicle_link();
+    let link = url.as_deref().and_then(|u| LinkConfig::parse(u).ok());
+    // Vehicle hosts: the probe's peer on that link, or the host of a TCP / UDP-out link.
+    let probed = state.vehicle_ip.lock().unwrap().clone();
+    let mut hosts: Vec<std::net::IpAddr> = probed
+        .filter(|(on, _)| Some(on) == url.as_ref())
+        .map(|(_, ip)| ip)
+        .into_iter()
+        .collect();
+    if let Some(LinkConfig::Tcp { host, .. } | LinkConfig::UdpOut { host, .. }) = &link {
+        if let Some(ip) = vehicle_ip(host).await.filter(|ip| !hosts.contains(ip)) {
+            hosts.push(ip);
         }
     }
     // Don't steal the port of a stream that is already playing.
@@ -454,10 +465,7 @@ async fn video_detect(
     // Over a UAVcast direct link the drone's cameras arrive through the link
     // (below). The addresses it announces are on its own network, which this
     // computer usually can't reach: offering them only gives a dead stream.
-    let over_link = matches!(
-        state.gcs.link_url().map(|u| LinkConfig::parse(&u)),
-        Some(Ok(LinkConfig::Uavlink { .. }))
-    );
+    let over_link = matches!(link, Some(LinkConfig::Uavlink { .. }));
     let mut out: Vec<VideoSource> = announced
         .await
         .map_err(io_err)?
