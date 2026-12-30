@@ -52,6 +52,7 @@
     "needsVtol": "Il piano ha elementi VTOL; questo veicolo non è un VTOL",
     "planeNoTakeoff": "Un aereo richiede un elemento di decollo nel piano",
     "outsideFence": "La riga {{n}} è fuori dal geofence",
+    "returnGuessed": "Quota di rientro non leggibile: si assume quella predefinita",
     "noPosition": "Nessuna posizione ancora"
   },
   "partial": "Non tutti i veicoli hanno ricevuto la missione, e gli intervalli di partenza e il controllo di separazione tengono conto di tutti. Carica di nuovo, oppure escludi quelli che non ce l'hanno fatta e carica il nuovo piano.",

@@ -52,6 +52,7 @@
     "needsVtol": "Plan ima VTOL stavke; ovo vozilo nije VTOL",
     "planeNoTakeoff": "Avionu treba stavka poletanja u planu",
     "outsideFence": "Red {{n}} je van geoograde",
+    "returnGuessed": "Visina povratka nije mogla da se pročita: računa se podrazumevana",
     "noPosition": "Još nema položaja"
   },
   "partial": "Nije svako vozilo dobilo svoju misiju, a razmaci pri startu i provera razdvajanja računaju na sva. Pošaljite ponovo ili izostavite ona koja nisu uspela i pošaljite novi plan.",

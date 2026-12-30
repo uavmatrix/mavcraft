@@ -52,6 +52,7 @@
     "needsVtol": "Le plan contient des éléments VTOL ; ce véhicule n'est pas un VTOL",
     "planeNoTakeoff": "Un avion a besoin d'un élément de décollage dans le plan",
     "outsideFence": "La ligne {{n}} est hors de la géoclôture",
+    "returnGuessed": "Altitude de retour illisible : la valeur par défaut est supposée",
     "noPosition": "Pas encore de position"
   },
   "partial": "Tous les véhicules n'ont pas reçu leur mission, et les écarts de départ ainsi que la vérification de séparation portent sur l'ensemble. Renvoyez, ou écartez ceux qui ont échoué et envoyez le nouveau plan.",

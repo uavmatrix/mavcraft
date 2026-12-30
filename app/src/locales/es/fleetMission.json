@@ -52,6 +52,7 @@
     "needsVtol": "El plan tiene elementos VTOL; este vehículo no es VTOL",
     "planeNoTakeoff": "Un avión necesita un elemento de despegue en el plan",
     "outsideFence": "La fila {{n}} está fuera del geovallado",
+    "returnGuessed": "No se pudo leer su altitud de regreso: se supone la predeterminada",
     "noPosition": "Sin posición todavía"
   },
   "partial": "No todos los vehículos recibieron su misión, y los intervalos de salida y la comprobación de separación cuentan con todos ellos. Vuelve a subir el plan o deja fuera los que fallaron y sube el nuevo plan.",

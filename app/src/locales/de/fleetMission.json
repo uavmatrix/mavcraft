@@ -52,6 +52,7 @@
     "needsVtol": "Der Plan hat VTOL-Elemente; dieses Fahrzeug ist kein VTOL",
     "planeNoTakeoff": "Ein Flugzeug braucht ein Startelement im Plan",
     "outsideFence": "Zeile {{n}} liegt außerhalb des Geofence",
+    "returnGuessed": "Rückkehrhöhe konnte nicht gelesen werden: Der Standardwert wird angenommen",
     "noPosition": "Noch keine Position"
   },
   "partial": "Nicht jedes Fahrzeug hat seine Mission erhalten. Die Startabstände und die Abstandsprüfung zählen aber auf alle. Erneut hochladen oder die fehlgeschlagenen Fahrzeuge auslassen und den neuen Plan hochladen.",

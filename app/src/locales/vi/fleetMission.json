@@ -52,6 +52,7 @@
     "needsVtol": "Kế hoạch có mục VTOL; phương tiện này không phải VTOL",
     "planeNoTakeoff": "Máy bay cần một mục cất cánh trong kế hoạch",
     "outsideFence": "Dòng {{n}} nằm ngoài hàng rào",
+    "returnGuessed": "Không đọc được độ cao quay về: giả định giá trị mặc định",
     "noPosition": "Chưa có vị trí"
   },
   "partial": "Không phải phương tiện nào cũng nhận được nhiệm vụ, và khoảng cách khởi hành cùng kiểm tra tách biệt đều tính trên tất cả. Hãy tải lên lại, hoặc loại các phương tiện lỗi và tải lên kế hoạch mới.",

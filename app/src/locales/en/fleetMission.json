@@ -52,6 +52,7 @@
     "needsVtol": "The plan has VTOL items; this vehicle is not a VTOL",
     "planeNoTakeoff": "A plane needs a takeoff item in the plan",
     "outsideFence": "Row {{n}} is outside the fence",
+    "returnGuessed": "Its return altitude couldn't be read: the default is assumed",
     "noPosition": "No position yet"
   },
   "partial": "Not every vehicle got its mission, and the start gaps and the separation check count on all of them. Upload again, or leave the ones that failed out and upload the new plan.",

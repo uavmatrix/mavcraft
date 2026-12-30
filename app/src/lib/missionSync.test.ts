@@ -213,6 +213,9 @@ describe("the way home", () => {
     // A PX4 plane comes home at RTL_RETURN_ALT and circles at RTL_DESCEND_ALT.
     const px4 = fly(ap("plane", "no", "px4"), { RTL_RETURN_ALT: { value: 90 }, RTL_DESCEND_ALT: { value: 35 } });
     expect([top(px4), px4.at(-1)!.alt]).toEqual([90, 35]);
+    // A PX4 VTOL hovers again over home and lands, unless RTL_LAND_DELAY is -1.
+    expect(fly(ap("plane", "yes", "px4")).at(-1)!.alt).toBe(0);
+    expect(fly(ap("plane", "yes", "px4"), { RTL_LAND_DELAY: { value: -1 } }).at(-1)!.alt).toBe(30);
   });
 
   it("asks every vehicle for the parameters it reads", () => {
@@ -239,6 +242,25 @@ describe("the way home", () => {
     // Circles that don't reach each other are as far apart as their edges.
     const far = planSync(plan, [plane(1, 0), plane(2, 300)], { ...o, side: 300 });
     expect(far.closest[0].dist).toBeCloseTo(180, 0);
+    // Only one of them circles: a copter that lands inside or on the circle, not over its centre.
+    const legs = [{ t: 0, lat: LAT + 0.01, lon: LON, alt: 100 }, { t: 10, lat: LAT, lon: LON, alt: 100 }];
+    const beside = (e: number, alt: number) => {
+      const [lat, lon] = f.from(e, 0);
+      return [{ t: 0, lat, lon, alt: 0 }, { t: 60, lat, lon, alt }];
+    };
+    const gap = (e: number, alt: number) => separation([{ sysid: 1, track: legs, circle: 60 }, { sysid: 2, track: beside(e, alt) }])[0].dist;
+    expect(gap(60, 100)).toBeCloseTo(0, 0);
+    expect(gap(20, 100)).toBeCloseTo(40, 0);
+    expect(gap(100, 100)).toBeCloseTo(40, 0);
+    // One that flies across the circle meets it on the way.
+    const across = [{ t: 0, lat: LAT, lon: LON - 0.1, alt: 100 }, { t: 20, lat: LAT, lon: LON - 0.1, alt: 100 }, { t: 90, lat: LAT, lon: LON + 0.1, alt: 100 }];
+    const met = separation([{ sysid: 1, track: legs, circle: 60 }, { sysid: 2, track: across }])[0];
+    expect(met.dist).toBeCloseTo(0, 1);
+    // One on its way home meets the other still on its way out: a start gap or a height step helps there.
+    const out = [home, takeoff, wp(2, 0, 700, 60), rtl];
+    const meet = planSync(out, [plane(1, 0), plane(2, 25)], { ...o, side: 0, altStep: 0, gap: 8 }, [], undefined, (v) => returnModel(v, { RTL_ALTITUDE: { value: v.sysid === 1 ? 62 : 120 } }));
+    expect(meet).toMatchObject({ tooClose: true, onReturn: false });
+    expect(meet.closest[0].t).toBeGreaterThan(meet.rows[0].returnAt!);
     // On the route itself the height step or a gap is still the way out.
     expect(planSync(plan.slice(0, -1), [plane(1, 0), plane(2, 25)], { ...o, side: 0, altStep: 0, gap: 0 })).toMatchObject({ tooClose: true, onReturn: false });
   });

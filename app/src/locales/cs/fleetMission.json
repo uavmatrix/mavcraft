@@ -52,6 +52,7 @@
     "needsVtol": "Plán má položky VTOL; toto vozidlo není VTOL",
     "planeNoTakeoff": "Letadlo potřebuje v plánu položku vzletu",
     "outsideFence": "Řádek {{n}} je mimo geofence",
+    "returnGuessed": "Výšku návratu se nepodařilo načíst: počítá se s výchozí",
     "noPosition": "Zatím žádná poloha"
   },
   "partial": "Ne každé vozidlo dostalo svou misi, a mezery na startu i kontrola odstupů na nich závisí. Nahrajte znovu, nebo vynechejte ta, která selhala, a nahrajte nový plán.",

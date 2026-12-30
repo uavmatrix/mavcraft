@@ -52,6 +52,7 @@
     "needsVtol": "Planen har VTOL-punkter; det här fordonet är inte en VTOL",
     "planeNoTakeoff": "Ett flygplan behöver en startpunkt i planen",
     "outsideFence": "Rad {{n}} ligger utanför stängslet",
+    "returnGuessed": "Återvändningshöjden kunde inte läsas: standardvärdet antas",
     "noPosition": "Ingen position ännu"
   },
   "partial": "Inte alla fordon fick sitt uppdrag, och startmellanrummen och avståndskontrollen räknar med alla. Ladda upp igen, eller lämna ut de som misslyckades och ladda upp den nya planen.",

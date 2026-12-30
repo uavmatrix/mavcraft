@@ -52,6 +52,7 @@
     "needsVtol": "Planen har VTOL-elementer; dette køretøj er ikke en VTOL",
     "planeNoTakeoff": "Et fly kræver et startelement i planen",
     "outsideFence": "Række {{n}} er uden for hegnet",
+    "returnGuessed": "Dens returhøjde kunne ikke læses: standardværdien antages",
     "noPosition": "Ingen position endnu"
   },
   "partial": "Ikke alle køretøjer fik deres mission, og startmellemrummene og afstandstjekket regner med alle. Upload igen, eller udelad dem der fejlede og upload den nye plan.",

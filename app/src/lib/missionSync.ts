@@ -296,7 +296,7 @@ export interface ReturnModel extends Pick<SpeedModel, "rtlAlt" | "rtlSlope" | "r
 /** The parameters `returnModel` reads, to ask a vehicle for. */
 export function returnParams(v: Pick<FleetVehicle, "firmware" | "class" | "vtol">): string[] {
   const plane = v.class === "plane";
-  if (v.firmware === "px4") return ["RTL_RETURN_ALT", ...(plane ? ["RTL_DESCEND_ALT", "NAV_LOITER_RAD"] : ["RTL_LAND_DELAY"])];
+  if (v.firmware === "px4") return v.class === "copter" || plane ? ["RTL_RETURN_ALT", "RTL_LAND_DELAY", ...(plane ? ["RTL_DESCEND_ALT", "NAV_LOITER_RAD"] : [])] : [];
   if (v.firmware !== "ardupilot") return [];
   if (plane) return ["RTL_ALTITUDE", "RTL_RADIUS", "WP_LOITER_RAD", ...(v.vtol === "yes" ? ["Q_RTL_MODE", "Q_RTL_ALT"] : [])];
   return v.class === "copter" ? ["RTL_ALT", "RTL_SPEED", "RTL_LOIT_TIME"] : [];
@@ -315,7 +315,7 @@ export function returnModel(v: Pick<FleetVehicle, "firmware" | "class" | "vtol">
     rtlSpeed,
     rtlLoiterS,
     fixedWing,
-    waitAlt: px4 && fixedWing ? (p("RTL_DESCEND_ALT") ?? 30) : null,
+    waitAlt: px4 && plane ? (p("RTL_DESCEND_ALT") ?? 30) : null,
     radius: !plane ? 0 : Math.abs(px4 ? (p("NAV_LOITER_RAD") ?? 80) : p("RTL_RADIUS") || (p("WP_LOITER_RAD") ?? 60)),
   };
 }
@@ -435,7 +435,36 @@ export interface SepTrack {
   circle?: number;
 }
 
-/** Closest two circles of radius `r` and `q` come to each other with their centres `d` apart. */
+/** Between `x` and `y`, at `r` from 0 to 1. */
+const mix = (x: number[], y: number[], r: number) => x.map((v, c) => v + (y[c] - v) * r);
+
+/**
+ * One vehicle circles with `radius` around where it is while the other moves
+ * from one point to the next: how close they can come, at steps along the way
+ * and where the way crosses the circle.
+ */
+function passCircle(pa: number[], qa: number[], pb: number[], qb: number[], radius: number, found: (r: number, dist: number) => void) {
+  const gap = (r: number) => {
+    const x = mix(pa, pb, r);
+    const y = mix(qa, qb, r);
+    return { d: Math.hypot(x[0] - y[0], x[1] - y[1]), z: x[2] - y[2] };
+  };
+  const at = Array.from({ length: 17 }, (_, k) => k / 16);
+  // d² = |d0 + dv·r|² = radius²
+  const [ex, ny] = [pa[0] - qa[0], pa[1] - qa[1]];
+  const [dx, dy] = [pb[0] - qb[0] - ex, pb[1] - qb[1] - ny];
+  const a = dx * dx + dy * dy;
+  const b = ex * dx + ny * dy;
+  const disc = b * b - a * (ex * ex + ny * ny - radius * radius);
+  if (a > 1e-9 && disc >= 0) at.push((-b - Math.sqrt(disc)) / a, (-b + Math.sqrt(disc)) / a);
+  for (const r of at) {
+    if (r < 0 || r > 1) continue;
+    const { d, z } = gap(r);
+    found(r, Math.hypot(d - radius, z));
+  }
+}
+
+/** Closest two circles of radius `r` and `q` come to each other with their centres `d` apart (radius 0: a point). */
 function circleGap(d: number, r: number, q: number) {
   return Math.max(0, d - r - q, Math.abs(r - q) - d);
 }
@@ -497,16 +526,20 @@ export function separation(tracks: SepTrack[]): Closest[] {
       let bt = 0;
       let bx = 0;
       let by = 0;
-      const consider = (t: number, x: number[], y: number[]) => {
-        const d = Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
-        if (d < best) {
-          best = d;
-          bt = t;
-          bx = (x[0] + y[0]) / 2;
-          by = (x[1] + y[1]) / 2;
-        }
+      const note = (t: number, d: number, x: number[], y: number[]) => {
+        if (d >= best) return;
+        best = d;
+        bt = t;
+        bx = (x[0] + y[0]) / 2;
+        by = (x[1] + y[1]) / 2;
       };
+      const consider = (t: number, x: number[], y: number[]) => note(t, Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]), x, y);
       const airborne = (x: number[], y: number[]) => x[3] >= 1 || y[3] >= 1;
+      // A vehicle that waits on its wing is somewhere on its circle, not over its centre.
+      const rp = tracks[i].circle ?? 0;
+      const rq = tracks[j].circle ?? 0;
+      const pEnd = rp > 0 ? p[p.length - 5] : Infinity;
+      const qEnd = rq > 0 ? q[q.length - 5] : Infinity;
       if (airborne(pa, qa)) consider(ts[0], pa, qa);
       for (let k = 1; k < ts.length; k++) {
         const t0 = ts[k - 1];
@@ -514,32 +547,22 @@ export function separation(tracks: SepTrack[]): Closest[] {
         if (t1 <= t0) continue;
         pos(p, cp, t1, pb);
         pos(q, cq, t1, qb);
+        const circling = t0 >= pEnd ? rp : t0 >= qEnd ? rq : 0;
+        if (circling > 0) passCircle(pa, qa, pb, qb, circling, (r, d) => note(t0 + (t1 - t0) * r, d, mix(pa, pb, r), mix(qa, qb, r)));
         // Both on the ground at their own spots all along: not a meeting.
-        if (airborne(pa, qa) || airborne(pb, qb)) {
+        else if (airborne(pa, qa) || airborne(pb, qb)) {
           // Gap between them moves in a straight line over this stretch.
           const d0 = [pa[0] - qa[0], pa[1] - qa[1], pa[2] - qa[2]];
           const dv = [pb[0] - qb[0] - d0[0], pb[1] - qb[1] - d0[1], pb[2] - qb[2] - d0[2]];
           const vv = dv[0] * dv[0] + dv[1] * dv[1] + dv[2] * dv[2];
           const r = vv > 1e-12 ? Math.min(1, Math.max(0, -(d0[0] * dv[0] + d0[1] * dv[1] + d0[2] * dv[2]) / vv)) : 0;
-          const lerp = (x: number[], y: number[]) => x.map((v, c) => v + (y[c] - v) * r);
-          consider(t0 + (t1 - t0) * r, lerp(pa, pb), lerp(qa, qb));
+          consider(t0 + (t1 - t0) * r, mix(pa, pb, r), mix(qa, qb, r));
         }
         pa.splice(0, 4, ...pb);
         qa.splice(0, 4, ...qb);
       }
-      const rp = tracks[i].circle ?? 0;
-      const rq = tracks[j].circle ?? 0;
-      if (rp > 0 && rq > 0) {
-        // Both end circling, each at its own pace: sooner or later they are where the circles come closest.
-        const g = circleGap(Math.hypot(pa[0] - qa[0], pa[1] - qa[1]), rp, rq);
-        const d = Math.hypot(g, pa[2] - qa[2]);
-        if (d < best) {
-          best = d;
-          bt = ts[ts.length - 1];
-          bx = (pa[0] + qa[0]) / 2;
-          by = (pa[1] + qa[1]) / 2;
-        }
-      }
+      // From then on: the circling one passes the closest point of its circle again and again.
+      if (rp > 0 || rq > 0) note(ts[ts.length - 1], Math.hypot(circleGap(Math.hypot(pa[0] - qa[0], pa[1] - qa[1]), rp, rq), pa[2] - qa[2]), pa, qa);
       if (best === Infinity) continue;
       const [lat, lon] = f.from(bx, by);
       out.push({ a: tracks[i].sysid, b: tracks[j].sysid, dist: best, t: bt, lat, lon });
@@ -677,7 +700,7 @@ export interface SyncPlan {
  * Everything the "Send to fleet" card shows: each vehicle's mission, start
  * delay, length, time and checks, and how close the routes come.
  */
-export function planSync(items: MissionItem[], vehicles: FleetVehicle[], o: SyncOptions, zones: FenceZone[] = [], union: (sysid: number) => boolean = () => false, back: (v: FleetVehicle) => ReturnModel = returnModel): SyncPlan {
+export function planSync(items: MissionItem[], vehicles: FleetVehicle[], o: SyncOptions, zones: FenceZone[] = [], union: (sysid: number) => boolean = () => false, back: (v: FleetVehicle) => ReturnModel = returnModel, guessed: (v: FleetVehicle) => boolean = () => false): SyncPlan {
   const left: VehicleCheck[] = [];
   const starts: Start[] = [];
   const homes: Record<number, { lat: number; lon: number }> = {};
@@ -703,7 +726,9 @@ export function planSync(items: MissionItem[], vehicles: FleetVehicle[], o: Sync
     const homeAlt = v.has_home ? v.home_alt : undefined;
     const { track: tr, ret } = flyRoute(items, s, o.speed, delay, homeAlt, back(v));
     const st = trackStats(tr);
-    return { sysid: b.sysid, slot, items, delay, dist: st.dist, time: st.time, check: checkVehicle(v, items, placeZones(zones, homes[v.sysid] ?? null), union(v.sysid)), track: tr, homeAlt, returnAt: ret?.t ?? null, circle: ret?.circle };
+    const check = checkVehicle(v, items, placeZones(zones, homes[v.sysid] ?? null), union(v.sysid));
+    if (ret && guessed(v)) check.warnings.push(msg("returnGuessed"));
+    return { sysid: b.sysid, slot, items, delay, dist: st.dist, time: st.time, check, track: tr, homeAlt, returnAt: ret?.t ?? null, circle: ret?.circle };
   });
   const closest = separation(rows.map((r) => ({ sysid: r.sysid, track: r.track, base: r.homeAlt, circle: r.circle })));
   const c = closest[0];

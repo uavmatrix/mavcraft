@@ -52,6 +52,7 @@
     "needsVtol": "A tervben VTOL-elemek vannak; ez a jármű nem VTOL",
     "planeNoTakeoff": "A repülőgépnek felszállási elem kell a tervben",
     "outsideFence": "A(z) {{n}}. sor a kerítésen kívül van",
+    "returnGuessed": "A visszatérési magassága nem olvasható: az alapértékkel számol",
     "noPosition": "Még nincs pozíció"
   },
   "partial": "Nem minden jármű kapta meg a küldetését, az indulási eltolások és a távolságellenőrzés mindegyikre számol. Töltse fel újra, vagy hagyja ki a sikerteleneket, és töltse fel az új tervet.",

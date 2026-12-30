@@ -52,6 +52,7 @@
     "needsVtol": "计划包含 VTOL 项目；此飞行器不是 VTOL",
     "planeNoTakeoff": "固定翼飞机需要计划中包含起飞项目",
     "outsideFence": "第 {{n}} 行超出围栏范围",
+    "returnGuessed": "无法读取其返航高度：按默认值计算",
     "noPosition": "尚无位置"
   },
   "partial": "并非每架飞行器都收到了任务，而起飞间隔和间距检查是基于全部飞行器计算的。请重新上传，或排除失败的飞行器后上传新计划。",
