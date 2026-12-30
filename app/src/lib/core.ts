@@ -2049,6 +2049,8 @@ export const core = {
   /** Stops it first (it refuses while armed); it starts in its own start mode, usually AUTO. */
   trackerRestart: (sysid: number) => invoke<void>("tracker_restart", { sysid }),
   trackerSetPosition: (sysid: number, lat: number, lon: number, alt: number) => invoke<void>("tracker_set_position", { sysid, lat, lon, alt }),
+  /** Parameters of any fleet vehicle, read over its own link now. Names it doesn't have or didn't answer for are left out. */
+  vehicleParams: (sysid: number, names: string[]) => invoke<Record<string, number>>("vehicle_params", { sysid, names }),
   trackerReadParams: (sysid: number, names: string[]) => invoke<Record<string, number>>("tracker_read_params", { sysid, names }),
   trackerSetParam: (sysid: number, name: string, value: number) => invoke<number>("tracker_set_param", { sysid, name, value }),
   trackerTestServo: (sysid: number, axis: "yaw" | "pitch", pwm: number) => invoke<void>("tracker_test_servo", { sysid, axis, pwm }),

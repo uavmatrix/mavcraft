@@ -28,6 +28,7 @@
   "pickVehicles": "Pasirinkite aparatus, kurie gaus šį planą.",
   "closest": "Artimiausia: {{dist}} tarp {{a}} ir {{b}}, {{time}} po starto",
   "tooClose": "{{a}} ir {{b}} priartėja iki {{dist}} vienas kito {{time}} po starto (išlaikyti atstumą {{min}}). Padidinkite tarpą, pridėkite aukščio žingsnį ar starto tarpą.",
+  "tooCloseReturn": "{{a}} ir {{b}} priartėja iki {{dist}} vienas kito {{time}} po starto (išlaikyti atstumą {{min}}). Po grįžimo kiekvienas aparatas skrenda namo savo grįžimo aukštyje, todėl aukščio žingsnis ten nebegalioja. Nustatykite skirtingus grįžimo aukščius jų parametruose arba užbaikite planą tūpimu.",
   "mapTooClose": "{{a}} ir {{b}}: {{dist}}",
   "trailHint": "Maršrutai, artimesni nei išlaikomas atstumas, lieka saugūs tik per aukščio žingsnį ar starto tarpą.",
   "upload": "Įkelti į aparatus ({{count}})",
@@ -51,6 +52,7 @@
     "needsVtol": "Plane yra VTOL elementų; šis aparatas nėra VTOL",
     "planeNoTakeoff": "Lėktuvui plane reikia kilimo elemento",
     "outsideFence": "{{n}} eilutė yra už geozonos",
+    "returnGuessed": "Nepavyko nuskaityti grįžimo aukščio: laikomas numatytasis",
     "noPosition": "Pozicijos dar nėra"
   },
   "partial": "Ne kiekvienas aparatas gavo savo misiją, o starto tarpai ir atskyrimo patikra skaičiuojami visiems. Įkelkite iš naujo arba neįtraukite nepavykusių ir įkelkite naują planą.",

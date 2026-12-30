@@ -28,6 +28,7 @@
   "pickVehicles": "Velg fartøyene som får denne planen.",
   "closest": "Nærmest: {{dist}} mellom {{a}} og {{b}}, {{time}} etter start",
   "tooClose": "{{a}} og {{b}} kommer innenfor {{dist}} av hverandre {{time}} etter start (hold avstand {{min}}). Øk avstanden, legg til et høydesteg eller en startavstand.",
+  "tooCloseReturn": "{{a}} og {{b}} kommer innenfor {{dist}} av hverandre {{time}} etter start (hold avstand {{min}}). Etter Retur flyr hvert fartøy hjem i sin egen returhøyde, så høydesteget gjelder ikke der. Sett ulike returhøyder i parameterne deres, eller avslutt planen med en landing.",
   "mapTooClose": "{{a}} og {{b}}: {{dist}}",
   "trailHint": "Ruter som er nærmere enn avstandskravet, holder seg klare bare via høydesteg eller startavstand.",
   "upload": "Last opp til {{count}} fartøy",
@@ -51,6 +52,7 @@
     "needsVtol": "Planen har VTOL-punkter; dette fartøyet er ikke en VTOL",
     "planeNoTakeoff": "Et fly trenger et avgangspunkt i planen",
     "outsideFence": "Rad {{n}} er utenfor gjerdet",
+    "returnGuessed": "Returhøyden kunne ikke leses: standardverdien antas",
     "noPosition": "Ingen posisjon ennå"
   },
   "partial": "Ikke alle fartøyene fikk oppdraget sitt, og startavstandene og avstandssjekken regner med alle. Last opp på nytt, eller utelat de som feilet og last opp den nye planen.",

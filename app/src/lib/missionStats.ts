@@ -95,12 +95,17 @@ export function vehicleSpeeds(params: Params, firmware: string | null | undefine
   // Only ArduCopter slows down for loiter turns.
   const base = { ...DEFAULT_MODEL, circleAccel: 0, circleRate: Infinity };
   if (firmware === "px4") {
+    // RTL_LAND_DELAY -1: loiter over home and never land.
+    const landDelay = p("RTL_LAND_DELAY") ?? 0;
+    const rtlLoiterS = landDelay < 0 ? -1 : landDelay;
     if (cls === "plane") {
+      // A VTOL goes back to hovering over home and lands there (PX4 rtl_direct.cpp), a plane circles.
+      const hover = vtol ? { fixedWing: false, rtlLoiterS, landHigh: pick(p("MPC_Z_V_AUTO_DN")) ?? 1.5, land: pick(p("MPC_LAND_SPEED")) ?? 0.7, landSlowAlt: pick(p("MPC_LAND_ALT2")) ?? 5 } : {};
       const cruise = pick(p("FW_AIRSPD_TRIM")) ?? null;
       return {
         cruise,
         fromVehicle: has,
-        model: { ...base, up: pick(p("FW_T_CLMB_MAX")) ?? 5, down: pick(p("FW_T_SINK_MAX")) ?? 5, landHigh: pick(p("FW_T_SINK_MAX")) ?? 5, land: 1.5, landSlowAlt: 0, accel: 0, fixedWing: true, rtlAlt: pick(p("RTL_RETURN_ALT")) ?? 60, rtlSpeed: null, rtlLoiterS: 0 },
+        model: { ...base, up: pick(p("FW_T_CLMB_MAX")) ?? 5, down: pick(p("FW_T_SINK_MAX")) ?? 5, landHigh: pick(p("FW_T_SINK_MAX")) ?? 5, land: 1.5, landSlowAlt: 0, accel: 0, fixedWing: true, rtlAlt: pick(p("RTL_RETURN_ALT")) ?? 60, rtlSpeed: null, rtlLoiterS: 0, ...hover },
       };
     }
     if (cls === "rover" || cls === "boat") {
@@ -119,14 +124,13 @@ export function vehicleSpeeds(params: Params, firmware: string | null | undefine
         accel: pick(p("MPC_ACC_HOR")) ?? 3,
         rtlAlt: pick(p("RTL_RETURN_ALT")) ?? 60,
         rtlSpeed: null,
-        // RTL_LAND_DELAY -1: loiter over home and never land.
-        rtlLoiterS: (p("RTL_LAND_DELAY") ?? 0) < 0 ? -1 : (p("RTL_LAND_DELAY") ?? 0),
+        rtlLoiterS,
       },
     };
   }
-  // ALT_HOLD_RTL is in cm; RTL_ALTITUDE (4.7) in m. -1 means "return at the current height".
+  // ALT_HOLD_RTL is in cm; RTL_ALTITUDE (4.7) in m. -1 means "return at the current height". 100 m is its default.
   const rtl = p("RTL_ALTITUDE") ?? p("ALT_HOLD_RTL");
-  const planeRtl = rtl === undefined || rtl < 0 ? null : p("RTL_ALTITUDE") !== undefined ? rtl : rtl / 100;
+  const planeRtl = rtl === undefined ? 100 : rtl < 0 ? null : p("RTL_ALTITUDE") !== undefined ? rtl : rtl / 100;
   if (cls === "plane" && !vtol) {
     const cruise = pick(p("AIRSPEED_CRUISE")) ?? (pick(p("TRIM_ARSPD_CM")) !== undefined ? p("TRIM_ARSPD_CM")! / 100 : null);
     return {

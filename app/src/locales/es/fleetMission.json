@@ -28,6 +28,7 @@
   "pickVehicles": "Elige los vehículos que recibirán este plan.",
   "closest": "Más cercano: {{dist}} entre {{a}} y {{b}}, {{time}} después del inicio",
   "tooClose": "{{a}} y {{b}} se acercan a menos de {{dist}} {{time}} después del inicio (separación mínima {{min}}). Amplía la separación o añade un escalón de altura o un retardo de inicio.",
+  "tooCloseReturn": "{{a}} y {{b}} se acercan a menos de {{dist}} {{time}} después del inicio (separación mínima {{min}}). Tras el regreso, cada vehículo vuelve a casa a su propia altitud de regreso, así que allí ya no hay escalón de altura. Pon altitudes de regreso distintas en sus parámetros o termina el plan con un aterrizaje.",
   "mapTooClose": "{{a}} y {{b}}: {{dist}}",
   "trailHint": "Las rutas más cercanas que la separación mínima solo se mantienen libres con el escalón de altura o el retardo de inicio.",
   "upload": "Subir a {{count}} vehículos",
@@ -51,6 +52,7 @@
     "needsVtol": "El plan tiene elementos VTOL; este vehículo no es VTOL",
     "planeNoTakeoff": "Un avión necesita un elemento de despegue en el plan",
     "outsideFence": "La fila {{n}} está fuera del geovallado",
+    "returnGuessed": "No se pudo leer su altitud de regreso: se supone la predeterminada",
     "noPosition": "Sin posición todavía"
   },
   "partial": "No todos los vehículos recibieron su misión, y los intervalos de salida y la comprobación de separación cuentan con todos ellos. Vuelve a subir el plan o deja fuera los que fallaron y sube el nuevo plan.",

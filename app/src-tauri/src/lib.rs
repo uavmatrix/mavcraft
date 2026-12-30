@@ -938,6 +938,23 @@ async fn read_params(state: State<'_, AppState>, names: Vec<String>) -> CmdResul
     blocking(&state.gcs, move |g| g.read_params(&names)).await
 }
 
+/// Read a few parameters of any fleet vehicle by name, over its own link.
+/// The ones it doesn't have, or doesn't answer for, are left out.
+#[tauri::command]
+async fn vehicle_params(
+    state: State<'_, AppState>,
+    sysid: u8,
+    names: Vec<String>,
+) -> CmdResult<std::collections::BTreeMap<String, f64>> {
+    blocking(&state.gcs, move |g| {
+        Ok(names
+            .into_iter()
+            .filter_map(|n| g.read_vehicle_param(sysid, &n).map(|v| (n, v)))
+            .collect())
+    })
+    .await
+}
+
 #[tauri::command]
 async fn refresh_params(state: State<'_, AppState>) -> CmdResult<usize> {
     blocking(&state.gcs, |g| g.fetch_params()).await
@@ -3018,6 +3035,7 @@ pub fn run() {
             params,
             refresh_params,
             read_params,
+            vehicle_params,
             params_owner,
             set_param,
             save_params,
