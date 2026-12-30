@@ -3251,12 +3251,17 @@ impl Gcs {
             }
         })();
         drop(tx);
-        {
+        let changed = {
             // After a switch the store is the next vehicle's: leave its flag alone.
             let mut store = self.inner.params.lock().unwrap();
             if self.inner.active_gen.load(Ordering::SeqCst) == gen {
-                store.end_download(res.is_ok());
+                store.end_download(res.is_ok())
+            } else {
+                Vec::new()
             }
+        };
+        for (name, value) in changed {
+            self.emit(CoreEvent::ParamChanged { name, value });
         }
         if let Ok(n) = res {
             self.emit(CoreEvent::ParamsLoaded {

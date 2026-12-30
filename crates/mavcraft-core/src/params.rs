@@ -169,12 +169,20 @@ impl ParamStore {
     }
 
     /// The download ended. Once it is complete, a parameter that did not
-    /// arrive is one the vehicle no longer has.
-    pub fn end_download(&mut self, complete: bool) {
+    /// arrive is one the vehicle no longer has. Returns what turned out to
+    /// have changed when it is not complete: nobody reads the list then.
+    pub fn end_download(&mut self, complete: bool) -> Vec<(String, f64)> {
         self.downloading = false;
         if complete {
             self.previous.clear();
+            return Vec::new();
         }
+        let old = |name: &str| self.previous.get(name).map(|p| p.value.to_bits());
+        self.by_name
+            .values()
+            .filter(|p| old(&p.name).is_some_and(|v| v != p.value.to_bits()))
+            .map(|p| (p.name.clone(), p.value))
+            .collect()
     }
 
     pub fn len(&self) -> usize {
@@ -379,6 +387,14 @@ mod tests {
         // Another ground station reads the list.
         assert_eq!(s.apply(&val("ANGLE_MAX", 30.0)), None);
         assert_eq!(s.apply(&val("ANGLE_MAX", 45.0)), news(45.0));
+        // It changed during a download that failed: reported once at the end.
+        s.begin_download();
+        s.apply(&val("ANGLE_MAX", 50.0));
+        s.apply(&val("RTL_ALT", 15.0));
+        assert_eq!(s.end_download(false), [("ANGLE_MAX".to_string(), 50.0)]);
+        s.begin_download();
+        s.apply(&val("ANGLE_MAX", 60.0));
+        assert_eq!(s.end_download(true), []);
         // One that is not a number doesn't change either.
         assert!(s.apply(&val("ANGLE_MAX", f32::NAN)).is_some());
         assert!(s.apply(&val("ANGLE_MAX", f32::NAN)).is_none());
