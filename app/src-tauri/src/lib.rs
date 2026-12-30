@@ -154,7 +154,7 @@ pub(crate) struct AppState {
     video: Mutex<std::collections::HashMap<u64, Stream>>,
     video_seq: std::sync::atomic::AtomicU64,
     /// The vehicle's network address, when a probe saw it (for RTSP on the vehicle).
-    vehicle_ip: Mutex<Option<std::net::IpAddr>>,
+    vehicle_ip: Mutex<Option<(String, std::net::IpAddr)>>,
     /// Counts demo-mode starts and ends, so a stale watcher knows to stop.
     demo_gen: std::sync::atomic::AtomicU64,
     /// Closes when demo mode's watcher has let go of its port.
@@ -311,7 +311,7 @@ async fn auto_connect(
         });
     }
     if let Some(d) = &found {
-        *state.vehicle_ip.lock().unwrap() = d.peer;
+        *state.vehicle_ip.lock().unwrap() = d.peer.map(|ip| (d.link.to_url(), ip));
     }
     let (cfg, hit) = match found.map(|d| d.link) {
         Some(c) => (c, true),
@@ -440,10 +440,15 @@ async fn video_detect(
         g.video_stream_uris(Duration::from_millis(1200))
     });
     // The link of the vehicle in use, as its cameras are the ones asked above.
-    let link = (state.gcs.vehicle_link()).and_then(|u| LinkConfig::parse(&u).ok());
-    // Vehicle hosts: the probe's peer, or the host of a TCP / UDP-out link.
-    let mut hosts: Vec<std::net::IpAddr> =
-        state.vehicle_ip.lock().unwrap().iter().copied().collect();
+    let url = state.gcs.vehicle_link();
+    let link = url.as_deref().and_then(|u| LinkConfig::parse(u).ok());
+    // Vehicle hosts: the probe's peer on that link, or the host of a TCP / UDP-out link.
+    let probed = state.vehicle_ip.lock().unwrap().clone();
+    let mut hosts: Vec<std::net::IpAddr> = probed
+        .filter(|(on, _)| Some(on) == url.as_ref())
+        .map(|(_, ip)| ip)
+        .into_iter()
+        .collect();
     if let Some(LinkConfig::Tcp { host, .. } | LinkConfig::UdpOut { host, .. }) = &link {
         if let Some(ip) = vehicle_ip(host).await.filter(|ip| !hosts.contains(ip)) {
             hosts.push(ip);
