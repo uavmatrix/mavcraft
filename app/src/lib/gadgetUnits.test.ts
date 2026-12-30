@@ -53,6 +53,12 @@ describe("a gadget's own limits when the units are switched", () => {
         expect(limitsIn(there, to, metric).crit, `${field} ${v}`).toBe(v);
       }
     }
+    // Degrees don't share a zero.
+    const f = { ...metric, temp: "F" } as typeof metric;
+    for (const v of [-40, -4, 0, 1, 10, 32, 33.5, 140]) for (const [a, b] of [[f, metric], [metric, f]]) {
+      const there = limitsIn(g({ field: "", crit: v }), a, b);
+      expect(limitsIn(there, b, a).crit, `${v}`).toBe(v);
+    }
     expect(tidy(0)).toBe(0);
   });
 
@@ -65,9 +71,12 @@ describe("a gadget's own limits when the units are switched", () => {
     useUnits.getState().set(imperial);
     await importCockpit();
     expect(useApp.getState().settings.cockpits.map((c) => c.gadgets[0].crit)).toEqual([393.7, 393.7]);
+    // A broken band is left for the import to sort out.
+    file = JSON.stringify({ ...JSON.parse(file), gadgets: [g({ kind: "gauge", crit: 120, inst: { bands: [null, { from: 1, to: 2, color: "red" }] as never } })] });
+    await expect(importCockpit()).resolves.toBeTruthy();
     // An older file doesn't say: taken as it is.
     file = JSON.stringify({ ...JSON.parse(file), units: undefined });
     await importCockpit();
-    expect(useApp.getState().settings.cockpits[2].gadgets[0].crit).toBe(120);
+    expect(useApp.getState().settings.cockpits[3].gadgets[0].crit).toBe(120);
   });
 });
