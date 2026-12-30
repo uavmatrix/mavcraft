@@ -1850,8 +1850,12 @@ mod tests {
         let t0 = v.last_nav.unwrap();
         let secs = Duration::from_secs;
         // The link went quiet, or a replay is paused: nothing changes.
-        v.last_heartbeat = Some(t0 + secs(1));
-        assert_eq!(v.snapshot().wp_dist, 634.0);
+        if let Some(at) = Instant::now().checked_sub(secs(60)) {
+            v.last_nav = Some(at);
+            v.last_heartbeat = Some(at + secs(1));
+            assert_eq!(v.snapshot().wp_dist, 634.0);
+        }
+        v.last_nav = Some(t0);
         // ArduPlane in MANUAL: heartbeats, but no NAV_CONTROLLER_OUTPUT.
         v.last_heartbeat = Some(t0 + secs(6));
         let t = v.snapshot();
