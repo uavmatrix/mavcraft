@@ -442,4 +442,16 @@ describe("two logs picked one after the other", () => {
     await reads[1];
     expect(useReview.getState()).toMatchObject({ info: { name: "small.bin" }, loading: null });
   });
+
+  it("doesn't close the second for what the page still asked about the first", async () => {
+    const { done, reads } = pickBoth();
+    // The core has the second one by the time these are asked.
+    vi.mocked(api.track).mockRejectedValue({ code: "review_stale" });
+    vi.mocked(api.report).mockRejectedValue({ code: "review_stale" });
+    useApp.setState({ toasts: [] });
+    done["/logs/big.bin"].ok(info("big.bin", 4));
+    await reads[0];
+    expect(useReview.getState()).toMatchObject({ info: { name: "big.bin" }, loading: "small.bin" });
+    expect(useApp.getState().toasts).toEqual([]);
+  });
 });

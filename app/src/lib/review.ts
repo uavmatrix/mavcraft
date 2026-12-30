@@ -783,9 +783,13 @@ export function photoError(reason: string): string {
 }
 
 async function guarded<T>(p: Promise<T>): Promise<T | undefined> {
+  const { info } = useReview.getState();
   try {
     return await p;
   } catch (e) {
+    const now = useReview.getState();
+    // Asked about a log that another one picked in this window took the place of, or is about to.
+    if (isCoreError(e) && e.code === "review_stale" && info && (now.info !== info || now.loading)) return undefined;
     // Another window opened a log in its place: show the list, not that log under this one's name.
     if (isCoreError(e) && e.code === "review_stale") useReview.getState().set({ info: null, track: null, report: null, changes: [], plotted: [], ...NO_CURSOR });
     useApp.getState().toast("error", reviewError(e));

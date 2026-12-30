@@ -78,6 +78,12 @@ impl Open {
         self.shown = pick;
         Some(self.generation)
     }
+
+    /// The log of `pick` can't be read. One picked before it was given up for
+    /// it and doesn't open any more, seconds after the error.
+    fn failed(&mut self, pick: u64) {
+        self.shown = self.shown.max(pick);
+    }
 }
 
 /// A log as opened: its info and the generation to pass with requests about it.
@@ -149,7 +155,13 @@ pub async fn review_pick(
 #[tauri::command]
 pub async fn review_open(state: State<'_, ReviewState>, path: String) -> CmdResult<Opened> {
     let pick = state.log.lock().map_err(io_err)?.pick();
-    let log = off_thread(move || Ok(ReviewLog::open(&PathBuf::from(path))?)).await?;
+    let log = match off_thread(move || Ok(ReviewLog::open(&PathBuf::from(path))?)).await {
+        Ok(log) => log,
+        Err(e) => {
+            state.log.lock().map_err(io_err)?.failed(pick);
+            return Err(e);
+        }
+    };
     let info = log.info().clone();
     let put = state.log.lock().map_err(io_err)?.put(pick, Arc::new(log));
     let generation = put.ok_or_else(|| CmdError {
@@ -573,6 +585,12 @@ mod tests {
         assert_eq!(open.put(a, log("a.bin")), Some(2));
         assert_eq!(open.put(b, log("b.bin")), Some(3));
         assert_eq!(open.log.as_ref().unwrap().info().name, "b.bin");
+        // The second can't be read: the first doesn't open after its error.
+        let (big, broken) = (open.pick(), open.pick());
+        open.failed(broken);
+        assert_eq!(open.put(big, log("big.bin")), None);
+        let next = open.pick();
+        assert_eq!(open.put(next, log("next.bin")), Some(4));
     }
 
     #[test]
