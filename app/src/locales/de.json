@@ -3459,7 +3459,7 @@
       "plugIn": "Wenn sie nicht erscheint, ziehe das USB-Kabel ab und stecke es wieder ein.",
       "findHelp": "Über USB verbunden, startet die Platine in ihren Bootloader neu. Andernfalls stecke sie ein, nachdem du Platine suchen gedrückt hast.",
       "usbOnly": "Verbunden über {{link}}. Firmware wird nur über USB installiert: Ziehe die Platine ab, drücke Installieren oder Platine suchen und stecke sie dann innerhalb von 30 Sekunden an diesen Computer.",
-      "mspBoard": "Dieses Board läuft mit {{firmware}} und hat keinen ArduPilot- oder PX4-Bootloader, daher wird es hier nicht gefunden. Installieren Sie im DFU-Modus.",
+      "mspBoard": "Dieses Board läuft mit {{firmware}} und hat keinen ArduPilot- oder PX4-Bootloader, daher wird es hier nicht gefunden. Installieren Sie im DFU-Modus, mit dem Board per USB an diesem Computer.",
       "cancel": "Abbrechen",
       "filter": "Filter",
       "localFile": "Lokale Datei",

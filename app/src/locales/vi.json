@@ -3442,7 +3442,7 @@
       "plugIn": "Nếu không hiện ra, hãy rút cáp USB rồi cắm lại.",
       "findHelp": "Khi kết nối qua USB, bo mạch tự khởi động lại vào bootloader. Nếu không, hãy cắm vào sau khi nhấn Tìm bo mạch.",
       "usbOnly": "Đang kết nối qua {{link}}. Firmware chỉ cài được qua USB: rút bo mạch, nhấn Cài đặt hoặc Tìm bo mạch, rồi cắm vào máy tính này trong vòng 30 giây.",
-      "mspBoard": "Bo mạch này chạy {{firmware}} và không có bootloader ArduPilot hoặc PX4, nên không thể tìm thấy ở đây. Hãy cài từ chế độ DFU.",
+      "mspBoard": "Bo mạch này chạy {{firmware}} và không có bootloader ArduPilot hoặc PX4, nên không thể tìm thấy ở đây. Hãy cài từ chế độ DFU, với bo mạch cắm vào USB của máy tính này.",
       "cancel": "Hủy",
       "filter": "Lọc",
       "localFile": "Tệp cục bộ",

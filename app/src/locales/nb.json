@@ -3459,7 +3459,7 @@
       "plugIn": "Hvis det ikke dukker opp, koble fra USB-kabelen og koble den til igjen.",
       "findHelp": "Når kortet er koblet til via USB, starter det på nytt i bootloaderen. Ellers kobler du det til etter at du har trykket Finn kort.",
       "usbOnly": "Tilkoblet via {{link}}. Fastvare installeres bare via USB: koble fra kortet, trykk Installer eller Finn kort, og koble det så til denne datamaskinen innen 30 sekunder.",
-      "mspBoard": "Dette kortet kjører {{firmware}} og har ingen ArduPilot- eller PX4-bootloader, så det kan ikke finnes her. Installer fra DFU-modus.",
+      "mspBoard": "Dette kortet kjører {{firmware}} og har ingen ArduPilot- eller PX4-bootloader, så det kan ikke finnes her. Installer fra DFU-modus, med kortet koblet til denne datamaskinen via USB.",
       "cancel": "Avbryt",
       "filter": "Filter",
       "localFile": "Lokal fil",

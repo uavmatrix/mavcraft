@@ -3496,7 +3496,7 @@
       "plugIn": "Ako se ne pojavi, isključite USB kabel i ponovno ga priključite.",
       "findHelp": "Kad je povezana preko USB-a, pločica se ponovno pokreće u svoj bootloader. Inače je priključite nakon što pritisnete Pronađi pločicu.",
       "usbOnly": "Povezano preko {{link}}. Firmver se instalira samo preko USB-a: isključite pločicu, pritisnite Instaliraj ili Pronađi pločicu, pa je priključite na ovo računalo unutar 30 sekundi.",
-      "mspBoard": "Ova ploča radi na {{firmware}} i nema ArduPilot ili PX4 bootloader, pa se ovdje ne može pronaći. Instalirajte iz DFU načina.",
+      "mspBoard": "Ova ploča radi na {{firmware}} i nema ArduPilot ili PX4 bootloader, pa se ovdje ne može pronaći. Instalirajte iz DFU načina, s pločom spojenom USB-om na ovo računalo.",
       "cancel": "Odustani",
       "filter": "Filtar",
       "localFile": "Lokalna datoteka",

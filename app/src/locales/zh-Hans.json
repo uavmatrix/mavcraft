@@ -3440,7 +3440,7 @@
       "plugIn": "如果未显示,请拔掉 USB 线再重新插入。",
       "findHelp": "通过 USB 连接时,飞控会重启进入引导程序。否则,请先点击“查找飞控”,再接入飞控。",
       "usbOnly": "通过 {{link}} 连接。固件只能通过 USB 安装:请拔掉飞控,点击“安装”或“查找飞控”,然后在 30 秒内将其接入本计算机。",
-      "mspBoard": "此飞控运行 {{firmware}}，没有 ArduPilot 或 PX4 引导程序，因此在这里找不到。请在 DFU 模式下安装。",
+      "mspBoard": "此飞控运行 {{firmware}}，没有 ArduPilot 或 PX4 引导程序，因此在这里找不到。请用 USB 将飞控连接到这台电脑，然后在 DFU 模式下安装。",
       "cancel": "取消",
       "filter": "筛选",
       "localFile": "本地文件",

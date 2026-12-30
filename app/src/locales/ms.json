@@ -3442,7 +3442,7 @@
       "plugIn": "Jika tidak muncul, cabut kabel USB dan pasang semula.",
       "findHelp": "Disambungkan melalui USB, papan dimulakan semula ke bootloadernya. Jika tidak, pasangkannya selepas menekan Cari papan.",
       "usbOnly": "Disambungkan melalui {{link}}. Perisian tegar hanya dipasang melalui USB: cabut papan, tekan Pasang atau Cari papan, kemudian pasangkannya ke komputer ini dalam masa 30 saat.",
-      "mspBoard": "Papan ini menjalankan {{firmware}} dan tiada bootloader ArduPilot atau PX4, jadi ia tidak dapat dicari di sini. Pasang dari mod DFU.",
+      "mspBoard": "Papan ini menjalankan {{firmware}} dan tiada bootloader ArduPilot atau PX4, jadi ia tidak dapat dicari di sini. Pasang dari mod DFU, dengan papan disambung ke USB komputer ini.",
       "cancel": "Batal",
       "filter": "Tapis",
       "localFile": "Fail tempatan",
