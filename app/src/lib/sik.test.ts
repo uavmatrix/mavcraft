@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { dbm, defaultRadioPort, DEMO_PORT, differing, emptyDraft, formatValue, groundOnBoth, HISTORY, keepRadios, linkFields, openRadios, perRadioFields, plan, pushSample, serialBaud, shown, sik, sikPageShown, useSik, validKey, warnings, canFlash, type Radios, type Spec } from "./sik";
+import { dbm, defaultRadioPort, DEMO_PORT, differing, emptyDraft, formatValue, groundOnBoth, HISTORY, keepRadios, linkFields, openRadios, perRadioFields, reportFor, type RadioStatus, plan, pushSample, serialBaud, shown, sik, sikPageShown, useSik, validKey, warnings, canFlash, type Radios, type Spec } from "./sik";
 
 const base: Record<string, number> = { FORMAT: 25, SERIAL_SPEED: 57, AIR_SPEED: 64, NETID: 25, TXPOWER: 20, ECC: 0, MAVLINK: 1, OPPRESEND: 0, MIN_FREQ: 915000, MAX_FREQ: 928000, NUM_CHANNELS: 50, DUTY_CYCLE: 100, LBT_RSSI: 0, MANCHESTER: 0, RTSCTS: 0, MAX_WINDOW: 131 };
 const regs = (o: Record<string, number> = {}) => Object.entries({ ...base, ...o }).map(([name, value], index) => ({ bank: "S", index, name, value }));
@@ -170,4 +170,15 @@ describe("leaving the radio page", () => {
     keepRadios(radios({ TXPOWER: 10 }));
     expect(useSik.getState().radios).toBeNull();
   });
+});
+
+it("shows the report of the radio on the link of the drone in use", () => {
+  const at = (url: string, rssi: number) => ({ url, rssi }) as RadioStatus;
+  const all = [at("udpin:0.0.0.0:14550", 80), at("serial:COM7:57600", 190)];
+  expect(reportFor(all, "serial:COM7:57600")?.rssi).toBe(190);
+  // No radio on its link: not another drone's numbers.
+  expect(reportFor(all, "tcpout:127.0.0.1:5760")).toBeNull();
+  // A replayed log's reports come from no link.
+  expect(reportFor([at("", 120)], null)?.rssi).toBe(120);
+  expect(reportFor([at("", 120)], "replay:flight.tlog")?.rssi).toBe(120);
 });

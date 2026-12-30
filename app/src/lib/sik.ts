@@ -59,6 +59,9 @@ export interface LinkReport {
 
 export type RadioStatus = LinkReport & { url: string };
 
+/** The report of the radio on `link`. A replayed log's reports come from no link. */
+export const reportFor = (all: RadioStatus[], link: string | null): RadioStatus | null => all.find((x) => x.url === link) ?? all.find((x) => !x.url) ?? null;
+
 export interface Changes {
   local: Record<string, number>;
   remote: Record<string, number>;

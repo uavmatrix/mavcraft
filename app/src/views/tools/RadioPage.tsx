@@ -32,6 +32,7 @@ import {
   serialBaud,
   shown,
   sik,
+  reportFor,
   sikPageShown,
   startSikBridge,
   useSik,
@@ -99,8 +100,7 @@ export function RadioPage() {
           if (useSik.getState().busy) return;
           r = await sik.report();
         } else {
-          const all = await sik.radioStatus();
-          r = all.find((x) => x.url === link) ?? null;
+          r = reportFor(await sik.radioStatus(), link);
         }
       } catch {
         r = null;
