@@ -351,6 +351,7 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
         const mode = autoMode(v);
         if (!mode) skip("fleet.skip.notForVehicle");
         else if (v.mode === mode) skip("fleet.skip.alreadyInMode", { mode });
+        else if (v.mission_state === NO_MISSION) skip("armFirst.wait.noMission.title");
         else {
           row.impact = m("fleet.impact.mission", { from: v.mode, to: mode });
           if (!v.armed) warnings.push(m("fleet.warn.waitsForArming.mission", { mode }));
@@ -362,6 +363,8 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
         const mode = autoMode(v);
         if (!mode) skip("fleet.skip.notForVehicle");
         else if (v.airborne && v.mode === mode) skip("fleet.skip.alreadyInMode", { mode });
+        // It would arm and take off, then refuse the mission and hang there.
+        else if (v.mission_state === NO_MISSION) skip("armFirst.wait.noMission.title");
         else if (v.airborne) row.impact = m("fleet.impact.flyMissionInAir", { from: v.mode, to: mode });
         else if (v.commands.takeoff && v.commands.takeoff !== "plane_takeoff_mode") {
           // Same vertical spacing as a fleet Takeoff.

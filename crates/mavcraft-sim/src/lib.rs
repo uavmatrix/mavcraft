@@ -61,6 +61,9 @@ pub struct SimOptions {
     /// Another number is another flight controller: with the same `sysid` it
     /// still reports a serial number of its own.
     pub board: u8,
+    /// Say in MISSION_CURRENT whether there is a mission on board, as newer
+    /// autopilots do. Off by default, like older ones.
+    pub tells_mission: bool,
 }
 
 impl Default for SimOptions {
@@ -72,6 +75,7 @@ impl Default for SimOptions {
             ardupilot_47: false,
             imu_noise: false,
             board: 0,
+            tells_mission: false,
         }
     }
 }
@@ -242,6 +246,8 @@ struct Vehicle {
     /// MAVLink system id this vehicle sends as and accepts targeted messages for.
     sysid: u8,
     board: u8,
+    /// Reports whether it holds a mission ([`SimOptions::tells_mission`]).
+    tells_mission: bool,
     /// Home position (lat, lon, alt AMSL).
     home: (f64, f64, f32),
     /// EKF origin (lat, lon, alt AMSL): set from the first GPS fix, which the
@@ -322,6 +328,7 @@ impl Vehicle {
             pilot: None,
             sysid: opts.sysid,
             board: opts.board,
+            tells_mission: opts.tells_mission,
             home: opts.home,
             origin: Some(opts.home),
             guided: None,
@@ -1384,6 +1391,11 @@ fn tx_loop(
                 }));
                 out.push(MavMessage::MISSION_CURRENT(MISSION_CURRENT_DATA {
                     seq: v.wp,
+                    mission_state: match (v.tells_mission, v.mission.is_empty()) {
+                        (false, _) => MissionState::MISSION_STATE_UNKNOWN,
+                        (true, true) => MissionState::MISSION_STATE_NO_MISSION,
+                        (true, false) => MissionState::MISSION_STATE_NOT_STARTED,
+                    },
                     ..Default::default()
                 }));
                 out.push(MavMessage::EKF_STATUS_REPORT(EKF_STATUS_REPORT_DATA {

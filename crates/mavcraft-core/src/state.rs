@@ -182,7 +182,7 @@ pub struct Telemetry {
     pub mission_total: Option<u16>,
     /// MISSION_CURRENT.mission_state (MISSION_STATE: 1 no mission, 2 not
     /// started, 3 active, 4 paused, 5 complete), 0 while unknown (older
-    /// autopilots leave it out).
+    /// autopilots leave it out, and PX4 while it holds one it can't fly).
     pub mission_state: u8,
     /// EXTENDED_SYS_STATE.vtol_state (MAV_VTOL_STATE: 1 changing to forward
     /// flight, 2 changing to hover, 3 hovering, 4 forward flight), 0 for
@@ -1093,7 +1093,21 @@ impl VehicleState {
                 // 0 is also what a sender that leaves the field out (MAVLink 1,
                 // older autopilots, the simulator) gives, so it counts as unknown.
                 t.mission_total = (m.total != u16::MAX && m.total != 0).then_some(m.total);
-                t.mission_state = m.mission_state as u8;
+                t.mission_state = match (m.mission_state as u8, m.total) {
+                    // PX4 1.15 and 1.16 leave the state out, and say "no
+                    // mission" with total u16::MAX. ACFLY only calls itself PX4.
+                    (0, u16::MAX) if px4 && t.flavor == Flavor::Stock => {
+                        crate::autopilot::MISSION_STATE_NO_MISSION
+                    }
+                    // PX4 also says "no mission" of one it holds but finds it
+                    // can't fly (with a total): the vehicle does hold one.
+                    (crate::autopilot::MISSION_STATE_NO_MISSION, _)
+                        if px4 && t.mission_total.is_some() =>
+                    {
+                        0
+                    }
+                    (s, _) => s,
+                };
                 if px4 {
                     // PX4 numbers its items differently; not tracked.
                     self.mission_cmds.clear();
@@ -1597,6 +1611,43 @@ mod tests {
         assert_eq!(v.telemetry.wp_current, 0);
         v.apply(1, &cur(2));
         assert_eq!(v.telemetry.wp_current, 3);
+    }
+
+    #[test]
+    fn px4_says_it_holds_no_mission() {
+        use crate::autopilot::Firmware;
+        use mavlink::dialects::ardupilotmega::MissionState;
+        let state = |firmware, flavor, total, mission_state| {
+            let mut v = VehicleState::new();
+            v.telemetry.firmware = Some(firmware);
+            v.telemetry.flavor = flavor;
+            v.apply(
+                0,
+                &MavMessage::MISSION_CURRENT(
+                    mavlink::dialects::ardupilotmega::MISSION_CURRENT_DATA {
+                        total,
+                        mission_state,
+                        ..Default::default()
+                    },
+                ),
+            );
+            v.telemetry.mission_state
+        };
+        let none = MissionState::MISSION_STATE_NO_MISSION;
+        let unknown = MissionState::MISSION_STATE_UNKNOWN;
+        let (px4, stock) = (Firmware::Px4, Flavor::Stock);
+        assert_eq!(state(px4, stock, u16::MAX, none), 1, "1.17 and newer");
+        assert_eq!(state(px4, stock, u16::MAX, unknown), 1, "1.15 and 1.16");
+        assert_eq!(state(px4, stock, 0, unknown), 0, "1.14 and older");
+        assert_eq!(state(px4, stock, 4, unknown), 0, "holds four items");
+        // It holds one, but finds that it can't fly it.
+        assert_eq!(state(px4, stock, 4, none), 0);
+        // Only calls itself PX4, so its total isn't taken for more than it is.
+        assert_eq!(state(px4, Flavor::Acfly, u16::MAX, unknown), 0);
+        // ArduPilot always says it with the state.
+        let ap = Firmware::ArduPilot;
+        assert_eq!(state(ap, stock, u16::MAX, unknown), 0);
+        assert_eq!(state(ap, stock, 0, none), 1);
     }
 
     #[test]

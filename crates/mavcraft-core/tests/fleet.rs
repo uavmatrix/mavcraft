@@ -1050,6 +1050,70 @@ fn mission_and_stop_start_all_vehicles_at_once() {
     drop(sims);
 }
 
+/// A simulator that says it holds no mission, and one leg to write to it.
+fn without_a_mission(port: u16) -> (Sim, Gcs, Events, Vec<MissionItem>) {
+    let (gcs, events) = gcs();
+    gcs.connect(&udp(port)).unwrap();
+    let sim = Sim::start_with(
+        &format!("udpout:127.0.0.1:{port}"),
+        SimOptions {
+            tells_mission: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    wait_until("no mission on board", Duration::from_secs(10), || {
+        let v = gcs.fleet();
+        v.first()
+            .is_some_and(|v| v.mission_state == 1 && v.has_home)
+            && gcs.telemetry().mission_state == 1
+    });
+    let v = gcs.fleet().remove(0);
+    let mut items = vec![
+        MissionItem {
+            frame: FRAME_GLOBAL,
+            ..MissionItem::waypoint(0, v.home_lat, v.home_lon, 0.0)
+        },
+        MissionItem::waypoint(0, v.home_lat + 0.0014, v.home_lon, 30.0),
+    ];
+    mavcraft_core::mission::renumber(&mut items);
+    (sim, gcs, events, items)
+}
+
+/// Fly mission on a vehicle that says it holds none: it stays on the ground,
+/// disarmed, instead of taking off and refusing the mission in the air.
+#[test]
+fn fly_mission_does_not_take_off_without_a_mission() {
+    let (_sim, gcs, events, items) = without_a_mission(14988);
+    let fly = || FleetAction::FlyMission {
+        alt: 10.0,
+        alts: vec![],
+    };
+    let job = gcs.fleet_run(fly(), vec![1]).unwrap();
+    let r = wait_job(&events, job, 1, Duration::from_secs(10));
+    assert_eq!(r[&1], "skipped:noMission");
+    assert!(gcs.fleet().iter().all(|v| !v.armed && !v.airborne));
+
+    // Written now, and flown at once: the vehicle's word from before the
+    // write doesn't stop it.
+    gcs.mission_upload(&items).unwrap();
+    let job = gcs.fleet_run(fly(), vec![1]).unwrap();
+    let r = wait_job(&events, job, 1, Duration::from_secs(30));
+    assert_eq!(r[&1], "done");
+    assert!(gcs.fleet()[0].armed);
+}
+
+/// The same for the active vehicle's arm and start mission.
+#[test]
+fn arm_and_start_mission_does_not_arm_without_a_mission() {
+    let (_sim, gcs, _events, items) = without_a_mission(14989);
+    assert!(matches!(gcs.arm_and_start_mission(), Err(Error::NoMission)));
+    assert!(!gcs.telemetry().armed);
+    gcs.mission_upload(&items).unwrap();
+    gcs.arm_and_start_mission().unwrap();
+    assert!(gcs.telemetry().armed);
+}
+
 /// When each vehicle was first sent something in `job`, measured from `t0`
 /// (polled, so accurate to ~50 ms).
 fn first_send(

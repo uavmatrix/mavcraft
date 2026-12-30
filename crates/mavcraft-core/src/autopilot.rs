@@ -1246,9 +1246,10 @@ pub fn auto_needs_position(kind: Kind) -> bool {
         )
 }
 
-/// What would make ArduPilot refuse to start the mission once armed, known
-/// before arming: no mission at all, or no position yet. Arming first and
-/// then failing leaves the vehicle armed on the ground for nothing.
+/// What would make the vehicle refuse to start the mission once armed, known
+/// before arming: no mission at all, or (ArduPilot) no position yet; PX4 says
+/// the rest in its own arming checks. Arming first and then failing leaves the
+/// vehicle armed on the ground for nothing.
 /// `has_ekf`/`ekf_flags`/`has_position`/`mission_state` as in [`crate::state::Telemetry`].
 pub fn mission_start_blocker(
     kind: Kind,
@@ -1257,9 +1258,6 @@ pub fn mission_start_blocker(
     ekf_flags: u32,
     has_position: bool,
 ) -> Option<crate::Error> {
-    if kind.firmware != Firmware::ArduPilot {
-        return None;
-    }
     if mission_state == MISSION_STATE_NO_MISSION {
         return Some(crate::Error::NoMission);
     }
@@ -1402,7 +1400,12 @@ mod tests {
         let plane = k(Firmware::ArduPilot, VehicleClass::Plane);
         assert!(mission_start_blocker(plane, 2, true, 0xa7, true).is_none());
         let px4 = k(Firmware::Px4, VehicleClass::Copter);
-        assert!(mission_start_blocker(px4, 1, true, 0, false).is_none());
+        assert!(mission_start_blocker(px4, 2, true, 0, false).is_none());
+        // But PX4 arms with no mission on board and refuses the mode after.
+        assert!(matches!(
+            mission_start_blocker(px4, MISSION_STATE_NO_MISSION, true, ready, true),
+            Some(crate::Error::NoMission)
+        ));
     }
 
     #[test]

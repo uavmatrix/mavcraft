@@ -574,6 +574,25 @@ describe("modes that wait for arming", () => {
   });
 });
 
+describe("a mission on vehicles that hold none", () => {
+  const vs = [veh(1, { mission_state: 1 }), veh(2, { mission_state: 1, firmware: "px4" }), veh(3, { mission_state: 2 })];
+
+  it("Fly mission doesn't arm and take off a vehicle with nothing to fly", () => {
+    const p = planAction("flyMission", vs, { takeoffAlt: 15 });
+    expect(p.rows.map((r) => r.skip?.key)).toEqual(["armFirst.wait.noMission.title", "armFirst.wait.noMission.title", undefined]);
+    expect(p.sends).toBe(1);
+    // Nothing is said about a mission on board that isn't there.
+    expect(p.rows[0].warnings.map((w) => w.key)).not.toContain("fleet.warn.missionOnBoard");
+    expect(planAction("flyMission", vs.slice(0, 2)).sends).toBe(0);
+  });
+
+  it("Start mission says so too, and doesn't offer to arm for it", () => {
+    const p = planAction("startMission", vs.slice(0, 2));
+    expect(p.rows.map((r) => r.skip?.key)).toEqual(["armFirst.wait.noMission.title", "armFirst.wait.noMission.title"]);
+    expect(armFirstOffer(p, vs.slice(0, 2), "")).toBeNull();
+  });
+});
+
 describe("commands to a formation", () => {
   const air = (sysid: number, p: Partial<FleetVehicle> = {}) => veh(sysid, { class: "plane", armed: true, airborne: true, mode: "GUIDED", alt_rel: 100, ...p });
   const wingmen = { 2: { leader: 1, name: "DF3" }, 3: { leader: 1, name: "DF3" } };

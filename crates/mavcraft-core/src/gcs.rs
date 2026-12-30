@@ -463,6 +463,10 @@ pub struct Gcs {
 /// A subscription to every incoming message from the target vehicle.
 pub(crate) struct Sub(pub(crate) Receiver<MavMessage>);
 
+/// How long to wait for a mission written a moment ago to show in the
+/// vehicle's own word (MISSION_CURRENT, about one a second).
+pub(crate) const MISSION_SEEN: Duration = Duration::from_secs(3);
+
 /// ArduPlane's TAKEOFF mode target height (m above home).
 pub(crate) const PLANE_TAKEOFF_ALT: &str = "TKOFF_ALT";
 
@@ -2952,13 +2956,25 @@ impl Gcs {
         if arming {
             // What the vehicle would refuse only after arming, refused here
             // first: it isn't left armed on the ground for nothing.
-            if let Some(e) = autopilot::mission_start_blocker(
-                kind,
-                t.mission_state,
-                t.has_ekf,
-                t.ekf_flags,
-                t.has_position,
-            ) {
+            let blocker = |t: &Telemetry| {
+                autopilot::mission_start_blocker(
+                    kind,
+                    t.mission_state,
+                    t.has_ekf,
+                    t.ekf_flags,
+                    t.has_position,
+                )
+            };
+            // A mission written a moment ago shows in the vehicle's next
+            // MISSION_CURRENT (about one a second).
+            let until = Instant::now() + MISSION_SEEN;
+            let mut why = blocker(&t);
+            while matches!(why, Some(Error::NoMission)) && Instant::now() < until {
+                std::thread::sleep(Duration::from_millis(50));
+                still()?;
+                why = blocker(&self.telemetry());
+            }
+            if let Some(e) = why {
                 return Err(e);
             }
             if let Some(m) = autopilot::mode_to_arm_in(self.vehicle_kind_vtol()?, &t.mode) {
