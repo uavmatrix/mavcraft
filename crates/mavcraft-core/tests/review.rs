@@ -1742,3 +1742,74 @@ fn calculated_graphs() {
     let f = format!("{}.{} * 2", key.key, key.fields[0].name);
     assert_eq!(ulg.formula(&f).unwrap().t.len(), key.count);
 }
+
+/// A part cut after a shorter mission, fence and rally list went up holds
+/// those, without the last items of the longer ones before.
+#[test]
+fn a_part_holds_the_mission_of_its_time() {
+    use mavcraft_core::logging::cut::cut_log;
+    let mut w = DfWriter::new();
+    w.fmt(132, "MSG", "QZ", "TimeUS,Message");
+    w.fmt(136, "ATT", "Qff", "TimeUS,Roll,Yaw");
+    w.fmt(137, "CMD", "QHHHLL", "TimeUS,CTot,CNum,CId,Lat,Lng");
+    w.fmt(138, "RALY", "QBBLL", "TimeUS,Tot,Seq,Lat,Lng");
+    w.fmt(139, "FNCE", "QBBBLL", "TimeUS,Tot,Seq,Type,Lat,Lng");
+    // As ArduPilot writes them: the name of the list, then all of it.
+    let lists = |w: &mut DfWriter, t: u64, items: u64, at: f64| {
+        w.msg("MSG", &[V::U(t), V::S("New mission")]);
+        for n in 0..items {
+            let cmd = [V::U(t), V::U(items), V::U(n), V::U(16), V::F(at), V::F(at)];
+            w.msg("CMD", &cmd);
+        }
+        w.msg("MSG", &[V::U(t), V::S("New rally")]);
+        for n in 0..items - 3 {
+            w.msg(
+                "RALY",
+                &[V::U(t), V::U(items - 3), V::U(n), V::F(at), V::F(at)],
+            );
+        }
+        w.msg("MSG", &[V::U(t), V::S("New fence")]);
+        for n in 0..items - 3 {
+            let point = [
+                V::U(t),
+                V::U(items - 3),
+                V::U(n),
+                V::U(98),
+                V::F(at),
+                V::F(at),
+            ];
+            w.msg("FNCE", &point);
+        }
+    };
+    for i in 0..600u64 {
+        let t = 1_000_000 + i * 100_000;
+        match i {
+            0 => lists(&mut w, t, 9, 1.0),
+            200 => lists(&mut w, t, 4, 2.0),
+            // No rally points and no fence any more.
+            400 => lists(&mut w, t, 3, 3.0),
+            _ => {}
+        }
+        w.msg("ATT", &[V::U(t), V::F(1.0), V::F(90.0)]);
+    }
+    let part = |from: f64| {
+        open(
+            cut_log(w.buf.clone(), from, from + 5.0).unwrap().bytes,
+            "part.bin",
+        )
+    };
+    let col =
+        |l: &ReviewLog, m: &str, f: &str| l.col(m, f).map(|c| c.v.clone()).unwrap_or_default();
+    let first = part(10.0);
+    assert_eq!(col(&first, "CMD", "CNum").len(), 9);
+    assert_eq!(col(&first, "RALY", "Seq").len(), 6);
+    let second = part(30.0);
+    assert_eq!(col(&second, "CMD", "CNum"), [0.0, 1.0, 2.0, 3.0]);
+    assert_eq!(col(&second, "CMD", "CTot"), [4.0; 4]);
+    assert_eq!(col(&second, "CMD", "Lat"), [2.0; 4]);
+    assert_eq!(col(&second, "RALY", "Seq"), [0.0]);
+    assert_eq!(col(&second, "FNCE", "Seq"), [0.0]);
+    let third = part(45.0);
+    assert_eq!(col(&third, "CMD", "CNum").len(), 3);
+    assert!(!third.has("RALY") && !third.has("FNCE"));
+}
