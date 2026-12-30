@@ -34,7 +34,8 @@
     "more_other": "och {{count}} till platser",
     "point": "Höjd för vägpunkt {{n}}",
     "resize": "Dra för att göra höjdprofilen högre eller lägre",
-    "empty": "Ruttens höjd över marken visas här när det finns två punkter."
+    "empty": "Ruttens höjd över marken visas här när det finns två punkter.",
+    "unchecked": "Hela rutten kunde inte kontrolleras mot marken: terränghöjder saknas."
   },
   "row": {
     "aboveHome": "Över hem",

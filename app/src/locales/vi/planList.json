@@ -33,7 +33,8 @@
     "more_other": "và {{count}} nơi khác",
     "point": "Độ cao điểm đường bay {{n}}",
     "resize": "Kéo để biểu đồ độ cao cao hơn hoặc thấp hơn",
-    "empty": "Độ cao tuyến bay so với mặt đất sẽ hiện ở đây khi có hai điểm."
+    "empty": "Độ cao tuyến bay so với mặt đất sẽ hiện ở đây khi có hai điểm.",
+    "unchecked": "Không thể kiểm tra toàn bộ tuyến đường so với mặt đất: thiếu độ cao địa hình."
   },
   "row": {
     "aboveHome": "Trên Home",

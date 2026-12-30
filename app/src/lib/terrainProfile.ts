@@ -30,6 +30,12 @@ export const useProfilePrefs = definePrefs("terrainProfile", {
 /** Where the pointer is on the profile, for the map to mark. */
 export const useProfileCursor = create<{ at: { lat: number; lon: number } | null }>(() => ({ at: null }));
 
+/** Whether the ground isn't known everywhere under the route (no internet and nothing stored): it can't be said to be clear then. */
+export const groundMissing = (p: Profile): boolean => p.ground.includes(null) || !!p.jumps?.some(groundMissing);
+
+/** Goes up when ground that couldn't be read should be asked for again (components/plan/TerrainCheck.tsx). */
+export const useGroundRetry = create<{ n: number }>(() => ({ n: 0 }));
+
 const TERRAIN_FRAMES = new Set([10, 11]);
 const ABSOLUTE_FRAMES = new Set([0, 5]);
 

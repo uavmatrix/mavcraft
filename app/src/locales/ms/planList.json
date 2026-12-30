@@ -33,7 +33,8 @@
     "more_other": "dan {{count}} tempat lagi",
     "point": "Ketinggian titik laluan {{n}}",
     "resize": "Seret untuk menjadikan profil ketinggian lebih tinggi atau lebih rendah",
-    "empty": "Ketinggian laluan di atas tanah akan dipaparkan di sini apabila ada dua titik."
+    "empty": "Ketinggian laluan di atas tanah akan dipaparkan di sini apabila ada dua titik.",
+    "unchecked": "Seluruh laluan tidak dapat disemak terhadap tanah: ketinggian rupa bumi tiada."
   },
   "row": {
     "aboveHome": "Di atas home",
