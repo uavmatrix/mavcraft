@@ -232,10 +232,11 @@ fn gcs_set_identity(state: State<'_, AppState>, sysid: u8, heartbeat: bool) {
 }
 
 /// Forward all vehicle traffic over UDP to `host:port`; empty stops forwarding.
+/// Not on the main thread: looking up a name can take many seconds, and the
+/// whole window waited for it.
 #[tauri::command]
-fn gcs_set_forward(state: State<'_, AppState>, target: Option<String>) -> CmdResult<()> {
-    state.gcs.set_forward(target.as_deref())?;
-    Ok(())
+async fn gcs_set_forward(state: State<'_, AppState>, target: Option<String>) -> CmdResult<()> {
+    blocking(&state.gcs, move |g| g.set_forward(target.as_deref())).await
 }
 
 #[tauri::command]

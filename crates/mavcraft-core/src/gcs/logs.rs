@@ -3,7 +3,7 @@
 //! every view works on replayed data.
 
 use std::collections::HashMap;
-use std::net::UdpSocket;
+use std::net::{SocketAddr, UdpSocket};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -37,8 +37,17 @@ pub(super) struct Logs {
     replay: Mutex<Option<Arc<Replay>>>,
     /// Events are held back while a seek rebuilds the state.
     muted: AtomicBool,
+    forward: Mutex<Forward>,
+}
+
+/// Forwarding of the vehicle's traffic.
+#[derive(Default)]
+struct Forward {
     /// UDP socket that forwards every frame from the vehicle, when enabled.
-    forward: Mutex<Option<UdpSocket>>,
+    sock: Option<UdpSocket>,
+    /// Counts the settings asked for: the latest one wins, also when an
+    /// earlier one's name takes longer to look up.
+    asked: u64,
 }
 
 /// A log being replayed.
@@ -102,26 +111,39 @@ impl Gcs {
     /// Forward every frame from the vehicle to `host:port` over UDP, or stop
     /// forwarding when `target` is empty. An error leaves it off: whoever got
     /// the traffic before is no longer who the user wants it to go to.
+    /// Looking up a name can take many seconds: don't call it on the UI thread.
     pub fn set_forward(&self, target: Option<&str>) -> Result<(), Error> {
-        *self.inner.logs.forward.lock().unwrap() = None;
-        let sock = match target.map(str::trim).filter(|t| !t.is_empty()) {
-            None => None,
-            Some(t) => {
-                let addr =
-                    crate::link::udp_target(t).map_err(|_| Error::BadAddress(t.to_string()))?;
-                let sock = UdpSocket::bind(crate::link::any_port_for(&addr))
-                    .map_err(crate::view_only::io_err)?;
-                sock.connect(addr).map_err(crate::view_only::io_err)?;
-                Some(sock)
-            }
+        self.set_forward_with(target, crate::link::udp_target)
+    }
+
+    fn set_forward_with(
+        &self,
+        target: Option<&str>,
+        look_up: impl FnOnce(&str) -> std::io::Result<SocketAddr>,
+    ) -> Result<(), Error> {
+        let asked = {
+            let mut f = self.inner.logs.forward.lock().unwrap();
+            f.sock = None;
+            f.asked += 1;
+            f.asked
         };
-        *self.inner.logs.forward.lock().unwrap() = sock;
+        let Some(t) = target.map(str::trim).filter(|t| !t.is_empty()) else {
+            return Ok(());
+        };
+        let addr = look_up(t).map_err(|_| Error::BadAddress(t.to_string()))?;
+        let sock =
+            UdpSocket::bind(crate::link::any_port_for(&addr)).map_err(crate::view_only::io_err)?;
+        sock.connect(addr).map_err(crate::view_only::io_err)?;
+        let mut f = self.inner.logs.forward.lock().unwrap();
+        if f.asked == asked {
+            f.sock = Some(sock);
+        }
         Ok(())
     }
 
     /// Send a frame from the vehicle on to the forwarding target, if any.
     pub(super) fn forward_rx(&self, raw: &MAVLinkMessageRaw) {
-        if let Some(sock) = self.inner.logs.forward.lock().unwrap().as_ref() {
+        if let Some(sock) = &self.inner.logs.forward.lock().unwrap().sock {
             let _ = sock.send(raw_bytes(raw));
         }
     }
@@ -822,5 +844,42 @@ fn op_name(kind: MissionType, op: &str) -> String {
     match kind {
         MissionType::Mission => op.into(),
         k => format!("{} {op}", k.as_str()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::mpsc;
+
+    use super::*;
+
+    /// Ask for a target whose name takes long to look up, do `meanwhile`, let
+    /// the look-up finish, and say where the traffic goes then.
+    fn after_a_slow_look_up(meanwhile: impl FnOnce(&Gcs)) -> Option<SocketAddr> {
+        let gcs = Gcs::new(Arc::new(|_| {}));
+        let (started, asked) = mpsc::channel();
+        let (answer, answered) = mpsc::channel::<SocketAddr>();
+        let slow = gcs.clone();
+        let slow = thread::spawn(move || {
+            slow.set_forward_with(Some("tablet:14445"), |_| {
+                started.send(()).unwrap();
+                Ok(answered.recv().unwrap())
+            })
+        });
+        asked.recv().unwrap();
+        meanwhile(&gcs);
+        answer.send("127.0.0.1:14898".parse().unwrap()).unwrap();
+        slow.join().unwrap().unwrap();
+        let f = gcs.inner.logs.forward.lock().unwrap();
+        f.sock.as_ref().map(|s| s.peer_addr().unwrap())
+    }
+
+    #[test]
+    fn the_latest_forwarding_target_wins_over_a_slow_look_up() {
+        let to = |port: u16| Some(SocketAddr::from(([127, 0, 0, 1], port)));
+        assert_eq!(after_a_slow_look_up(|_| {}), to(14_898));
+        let other = after_a_slow_look_up(|g| g.set_forward(Some("127.0.0.1:14899")).unwrap());
+        assert_eq!(other, to(14_899));
+        assert_eq!(after_a_slow_look_up(|g| g.set_forward(None).unwrap()), None);
     }
 }
