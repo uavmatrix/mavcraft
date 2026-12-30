@@ -914,12 +914,16 @@ export class Scene3D {
         const kind = wpKind(it?.command, !!look);
         const amsl = v.amsl;
         const buried = g !== null && g > amsl + 1;
+        // Under the water is where a submarine's points belong.
+        const hit = buried && !p.surface;
         const agl = g === null ? null : amsl - g;
+        // Under the water a depth, not a height above the ground.
+        const height = (m: number) => (buried && p.surface ? alt(m) : aglText(m));
         const make = () => {
           const made: Entity[] = [];
           if (g !== null) {
             const foot = this.pos(v.lat, v.lon, g);
-            const color = buried ? ROUTE_HIT : look ? Color.WHITE : state === "flown" ? ORANGE : ROUTE_AHEAD;
+            const color = hit ? ROUTE_HIT : look ? Color.WHITE : state === "flown" ? ORANGE : ROUTE_AHEAD;
             made.push(
               ents.add({ polyline: { positions: [at, foot], width: 1.5, material: new ColorMaterialProperty(color.withAlpha(0.7)), ...(buried ? { depthFailMaterial: new ColorMaterialProperty(color.withAlpha(0.7)) } : {}), arcType: 0 } }),
               ents.add({ position: foot, billboard: { image: footMark(), width: 14, height: 8, eyeOffset: new Cartesian3(0, 0, -Math.min(30, Math.max(1, (amsl - g) / 2))) } }),
@@ -929,11 +933,11 @@ export class Scene3D {
             position: at,
             billboard: blk
               ? { image: deliveryPinUrl(v.seq, isSelected), width: 32, height: 32, disableDepthTestDistance: Number.POSITIVE_INFINITY }
-              : { image: pin(String(v.seq), state, isSelected, kind, buried), width: WP_BOX, height: WP_BOX, disableDepthTestDistance: Number.POSITIVE_INFINITY },
+              : { image: pin(String(v.seq), state, isSelected, kind, hit), width: WP_BOX, height: WP_BOX, disableDepthTestDistance: Number.POSITIVE_INFINITY },
             // Behind the HUD the pins sit along the horizon, where their tags would pile up on each other and on the HUD's own symbols.
             label: {
               show: !this.opts.fpv && state !== "flown" && state !== "skipped",
-              text: agl === null ? "" : aglText(agl),
+              text: agl === null ? "" : height(agl),
               font: LABEL_FONT,
               showBackground: true,
               backgroundColor: LABEL_BG,
@@ -952,7 +956,7 @@ export class Scene3D {
           this.pins.set(v.seq, e);
           if (blk) this.deliveryPins.add(v.seq);
           made.push(e);
-          return { made, height: { e, at, text: says ? aglText(agl) : "", rank: isSelected ? 0 : state === "next" ? 1 : 3, dy: 0, shown: true } };
+          return { made, height: { e, at, text: says ? height(agl) : "", rank: isSelected ? 0 : state === "next" ? 1 : 3, dy: 0, shown: true } };
         };
         this.spots.push({ at, rank: isSelected ? 0 : state === "next" ? 1 : 3, seq: v.seq, make, on: null });
       }

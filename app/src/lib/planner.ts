@@ -3,7 +3,7 @@
 // which keeps a relative-altitude waypoint at the same height above the
 // ground as home by adding the terrain difference.
 import type { MissionItem } from "./core";
-import { CMD, ignoresAltitude } from "./mission";
+import { CMD, divesUnder, ignoresAltitude } from "./mission";
 import { groundElevation } from "./offline";
 import { definePrefs } from "./prefs";
 import { useApp } from "./store";
@@ -72,6 +72,8 @@ export async function verifyHeight(seq: number, like: number | null = null) {
   const s = useApp.getState();
   // A rover or boat drives on the ground or water: its waypoints keep altitude 0.
   if (ignoresAltitude(s.t?.firmware, s.t?.class)) return;
+  // A submarine's altitude is its depth: the ground under the water isn't known.
+  if (divesUnder(s.t?.firmware, s.t?.class)) return;
   const it = s.mission[seq];
   if (!it || (it.frame !== FRAME_RELATIVE && it.frame !== FRAME_RELATIVE_INT) || (it.x === 0 && it.y === 0)) return;
   const from = like === null ? null : s.mission[like];

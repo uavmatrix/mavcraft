@@ -21,8 +21,8 @@ export interface RoutePiece {
   points: RoutePoint[];
 }
 
-/** Whether the route is inside the ground (or a building) at sample `i`. `h`: what stands there; `low`: it counts as too low there. */
-export const isUnder = (p: Profile, h: (number | null)[], low: boolean[], i: number) => p.planned[i] !== null && h[i] !== null && p.planned[i]! < h[i]! - (low[i] ? 0 : UNDER_M);
+/** Whether the route is inside the ground (or a building) at sample `i`. `h`: what stands there; `low`: it counts as too low there. Never a submarine's, whose place is under the water. */
+export const isUnder = (p: Profile, h: (number | null)[], low: boolean[], i: number) => !p.surface && p.planned[i] !== null && h[i] !== null && p.planned[i]! < h[i]! - (low[i] ? 0 : UNDER_M);
 
 /**
  * The route cut into pieces of one look. It has no gaps where only the ground

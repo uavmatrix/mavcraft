@@ -38,6 +38,15 @@ export function ignoresAltitude(firmware: string | null | undefined, vehicleClas
   return (firmware === "ardupilot" || firmware === "px4") && (vehicleClass === "rover" || vehicleClass === "boat");
 }
 
+/**
+ * A submarine dives under the water, and the ground heights there are the
+ * water's surface: its route is never checked against them. Its rows keep
+ * their altitudes, which are depths.
+ */
+export function divesUnder(firmware: string | null | undefined, vehicleClass: string | null | undefined): boolean {
+  return firmware === "ardupilot" && vehicleClass === "sub";
+}
+
 /** The altitude new waypoints get: the planner's default, or 0 on a vehicle that ignores it. */
 export function newWaypointAlt(defaultAlt: number, firmware: string | null | undefined, vehicleClass: string | null | undefined): number {
   return ignoresAltitude(firmware, vehicleClass) ? 0 : defaultAlt;
