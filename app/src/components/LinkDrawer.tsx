@@ -26,6 +26,7 @@ import { isMspLink, linkTransport } from "../lib/linkLabel";
 import { manualUrl, type LinkKind } from "../lib/manualLink";
 import { activeFilter, ConnectionRow, ConnectionSummary, ConnectionToolbar, linkMatches, linkText } from "./ConnectionList";
 import { isUavlink, useDefaultBrand, nextUdpPort } from "../lib/uavlink";
+import { NewVehicles } from "./NewVehicles";
 import { SaveFleetButton, SavedFleetsSection, useSavedFleetsSummary } from "./SavedFleets";
 import { forgetLoadedFleet, isReplayLink, useReopen } from "../lib/savedFleets";
 import { openLinkDoctor } from "../lib/linkDoctor";
@@ -110,6 +111,7 @@ function StatusCard() {
           {notOpen.map((u) => (
             <NotOpenRow key={u} url={u} />
           ))}
+          <NewVehicles />
           {q && !rows.length && !notOpen.length && <p className="px-3 py-2 text-[10.5px] text-dim">{t("connections.noMatch")}</p>}
         </>
       )}

@@ -11,7 +11,7 @@ import { core, type FleetVehicle } from "../lib/core";
 import { run } from "../lib/actions";
 import { guard, guarded } from "../lib/safety";
 import { useApp } from "../lib/store";
-import { closeAddDrone, setVehicleMeta, useFleet, vehicleColor, vehicleMetaOf, vehicleName } from "../lib/fleet";
+import { closeAddDrone, newVehicles, setVehicleMeta, useFleet, vehicleColor, vehicleMetaOf, vehicleName } from "../lib/fleet";
 import { UAVLINK_PREFIX, droneBrand, droneName, useUavlink, isUavlink, linkSummary, noTelemetry, useUavLinkFor, type UavLink } from "../lib/uavlink";
 import { PathWord, UavlinkDetails } from "./UavcastLink";
 import { VideoPlaceItems } from "./VideoSourceActions";
@@ -107,10 +107,12 @@ export function ConnectionSummary({ links }: { links: string[] }) {
   const armed = vehicles.filter((v) => v.armed).length;
   const worst: Tone = s.reconnecting || s.vehicleLost || n("bad") ? "bad" : n("warn") || !s.vehicleSeen ? "warn" : flagged.length ? LEVEL_TONE[worstIssue] : "ok";
   const many = links.length > 1;
+  // Not waiting for a vehicle: one is heard, and waits to be added (NewVehicles, below).
+  const heard = useFleet((f) => newVehicles(f).length);
   const state = s.reconnecting
     ? t("link.reconnectingShort")
     : !s.vehicleSeen
-      ? many ? t("connections.waitingMany") : t("link.waiting")
+      ? heard ? t("pair.newTitle", { count: heard }) : many ? t("connections.waitingMany") : t("link.waiting")
       : null;
   return (
     <div className="flex items-center gap-2.5 px-3 py-2.5 border-b border-line">
@@ -277,7 +279,7 @@ export function ConnectionRow({ url, removable }: { url: string; removable: bool
       const st = hlState(satLink, viaSat.length);
       return t(`highLatency.row.${st.key}`, { s: st.s, names: viaSat.map((v) => vehicleName(v.sysid)).join(", "), count: viaSat.length });
     }
-    // Heard here, but not in the fleet: it waits in the Fleet list for Add.
+    // Heard here, but not in the fleet: it waits for Add (NewVehicles).
     // One hidden there (Not mine) counts too: it is heard all the same.
     const waiting = candidates.filter((c) => c.link === url).length;
     if (!lead) return waiting ? t("pair.newTitle", { count: waiting }) : t("fleet.links.noVehicle");
