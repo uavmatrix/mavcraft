@@ -52,6 +52,7 @@
     "needsVtol": "Planen har VTOL-punkter; det här fordonet är inte en VTOL",
     "planeNoTakeoff": "Ett flygplan behöver en startpunkt i planen",
     "outsideFence": "Rad {{n}} ligger utanför stängslet",
+    "crossesFence": "Dess rutt går utanför stängslet på vägen",
     "returnGuessed": "Återvändningshöjden kunde inte läsas: standardvärdet antas",
     "noPosition": "Ingen position ännu"
   },

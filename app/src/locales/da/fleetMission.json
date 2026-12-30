@@ -52,6 +52,7 @@
     "needsVtol": "Planen har VTOL-elementer; dette køretøj er ikke en VTOL",
     "planeNoTakeoff": "Et fly kræver et startelement i planen",
     "outsideFence": "Række {{n}} er uden for hegnet",
+    "crossesFence": "Dens rute forlader hegnet undervejs",
     "returnGuessed": "Dens returhøjde kunne ikke læses: standardværdien antages",
     "noPosition": "Ingen position endnu"
   },

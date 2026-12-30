@@ -52,6 +52,7 @@
     "needsVtol": "Plane yra VTOL elementų; šis aparatas nėra VTOL",
     "planeNoTakeoff": "Lėktuvui plane reikia kilimo elemento",
     "outsideFence": "{{n}} eilutė yra už geozonos",
+    "crossesFence": "Jo maršrutas pakeliui išeina iš geozonos",
     "returnGuessed": "Nepavyko nuskaityti grįžimo aukščio: laikomas numatytasis",
     "noPosition": "Pozicijos dar nėra"
   },

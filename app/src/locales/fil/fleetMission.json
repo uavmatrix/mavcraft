@@ -52,6 +52,7 @@
     "needsVtol": "May mga VTOL item ang plano; hindi VTOL ang sasakyang ito",
     "planeNoTakeoff": "Kailangan ng eroplano ng takeoff item sa plano",
     "outsideFence": "Nasa labas ng fence ang row {{n}}",
+    "crossesFence": "Lumalabas sa fence ang ruta nito sa daan",
     "returnGuessed": "Hindi mabasa ang taas ng pagbalik nito: ipinapalagay ang default",
     "noPosition": "Wala pang posisyon"
   },

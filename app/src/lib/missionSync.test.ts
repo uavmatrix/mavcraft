@@ -5,6 +5,7 @@ import { distanceM } from "./geo";
 import { LANDING_SETTINGS, defaultPattern, landingItems } from "./landing";
 import { CMD } from "./mission";
 import { SYNC_DEFAULTS, at, buildMissions, checkVehicle, drawnTrack, fenceBreach, heightAboveHome, isRoutePoint, localFrame, looksLikeLanes, offsetRoute, planSync, raise, returnModel, returnParams, separation, slotOrder, splitRoute, track, trackStats, withSpeed } from "./missionSync";
+import type { FenceZone } from "./geofence";
 import { PLAN_VEHICLES } from "./survey";
 import table from "./vehicleCommands.fixture.json";
 
@@ -364,6 +365,20 @@ describe("checkVehicle", () => {
     expect(fenceBreach(m, [zone])).toBe(null);
     expect(fenceBreach([...m.slice(0, 3), wp(3, 0, 500)], [zone])).toBe(3);
     expect(keys(checkVehicle(veh(), [...m.slice(0, 3), wp(3, 0, 500)], [zone]))).toEqual(["outsideFence"]);
+  });
+  it("finds the way between two rows, and the way home, through a keep-out zone", () => {
+    const pole = (e: number, n: number) => {
+      const [lat, lon] = f.from(e, n);
+      return { kind: "circle" as const, inclusion: false, points: [{ lat, lon }], radius: 15 };
+    };
+    const items = [home, takeoff, wp(2, 0, 200), wp(3, 200, 200), rtl];
+    const v = veh({ sysid: 1, has_home: true, home_lat: LAT, home_lon: LON, home_alt: 0, lat: LAT, lon: LON, has_position: true });
+    const warns = (z: FenceZone[]) => planSync(items, [v], { ...SYNC_DEFAULTS, side: 0 }, z).rows[0].check.warnings.map((w) => w.key.split(".").pop());
+    expect(warns([pole(100, 200)])).toEqual(["crossesFence"]);
+    expect(warns([pole(100, 100)])).toEqual(["crossesFence"]);
+    expect(warns([pole(50, 120)])).toEqual([]);
+    // A row in it says so already.
+    expect(warns([pole(0, 200)])).toEqual(["outsideFence"]);
   });
   it("wants every row in all keep-in zones, unless the vehicle allows their union", () => {
     const at = (n: number) => {

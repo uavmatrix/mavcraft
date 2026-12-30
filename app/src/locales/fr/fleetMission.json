@@ -52,6 +52,7 @@
     "needsVtol": "Le plan contient des éléments VTOL ; ce véhicule n'est pas un VTOL",
     "planeNoTakeoff": "Un avion a besoin d'un élément de décollage dans le plan",
     "outsideFence": "La ligne {{n}} est hors de la géoclôture",
+    "crossesFence": "Sa route sort de la géoclôture en chemin",
     "returnGuessed": "Altitude de retour illisible : la valeur par défaut est supposée",
     "noPosition": "Pas encore de position"
   },

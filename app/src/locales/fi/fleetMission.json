@@ -52,6 +52,7 @@
     "needsVtol": "Suunnitelmassa on VTOL-kohteita; tämä kulkuneuvo ei ole VTOL",
     "planeNoTakeoff": "Lentokone tarvitsee suunnitelmaan nousukohteen",
     "outsideFence": "Rivi {{n}} on aidan ulkopuolella",
+    "crossesFence": "Sen reitti poistuu aidan sisältä matkalla",
     "returnGuessed": "Paluukorkeutta ei voitu lukea: oletetaan oletusarvo",
     "noPosition": "Ei vielä sijaintia"
   },

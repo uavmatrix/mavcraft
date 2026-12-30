@@ -7,7 +7,7 @@ import { CMD, heightAboveHome, isNavWithPosition, keepsHeight, PLACE_HEIGHT, ren
 import { commandDef } from "./missionCommands";
 import { flightOrder, vehicleSpeeds, type SpeedModel } from "./missionStats";
 import { paramValue, type Params } from "./paramNames";
-import { breachAt, placeZones, type FenceZone } from "./geofence";
+import { breachAt, legBreaches, placeZones, type FenceZone } from "./geofence";
 import { blockAt, deliveryBlocks } from "./delivery";
 import { routeEnd } from "./landing";
 
@@ -814,7 +814,11 @@ export function planSync(items: MissionItem[], vehicles: FleetVehicle[], o: Sync
     const homeAlt = v.has_home ? v.home_alt : undefined;
     const { track: tr, ret, once, endless } = flyRoute(items, s, o.speed, delay, homeAlt, back(v), (built.length - 1) * Math.max(0, o.gap));
     const st = trackStats(tr.slice(0, once));
-    const check = checkVehicle(v, items, placeZones(zones, homes[v.sysid] ?? null), union(v.sysid));
+    const placed = placeZones(zones, homes[v.sysid] ?? null);
+    const check = checkVehicle(v, items, placed, union(v.sysid));
+    // Every row inside, but not all of the way between them or home.
+    const inside = !check.warnings.some((w) => w.key.endsWith(".outsideFence"));
+    if (placed.length && inside && drawnTrack(tr).some((line) => line.some((p, i) => i > 0 && legBreaches(placed, line[i - 1], p, union(v.sysid))))) check.warnings.push(msg("crossesFence"));
     if (ret && guessed(v)) check.warnings.push(msg("returnGuessed"));
     return { sysid: b.sysid, slot, items, delay, dist: st.dist, time: st.time, check, track: tr, homeAlt, returnAt: ret?.t ?? null, circle: ret?.circle, endless };
   });

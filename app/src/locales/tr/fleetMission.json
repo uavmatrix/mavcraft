@@ -52,6 +52,7 @@
     "needsVtol": "Planda VTOL öğeleri var; bu araç VTOL değil",
     "planeNoTakeoff": "Uçak için planda bir kalkış öğesi gerekir",
     "outsideFence": "{{n}}. satır çitin dışında",
+    "crossesFence": "Rotası yolda çitin dışına çıkıyor",
     "returnGuessed": "Dönüş yüksekliği okunamadı: varsayılan değer kabul ediliyor",
     "noPosition": "Henüz konum yok"
   },

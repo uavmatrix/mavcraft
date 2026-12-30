@@ -340,6 +340,42 @@ export function breachAt(zones: FenceZone[], p: LatLon, union: boolean): "outsid
   return !union && inside < keepIn.length ? "overlap" : null;
 }
 
+/** Parts of a leg shorter than this outside the fence are left out, m: a leg along its edge. */
+const EDGE_M = 1;
+
+/** Whether the straight way from `a` to `b` breaks the fence (breachAt) anywhere, also between its ends. */
+export function legBreaches(zones: FenceZone[], a: LatLon, b: LatLon, union: boolean): boolean {
+  // Where the leg crosses an edge, as a share of it: between two of those nothing changes.
+  const cuts = [0, 1];
+  const [bx, by] = local(a, b);
+  const len = Math.hypot(bx, by);
+  for (const z of zones) {
+    const pts = z.points.map((p) => local(a, p));
+    if (z.kind === "circle") {
+      if (!pts.length || !len) continue;
+      const [cx, cy] = pts[0];
+      const mid = (cx * bx + cy * by) / (len * len);
+      const half = z.radius ** 2 - (cx - mid * bx) ** 2 - (cy - mid * by) ** 2;
+      if (half > 0) cuts.push(mid - Math.sqrt(half) / len, mid + Math.sqrt(half) / len);
+      continue;
+    }
+    pts.forEach(([px, py], i) => {
+      const [qx, qy] = pts[(i + 1) % pts.length];
+      const det = bx * (qy - py) - by * (qx - px);
+      if (!det) return;
+      const along = (px * (qy - py) - py * (qx - px)) / det;
+      const edge = (px * by - py * bx) / det;
+      if (edge >= 0 && edge <= 1) cuts.push(along);
+    });
+  }
+  const at = cuts.filter((t) => t >= 0 && t <= 1).sort((x, y) => x - y);
+  return at.some((t, i) => {
+    if (!i || (t - at[i - 1]) * len < EDGE_M) return false;
+    const m = (t + at[i - 1]) / 2;
+    return breachAt(zones, { lat: a.lat + (b.lat - a.lat) * m, lon: a.lon + (b.lon - a.lon) * m }, union) !== null;
+  });
+}
+
 /** How home breaks the fence (breachAt), or null, also when there is no home yet. */
 export function homeBreach(zones: FenceZone[], home: LatLon | null, union: boolean) {
   if (!home || (!home.lat && !home.lon)) return null;

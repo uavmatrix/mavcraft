@@ -52,6 +52,7 @@
     "needsVtol": "Plan ma elementy VTOL; ten pojazd nie jest VTOL",
     "planeNoTakeoff": "Samolot potrzebuje elementu startu w planie",
     "outsideFence": "Wiersz {{n}} jest poza ogrodzeniem",
+    "crossesFence": "Jego trasa po drodze wychodzi poza ogrodzenie",
     "returnGuessed": "Nie udało się odczytać wysokości powrotu: przyjęto domyślną",
     "noPosition": "Brak jeszcze pozycji"
   },

@@ -52,6 +52,7 @@
     "needsVtol": "A tervben VTOL-elemek vannak; ez a jármű nem VTOL",
     "planeNoTakeoff": "A repülőgépnek felszállási elem kell a tervben",
     "outsideFence": "A(z) {{n}}. sor a kerítésen kívül van",
+    "crossesFence": "Az útvonala útközben elhagyja a kerítést",
     "returnGuessed": "A visszatérési magassága nem olvasható: az alapértékkel számol",
     "noPosition": "Még nincs pozíció"
   },

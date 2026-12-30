@@ -52,6 +52,7 @@
     "needsVtol": "Plán obsahuje položky VTOL; toto vozidlo nie je VTOL",
     "planeNoTakeoff": "Lietadlo potrebuje v pláne položku vzletu",
     "outsideFence": "Riadok {{n}} je mimo geofence",
+    "crossesFence": "Jeho trasa cestou opúšťa geofence",
     "returnGuessed": "Výšku návratu sa nepodarilo načítať: počíta sa s predvolenou",
     "noPosition": "Zatiaľ žiadna poloha"
   },

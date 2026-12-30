@@ -52,6 +52,7 @@
     "needsVtol": "Der Plan hat VTOL-Elemente; dieses Fahrzeug ist kein VTOL",
     "planeNoTakeoff": "Ein Flugzeug braucht ein Startelement im Plan",
     "outsideFence": "Zeile {{n}} liegt außerhalb des Geofence",
+    "crossesFence": "Die Route verlässt unterwegs den Geofence",
     "returnGuessed": "Rückkehrhöhe konnte nicht gelesen werden: Der Standardwert wird angenommen",
     "noPosition": "Noch keine Position"
   },

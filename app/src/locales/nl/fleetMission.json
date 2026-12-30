@@ -52,6 +52,7 @@
     "needsVtol": "Het plan heeft VTOL-items; dit voertuig is geen VTOL",
     "planeNoTakeoff": "Een vliegtuig heeft een take-offitem in het plan nodig",
     "outsideFence": "Rij {{n}} ligt buiten de fence",
+    "crossesFence": "De route gaat onderweg buiten de fence",
     "returnGuessed": "De terugkeerhoogte kon niet worden gelezen: de standaardwaarde wordt aangenomen",
     "noPosition": "Nog geen positie"
   },
