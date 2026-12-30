@@ -258,7 +258,9 @@ describe("the system voice's language", () => {
     expect(langs()).toEqual([
       ["Winch: line is slack at 12 m", "en"],
       ["Compass not calibrated", "en"],
-      ["Feld 5: Compass not calibrated", "en"],
+      // The drone's name is the pilot's own word.
+      ["Feld 5", ""],
+      ["Compass not calibrated", "en"],
     ]);
   });
 
