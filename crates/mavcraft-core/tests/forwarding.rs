@@ -9,12 +9,12 @@ use mavcraft_core::{Gcs, LinkConfig};
 use mavlink::dialects::ardupilotmega as apm;
 use mavlink::{MAVLinkV2MessageRaw, MavHeader};
 
-fn heartbeat(sequence: u8) -> Vec<u8> {
+fn heartbeat(component_id: u8, sequence: u8) -> Vec<u8> {
     let mut raw = MAVLinkV2MessageRaw::new();
     raw.serialize_message(
         MavHeader {
             system_id: 1,
-            component_id: 1,
+            component_id,
             sequence,
         },
         &apm::MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
@@ -47,7 +47,9 @@ fn a_target_that_fails_stops_the_forwarding() {
     let vehicle = UdpSocket::bind("127.0.0.1:0").unwrap();
     let got = || {
         for _ in 0..5 {
-            vehicle.send_to(&heartbeat(0), "127.0.0.1:14894").unwrap();
+            vehicle
+                .send_to(&heartbeat(1, 0), "127.0.0.1:14894")
+                .unwrap();
             sleep(Duration::from_millis(20));
         }
         let mut n = 0;
@@ -84,11 +86,12 @@ fn a_vehicle_on_two_links_is_forwarded_once() {
     gcs.set_forward(&to, gcs.stop_forward()).unwrap();
 
     let vehicle = [0; 2].map(|_| UdpSocket::bind("127.0.0.1:0").unwrap());
-    let send = |i: usize, n: u8| {
+    let send_as = |component: u8, i: usize, n: u8| {
         let port = ["127.0.0.1:14800", "127.0.0.1:14801"][i];
-        vehicle[i].send_to(&heartbeat(n), port).unwrap();
+        vehicle[i].send_to(&heartbeat(component, n), port).unwrap();
         sleep(Duration::from_millis(20));
     };
+    let send = |i, n| send_as(1, i, n);
     let got = || {
         let mut all = Vec::new();
         let mut buf = [0; 300];
@@ -107,6 +110,11 @@ fn a_vehicle_on_two_links_is_forwarded_once() {
         send(1, 100 + n);
     }
     assert_eq!(got(), [1, 2, 3, 4, 5]);
+
+    // A camera that is only on the other link still gets through.
+    send(0, 6);
+    send_as(100, 1, 200);
+    assert_eq!(got(), [6, 200]);
 
     // The link in use goes quiet: the other ground station goes on with the other.
     sleep(Duration::from_millis(2200));

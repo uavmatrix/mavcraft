@@ -153,7 +153,8 @@ impl Gcs {
 
     /// Send a frame from the vehicle on to the forwarding target, if any.
     pub(super) fn forward_rx(&self, raw: &MAVLinkMessageRaw, src: &LinkRef) {
-        if !self.first_copy(raw, src) {
+        let on = self.inner.logs.forward.lock().unwrap().sock.is_some();
+        if !on || !self.first_copy(raw, src) {
             return;
         }
         if let Some(sock) = &self.inner.logs.forward.lock().unwrap().sock {
@@ -164,18 +165,13 @@ impl Gcs {
     /// Not the second copy of what a vehicle on two links sends.
     fn first_copy(&self, raw: &MAVLinkMessageRaw, src: &LinkRef) -> bool {
         let (sysid, compid) = (raw.system_id() as u8, raw.component_id());
-        // A satellite link's own summary is no copy of what the other sends.
-        raw.message_id() == HIGH_LATENCY2_DATA::ID
-            || self
-                .inner
-                .fleet
-                .lock()
-                .unwrap()
-                .taken_from(sysid, compid, src.id)
+        let mut fleet = self.inner.fleet.lock().unwrap();
+        fleet.taken_from(sysid, compid, src.id)
     }
 
     fn log_raw(&self, raw: &MAVLinkMessageRaw, src: &LinkRef) {
-        if !self.first_copy(raw, src) {
+        // A satellite link's own summary is no copy of what the other sends.
+        if raw.message_id() != HIGH_LATENCY2_DATA::ID && !self.first_copy(raw, src) {
             return;
         }
         let started = self.inner.logs.live.lock().unwrap().on_rx(raw_bytes(raw));
