@@ -108,6 +108,8 @@
   "step1": "Aracın askı itkisini öğrenmesi için AltHold veya Loiter modunda bir dakika askıda kalın (Stabilize bunu öğrenmez). Titreşimlere dikkat edin; araç sallanırsa iniş yapın.",
   "step2": "İniş yapıp disarm edin, ardından gaz karışımını 0,5'e çıkarın ve dikey ivme denetleyicisini öğrenilen askı itkisine göre ayarlayın.",
   "hoverNow": "Öğrenilen askı itkisi: {{value}}",
+  "hoverNotYet": "Askı itkisi henüz öğrenilmedi. {{value}} bir başlangıç değeri: önce askıda uçun.",
+  "hoverLearnOff": "Askı öğrenme kapalı. Aracın askı itkisini öğrenmesi için {{param}} değerini 2 yapın.",
   "step3": "Bir uçuş kaydından harmonik çentik filtresini ayarlayın:",
   "step4": "Her eksende autotune uçuşu yapın, ardından sonucu ayar grafiğinde kontrol edin.",
   "source": "ArduPilot ayar kılavuzundan (Setting the Aircraft Up for Tuning). Bunlar tipik bir gövde için başlangıç noktalarıdır; uçmadan önce her değeri kontrol edin.",

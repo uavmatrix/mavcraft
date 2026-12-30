@@ -108,6 +108,8 @@
   "step1": "Hover dalam mode AltHold atau Loiter selama satu menit agar kendaraan mempelajari thrust hover-nya (Stabilize tidak mempelajarinya). Perhatikan osilasi dan mendarat jika kendaraan bergetar.",
   "step2": "Mendarat dan disarm, lalu naikkan campuran throttle ke 0,5 dan atur pengontrol akselerasi vertikal dari thrust hover yang dipelajari.",
   "hoverNow": "Thrust hover yang dipelajari: {{value}}",
+  "hoverNotYet": "Thrust hover belum dipelajari. {{value}} adalah nilai awal: lakukan hover dulu.",
+  "hoverLearnOff": "Pembelajaran hover nonaktif. Atur {{param}} ke 2 agar wahana mempelajari thrust hover-nya.",
   "step3": "Atur harmonic notch dari log penerbangan:",
   "step4": "Terbangkan autotune di setiap sumbu, lalu periksa hasilnya di grafik tuning.",
   "source": "Dari panduan tuning ArduPilot (Setting the Aircraft Up for Tuning). Ini adalah titik awal untuk frame umum; periksa setiap nilai sebelum terbang.",

@@ -7,6 +7,7 @@ import { ArrowRight, Calculator, Check, Info } from "lucide-react";
 import { SectionTitle } from "../../../components/ParamControls";
 import {
   afterHover,
+  hoverWait,
   changed,
   CHEMISTRY,
   DEFAULT_INPUTS,
@@ -71,7 +72,9 @@ export function InitialTunePage() {
   const [off, setOff] = useState<Record<string, true>>({});
   const picked = toChange.filter((s) => !off[s.name]);
   const writing = useTune((s) => s.writing);
-  const hover = afterHover(params, fw);
+  const defaults = useApp((s) => s.paramDefaults);
+  const hover = afterHover(params, fw, defaults);
+  const wait = hoverWait(params, fw, defaults);
   const hoverChanges = changed(hover);
 
   const set = (p: Partial<TuneInputs>) => setDraft((d) => ({ ...d, ...p }));
@@ -210,6 +213,9 @@ export function InitialTunePage() {
         <li>{t(quad ? "initialTune.step1Q" : "initialTune.step1")}</li>
         <li>
           {t("initialTune.step2")}
+          {wait && (
+            <div className="mt-0.5 text-[11.5px] text-dim">{t(`initialTune.${wait.why}`, { param: wait.param, value: fmt(`${pre.mot}_THST_HOVER`, hoverValue(params, fw, pre.mot)) })}</div>
+          )}
           {hover.length > 0 && (
             <div className="mt-1.5 mb-1 rounded-md border border-line px-2.5 py-1.5 text-fg">
               {hover.map((s) => (
@@ -222,7 +228,7 @@ export function InitialTunePage() {
               ))}
               <div className="flex items-center gap-2 mt-1">
                 <span className="text-[11px] text-dim">
-                  {t("initialTune.hoverNow", { value: fmt(`${pre.mot}_THST_HOVER`, hover.length ? hoverValue(params, fw, pre.mot) : 0) })}
+                  {t("initialTune.hoverNow", { value: fmt(`${pre.mot}_THST_HOVER`, hoverValue(params, fw, pre.mot)) })}
                 </span>
                 <button className="btn h-6 text-[12px] ms-auto" disabled={!hoverChanges.length || writing} onClick={() => stage(hoverChanges)}>
                   {hoverChanges.length ? t("initialTune.reviewWrite", { count: hoverChanges.length }) : t("initialTune.allSet")}
@@ -250,7 +256,7 @@ export function InitialTunePage() {
 }
 
 const hoverValue = (params: Parameters<typeof paramValue>[0], fw: string | null | undefined, mot: string) =>
-  paramValue(params, `${mot}_THST_HOVER`, fw) ?? 0;
+  Math.round((paramValue(params, `${mot}_THST_HOVER`, fw) ?? 0) * 1000) / 1000;
 
 /** A value in the parameter's shown unit (accelerations in °/s², hover in %). */
 function fmt(name: string, v: number): string {

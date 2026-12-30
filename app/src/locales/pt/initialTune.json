@@ -110,6 +110,8 @@
   "step1": "Faça voo estacionário em AltHold ou Loiter por um minuto para que o veículo aprenda seu empuxo de voo estacionário (Stabilize não aprende isso). Observe as oscilações e pouse se ele tremer.",
   "step2": "Pouse e desarme, depois eleve a mistura do acelerador para 0,5 e configure o controlador de aceleração vertical com base no empuxo de voo estacionário aprendido.",
   "hoverNow": "Empuxo de voo estacionário aprendido: {{value}}",
+  "hoverNotYet": "O empuxo de voo estacionário ainda não foi aprendido. {{value}} é um valor inicial: primeiro faça um voo estacionário.",
+  "hoverLearnOff": "O aprendizado do voo estacionário está desligado. Defina {{param}} como 2 para que o veículo aprenda seu empuxo de voo estacionário.",
   "step3": "Configure o notch harmônico a partir de um log de voo:",
   "step4": "Faça o autotune em cada eixo e depois verifique o resultado no gráfico de ajuste.",
   "source": "Do guia de ajuste do ArduPilot (Setting the Aircraft Up for Tuning). São pontos de partida para um quadro típico; confira cada valor antes de voar.",

@@ -236,16 +236,39 @@ const same = (a: number, b: number) => Math.abs(a - b) <= Math.max(Math.abs(a), 
 /** Suggestions that would change the vehicle. */
 export const changed = (list: Suggestion[]) => list.filter((s) => s.current !== undefined && !same(s.current, s.value));
 
+/** Hover thrust before any flight: this page's and the First hover page's, and ArduPilot's own (AP_MOTORS_THST_HOVER_DEFAULT). */
+const START_HOVER = [0.2, 0.25, 0.35];
+
+/**
+ * True when MOT_THST_HOVER was learned in flight, not just set. ArduPilot moves
+ * it a little every cycle of a hover, so it never stays on a start value.
+ * `start`: the vehicle's own default, when it told us.
+ */
+export function hoverLearned(hover: number | undefined, start?: number): boolean {
+  if (hover === undefined || !(hover > 0)) return false;
+  return ![...START_HOVER, ...(start === undefined ? [] : [start])].some((v) => same(v, hover));
+}
+
+/** Why the after-hover step waits: not hovered yet, or learning is off so a hover changes nothing. Null when it doesn't wait. */
+export function hoverWait(params: Params, fw?: string | null, defaults: Record<string, number> = {}): { why: "hoverNotYet" | "hoverLearnOff"; param: string } | null {
+  const pre = tunePrefix(params, fw);
+  if (!pre) return null;
+  const hover = paramValue(params, `${pre.mot}_THST_HOVER`, fw);
+  if (hover === undefined || !(hover > 0) || hoverLearned(hover, defaults[`${pre.mot}_THST_HOVER`])) return null;
+  const param = `${pre.mot}_HOVER_LEARN`;
+  return { why: paramValue(params, param, fw) === 0 ? "hoverLearnOff" : "hoverNotYet", param };
+}
+
 /**
  * After the first hover has learned MOT_THST_HOVER: the throttle mix goes up
  * to 0.5 and the vertical acceleration controller follows the hover thrust
  * (P = hover, I = 2 × hover, in 4.6 units). Empty until hover is learned.
  */
-export function afterHover(params: Params, fw?: string | null): Suggestion[] {
+export function afterHover(params: Params, fw?: string | null, defaults: Record<string, number> = {}): Suggestion[] {
   const pre = tunePrefix(params, fw);
   if (!pre) return [];
   const hover = paramValue(params, `${pre.mot}_THST_HOVER`, fw);
-  if (hover === undefined || !(hover > 0)) return [];
+  if (hover === undefined || !hoverLearned(hover, defaults[`${pre.mot}_THST_HOVER`])) return [];
   const out: Suggestion[] = [];
   const add = (name: string, key: string, value: number) => {
     const c = paramValue(params, name, fw);

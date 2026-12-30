@@ -110,6 +110,8 @@
   "step1": "Lebdite u AltHold ili Loiteru minutu da vozilo nauči potisak za lebdenje (Stabilize to ne uči). Pazite na oscilacije i sletite ako se trese.",
   "step2": "Sletite i disarmirajte, zatim podignite miks gasa na 0,5 i postavite regulator vertikalne akceleracije prema naučenom potisku za lebdenje.",
   "hoverNow": "Naučeni potisak za lebdenje: {{value}}",
+  "hoverNotYet": "Potisak za lebdenje još nije naučen. {{value}} je početna vrijednost: prvo lebdite.",
+  "hoverLearnOff": "Učenje lebdenja je isključeno. Postavite {{param}} na 2 kako bi letjelica naučila svoj potisak za lebdenje.",
   "step3": "Postavite harmonijski notch iz zapisa leta:",
   "step4": "Letite autotune na svakoj osi, zatim provjerite rezultat na grafu ugađanja.",
   "source": "Iz ArduPilot vodiča za ugađanje (Setting the Aircraft Up for Tuning). Ovo su polazne točke za tipičan okvir; provjerite svaku vrijednost prije leta.",

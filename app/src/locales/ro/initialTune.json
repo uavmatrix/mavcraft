@@ -110,6 +110,8 @@
   "step1": "Plutește în AltHold sau Loiter un minut ca vehiculul să învețe împingerea sa în plutire (Stabilize nu o învață). Fii atent la oscilații și aterizează dacă tremură.",
   "step2": "Aterizează și dezarmează, apoi ridică amestecul gazului la 0,5 și setează controlerul de accelerație verticală din împingerea în plutire învățată.",
   "hoverNow": "Împingere în plutire învățată: {{value}}",
+  "hoverNotYet": "Împingerea în plutire nu este încă învățată. {{value}} este o valoare de pornire: plutește mai întâi.",
+  "hoverLearnOff": "Învățarea plutirii este oprită. Setează {{param}} la 2 pentru ca vehiculul să își învețe împingerea în plutire.",
   "step3": "Setează filtrul armonic notch dintr-un jurnal de zbor:",
   "step4": "Zboară autotune pe fiecare axă, apoi verifică rezultatul pe graficul de reglaj.",
   "source": "Din ghidul de reglaj ArduPilot (Setting the Aircraft Up for Tuning). Acestea sunt puncte de pornire pentru un cadru tipic; verifică fiecare valoare înainte de zbor.",

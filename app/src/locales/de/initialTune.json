@@ -108,6 +108,8 @@
   "step1": "Schwebe eine Minute im Modus AltHold oder Loiter, damit das Fahrzeug seinen Schweb-Schub lernt (Stabilize lernt ihn nicht). Achte auf Schwingungen und lande, wenn es zittert.",
   "step2": "Lande und entwaffne, dann erhöhe die Gasmischung auf 0,5 und setze den Regler für die vertikale Beschleunigung anhand des gelernten Schweb-Schubs.",
   "hoverNow": "Gelernter Schweb-Schub: {{value}}",
+  "hoverNotYet": "Der Schweb-Schub ist noch nicht gelernt. {{value}} ist ein Startwert: erst schweben.",
+  "hoverLearnOff": "Das Lernen des Schweb-Schubs ist aus. Setze {{param}} auf 2, damit das Fahrzeug seinen Schweb-Schub lernt.",
   "step3": "Richte die harmonische Kerbe anhand eines Flugprotokolls ein:",
   "step4": "Fliege AutoTune für jede Achse und prüfe das Ergebnis dann im Abstimmungsgraphen.",
   "source": "Aus dem ArduPilot-Abstimmungsleitfaden (Setting the Aircraft Up for Tuning). Dies sind Startwerte für einen typischen Rahmen. Prüfe jeden Wert, bevor du fliegst.",
