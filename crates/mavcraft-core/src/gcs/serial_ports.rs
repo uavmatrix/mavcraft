@@ -27,7 +27,7 @@ impl Gcs {
         let channels = sp::mavlink_channels(&protocols);
         let matched = self.probe_channel(channels.len() as u8);
 
-        let over_usb = self.link_url().is_some_and(|u| {
+        let over_usb = self.vehicle_link().is_some_and(|u| {
             crate::link::LinkConfig::parse(&u)
                 .ok()
                 .is_some_and(|l| matches!(l, crate::link::LinkConfig::Serial { port, .. } if crate::link::is_autopilot_usb(&port)))

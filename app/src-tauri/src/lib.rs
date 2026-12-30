@@ -418,6 +418,16 @@ struct VideoSource {
     from: Option<String>,
 }
 
+/// The address of a link's host, which can be a name ("drone.local"). One is
+/// enough: the same camera at two addresses would be two sources.
+async fn vehicle_ip(host: &str) -> Option<std::net::IpAddr> {
+    let look = tokio::net::lookup_host((host, 0));
+    match tokio::time::timeout(Duration::from_secs(2), look).await {
+        Ok(Ok(a)) => a.map(|a| a.ip()).min_by_key(|ip| ip.is_ipv6()),
+        _ => None,
+    }
+}
+
 /// Look for video: streams the vehicle's cameras announce over MAVLink, RTP
 /// arriving on UDP 5600-5602, and RTSP servers on the vehicle's address.
 #[tauri::command]
@@ -429,18 +439,14 @@ async fn video_detect(
     let announced = tauri::async_runtime::spawn_blocking(move || {
         g.video_stream_uris(Duration::from_millis(1200))
     });
+    // The link of the vehicle in use, as its cameras are the ones asked above.
+    let link = (state.gcs.vehicle_link()).and_then(|u| LinkConfig::parse(&u).ok());
     // Vehicle hosts: the probe's peer, or the host of a TCP / UDP-out link.
     let mut hosts: Vec<std::net::IpAddr> =
         state.vehicle_ip.lock().unwrap().iter().copied().collect();
-    if let Some(url) = state.gcs.link_url() {
-        if let Ok(LinkConfig::Tcp { host, .. } | LinkConfig::UdpOut { host, .. }) =
-            LinkConfig::parse(&url)
-        {
-            if let Ok(ip) = host.parse() {
-                if !hosts.contains(&ip) {
-                    hosts.push(ip);
-                }
-            }
+    if let Some(LinkConfig::Tcp { host, .. } | LinkConfig::UdpOut { host, .. }) = &link {
+        if let Some(ip) = vehicle_ip(host).await.filter(|ip| !hosts.contains(ip)) {
+            hosts.push(ip);
         }
     }
     // Don't steal the port of a stream that is already playing.
@@ -454,10 +460,7 @@ async fn video_detect(
     // Over a UAVcast direct link the drone's cameras arrive through the link
     // (below). The addresses it announces are on its own network, which this
     // computer usually can't reach: offering them only gives a dead stream.
-    let over_link = matches!(
-        state.gcs.link_url().map(|u| LinkConfig::parse(&u)),
-        Some(Ok(LinkConfig::Uavlink { .. }))
-    );
+    let over_link = matches!(link, Some(LinkConfig::Uavlink { .. }));
     let mut out: Vec<VideoSource> = announced
         .await
         .map_err(io_err)?

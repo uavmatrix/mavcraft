@@ -252,11 +252,13 @@ fn the_bootloader_is_for_the_vehicle_in_use() {
     // On the network: nothing to restart over USB, and the others keep their links.
     gcs.set_active(2).unwrap();
     assert_eq!(gcs.usb_board(None), None);
+    assert_eq!(gcs.vehicle_link(), Some(net.to_url()));
 
     gcs.set_active(1).unwrap();
     let b = gcs.usb_board(None).unwrap();
     assert_eq!((b.hold.url.as_str(), b.restart), (usb.as_str(), Some(1)));
     assert!(!b.armed);
+    assert_eq!(gcs.vehicle_link(), Some(usb.clone()));
 
     // Only that link closes for the bootloader. A second try, after a write
     // that failed, leaves whoever is in use by then alone.
