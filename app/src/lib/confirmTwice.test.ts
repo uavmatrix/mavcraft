@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CONFIRM_MIN_MS, CONFIRM_WINDOW_MS, confirmPress, secondPress } from "./confirmTwice";
+import { CONFIRM_MIN_MS, CONFIRM_WINDOW_MS, confirmPress, secondPress, secondPresses } from "./confirmTwice";
 
 // Every control that arms itself on the first press and sends on the second
 // keeps that state until a timer clears it. Each must ask confirmPress(), so a
@@ -14,7 +14,7 @@ const SECOND_PRESS_TIMER = /setTimeout\(\(\) => set\w+\(null\), ?(CONFIRM_WINDOW
 // The other kind keeps asking until it loses the focus: delete a file, erase the
 // logs, replace the open plan. Written by hand as "if not asking, ask", it took
 // the second click of a double click as the answer. useSecondPress() doesn't.
-const BY_HAND = /return set\w*(Confirm|Sure|Really)\w*\(/;
+const BY_HAND = /\bset\w*(Confirm|Sure|Really)\w*\(/;
 
 describe("a button that needs a second press", () => {
   it("is the rule behind every second-press control", () => {
@@ -66,6 +66,22 @@ describe("a button that deletes or replaces on its second press", () => {
     const { asked } = secondPress(null, "a.log", 1000);
     expect(secondPress(asked, "a.log", 1000 + CONFIRM_MIN_MS)).toEqual({ asked: null, confirmed: true });
     expect(secondPress(asked, "a.log", 60_000).confirmed).toBe(true);
+  });
+
+  it("remembers the first press by itself, before anything is drawn again", () => {
+    let now = 0;
+    const shown: (string | null)[] = [];
+    const del = secondPresses((key) => shown.push(key), () => now);
+    expect([del.press("a"), del.press("a")]).toEqual([false, false]);
+    now = CONFIRM_MIN_MS;
+    expect(del.press("a")).toBe(true);
+    expect(shown).toEqual(["a", "a", null]);
+    // Saving found that the name is taken: the second click of that double click doesn't replace it.
+    del.ask();
+    expect(del.press()).toBe(false);
+    del.drop();
+    now = 9000;
+    expect(del.press()).toBe(false);
   });
 
   it("asks anew for another row", () => {

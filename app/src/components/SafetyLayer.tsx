@@ -23,6 +23,7 @@ import { criticalAlarm, safetyLayerShown } from "../lib/safetyLayer";
 import { setReplacement } from "../lib/pluginViews";
 import { useReplacement } from "./PluginView";
 import { flyingPlugins, stopPluginJobs, usePluginFlight } from "../lib/pluginFlight";
+import { useSecondPress } from "../lib/useSecondPress";
 
 /** Everything the host needs, inline and !important: no style sheet can take it away. */
 const HOST_STYLE = [
@@ -123,14 +124,14 @@ export function SafetyLayer() {
   const pluginJobs = usePluginFlight((s) => s.jobs);
   const flyingBy = useMemo(() => [...flyingPlugins(pluginJobs).keys()], [pluginJobs]);
   const replaced = useReplacement(view);
-  const [confirm, setConfirm] = useState(false);
+  const off = useSecondPress();
 
   // Before the installed list loads, the look saved from the last start may already be on.
   const themed = !!pluginTheme(key, st) || (!st && !!readLook());
   const shown = safetyLayerShown({ themed, replaced: !!replaced, flying: flyingBy.length });
   const alarm = useMemo(() => criticalAlarm(toasts), [toasts]);
   useEffect(() => {
-    if (!shown) setConfirm(false);
+    if (!shown) off.drop();
   }, [shown]);
   if (!root || !shown) return null;
 
@@ -162,22 +163,21 @@ export function SafetyLayer() {
         </>
       )}
       {anyOn &&
-        (confirm ? (
+        (off.asking !== null ? (
           <>
             <span className="who">{t("plugins.safety.allOffAsk")}</span>
             <button
               className="bad"
               onClick={() => {
-                setConfirm(false);
-                void setAllOff(true);
+                if (off.press()) void setAllOff(true);
               }}
             >
               {t("plugins.safety.allOffYes")}
             </button>
-            <button onClick={() => setConfirm(false)}>{t("plugins.safety.cancel")}</button>
+            <button onClick={off.drop}>{t("plugins.safety.cancel")}</button>
           </>
         ) : (
-          <button onClick={() => setConfirm(true)}>{t("plugins.allOff")}</button>
+          <button onClick={() => off.press()}>{t("plugins.allOff")}</button>
         ))}
     </div>,
     root,

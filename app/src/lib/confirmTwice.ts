@@ -43,3 +43,27 @@ export function secondPress(asked: Asked | null, key: string, now: number): { as
   if (now - asked.at < CONFIRM_MIN_MS) return { asked, confirmed: false };
   return { asked: null, confirmed: true };
 }
+
+/**
+ * The presses of one control. It keeps what is asked itself: the second click of
+ * a double click can come before the first one is drawn. `changed` gets the key
+ * now asked about, or null.
+ */
+export function secondPresses(changed: (key: string | null) => void, now = () => performance.now()) {
+  let asked: Asked | null = null;
+  const put = (a: Asked | null) => {
+    asked = a;
+    changed(a?.key ?? null);
+  };
+  return {
+    /** True when this press confirms. */
+    press: (key = "") => {
+      const r = secondPress(asked, key, now());
+      put(r.asked);
+      return r.confirmed;
+    },
+    /** Ask without a press: the action itself found out that it would replace something. */
+    ask: (key = "") => put({ key, at: now() }),
+    drop: () => put(null),
+  };
+}
