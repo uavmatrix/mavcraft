@@ -7,7 +7,7 @@
 // "Only this flight" remembers each vehicle's old value (from the job's
 // Param step) and writes it back when the vehicle disarms.
 import { create } from "zustand";
-import { boardKey, lastBoardKey } from "./boardKey";
+import { boardKey, boardKeySoon, lastBoardKey } from "./boardKey";
 import type { FleetVehicle, VehicleCommands } from "./core";
 import { destination } from "./geo";
 import { definePrefs } from "./prefs";
@@ -138,12 +138,22 @@ export const useLoiterPrefs = definePrefs("loiter", {
   restore: {} as Record<string, number>,
 });
 
+// Values an earlier version kept by the bare system id: whose they are isn't known.
+{
+  const { restore, set } = useLoiterPrefs.getState();
+  const known = Object.entries(restore).filter(([k]) => k.includes(":"));
+  if (known.length < Object.keys(restore).length) set({ restore: Object.fromEntries(known) });
+}
+
 /**
  * Whose old value it is: the flight controller's own key. The next plane often
  * has the same id, and its radius is its own. One that doesn't tell its serial
  * goes by its id, and only ever matches another that doesn't.
  */
 export const restoreKey = (sysid: number, board: string | null) => board ?? `id:${sysid}`;
+
+/** Ask who it is for as long as the core does (a minute), before it goes by its id. */
+const askBoard = (sysid: number) => boardKeySoon(sysid, 120);
 
 /** How long a request to remember an old value waits for its write, ms. */
 const PENDING_MS = 30_000;
@@ -166,13 +176,14 @@ export function forgetOldRadius(sysid: number) {
  * should undo, keep the first old value (later changes in the same flight
  * must not overwrite what it had before the flight).
  */
-export function onLoiterParam(sysid: number, name: string, from: number | null, now = Date.now(), board = lastBoardKey(sysid)) {
+export async function onLoiterParam(sysid: number, name: string, from: number | null, now = Date.now(), ask: (sysid: number) => Promise<string | null> = askBoard) {
   if (!name.endsWith("LOITER_RAD")) return;
   const until = pending.get(sysid);
   pending.delete(sysid);
   if (until === undefined || until < now || from === null) return;
+  // Not the last answer: a plane that just took over the id is asked still.
+  const key = restoreKey(sysid, await ask(sysid));
   const p = useLoiterPrefs.getState();
-  const key = restoreKey(sysid, board);
   if (key in p.restore) return;
   p.set({ restore: { ...p.restore, [key]: from } });
 }

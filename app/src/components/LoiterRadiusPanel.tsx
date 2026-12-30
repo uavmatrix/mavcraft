@@ -11,6 +11,7 @@ import { mapCommand } from "../lib/mapTools";
 import { useApp } from "../lib/store";
 import { fmtUnit, fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { lastBoardKey } from "../lib/boardKey";
+import { useLogbook } from "../lib/logbook";
 import { clampLoiter, currentRadius, loiterOf, loiterRange, loiterTargets, rememberOldRadius, restoreKey, signedRadius, useLoiterDraft, useLoiterPrefs } from "../lib/loiterRadius";
 
 export function LoiterRadiusPanel({ targets, close }: { targets: FleetVehicle[]; close: () => void }) {
@@ -23,6 +24,8 @@ export function LoiterRadiusPanel({ targets, close }: { targets: FleetVehicle[];
   const now = useApp((s) => (active ? currentRadius(s.params, loiterOf(active)) : null));
   const draft = useLoiterDraft((s) => s.draft);
   const onlyThisFlight = useLoiterPrefs((s) => s.onlyThisFlight);
+  // Read again when the logbook hears who is on an id.
+  useLogbook((s) => s.view);
   const restoring = useLoiterPrefs((s) => planes.some((v) => restoreKey(v.sysid, lastBoardKey(v.sysid)) in s.restore));
   const key = planes.map((v) => v.sysid).join(",");
   // What is being typed; null shows the draft. Applied on Enter, blur or Set,
