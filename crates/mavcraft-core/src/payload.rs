@@ -28,8 +28,10 @@ use crate::autopilot::Firmware;
 use crate::gcs::{our_sysid, Gcs, GCS_COMPID};
 use crate::Error;
 
-/// The autopilot itself, answering for gimbals and cameras wired to it.
+/// The autopilot itself, answering for cameras that are wired to it.
 const AUTOPILOT: u8 = MavComponent::MAV_COMP_ID_AUTOPILOT1 as u8;
+/// Cameras an autopilot can have (`camera_device_id` 1 to 6).
+const AUTOPILOT_CAMERAS: u8 = 6;
 
 const MSG_CAMERA_INFORMATION: f32 = 259.0;
 const MSG_CAMERA_SETTINGS: f32 = 260.0;
@@ -218,6 +220,8 @@ struct GimbalState {
 pub(crate) struct CameraState {
     pub(crate) comp: u8,
     pub(crate) device: u8,
+    /// Its number came from the lens id, see [`camera_number`].
+    by_lens: bool,
     flags: u32,
     pub(crate) name: String,
     /// CAMERA_INFORMATION's definition file and its version.
@@ -245,6 +249,17 @@ impl CameraState {
     /// what we asked for last.
     fn assumed_recording(&self) -> bool {
         self.comp == AUTOPILOT && !self.reports_video
+    }
+}
+
+/// The number of a camera on component `comp`. ArduPilot up to 4.7 leaves
+/// `camera_device_id` out and tells its cameras apart by the lens id, which
+/// counts from 0 (AP_Camera_Backend::send_camera_information).
+fn camera_number(comp: u8, device: u8, lens_id: u8) -> u8 {
+    if comp == AUTOPILOT && device == 0 && (1..AUTOPILOT_CAMERAS).contains(&lens_id) {
+        lens_id + 1
+    } else {
+        device
     }
 }
 
@@ -480,9 +495,11 @@ impl Store {
                     .collect::<Vec<_>>()
                     .join(" ");
                 let uri = text(&m.cam_definition_uri[..]);
+                let device = camera_number(comp, m.camera_device_id, m.lens_id);
                 let c = CameraState {
                     comp,
-                    device: m.camera_device_id,
+                    device,
+                    by_lens: device != m.camera_device_id,
                     flags: m.flags.bits(),
                     name,
                     uri,
@@ -591,12 +608,30 @@ impl Store {
     }
 
     /// The camera a status message from `comp` is about: by its id, or the
-    /// only camera that component has.
+    /// only camera that component has. None when it could be about several.
     fn camera_from(&mut self, comp: u8, device: u8) -> Option<&mut CameraState> {
         let n = self.cameras.iter().filter(|c| c.comp == comp).count();
+        let numberless = |c: &CameraState| c.comp == comp && c.by_lens;
+        if device == 0 && n > 1 && self.cameras.iter().any(numberless) {
+            return None;
+        }
         self.cameras
             .iter_mut()
             .find(|c| c.comp == comp && (c.device == device || n == 1))
+    }
+
+    /// The number to command an autopilot's camera by, 0 for "all" or "the
+    /// only one".
+    fn command_number(&self, comp: u8, device: u8) -> u8 {
+        let mut on = self.cameras.iter().filter(|c| c.comp == comp);
+        if comp != AUTOPILOT || !on.clone().any(|c| c.by_lens) {
+            return device;
+        }
+        match on.nth(1) {
+            // The first of several says nothing about its number.
+            Some(_) => device.max(1),
+            None => 0,
+        }
     }
 
     /// Tracking state of camera `device` on component `comp`.
@@ -728,7 +763,22 @@ pub(crate) fn view(s: &Store, fb: &Fallback, heading: f32, now: Instant) -> Payl
         .cameras
         .iter()
         .map(|c| {
-            let f = CameraCapFlags::from_bits_truncate(c.flags);
+            let mut f = CameraCapFlags::from_bits_truncate(c.flags);
+            // Firmware that doesn't number its cameras zooms, focuses and
+            // tracks with the first one, whichever is asked for.
+            if c.by_lens
+                && s.cameras
+                    .iter()
+                    .any(|x| x.comp == c.comp && x.device < c.device)
+            {
+                f.remove(
+                    CameraCapFlags::CAMERA_CAP_FLAGS_HAS_BASIC_ZOOM
+                        | CameraCapFlags::CAMERA_CAP_FLAGS_HAS_BASIC_FOCUS
+                        | CameraCapFlags::CAMERA_CAP_FLAGS_HAS_TRACKING_POINT
+                        | CameraCapFlags::CAMERA_CAP_FLAGS_HAS_TRACKING_RECTANGLE
+                        | CameraCapFlags::CAMERA_CAP_FLAGS_HAS_TRACKING_GEO_STATUS,
+                );
+            }
             let elapsed = if c.recording {
                 now.duration_since(c.status_at).as_millis() as u32
             } else {
@@ -1540,18 +1590,24 @@ impl Gcs {
         }
     }
 
+    fn camera_command_number(&self, c: &CameraView) -> f32 {
+        let s = self.inner.payload.lock().unwrap();
+        s.command_number(c.comp, c.device) as f32
+    }
+
     /// Take one picture.
     pub fn camera_photo(&self, r: PartRef) -> Result<(), Error> {
         let c = self.find_camera(r)?;
         if !c.can_photo {
             return Err(Error::NotForVehicle("photo".into()));
         }
+        let number = self.camera_command_number(&c);
         let res = match c.protocol {
             // Camera id, no interval, one picture, no sequence number.
             Protocol::V2 => self.command_long_to(
                 Some(c.comp),
                 MavCmd::MAV_CMD_IMAGE_START_CAPTURE,
-                [c.device as f32, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0],
+                [number, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0],
             ),
             // DIGICAM_CONTROL param5 = 1: shoot.
             Protocol::V1 => self.command_long_to(
@@ -1570,18 +1626,24 @@ impl Gcs {
         if !c.can_video {
             return Err(Error::NotForVehicle("video".into()));
         }
+        // All streams. ArduPilot reads the stream as the number of the camera
+        // and takes 0 for the first one (AP_Camera::handle_command).
+        let stream = match c.comp {
+            AUTOPILOT => self.camera_command_number(&c),
+            _ => 0.0,
+        };
         let res = if start {
-            // All streams, capture status once a second.
+            // Capture status once a second.
             self.command_long_to(
                 Some(c.comp),
                 MavCmd::MAV_CMD_VIDEO_START_CAPTURE,
-                [0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+                [stream, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0],
             )
         } else {
             self.command_long_to(
                 Some(c.comp),
                 MavCmd::MAV_CMD_VIDEO_STOP_CAPTURE,
-                [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+                [stream, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
             )
         };
         if res.is_ok() {
@@ -1970,6 +2032,87 @@ mod tests {
             (Some("video"), Some(40.0), true, 7)
         );
         assert!(c.recording_ms >= 5000);
+    }
+
+    fn camera_info(device: u8, lens_id: u8, name: &str) -> MavMessage {
+        let mut model = [0u8; 32];
+        model[..name.len()].copy_from_slice(name.as_bytes());
+        MavMessage::CAMERA_INFORMATION(CAMERA_INFORMATION_DATA {
+            flags: CameraCapFlags::CAMERA_CAP_FLAGS_CAPTURE_IMAGE
+                | CameraCapFlags::CAMERA_CAP_FLAGS_CAPTURE_VIDEO
+                | CameraCapFlags::CAMERA_CAP_FLAGS_HAS_BASIC_ZOOM,
+            model_name: model,
+            camera_device_id: device,
+            lens_id,
+            ..Default::default()
+        })
+    }
+
+    #[test]
+    fn an_autopilots_cameras_are_told_apart_by_lens_id() {
+        let now = Instant::now();
+        let mut s = store();
+        s.apply(&hdr(1), &camera_info(0, 0, "Front"), now);
+        assert_eq!(s.command_number(1, 0), 0);
+        s.apply(&hdr(1), &camera_info(0, 1, "Belly"), now);
+        s.apply(&hdr(1), &camera_info(0, 0, "Front"), now);
+        let v = view(&s, &no_fallback(), 0.0, now);
+        let got: Vec<_> = v
+            .cameras
+            .iter()
+            .map(|c| {
+                (
+                    c.name.as_str(),
+                    c.device,
+                    c.can_photo,
+                    c.can_video,
+                    c.can_zoom,
+                )
+            })
+            .collect();
+        // Zoom would move the first camera, so the second has none.
+        assert_eq!(
+            got,
+            [
+                ("Front", 0, true, true, true),
+                ("Belly", 2, true, true, false)
+            ]
+        );
+        assert_eq!((s.command_number(1, 0), s.command_number(1, 2)), (1, 2));
+        // The status messages don't say which of them they are about.
+        s.apply(
+            &hdr(1),
+            &MavMessage::CAMERA_CAPTURE_STATUS(CAMERA_CAPTURE_STATUS_DATA {
+                image_count: 9,
+                ..Default::default()
+            }),
+            now,
+        );
+        assert!(s.cameras.iter().all(|c| c.images == -1));
+    }
+
+    #[test]
+    fn an_only_camera_is_commanded_as_before() {
+        let now = Instant::now();
+        // Passed on from a camera whose own lens number is 3.
+        let mut s = store();
+        s.apply(&hdr(1), &camera_info(0, 3, "Zoom"), now);
+        assert_eq!(s.command_number(1, s.cameras[0].device), 0);
+        assert!(view(&s, &no_fallback(), 0.0, now).cameras[0].can_zoom);
+        // Firmware that numbers its cameras.
+        let mut s = store();
+        s.apply(&hdr(1), &camera_info(1, 0, "Front"), now);
+        s.apply(&hdr(1), &camera_info(2, 1, "Belly"), now);
+        assert_eq!((s.command_number(1, 1), s.command_number(1, 2)), (1, 2));
+        assert!(view(&s, &no_fallback(), 0.0, now)
+            .cameras
+            .iter()
+            .all(|c| c.can_zoom));
+        // The lenses of a camera with its own component are not cameras.
+        let mut s = store();
+        s.apply(&hdr(100), &camera_info(0, 0, "Wide"), now);
+        s.apply(&hdr(100), &camera_info(0, 1, "Tele"), now);
+        assert_eq!((s.cameras.len(), s.command_number(100, 0)), (1, 0));
     }
 
     #[test]
