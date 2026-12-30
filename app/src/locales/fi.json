@@ -5217,6 +5217,11 @@
       "body": "Kulkuneuvo on lukitsematon. Tämän muutoksen jälkeen se ei enää kuule tämän maa-aseman heartbeat-viestiä, mikä voi laukaista sen GCS-failsafen (paluu tai lasku).",
       "ok": "Muuta silti"
     },
+    "quitArmed": {
+      "title": "Suljetaanko sovellus, kun kulkuneuvo on lukitsematon?",
+      "body": "Jokin kulkuneuvo on lukitsematon. Sovelluksen sulkeminen katkaisee kaikki yhteydet, mikä voi laukaista sen GCS-failsafen (paluu tai lasku).",
+      "ok": "Sulje sovellus"
+    },
     "safetyOff": {
       "title": "Kytketäänkö turvakytkin pois päältä?",
       "body": "Lähdöt aktivoituvat: moottorit ja servot voivat liikkua, kun kulkuneuvo on lukitsematon.",

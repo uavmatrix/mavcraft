@@ -5216,6 +5216,11 @@
       "body": "The vehicle is armed. With this change it no longer hears this ground station's heartbeat, which can trigger its GCS failsafe (return or land).",
       "ok": "Change anyway"
     },
+    "quitArmed": {
+      "title": "Close the app while armed?",
+      "body": "A vehicle is armed. Closing the app ends every link, which can trigger its GCS failsafe (return or land).",
+      "ok": "Close the app"
+    },
     "safetyOff": {
       "title": "Turn the safety switch off?",
       "body": "The outputs go live: motors and servos can move when the vehicle is armed.",

@@ -17,6 +17,7 @@ import { BOARD, watchBoard, watchMapDock } from "./lib/gadgetBoard";
 import i18n from "./i18n";
 import { startBridge } from "./lib/actions";
 import { inTauri } from "./lib/core";
+import { startQuitQuestion } from "./lib/quit";
 import { listen } from "@tauri-apps/api/event";
 import { useApp } from "./lib/store";
 import { startUpdateChecks } from "./lib/updates";
@@ -96,6 +97,7 @@ if (inTauri) {
     void serveMapWindow();
     void serveMission();
     void watchBoard();
+    if (!isMobile) void startQuitQuestion().catch(() => {});
     // Map window gadgets show on the Fly view while the map is docked.
     watchMapDock();
     // A phone or tablet has one window; its updates open the Store's APK in the browser.

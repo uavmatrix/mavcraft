@@ -5272,6 +5272,11 @@
       "body": "Le véhicule est armé. Avec ce changement, il ne reçoit plus le heartbeat de cette station sol, ce qui peut déclencher sa sécurité GCS (retour ou atterrissage).",
       "ok": "Changer quand même"
     },
+    "quitArmed": {
+      "title": "Fermer l'application alors qu'un véhicule est armé ?",
+      "body": "Un véhicule est armé. Fermer l'application coupe toutes les liaisons, ce qui peut déclencher sa sécurité GCS (retour ou atterrissage).",
+      "ok": "Fermer l'application"
+    },
     "safetyOff": {
       "title": "Désactiver l'interrupteur de sécurité ?",
       "body": "Les sorties deviennent actives : les moteurs et servos peuvent bouger lorsque le véhicule est armé.",

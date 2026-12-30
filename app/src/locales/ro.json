@@ -5271,6 +5271,11 @@
       "body": "Vehiculul este armat. Cu această modificare nu mai primește heartbeat-ul acestei stații de sol, ceea ce poate declanșa failsafe-ul GCS (revenire sau aterizare).",
       "ok": "Schimbă oricum"
     },
+    "quitArmed": {
+      "title": "Închizi aplicația cu un vehicul armat?",
+      "body": "Un vehicul este armat. Închiderea aplicației oprește toate legăturile, ceea ce poate declanșa failsafe-ul GCS (revenire sau aterizare).",
+      "ok": "Închide aplicația"
+    },
     "safetyOff": {
       "title": "Opriți comutatorul de siguranță?",
       "body": "Ieșirile devin active: motoarele și servo-urile se pot mișca cât timp vehiculul este armat.",

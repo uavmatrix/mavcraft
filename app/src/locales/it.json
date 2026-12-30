@@ -5272,6 +5272,11 @@
       "body": "Il veicolo è armato. Con questa modifica non riceve più l'heartbeat di questa stazione di terra, il che può attivare il suo failsafe GCS (ritorno o atterraggio).",
       "ok": "Cambia comunque"
     },
+    "quitArmed": {
+      "title": "Chiudere l'app con un veicolo armato?",
+      "body": "Un veicolo è armato. Chiudere l'app termina tutti i collegamenti, il che può attivare il suo failsafe GCS (ritorno o atterraggio).",
+      "ok": "Chiudi l'app"
+    },
     "safetyOff": {
       "title": "Disattivare l'interruttore di sicurezza?",
       "body": "Le uscite diventano attive: motori e servi possono muoversi quando il veicolo è armato.",

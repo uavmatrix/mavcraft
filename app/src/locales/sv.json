@@ -5215,6 +5215,11 @@
       "body": "Farkosten är armerad. Med den här ändringen hör den inte längre den här markstationens heartbeat, vilket kan utlösa dess GCS-failsafe (återvändning eller landning).",
       "ok": "Ändra ändå"
     },
+    "quitArmed": {
+      "title": "Stänga appen medan en farkost är armerad?",
+      "body": "En farkost är armerad. När appen stängs bryts alla länkar, vilket kan utlösa dess GCS-failsafe (återvändning eller landning).",
+      "ok": "Stäng appen"
+    },
     "safetyOff": {
       "title": "Stäng av säkerhetsbrytaren?",
       "body": "Utgångarna blir aktiva: motorer och servon kan röra sig när farkosten är armerad.",

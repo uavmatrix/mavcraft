@@ -154,7 +154,7 @@ pub async fn update_check(
 
 /// True while a live vehicle is armed (a replayed log doesn't count), as on desktop.
 fn vehicle_armed(app: &AppHandle) -> bool {
-    crate::plugins::any_armed(app)
+    crate::quit::any_armed(app)
 }
 
 /// Open the found APK in the browser: it downloads there and Android offers to install it.

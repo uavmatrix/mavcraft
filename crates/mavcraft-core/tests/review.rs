@@ -49,6 +49,9 @@ struct Opts {
     rpm: Option<fn(u64, f64) -> f64>,
     /// Outputs (0 to 3) held at their lowest at a second of the flight.
     held: fn(u64, f64) -> bool,
+    /// The camera shots at these seconds of the log say 0, 0: the vehicle
+    /// didn't know where it was.
+    lost_shots: fn(f64) -> bool,
     /// Parameters changed at a second of the log.
     later: &'static [(f64, &'static str, f64)],
     /// Copter's own take-off and landing events, at these seconds.
@@ -71,6 +74,7 @@ impl Default for Opts {
             rate: None,
             rpm: None,
             held: |_, _| false,
+            lost_shots: |_| false,
             later: &[],
             air: None,
         }
@@ -363,6 +367,11 @@ fn copter_bin(o: &Opts) -> Vec<u8> {
         );
         if flying && i % 50 == 0 && (20.0..=95.0).contains(&s) {
             img += 1;
+            let (lat, lon) = if (o.lost_shots)(s) {
+                (0.0, 0.0)
+            } else {
+                (lat, lon)
+            };
             w.msg(
                 "CAM",
                 &[
@@ -1048,6 +1057,101 @@ fn geotag_by_triggers_and_by_time() {
     // Originals untouched.
     assert!(exif::read_gps(&std::fs::read(dir.join("IMG_0005.JPG")).unwrap()).is_none());
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// ArduPilot logs 0, 0 for a shot it takes before it knows where it is
+/// (AP_Camera's Write_CameraInfo). Such a photo is never placed at 0, 0.
+#[test]
+fn a_shot_without_a_position_is_not_placed_at_zero() {
+    let photos: Vec<geotag::Photo> = (0..16)
+        .map(|k| geotag::Photo {
+            path: format!("IMG_{k:04}.JPG"),
+            name: format!("IMG_{k:04}.JPG"),
+            taken_us: None,
+            utc_offset_s: None,
+            has_gps: false,
+        })
+        .collect();
+    let all = open(copter_bin(&Opts::default()), "flight.bin");
+    let want = geotag::preview(&all, &photos, Mode::Triggers { skip: 0 });
+
+    // The track knows where the vehicle was: the shot goes there.
+    let some = Opts {
+        lost_shots: |s| s < 26.0,
+        ..Opts::default()
+    };
+    let log = open(copter_bin(&some), "flight.bin");
+    let got = geotag::preview(&log, &photos, Mode::Triggers { skip: 0 });
+    assert_eq!((got.triggers, got.matched), (16, 16));
+    for (a, b) in want.photos.iter().zip(&got.photos) {
+        let d = mavcraft_core::review::haversine(a.lat, a.lon, b.lat, b.lon);
+        assert!(d < 1.0, "{} is {d} m off", a.name);
+    }
+
+    // No GPS until 27 s: the first two shots stay without a place, and the
+    // third is still the third photo's.
+    let none = Opts {
+        gps_status: |s| if s < 27.0 { 1 } else { 3 },
+        ..some
+    };
+    let log = open(copter_bin(&none), "flight.bin");
+    let got = geotag::preview(&log, &photos, Mode::Triggers { skip: 0 });
+    assert_eq!((got.triggers, got.matched), (16, 14));
+    assert_eq!(got.photos[0].status, MatchStatus::Outside);
+    assert_eq!(got.photos[1].status, MatchStatus::Outside);
+    assert_eq!(got.photos[2].lat, want.photos[2].lat);
+}
+
+/// The same in a PX4 log. Every shot keeps its number, and one in a long hole
+/// in the track isn't placed on a straight line across it.
+#[test]
+fn px4_shots_without_a_position() {
+    let shots = |capture: bool| {
+        let mut w = UlWriter::new();
+        w.info("char[3] sys_name", b"PX4");
+        w.format(
+            "vehicle_global_position",
+            "uint64_t timestamp;double lat;double lon;float alt;",
+        );
+        w.format(
+            "camera_capture",
+            "uint64_t timestamp;double lat;double lon;float alt;",
+        );
+        w.format("camera_trigger", "uint64_t timestamp;uint32_t seq;");
+        let gp = w.add("vehicle_global_position", 0);
+        let cam = w.add(
+            if capture {
+                "camera_capture"
+            } else {
+                "camera_trigger"
+            },
+            0,
+        );
+        for i in 0..100u64 {
+            let t = 2_000_000 + i * 1_000_000;
+            // Position from 10 s, none from 50 to 80 s.
+            if (10..50).contains(&i) || i >= 80 {
+                let lat = LAT0 + i as f64 * 1e-5;
+                w.data(gp, &Body::default().u64(t).f64(lat).f64(LON0).f32(150.0).0);
+            }
+            if [5, 20, 60, 90].contains(&i) {
+                let b = Body::default().u64(t);
+                let b = if capture {
+                    b.f64(0.0).f64(0.0).f32(0.0)
+                } else {
+                    b.u32(i as u32)
+                };
+                w.data(cam, &b.0);
+            }
+        }
+        open(w.buf, "shots.ulg").triggers()
+    };
+    for capture in [true, false] {
+        let s = shots(capture);
+        let placed: Vec<bool> = s.iter().map(|t| t.has_position()).collect();
+        assert_eq!(placed, [false, true, false, true], "capture {capture}");
+        assert!((s[1].lat - (LAT0 + 20e-5)).abs() < 1e-9, "{}", s[1].lat);
+    }
 }
 
 /// A PX4 multicopter flight: 60 s at 10 Hz, armed 5-55 s.

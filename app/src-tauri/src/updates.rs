@@ -82,7 +82,7 @@ fn endpoints(app: &AppHandle, channel: &str) -> Option<Vec<url::Url>> {
 /// True while a live vehicle is armed, the one in use or another of the fleet:
 /// no installing then. A replayed log that shows an armed vehicle doesn't count.
 fn vehicle_armed(app: &AppHandle) -> bool {
-    crate::plugins::any_armed(app)
+    crate::quit::any_armed(app)
 }
 
 /// Whether this build can update itself at all (has a feed and a key).

@@ -5326,6 +5326,11 @@
       "body": "Vozidlo je armované. Po tejto zmene už nedostáva heartbeat tejto pozemnej stanice, čo môže spustiť jeho failsafe GCS (návrat alebo pristátie).",
       "ok": "Napriek tomu zmeniť"
     },
+    "quitArmed": {
+      "title": "Zavrieť aplikáciu pri armovanom vozidle?",
+      "body": "Niektoré vozidlo je armované. Zatvorením aplikácie sa ukončia všetky spojenia, čo môže spustiť jeho failsafe GCS (návrat alebo pristátie).",
+      "ok": "Zavrieť aplikáciu"
+    },
     "safetyOff": {
       "title": "Vypnúť bezpečnostný spínač?",
       "body": "Výstupy sa aktivujú: motory a servá sa môžu pohnúť, keď je vozidlo armované.",

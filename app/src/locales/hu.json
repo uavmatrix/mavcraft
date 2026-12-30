@@ -5216,6 +5216,11 @@
       "body": "A jármű élesítve van. Ezzel a módosítással már nem kapja meg ennek a földi állomásnak a heartbeatjét, ami kiválthatja a GCS failsafe-jét (visszatérés vagy leszállás).",
       "ok": "Módosítás mindenképp"
     },
+    "quitArmed": {
+      "title": "Bezárja az alkalmazást élesített járműnél?",
+      "body": "Egy jármű élesítve van. Az alkalmazás bezárása minden kapcsolatot megszakít, ami kiválthatja a GCS failsafe-jét (visszatérés vagy leszállás).",
+      "ok": "Alkalmazás bezárása"
+    },
     "safetyOff": {
       "title": "Kikapcsolja a biztonsági kapcsolót?",
       "body": "A kimenetek élesek lesznek: a motorok és szervók mozoghatnak, ha a jármű élesítve van.",

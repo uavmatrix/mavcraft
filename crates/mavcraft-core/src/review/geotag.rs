@@ -96,7 +96,8 @@ pub enum MatchStatus {
     Ok,
     /// The photo has no EXIF time (time mode).
     NoTime,
-    /// The time falls outside the flight path.
+    /// The time falls outside the flight path, or the camera shot has no
+    /// position and falls outside it.
     Outside,
     /// More photos than camera shots.
     NoTrigger,
@@ -166,6 +167,9 @@ pub fn preview(log: &ReviewLog, photos: &[Photo], mode: Mode) -> Preview {
                 let k = i as i64 + skip;
                 match (k >= 0).then(|| trig.get(k as usize)).flatten() {
                     Some(tr) => {
+                        if !tr.has_position() {
+                            m.status = MatchStatus::Outside;
+                        }
                         m.t = Some(tr.t);
                         m.lat = tr.lat;
                         m.lon = tr.lon;

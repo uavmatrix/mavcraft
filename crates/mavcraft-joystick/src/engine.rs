@@ -414,7 +414,10 @@ impl Joystick {
         if sh.session.is_some() {
             return Ok(());
         }
-        if let Some(e) = &sh.status.error {
+        // The on-screen sticks need no joystick support of the system: Android
+        // has none here (gilrs), and they are its only sticks.
+        let on_screen = sh.store.selected.as_deref() == Some(VIRTUAL_KEY);
+        if let (Some(e), false) = (&sh.status.error, on_screen) {
             return Err(JoyError::NoBackend(e.clone()));
         }
         let key = match (&sh.store.selected, sh.status.connected) {
@@ -565,6 +568,8 @@ impl Joystick {
             let wait = next.saturating_duration_since(Instant::now());
             match backend.as_mut() {
                 Some(b) => b.pump(wait),
+                // Nothing to read but the on-screen sticks, at the profile's rate while shown.
+                None if self.inner.virt.lock().unwrap().is_some() => thread::sleep(wait),
                 None => thread::sleep(wait.max(Duration::from_millis(100))),
             }
             next = (next + period).max(Instant::now());

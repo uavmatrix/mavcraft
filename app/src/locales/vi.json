@@ -5192,6 +5192,11 @@
       "body": "Phương tiện đang arm. Với thay đổi này, phương tiện không còn nhận heartbeat của trạm mặt đất này, và có thể kích hoạt failsafe GCS (quay về hoặc hạ cánh).",
       "ok": "Vẫn thay đổi"
     },
+    "quitArmed": {
+      "title": "Đóng ứng dụng khi đang arm?",
+      "body": "Có phương tiện đang arm. Đóng ứng dụng sẽ ngắt mọi kết nối, và có thể kích hoạt failsafe GCS của nó (quay về hoặc hạ cánh).",
+      "ok": "Đóng ứng dụng"
+    },
     "safetyOff": {
       "title": "Tắt công tắc an toàn?",
       "body": "Đầu ra sẽ hoạt động: động cơ và servo có thể di chuyển khi phương tiện đã arm.",

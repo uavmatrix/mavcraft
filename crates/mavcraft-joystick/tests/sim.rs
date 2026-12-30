@@ -330,6 +330,61 @@ fn on_screen_sticks_fly_and_drop_when_not_fed() {
     r.joy.shutdown();
 }
 
+/// Android has no joystick support (gilrs says so): its on-screen sticks fly
+/// all the same, at the same rate.
+#[test]
+fn on_screen_sticks_need_no_joystick_support() {
+    let gcs = Gcs::new(Arc::new(|_| {}));
+    gcs.connect(&LinkConfig::Udp {
+        bind: "127.0.0.1".into(),
+        port: 14716,
+    })
+    .unwrap();
+    let _sim = Sim::start("udpout:127.0.0.1:14716").unwrap();
+    wait_until("vehicle type", Duration::from_secs(5), || {
+        gcs.target().0 == 1 && gcs.vehicle_kind().supported()
+    });
+    let joy = Joystick::with_backend(
+        gcs.clone(),
+        None,
+        Arc::new(|_| {}),
+        Box::new(|| Err("Gilrs does not support current platform.".into())),
+    );
+    wait_until("the error", Duration::from_secs(2), || {
+        joy.status().error.is_some()
+    });
+    assert!(matches!(joy.enable(false), Err(JoyError::NoBackend(_))));
+
+    joy.set_virtual(Some([0.0; 4]));
+    joy.enable_device(mavcraft_joystick::VIRTUAL_KEY, false)
+        .unwrap();
+    assert!(joy.status().enabled);
+    // Right stick: roll reaches the vehicle.
+    wait_until("roll", Duration::from_secs(4), || {
+        joy.set_virtual(Some([0.0, 0.0, 1.0, 0.0]));
+        gcs.telemetry().rc[0] > 1800
+    });
+    // Read and sent at the profile's rate, not at the slow idle one (10 Hz).
+    let mut p = joy.profile(mavcraft_joystick::VIRTUAL_KEY);
+    p.rate_hz = 50;
+    joy.set_profile(mavcraft_joystick::VIRTUAL_KEY, p);
+    let (mut reads, mut last) = (0, f32::NAN);
+    let t = Instant::now();
+    while t.elapsed() < Duration::from_secs(1) {
+        joy.set_virtual(Some([0.0, 0.0, t.elapsed().as_secs_f32(), 0.0]));
+        sleep(Duration::from_millis(5));
+        let now = joy.live().axes[2].value;
+        reads += usize::from(now != last);
+        last = now;
+    }
+    assert!(reads > 18, "{reads} reads in a second");
+    // Not fed any more: let go.
+    wait_until("dropped", Duration::from_secs(2), || {
+        joy.status().stopped == Some(StopReason::DeviceLost)
+    });
+    joy.shutdown();
+}
+
 #[test]
 fn gimbal_follows_its_axes_and_buttons() {
     let r = setup(14693, false);
