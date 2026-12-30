@@ -3459,6 +3459,7 @@
       "plugIn": "Ha nem jelenik meg, húzza ki az USB-kábelt, majd dugja vissza.",
       "findHelp": "USB-n csatlakoztatva a vezérlő újraindul a rendszerbetöltőjébe. Egyébként a Vezérlő keresése gomb megnyomása után dugja be.",
       "usbOnly": "A(z) {{link}} kapcsolaton csatlakozik. A firmware csak USB-n telepíthető: húzza ki a vezérlőt, nyomja meg a Telepítés vagy a Vezérlő keresése gombot, majd 30 másodpercen belül dugja be ebbe a számítógépbe.",
+      "mspBoard": "Ezen a kártyán {{firmware}} fut, és nincs rajta ArduPilot vagy PX4 bootloader, ezért itt nem található meg. Telepítsen DFU módból úgy, hogy a kártya USB-n ehhez a számítógéphez csatlakozik.",
       "cancel": "Mégse",
       "filter": "Szűrő",
       "localFile": "Helyi fájl",

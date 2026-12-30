@@ -90,6 +90,8 @@ export function FirmwarePage() {
   const boardName = board?.usb_product ?? (vehicle?.board_id === boardId ? vehicle?.board_name : null) ?? null;
   // Over UDP/TCP (or with no link) the board can't be rebooted into its bootloader from here.
   const overNetwork = !!linkUrl && !linkIsUsb(linkUrl);
+  // An INAV or Betaflight board has the chip's own bootloader only: Find board and Install never see it.
+  const mspBoard = !!linkUrl && vehicleSeen && !board && (vehicleFw === "inav" || vehicleFw === "betaflight");
   const linkKind = linkUrl?.split(":")[0].replace(/(in|out)$/, "").toUpperCase() ?? "";
 
   const loadList = async (which: Ap = ap) => {
@@ -330,6 +332,14 @@ export function FirmwarePage() {
             ) : null}
             {flashing ? (
               <span className="col-span-2 text-[10.5px] text-dim pt-1">{t("tools.fw.seeBelow")}</span>
+            ) : mspBoard && !st.fwSearching ? (
+              <div className="col-span-2 flex items-center gap-2 mt-1 px-2 py-1.5 rounded-sm bg-warn/10 text-[11.5px] text-warn">
+                <Zap size={13} className="shrink-0" />
+                <span className="flex-1">{t("tools.fw.mspBoard", { firmware: t(`firmware.${vehicleFw}`) })}</span>
+                <button className="btn shrink-0" onClick={openDfu}>
+                  {t("tools.dfu.open")}
+                </button>
+              </div>
             ) : overNetwork && !board ? (
               <p className="col-span-2 flex items-start gap-1.5 mt-1 px-2 py-1.5 rounded-sm bg-warn/10 text-[11.5px] text-warn">
                 <Unplug size={13} className="shrink-0 mt-px" />

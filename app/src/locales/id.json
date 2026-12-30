@@ -3442,6 +3442,7 @@
       "plugIn": "Jika tidak muncul, cabut kabel USB lalu colokkan kembali.",
       "findHelp": "Tersambung lewat USB, board akan restart ke bootloader-nya. Jika tidak, colokkan setelah menekan Cari board.",
       "usbOnly": "Tersambung lewat {{link}}. Firmware hanya dipasang lewat USB: cabut board, tekan Pasang atau Cari board, lalu colokkan ke komputer ini dalam 30 detik.",
+      "mspBoard": "Board ini menjalankan {{firmware}} dan tidak punya bootloader ArduPilot atau PX4, jadi tidak bisa ditemukan di sini. Pasang dari mode DFU, dengan board terhubung ke USB komputer ini.",
       "cancel": "Batal",
       "filter": "Saring",
       "localFile": "File lokal",

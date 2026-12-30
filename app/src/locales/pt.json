@@ -3496,6 +3496,7 @@
       "plugIn": "Se não aparecer, desconecte o cabo USB e conecte de novo.",
       "findHelp": "Conectada por USB, a placa reinicia no bootloader. Caso contrário, conecte-a depois de pressionar Encontrar placa.",
       "usbOnly": "Conectado por {{link}}. O firmware só é instalado por USB: desconecte a placa, pressione Instalar ou Encontrar placa e conecte-a a este computador em até 30 segundos.",
+      "mspBoard": "Esta placa roda {{firmware}} e não tem bootloader do ArduPilot ou PX4, por isso não pode ser encontrada aqui. Instale pelo modo DFU, com a placa conectada ao USB deste computador.",
       "cancel": "Cancelar",
       "filter": "Filtrar",
       "localFile": "Arquivo local",

@@ -3533,6 +3533,7 @@
       "plugIn": "Jeśli się nie pojawi, odłącz kabel USB i podłącz go ponownie.",
       "findHelp": "Po podłączeniu przez USB płytka uruchamia się ponownie w bootloaderze. W przeciwnym razie podłącz ją po naciśnięciu Znajdź płytkę.",
       "usbOnly": "Połączono przez {{link}}. Oprogramowanie instaluje się tylko przez USB: odłącz płytkę, naciśnij Zainstaluj lub Znajdź płytkę, a następnie podłącz ją do tego komputera w ciągu 30 sekund.",
+      "mspBoard": "Ta płytka działa na {{firmware}} i nie ma bootloadera ArduPilot ani PX4, więc nie da się jej tu znaleźć. Zainstaluj w trybie DFU, z płytką podłączoną do tego komputera przez USB.",
       "cancel": "Anuluj",
       "filter": "Filtr",
       "localFile": "Plik lokalny",

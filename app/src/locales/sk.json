@@ -3533,6 +3533,7 @@
       "plugIn": "Ak sa nezobrazí, odpojte kábel USB a znova ho zapojte.",
       "findHelp": "Pripojená cez USB sa doska reštartuje do svojho bootloadera. Inak ju zapojte po stlačení Nájsť dosku.",
       "usbOnly": "Pripojené cez {{link}}. Firmvér sa inštaluje iba cez USB: odpojte dosku, stlačte Inštalovať alebo Nájsť dosku a potom ju do 30 sekúnd zapojte do tohto počítača.",
+      "mspBoard": "Na tejto doske beží {{firmware}} a nemá bootloader ArduPilot ani PX4, preto sa tu nedá nájsť. Inštalujte z režimu DFU s doskou pripojenou k tomuto počítaču cez USB.",
       "cancel": "Zrušiť",
       "filter": "Filter",
       "localFile": "Lokálny súbor",

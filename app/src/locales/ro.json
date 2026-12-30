@@ -3496,6 +3496,7 @@
       "plugIn": "Dacă nu apare, scoateți cablul USB și conectați-l din nou.",
       "findHelp": "Conectată prin USB, placa repornește în bootloader. Altfel, conectați-o după ce apăsați Găsește placa.",
       "usbOnly": "Conectată prin {{link}}. Firmware-ul se instalează doar prin USB: scoateți placa, apăsați Instalează sau Găsește placa, apoi conectați-o la acest calculator în 30 de secunde.",
+      "mspBoard": "Această placă rulează {{firmware}} și nu are bootloader ArduPilot sau PX4, așa că nu poate fi găsită aici. Instalează din modul DFU, cu placa conectată prin USB la acest computer.",
       "cancel": "Anulează",
       "filter": "Filtru",
       "localFile": "Fișier local",

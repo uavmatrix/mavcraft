@@ -3496,6 +3496,7 @@
       "plugIn": "Si elle n'apparaît pas, débranchez le câble USB et rebranchez-le.",
       "findHelp": "Connectée en USB, la carte redémarre dans son bootloader. Sinon, branchez-la après avoir appuyé sur Trouver la carte.",
       "usbOnly": "Connectée par {{link}}. Le firmware s'installe uniquement par USB : débranchez la carte, appuyez sur Installer ou Trouver la carte, puis branchez-la à cet ordinateur dans les 30 secondes.",
+      "mspBoard": "Cette carte utilise {{firmware}} et n'a pas de bootloader ArduPilot ou PX4 : elle ne peut pas être trouvée ici. Installez depuis le mode DFU, avec la carte branchée en USB sur cet ordinateur.",
       "cancel": "Annuler",
       "filter": "Filtrer",
       "localFile": "Fichier local",

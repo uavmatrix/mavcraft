@@ -3459,6 +3459,7 @@
       "plugIn": "Görünmezse USB kablosunu çıkarıp yeniden takın.",
       "findHelp": "USB ile bağlıyken kart önyükleyicisine yeniden başlar. Aksi halde Kartı bul'a bastıktan sonra takın.",
       "usbOnly": "{{link}} üzerinden bağlı. Yazılım yalnızca USB ile yüklenir: kartı çıkarın, Yükle ya da Kartı bul'a basın, sonra 30 saniye içinde bu bilgisayara takın.",
+      "mspBoard": "Bu kartta {{firmware}} çalışıyor ve ArduPilot ya da PX4 önyükleyicisi yok, bu yüzden burada bulunamaz. Kart bu bilgisayarın USB'sine takılıyken DFU modundan kurun.",
       "cancel": "İptal",
       "filter": "Filtre",
       "localFile": "Yerel dosya",

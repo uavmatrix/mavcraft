@@ -3458,6 +3458,7 @@
       "plugIn": "Om det inte visas, dra ur USB-kabeln och sätt i den igen.",
       "findHelp": "Anslutet över USB startar kortet om i sin bootloader. Annars, sätt i det efter att du tryckt på Hitta kort.",
       "usbOnly": "Ansluten över {{link}}. Firmware installeras bara över USB: dra ur kortet, tryck på Installera eller Hitta kort, sätt sedan i det i den här datorn inom 30 sekunder.",
+      "mspBoard": "Det här kortet kör {{firmware}} och har ingen ArduPilot- eller PX4-bootloader, så det går inte att hitta här. Installera från DFU-läge, med kortet anslutet till den här datorn via USB.",
       "cancel": "Avbryt",
       "filter": "Filter",
       "localFile": "Lokal fil",

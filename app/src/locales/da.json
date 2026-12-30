@@ -3458,6 +3458,7 @@
       "plugIn": "Hvis den ikke dukker op, tag USB-kablet ud og sæt det i igen.",
       "findHelp": "Når den er tilsluttet over USB, genstarter controlleren i sin bootloader. Ellers sæt den i, efter du har trykket på Find controller.",
       "usbOnly": "Tilsluttet over {{link}}. Firmware installeres kun over USB: tag controlleren ud, tryk på Installer eller Find controller, og sæt den i denne computer inden for 30 sekunder.",
+      "mspBoard": "Denne controller kører {{firmware}} og har ingen ArduPilot- eller PX4-bootloader, så den kan ikke findes her. Installer fra DFU-tilstand med controlleren sluttet til denne computer via USB.",
       "cancel": "Annuller",
       "filter": "Filter",
       "localFile": "Lokal fil",

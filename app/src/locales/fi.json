@@ -3459,6 +3459,7 @@
       "plugIn": "Jos se ei näy, irrota USB-kaapeli ja kytke se takaisin.",
       "findHelp": "USB-yhteyden kautta piirilevy käynnistyy uudelleen käynnistyslataajaan. Muuten kytke se, kun olet painanut Etsi piirilevy.",
       "usbOnly": "Yhdistetty kohteen {{link}} kautta. Laiteohjelmisto asennetaan vain USB:n kautta: irrota piirilevy, paina Asenna tai Etsi piirilevy ja kytke se tähän tietokoneeseen 30 sekunnin kuluessa.",
+      "mspBoard": "Tässä kortissa on {{firmware}} eikä ArduPilotin tai PX4:n käynnistysohjelmaa, joten sitä ei löydy täältä. Asenna DFU-tilasta niin, että kortti on kiinni tämän tietokoneen USB-portissa.",
       "cancel": "Peruuta",
       "filter": "Suodatin",
       "localFile": "Paikallinen tiedosto",
