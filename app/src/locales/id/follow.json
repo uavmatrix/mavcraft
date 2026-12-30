@@ -96,6 +96,7 @@
   "stop": {
     "user": "Ikuti saya dihentikan.",
     "modeChanged": "Ikuti saya dihentikan: mode berubah menjadi {{mode}}.",
+    "otherCommand": "Ikuti saya dihentikan: Anda mengirimkan {{command}}.",
     "disarmed": "Ikuti saya dihentikan: kendaraan disarm.",
     "positionLost": "Ikuti saya dihentikan: posisi Anda hilang.",
     "positionLostHold": "Ikuti saya dihentikan: posisi Anda hilang. Kendaraan beralih ke {{mode}}.",

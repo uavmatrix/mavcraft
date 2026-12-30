@@ -96,6 +96,7 @@
   "stop": {
     "user": "Seuraa-minua pysäytetty.",
     "modeChanged": "Seuraa-minua pysäytetty: tila vaihtui tilaan {{mode}}.",
+    "otherCommand": "Seuraa-minua pysäytetty: lähetit sille {{command}}.",
     "disarmed": "Seuraa-minua pysäytetty: ilma-alus disarmattiin.",
     "positionLost": "Seuraa-minua pysäytetty: sijaintisi menetettiin.",
     "positionLostHold": "Seuraa-minua pysäytetty: sijaintisi menetettiin. Ilma-alus siirtyi tilaan {{mode}}.",

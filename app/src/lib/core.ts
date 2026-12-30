@@ -1581,6 +1581,8 @@ export interface FollowSettings {
 export type FollowStop =
   | { reason: "user" }
   | { reason: "modeChanged"; mode: string }
+  /** Another command took over (`command`: a FleetAction kind). */
+  | { reason: "otherCommand"; command: string }
   | { reason: "disarmed" }
   | { reason: "positionLost"; hold: string | null }
   | { reason: "tooFar"; hold: string | null }

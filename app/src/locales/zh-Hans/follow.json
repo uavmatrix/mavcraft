@@ -96,6 +96,7 @@
   "stop": {
     "user": "跟随我已停止。",
     "modeChanged": "跟随我已停止：模式已切换为 {{mode}}。",
+    "otherCommand": "跟随我已停止：你向它发送了{{command}}。",
     "disarmed": "跟随我已停止：飞行器已上锁。",
     "positionLost": "跟随我已停止：你的位置丢失。",
     "positionLostHold": "跟随我已停止：你的位置丢失。飞行器已切换到 {{mode}}。",

@@ -96,6 +96,7 @@
   "stop": {
     "user": "Sekimas sustabdytas.",
     "modeChanged": "Sekimas sustabdytas: režimas pakeistas į {{mode}}.",
+    "otherCommand": "Sekimas sustabdytas: jam siuntėte {{command}}.",
     "disarmed": "Sekimas sustabdytas: aparatas disarmuotas.",
     "positionLost": "Sekimas sustabdytas: jūsų padėtis prarasta.",
     "positionLostHold": "Sekimas sustabdytas: jūsų padėtis prarasta. Aparatas persijungė į {{mode}}.",

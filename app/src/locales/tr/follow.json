@@ -96,6 +96,7 @@
   "stop": {
     "user": "Beni takip et durduruldu.",
     "modeChanged": "Beni takip et durduruldu: mod {{mode}} oldu.",
+    "otherCommand": "Beni takip et durduruldu: ona {{command}} komutu gönderdiniz.",
     "disarmed": "Beni takip et durduruldu: araç disarm oldu.",
     "positionLost": "Beni takip et durduruldu: konumunuz kayboldu.",
     "positionLostHold": "Beni takip et durduruldu: konumunuz kayboldu. Araç {{mode}} moduna geçti.",

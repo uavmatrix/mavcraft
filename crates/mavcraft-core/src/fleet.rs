@@ -2774,6 +2774,13 @@ impl Gcs {
         self.emit(CoreEvent::FleetJob(FleetJobEvent { job, sysid, step }));
     }
 
+    /// Which command took `sys` over from steering job `job`.
+    pub(crate) fn last_steer(&self, sys: u8, job: u64) -> Option<String> {
+        let f = self.inner.fleet.lock().unwrap();
+        let last = f.last_steer.get(&sys).filter(|c| c.job > job)?;
+        Some(last.kind.to_string())
+    }
+
     pub(crate) fn is_current(&self, job: u64, sys: u8) -> bool {
         let f = self.inner.fleet.lock().unwrap();
         if f.aim_jobs

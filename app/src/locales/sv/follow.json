@@ -96,6 +96,7 @@
   "stop": {
     "user": "Följ-mig stoppad.",
     "modeChanged": "Följ-mig stoppad: läget ändrades till {{mode}}.",
+    "otherCommand": "Följ-mig stoppad: du skickade {{command}}.",
     "disarmed": "Följ-mig stoppad: fordonet avarmerades.",
     "positionLost": "Följ-mig stoppad: din position förlorades.",
     "positionLostHold": "Följ-mig stoppad: din position förlorades. Fordonet bytte till {{mode}}.",

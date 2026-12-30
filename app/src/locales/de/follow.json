@@ -96,6 +96,7 @@
   "stop": {
     "user": "Folge mir beendet.",
     "modeChanged": "Folge mir beendet: der Modus wechselte zu {{mode}}.",
+    "otherCommand": "Folge mir beendet: du hast ihm {{command}} gesendet.",
     "disarmed": "Folge mir beendet: das Fahrzeug wurde entwaffnet.",
     "positionLost": "Folge mir beendet: deine Position ging verloren.",
     "positionLostHold": "Folge mir beendet: deine Position ging verloren. Das Fahrzeug wechselte zu {{mode}}.",

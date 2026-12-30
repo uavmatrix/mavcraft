@@ -586,14 +586,8 @@ impl Gcs {
         if let Some(why) = sh.remove.lock().unwrap().remove(&w.v.sys) {
             return why;
         }
-        let f = self.inner.fleet.lock().unwrap();
         Leave::OtherCommand {
-            command: f
-                .last_steer
-                .get(&w.v.sys)
-                .filter(|c| c.job > w.job)
-                .map(|c| c.kind.to_string())
-                .unwrap_or_default(),
+            command: self.last_steer(w.v.sys, w.job).unwrap_or_default(),
         }
     }
 

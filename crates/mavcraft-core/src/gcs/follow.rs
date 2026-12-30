@@ -168,7 +168,7 @@ impl Gcs {
             ..Default::default()
         };
         // Supersede any fleet command still running on this vehicle.
-        {
+        let job = {
             let job = self.inner.job_seq.fetch_add(1, Ordering::SeqCst);
             let mut f = self.inner.fleet.lock().unwrap();
             f.current_job.insert(sysid, job);
@@ -179,7 +179,8 @@ impl Gcs {
             };
             f.side_job.remove(&sysid);
             f.last_steer.insert(sysid, last);
-        }
+            job
+        };
         if how.method == FollowMethod::PositionTarget || v.fw == autopilot::Firmware::ArduPilot {
             if let Err(e) = self.follow_mode(&v, how.mode) {
                 self.inner.follow.status.lock().unwrap().state =
@@ -199,7 +200,7 @@ impl Gcs {
         let s = stop.clone();
         let thread = thread::Builder::new()
             .name(format!("follow-{sysid}"))
-            .spawn(move || me.follow_loop(v, how, r, s))
+            .spawn(move || me.follow_loop(v, how, r, job, s))
             .map_err(crate::view_only::io_err)?;
         *self.inner.follow_run.lock().unwrap() = Some(FollowRun {
             stop,
@@ -269,7 +270,14 @@ impl Gcs {
         self.emit(super::CoreEvent::FollowStopped { sysid: sys });
     }
 
-    fn follow_loop(&self, v: Target, how: Follow, mut r: Reference, stop: Arc<AtomicBool>) {
+    fn follow_loop(
+        &self,
+        v: Target,
+        how: Follow,
+        mut r: Reference,
+        job: u64,
+        stop: Arc<AtomicBool>,
+    ) {
         let started = Instant::now();
         let mut last_sent: Option<(Instant, follow::Target)> = None;
         let mut last_fix: Option<(f64, f64, Instant)> = None;
@@ -300,6 +308,12 @@ impl Gcs {
             match self.fleet_target(sys) {
                 Ok(now) if same_vehicle(now.kind, v.kind) => {}
                 _ => return self.follow_end(sys, StopReason::VehicleChanged),
+            }
+            // A command that stays in the follow mode (Fly to, Change altitude)
+            // shows no mode change.
+            if !self.is_current(job, sys) {
+                let command = self.last_steer(sys, job).unwrap_or_default();
+                return self.follow_end(sys, StopReason::OtherCommand { command });
             }
             if !tel.armed {
                 return self.follow_end(sys, StopReason::Disarmed);

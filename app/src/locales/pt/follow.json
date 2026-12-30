@@ -96,6 +96,7 @@
   "stop": {
     "user": "Siga-me parado.",
     "modeChanged": "Siga-me parado: o modo mudou para {{mode}}.",
+    "otherCommand": "Siga-me parado: você enviou a ele {{command}}.",
     "disarmed": "Siga-me parado: o veículo foi desarmado.",
     "positionLost": "Siga-me parado: a sua posição perdeu-se.",
     "positionLostHold": "Siga-me parado: a sua posição perdeu-se. O veículo mudou para {{mode}}.",

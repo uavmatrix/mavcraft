@@ -96,6 +96,7 @@
   "stop": {
     "user": "Urmărire oprită.",
     "modeChanged": "Urmărire oprită: modul s-a schimbat în {{mode}}.",
+    "otherCommand": "Urmărire oprită: i-ai trimis {{command}}.",
     "disarmed": "Urmărire oprită: vehiculul a fost dezarmat.",
     "positionLost": "Urmărire oprită: poziția ta s-a pierdut.",
     "positionLostHold": "Urmărire oprită: poziția ta s-a pierdut. Vehiculul a trecut în {{mode}}.",

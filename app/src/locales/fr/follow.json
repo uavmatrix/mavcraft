@@ -96,6 +96,7 @@
   "stop": {
     "user": "Suivi arrêté.",
     "modeChanged": "Suivi arrêté : le mode est passé en {{mode}}.",
+    "otherCommand": "Suivi arrêté : vous lui avez envoyé {{command}}.",
     "disarmed": "Suivi arrêté : le véhicule a été désarmé.",
     "positionLost": "Suivi arrêté : votre position a été perdue.",
     "positionLostHold": "Suivi arrêté : votre position a été perdue. Le véhicule est passé en {{mode}}.",

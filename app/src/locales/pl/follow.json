@@ -96,6 +96,7 @@
   "stop": {
     "user": "Tryb „za mną” zatrzymany.",
     "modeChanged": "Tryb „za mną” zatrzymany: tryb zmienił się na {{mode}}.",
+    "otherCommand": "Tryb „za mną” zatrzymany: wysłano mu {{command}}.",
     "disarmed": "Tryb „za mną” zatrzymany: pojazd został rozbrojony.",
     "positionLost": "Tryb „za mną” zatrzymany: utracono twoją pozycję.",
     "positionLostHold": "Tryb „za mną” zatrzymany: utracono twoją pozycję. Pojazd przełączył się na {{mode}}.",
