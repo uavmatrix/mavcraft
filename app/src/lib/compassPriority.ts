@@ -236,3 +236,9 @@ export function moveEntry<T>(list: T[], from: number, to: number): T[] {
   out.splice(Math.max(0, Math.min(out.length, to)), 0, it);
   return out;
 }
+
+/** The row under height `y`, the nearest one when it is above or below them all. */
+export function rowAt(rows: { top: number; bottom: number }[], y: number): number {
+  const i = rows.findIndex((r) => y < r.bottom);
+  return i < 0 ? rows.length - 1 : i;
+}
