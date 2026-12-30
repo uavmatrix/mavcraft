@@ -102,6 +102,7 @@
     "rain": "Hujan {{v}} mm/h (maks {{limit}})",
     "kp": "Kp {{v}}: GPS dan kompas mungkin terjejas",
     "thunder": "Peluang ribut petir {{v}} % (maks {{limit}} %)",
+    "thunderForecast": "Ribut petir dalam ramalan",
     "icing": "Risiko ais",
     "fog": "Kabus {{v}} %",
     "noSurface": "Ramalan permukaan tidak lengkap",

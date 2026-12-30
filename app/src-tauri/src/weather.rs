@@ -190,10 +190,10 @@ fn open_meteo(
     points: &[(f64, f64)],
     levels: &[&str],
     hours: u32,
-    gusts: bool,
+    surface: bool,
 ) -> Result<Vec<Aloft>, String> {
     let k = key(st);
-    let url = wx::open_meteo_url(points, levels, hours, gusts, k.as_deref());
+    let url = wx::open_meteo_url(points, levels, hours, surface, k.as_deref());
     let (status, body, _) = get(st, &url, 8 << 20)?;
     open_meteo_answer(status, &body, levels)
 }
@@ -301,8 +301,11 @@ pub async fn weather_brief(app: AppHandle, lat: f64, lon: f64) -> CmdResult<Brie
                 k,
             )
         });
-        let (surface, surface_error) = split(s);
+        let (mut surface, surface_error) = split(s);
         let (aloft, aloft_error) = split(a);
+        if let (Some(hours), Some(a)) = (surface.as_mut(), aloft.as_ref()) {
+            wx::fill_gaps(hours, a);
+        }
         let (kp, kp_error) = split(k);
         Briefing {
             lat,

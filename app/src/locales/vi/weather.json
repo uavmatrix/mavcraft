@@ -102,6 +102,7 @@
     "rain": "Mưa {{v}} mm/h (tối đa {{limit}})",
     "kp": "Kp {{v}}: GPS và la bàn có thể bị ảnh hưởng",
     "thunder": "Xác suất giông {{v}} % (tối đa {{limit}} %)",
+    "thunderForecast": "Dự báo có giông",
     "icing": "Nguy cơ đóng băng",
     "fog": "Sương mù {{v}} %",
     "noSurface": "Dự báo mặt đất chưa đầy đủ",

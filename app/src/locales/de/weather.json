@@ -104,6 +104,7 @@
     "rain": "Regen {{v}} mm/h (max. {{limit}})",
     "kp": "Kp {{v}}: GPS und Kompass können beeinträchtigt sein",
     "thunder": "Gewitterwahrscheinlichkeit {{v}} % (max. {{limit}} %)",
+    "thunderForecast": "Gewitter vorhergesagt",
     "icing": "Vereisungsgefahr",
     "fog": "Nebel {{v}} %",
     "noSurface": "Bodenvorhersage unvollständig",

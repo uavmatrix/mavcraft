@@ -104,6 +104,7 @@
     "rain": "Yağış {{v}} mm/h (en fazla {{limit}})",
     "kp": "Kp {{v}}: GPS ve pusula etkilenebilir",
     "thunder": "Gök gürültülü fırtına olasılığı {{v}} % (en fazla {{limit}} %)",
+    "thunderForecast": "Tahminde gök gürültülü fırtına",
     "icing": "Buzlanma riski",
     "fog": "Sis {{v}} %",
     "noSurface": "Yer tahmini eksik",

@@ -28,6 +28,7 @@ const hour = (p: Partial<Hour> = {}): Hour => ({
   rain: 0,
   rain_prob: 0,
   thunder_prob: 0,
+  thunder: false,
   cloud: 20,
   cloud_low: 0,
   fog: 0,
@@ -172,6 +173,14 @@ describe("go / no-go", () => {
     expect(
       assess(hour({ thunder_prob: 30 }), p, calmAloft, quietKp).verdict,
     ).toBe("nogo");
+    // Outside the Nordic countries thunder comes without a chance.
+    const storm = hour({ thunder_prob: null, thunder: true });
+    expect(assess(storm, p, calmAloft, quietKp).checks).toEqual([
+      { why: "thunderForecast", level: "nogo" },
+    ]);
+    expect(
+      assess(storm, { ...p, maxThunder: 100 }, calmAloft, quietKp).verdict,
+    ).toBe("go");
     expect(
       assess(hour({ temp: -20 }), p, calmAloft, quietKp).checks.some(
         (c) => c.why === "cold",
