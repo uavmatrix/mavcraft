@@ -27,6 +27,7 @@
     "title_one": "Kirjoitetaanko {{count}} muutos?",
     "title_other": "Kirjoitetaanko {{count}} muutosta?",
     "lead": "Ilma-alus käyttää näitä heti. Nouse varoen muutoksen jälkeen ja ole valmis laskeutumaan.",
+    "leadReboot": "Ilma-alus käyttää näitä heti, paitsi merkittyjä: ne odottavat uudelleenkäynnistystä. Nouse varoen muutoksen jälkeen ja ole valmis laskeutumaan.",
     "armed": "Ilma-alus on armattu. Uudet arvot tulevat voimaan heti, lennossa.",
     "param": "Parametri",
     "from": "Nyt",

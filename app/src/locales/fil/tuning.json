@@ -27,6 +27,7 @@
     "title_one": "Isulat ang {{count}} pagbabago?",
     "title_other": "Isulat ang {{count}} na pagbabago?",
     "lead": "Agad itong ginagamit ng sasakyan. Lumipad nang maingat pagkatapos ng pagbabago at maging handa sa paglapag.",
+    "leadReboot": "Agad itong ginagamit ng sasakyan, maliban sa mga may marka: naghihintay ang mga iyon ng pag-reboot. Lumipad nang maingat pagkatapos ng pagbabago at maging handa sa paglapag.",
     "armed": "Naka-arm ang sasakyan. Agad na magkakabisa ang mga bagong value, habang lumilipad.",
     "param": "Parameter",
     "from": "Ngayon",

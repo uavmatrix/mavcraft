@@ -24,6 +24,7 @@ import {
   snap,
   typedValue,
   valueOf,
+  waitsForReboot,
   flagRange,
   type Change,
   type Flag,
@@ -358,7 +359,7 @@ export function ReviewDialog() {
             {t("tuning.review.title", { count: list.length })}
           </div>
           <p className="text-[11.5px] text-muted mt-0.5">
-            {t("tuning.review.lead")}
+            {t(list.some(waitsForReboot) ? "tuning.review.leadReboot" : "tuning.review.lead")}
           </p>
         </div>
         {armed && (
@@ -437,6 +438,7 @@ function ReviewLine({ c }: { c: Change }) {
             {t("tuning.review.linked", { name: c.linkedTo })}
           </div>
         )}
+        {waitsForReboot(c) && <div className="text-[10.5px] text-warn">{t("paramDocs.rebootAfter")}</div>}
         {c.flags.map((f) => (
           <div
             key={f}

@@ -33,6 +33,8 @@ export interface TuneDef {
   links?: { name: string; k: number }[];
   /** A slider between two words instead of a number field. */
   slider?: { lo: string; hi: string };
+  /** Read only when the autopilot starts: always, or only when it is turned on (its filters are made at boot). */
+  boot?: "always" | "on";
 }
 
 export interface TuneSection {
@@ -427,6 +429,7 @@ export const EXTRA: TuneSection[] = [
     defs: [
       d("INS_HNTCH_ENABLE", "notchEnable", 1, [0, 1], undefined, {
         options: [0, 1],
+        boot: "on",
       }),
       d("INS_HNTCH_MODE", "notchMode", 1, [0, 5], undefined, {
         options: [0, 1, 2, 3, 4, 5],
@@ -437,6 +440,7 @@ export const EXTRA: TuneSection[] = [
       d("INS_HNTCH_REF", "notchRef", 0.01, [0, 1], undefined),
       d("INS_HNTCH_HMNCS", "notchHarmonics", 1, [0, 255], undefined, {
         bits: [0, 1, 2, 3, 4, 5, 6, 7],
+        boot: "always",
       }),
       d("IMU_GYRO_NF0_FRQ", "notchFreq", 1, [0, 1000], [20, 300], {
         unit: "Hz",
@@ -449,6 +453,7 @@ export const EXTRA: TuneSection[] = [
     defs: [
       d("INS_HNTC2_ENABLE", "notchEnable", 1, [0, 1], undefined, {
         options: [0, 1],
+        boot: "on",
       }),
       d("INS_HNTC2_MODE", "notchMode", 1, [0, 5], undefined, {
         options: [0, 1, 2, 3, 4, 5],
@@ -459,6 +464,7 @@ export const EXTRA: TuneSection[] = [
       d("INS_HNTC2_REF", "notchRef", 0.01, [0, 1], undefined),
       d("INS_HNTC2_HMNCS", "notchHarmonics", 1, [0, 255], undefined, {
         bits: [0, 1, 2, 3, 4, 5, 6, 7],
+        boot: "always",
       }),
     ],
   },
@@ -632,6 +638,9 @@ export function sameValue(a: number, b: number): boolean {
 export const blocked = (changes: Change[]) =>
   changes.some((c) => c.flags.includes("hard"));
 
+/** Whether the vehicle uses this change only once it has restarted. */
+export const waitsForReboot = (c: Pick<Change, "def" | "from">) => c.def.boot === "always" || (c.def.boot === "on" && c.from === 0);
+
 /** Shown value of a change end, for the review list. */
 export function shownValue(def: TuneDef, v: number): string {
   // Never fewer digits than the step, never more than a float holds.
@@ -653,6 +662,7 @@ export const NOTCH_LOGGING: TuneSection[] = [
     defs: [
       d("INS_LOG_BAT_MASK", "logBatMask", 1, [0, 7], undefined, {
         bits: [0, 1, 2],
+        boot: "always",
       }),
       d("INS_LOG_BAT_OPT", "logBatOpt", 1, [0, 7], undefined, {
         bits: [0, 1, 2],

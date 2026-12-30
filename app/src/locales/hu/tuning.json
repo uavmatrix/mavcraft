@@ -27,6 +27,7 @@
     "title_one": "Megírja a {{count}} változtatást?",
     "title_other": "Megírja a {{count}} változtatást?",
     "lead": "A jármű ezeket azonnal használja. Változtatás után óvatosan szálljon fel, és legyen kész a leszállásra.",
+    "leadReboot": "A jármű ezeket azonnal használja, kivéve a megjelölteket: azok újraindításra várnak. Változtatás után óvatosan szálljon fel, és legyen kész a leszállásra.",
     "armed": "A jármű élesítve van. Az új értékek azonnal, repülés közben lépnek életbe.",
     "param": "Paraméter",
     "from": "Most",

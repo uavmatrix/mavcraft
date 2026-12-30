@@ -29,6 +29,7 @@
     "title_few": "Upisati {{count}} promene?",
     "title_other": "Upisati {{count}} promena?",
     "lead": "Vozilo ih odmah koristi. Pažljivo poletite posle promene i budite spremni za sletanje.",
+    "leadReboot": "Vozilo ih odmah koristi, osim označenih: one čekaju ponovno pokretanje. Pažljivo poletite posle promene i budite spremni za sletanje.",
     "armed": "Vozilo je armovano. Nove vrednosti važe odmah, u letu.",
     "param": "Parametar",
     "from": "Sada",

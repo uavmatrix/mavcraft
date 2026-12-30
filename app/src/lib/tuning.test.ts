@@ -18,6 +18,7 @@ import {
   shownValue,
   snap,
   typedValue,
+  waitsForReboot,
 } from "./tuning";
 
 const p = (o: Record<string, number>) =>
@@ -235,6 +236,23 @@ describe("planWrites", () => {
     const d = cellDef("ATC_RAT_RLL_FLTD", "FLTD");
     expect(d.unit).toBe("Hz");
     expect(review(d, 20, 600)).toContain("hard");
+  });
+});
+
+describe("waitsForReboot", () => {
+  const waits = (name: string, from: number, to: number) => planWrites({ [name]: to }, defFor, p({ [name]: from }), "ardupilot").map(waitsForReboot);
+  it("marks what the autopilot reads only when it starts", () => {
+    expect(waits("INS_HNTCH_HMNCS", 3, 1)).toEqual([true]);
+    expect(waits("INS_HNTC2_HMNCS", 3, 1)).toEqual([true]);
+    expect(waits("INS_LOG_BAT_MASK", 0, 1)).toEqual([true]);
+  });
+  it("marks turning a notch on, not off", () => {
+    expect(waits("INS_HNTCH_ENABLE", 0, 1)).toEqual([true]);
+    expect(waits("INS_HNTCH_ENABLE", 1, 0)).toEqual([false]);
+  });
+  it("leaves what is used at once", () => {
+    expect(waits("ATC_RAT_RLL_P", 0.13, 0.14)).toEqual([false]);
+    expect(waits("INS_HNTCH_FREQ", 80, 90)).toEqual([false]);
   });
 });
 
