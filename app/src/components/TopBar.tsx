@@ -163,11 +163,11 @@ export function TopBar() {
             </span>
             {/* Arm state opens the Vehicle drawer (slide to arm, takeoff, RTL, land). */}
             {tel.armed ? (
-              <button className="bg-bad text-white font-bold px-2 py-0.5 rounded-[5px] tracking-wide text-[11px] hover:brightness-110" title={t("top.vehicleActions")} onClick={() => s.openDrawer("vehicle")}>
+              <button className="shrink-0 whitespace-nowrap bg-bad text-white font-bold px-2 py-0.5 rounded-[5px] tracking-wide text-[11px] hover:brightness-110" title={t("top.vehicleActions")} onClick={() => s.openDrawer("vehicle")}>
                 {t("hud.armed")}
               </button>
             ) : (
-              <button className="border border-line text-muted font-semibold px-2 py-0.5 rounded-[5px] text-[11px] hover:text-fg hover:bg-raised" title={t("top.vehicleActions")} onClick={() => s.openDrawer("vehicle")}>
+              <button className="shrink-0 whitespace-nowrap border border-line text-muted font-semibold px-2 py-0.5 rounded-[5px] text-[11px] hover:text-fg hover:bg-raised" title={t("top.vehicleActions")} onClick={() => s.openDrawer("vehicle")}>
                 {t("hud.disarmed")}
               </button>
             )}
@@ -553,9 +553,10 @@ function JoyChip() {
           ? t("joystick.chipTitleVehicle", { name })
           : t("joystick.chipTitle");
   return (
-    <div ref={box} className="relative">
+    // One line, or the bar can't tell that it is full (useSqueeze). Still too long when all else is hidden: ends in "…", after the link's address.
+    <div ref={box} className="relative shrink-0 [[data-squeeze-level='3']_&]:shrink-[0.0001] [[data-squeeze-level='3']_&]:min-w-0">
       <button
-        className={`inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[5px] text-xs font-semibold num hover:brightness-110 ${cls}`}
+        className={`max-w-full inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[5px] text-xs font-semibold num whitespace-nowrap hover:brightness-110 ${cls}`}
         title={title}
         onClick={() => {
           if (panel) return setOpen((o) => !o);
@@ -564,11 +565,14 @@ function JoyChip() {
           openSetup("joystick");
         }}
       >
-        <i className={`w-1.5 h-1.5 rounded-full ${lost ? "bg-bad" : warn ? "bg-warn" : "bg-primary-fg animate-pulse"}`} />
-        {t("joystick.chip")}
-        {lost ? ` · ${t("joystick.chipStopped")}` : name ? <span className="font-normal max-w-[140px] truncate">{arrow()} {name}</span> : null}
-        {waiting && <span className="font-normal">· {t("joystick.chipWaitShort")}</span>}
-        {ignored && <span className="font-normal">· {t(ignored.nudge ? "joystick.ignored.shortNudge" : "joystick.ignored.short", { mode: modeName })}</span>}
+        <i className={`shrink-0 w-1.5 h-1.5 rounded-full ${lost ? "bg-bad" : warn ? "bg-warn" : "bg-primary-fg animate-pulse"}`} />
+        <span className="min-w-0 truncate">
+          {t("joystick.chip")}
+          {lost && ` · ${t("joystick.chipStopped")}`}
+        </span>
+        {!lost && name ? <span className="min-w-0 font-normal max-w-[140px] truncate">{arrow()} {name}</span> : null}
+        {waiting && <span className="min-w-0 truncate font-normal">· {t("joystick.chipWaitShort")}</span>}
+        {ignored && <span className="min-w-0 truncate font-normal">· {t(ignored.nudge ? "joystick.ignored.shortNudge" : "joystick.ignored.short", { mode: modeName })}</span>}
       </button>
       {open && ignored && (
         <div className="absolute end-0 top-full mt-1.5 w-[300px] panel p-2.5 shadow-[0_12px_32px_rgba(0,0,0,.5)] z-50 text-start">
@@ -643,7 +647,7 @@ function RecChip() {
   if (!urls.length) return null;
   return (
     <button
-      className="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[5px] bg-[#ef4444]/15 text-[#ef4444] text-xs font-semibold num hover:bg-[#ef4444]/25"
+      className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[5px] bg-[#ef4444]/15 text-[#ef4444] text-xs font-semibold num hover:bg-[#ef4444]/25"
       title={`${t("video.stopAllRecording")}\n${urls.map((u) => rec[u].path).join("\n")}`}
       onClick={() => urls.forEach((u) => void setRecording(u, false))}
     >
@@ -697,7 +701,7 @@ function ModePicker({ mode }: { mode: string }) {
         title={t("top.changeMode")}
         onClick={() => setOpen(!open)}
       >
-        <span className="inline-flex items-center gap-1 bg-primary text-primary-fg px-2 py-0.5 rounded-[5px] font-semibold text-xs hover:brightness-110">
+        <span className="inline-flex items-center gap-1 bg-primary text-primary-fg px-2 py-0.5 rounded-[5px] font-semibold text-xs whitespace-nowrap hover:brightness-110">
           {label(mode)}
           <ChevronDown size={12} className={open ? "rotate-180" : ""} />
         </span>

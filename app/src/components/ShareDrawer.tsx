@@ -269,7 +269,7 @@ export function SharingChip() {
     <button
       data-drawer-tabs
       data-testid="sharing-chip"
-      className="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[5px] bg-bad text-white text-xs font-bold hover:brightness-110"
+      className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[5px] bg-bad text-white text-xs font-bold hover:brightness-110"
       title={t("share.chipHelp")}
       onClick={() => useApp.getState().openDrawer("share")}
     >
