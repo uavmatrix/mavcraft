@@ -61,6 +61,7 @@
     "disarmed": "Rozbrojony",
     "error": "Błąd: {{sub}} (kod {{code}})",
     "errorCleared": "Wyczyszczono: {{sub}}",
+    "ekfCore": "EKF przełączył się na rdzeń {{n}}",
     "event": "Zdarzenie {{id}}"
   },
   "evId": {

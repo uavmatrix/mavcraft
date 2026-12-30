@@ -61,6 +61,7 @@
     "disarmed": "ปลดอาร์มแล้ว",
     "error": "ข้อผิดพลาด{{sub}} (รหัส {{code}})",
     "errorCleared": "ล้าง{{sub}}แล้ว",
+    "ekfCore": "EKF สลับไปใช้คอร์ {{n}}",
     "event": "เหตุการณ์ {{id}}"
   },
   "evId": {

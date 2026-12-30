@@ -61,6 +61,7 @@
     "disarmed": "Afarmeret",
     "error": "{{sub}}-fejl (kode {{code}})",
     "errorCleared": "{{sub}} ryddet",
+    "ekfCore": "EKF skiftede til kerne {{n}}",
     "event": "Hændelse {{id}}"
   },
   "evId": {

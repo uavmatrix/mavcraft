@@ -61,6 +61,7 @@
     "disarmed": "Desarmado",
     "error": "Error de {{sub}} (código {{code}})",
     "errorCleared": "{{sub}} despejado",
+    "ekfCore": "El EKF cambió al núcleo {{n}}",
     "event": "Evento {{id}}"
   },
   "evId": {

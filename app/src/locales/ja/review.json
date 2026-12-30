@@ -61,6 +61,7 @@
     "disarmed": "ディスアーム",
     "error": "{{sub}} のエラー (コード {{code}})",
     "errorCleared": "{{sub}} が解消されました",
+    "ekfCore": "EKF がコア {{n}} に切り替わりました",
     "event": "イベント {{id}}"
   },
   "evId": {

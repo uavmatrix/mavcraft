@@ -61,6 +61,7 @@
     "disarmed": "Disarmované",
     "error": "Chyba {{sub}} (kód {{code}})",
     "errorCleared": "{{sub}}: chyba odstránená",
+    "ekfCore": "EKF sa prepol na jadro {{n}}",
     "event": "Udalosť {{id}}"
   },
   "evId": {

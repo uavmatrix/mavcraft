@@ -61,6 +61,7 @@
     "disarmed": "Disarmato",
     "error": "Errore {{sub}} (codice {{code}})",
     "errorCleared": "{{sub}} risolto",
+    "ekfCore": "L'EKF è passato al core {{n}}",
     "event": "Evento {{id}}"
   },
   "evId": {

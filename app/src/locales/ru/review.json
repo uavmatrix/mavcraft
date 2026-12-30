@@ -61,6 +61,7 @@
     "disarmed": "Разоружён",
     "error": "Ошибка: {{sub}} (код {{code}})",
     "errorCleared": "Ошибка снята: {{sub}}",
+    "ekfCore": "EKF переключился на ядро {{n}}",
     "event": "Событие {{id}}"
   },
   "evId": {

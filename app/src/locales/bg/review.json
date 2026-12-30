@@ -61,6 +61,7 @@
     "disarmed": "Дезармиран",
     "error": "Грешка: {{sub}} (код {{code}})",
     "errorCleared": "{{sub}}: изчистено",
+    "ekfCore": "EKF превключи на ядро {{n}}",
     "event": "Събитие {{id}}"
   },
   "evId": {

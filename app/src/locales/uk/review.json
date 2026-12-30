@@ -61,6 +61,7 @@
     "disarmed": "Роззброєно",
     "error": "Помилка: {{sub}} (код {{code}})",
     "errorCleared": "{{sub}} скасовано",
+    "ekfCore": "EKF перемкнувся на ядро {{n}}",
     "event": "Подія {{id}}"
   },
   "evId": {

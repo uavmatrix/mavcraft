@@ -61,6 +61,7 @@
     "disarmed": "Lefegyverezve",
     "error": "{{sub}} hiba (kód: {{code}})",
     "errorCleared": "{{sub}} törölve",
+    "ekfCore": "Az EKF átváltott a(z) {{n}}. magra",
     "event": "Esemény {{id}}"
   },
   "evId": {

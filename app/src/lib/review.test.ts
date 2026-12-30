@@ -159,7 +159,7 @@ describe("review", () => {
     // Back to EKF core 0: the code is the core, not "cleared".
     const lane = { kind: "error", t: 0, subsys: 24, code: 0 } as const;
     expect(eventSeverity(lane)).toBe(2);
-    expect(eventText(lane)).toBe("EKF primary error (code 0)");
+    expect(eventText(lane)).toBe("EKF switched to core 0");
     expect(eventText({ ...lane, subsys: 6 })).toBe("Battery failsafe cleared");
     expect(eventSeverity({ kind: "text", t: 0, level: 4, text: "" })).toBe(1);
     expect(eventSeverity({ kind: "armed", t: 0 })).toBe(0);

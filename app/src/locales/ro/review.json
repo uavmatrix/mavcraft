@@ -61,6 +61,7 @@
     "disarmed": "Dezarmat",
     "error": "Eroare {{sub}} (cod {{code}})",
     "errorCleared": "{{sub}} șters",
+    "ekfCore": "EKF a trecut la nucleul {{n}}",
     "event": "Eveniment {{id}}"
   },
   "evId": {

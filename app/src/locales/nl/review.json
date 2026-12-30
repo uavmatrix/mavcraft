@@ -61,6 +61,7 @@
     "disarmed": "Ontwapend",
     "error": "{{sub}}-fout (code {{code}})",
     "errorCleared": "{{sub}} hersteld",
+    "ekfCore": "EKF is overgeschakeld naar kern {{n}}",
     "event": "Gebeurtenis {{id}}"
   },
   "evId": {

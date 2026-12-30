@@ -61,6 +61,7 @@
     "disarmed": "Dinyahdiarmkan",
     "error": "Ralat {{sub}} (kod {{code}})",
     "errorCleared": "{{sub}} dibersihkan",
+    "ekfCore": "EKF beralih ke teras {{n}}",
     "event": "Peristiwa {{id}}"
   },
   "evId": {

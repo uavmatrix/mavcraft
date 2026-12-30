@@ -61,6 +61,7 @@
     "disarmed": "Disarmed",
     "error": "Galat {{sub}} (kode {{code}})",
     "errorCleared": "{{sub}} dibersihkan",
+    "ekfCore": "EKF beralih ke inti {{n}}",
     "event": "Kejadian {{id}}"
   },
   "evId": {
