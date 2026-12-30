@@ -10,7 +10,7 @@ import type { MissionItem } from "./core";
 import { distanceM } from "./geo";
 import { CMD, ignoresAltitude, isLanding, isNavWithPosition, isRoutePoint, jumpLegs, keepsHeight, returnLeg } from "./mission";
 import { withVehicleHome } from "./homeItem";
-import { groundElevation, terrainTilesHeight } from "./offline";
+import { groundElevation, quickGround } from "./offline";
 import { vehicleSpeeds } from "./missionStats";
 import { paramValue } from "./paramNames";
 import { rallyOverHome, rallyUnsent, returnHeight, returnToKey, returnToRule, type ReturnTo } from "./returnTo";
@@ -184,7 +184,9 @@ export async function withHighGround(samples: Sample[], look: Elevation): Promis
       return { d: a.d + (b.d - a.d) * f, lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + (b.lon - a.lon) * f, to: b.to };
     });
   });
-  const [ends, heights] = await Promise.all([Promise.all(samples.map(at)), Promise.all(between.map((x) => Promise.all(x.map(at))))]);
+  // Along the route in one go, so that it asks for each map tile of heights once.
+  const looked = await Promise.all(samples.map((b, i) => Promise.all([...between[i], b].map(at))));
+  const ends = looked.map((x) => x.at(-1)!);
   return samples.flatMap((b, i) => {
     const from = ends[i - 1] ?? null;
     const to = ends[i];
@@ -193,8 +195,8 @@ export async function withHighGround(samples: Sample[], look: Elevation): Promis
     const highest = (base: (f: number) => number) => {
       let best = -1;
       let most = BUMP_M;
-      heights[i].forEach((h, k) => {
-        const over = h === null ? 0 : h - base((k + 1) / (heights[i].length + 1));
+      looked[i].slice(0, -1).forEach((h, k) => {
+        const over = h === null ? 0 : h - base((k + 1) / looked[i].length);
         if (over > most) [best, most] = [k, over];
       });
       return best;
@@ -202,6 +204,17 @@ export async function withHighGround(samples: Sample[], look: Elevation): Promis
     const picked = new Set([highest(() => Math.max(from, to)), highest((f) => from + (to - from) * f)]);
     return [...between[i].filter((_, k) => picked.has(k)), b];
   });
+}
+
+/** The samples of a route with its high ground, and the ground under each. */
+async function groundAlong(v: Vertex[], elev: Elevation): Promise<{ samples: Sample[]; ground: (number | null)[] }> {
+  const under = (s: Sample) => elev(s.lat, s.lon).catch(() => null);
+  const even = sampleRoute(v, stepFor(v[v.length - 1].d - v[0].d));
+  // Asked for at once: they can take a while, and the check before a write waits a few seconds only.
+  const known = new Map(even.map((s) => [s, under(s)]));
+  // A height from Kartverket is a request of its own: there the high spots are found with the terrain tiles.
+  const samples = await withHighGround(even, elev === groundElevation ? quickGround : elev);
+  return { samples, ground: await Promise.all(samples.map((s) => known.get(s) ?? under(s))) };
 }
 
 export interface Profile {
@@ -399,10 +412,7 @@ export async function computeProfile(
 ): Promise<Profile | null> {
   const v = routeVertices(withVehicleHome(items), copter);
   if (v.length < 2) return null;
-  // A height from Kartverket is a request of its own: there the high spots are found with the terrain tiles.
-  const look = elev === groundElevation ? terrainTilesHeight : elev;
-  const samples = await withHighGround(sampleRoute(v, stepFor(v[v.length - 1].d)), look);
-  const ground = await Promise.all(samples.map((s) => elev(s.lat, s.lon).catch(() => null)));
+  const { samples, ground } = await groundAlong(v, elev);
   const vertexGround = await Promise.all(v.map((x) => elev(x.lat, x.lon).catch(() => null)));
   const looks = await Promise.all(lookVertices(items).map(async (x) => ({ v: x, ground: await elev(x.lat, x.lon).catch(() => null) })));
   const p = buildProfile(v, samples, ground, vertexGround, minClearance, looks);
@@ -415,8 +425,7 @@ export async function computeProfile(
     // From a row flown to at the height before it: at that height. To one: at the height of this leg's start.
     const from = { ...v[a], ...(v[a].holds && p.vertices[a].amsl !== null ? { z: p.vertices[a].amsl!, frame: 0 } : {}), d: end + 1 };
     const to = { ...v[b], d: from.d + distanceM(v[a].lat, v[a].lon, v[b].lat, v[b].lon) };
-    const s = await withHighGround(sampleRoute([from, to], stepFor(to.d - from.d)), look);
-    const g = await Promise.all(s.map((x) => elev(x.lat, x.lon).catch(() => null)));
+    const { samples: s, ground: g } = await groundAlong([from, to], elev);
     jumps.push(buildProfile([from, to], s, g, [vertexGround[a], vertexGround[b]], minClearance, [], p.homeGround));
     end = to.d;
   }
@@ -439,8 +448,7 @@ export async function computeProfile(
     const from: Vertex = { ...v[a], z: at, frame: 0, d: end + 1 };
     const over = { seq: r.row, lat: dest.lat, lon: dest.lon, frame: 0, d: from.d + len, land: false };
     const last: Vertex = slope ? { ...over, z: floor! } : { ...over, z: at, holds: true };
-    const s = await withHighGround(sampleRoute([from, last], stepFor(len)), look);
-    const g = await Promise.all(s.map((x) => elev(x.lat, x.lon).catch(() => null)));
+    const { samples: s, ground: g } = await groundAlong([from, last], elev);
     jumps.push({ ...buildProfile([from, last], s, g, [vertexGround[a], under], minClearance, [], p.homeGround), ret: { lift: at - start, ...(rally && !to ? { unsent: true } : {}) } });
     end = last.d;
   }

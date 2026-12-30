@@ -50,7 +50,7 @@ describe("clearance", () => {
     const narrow = async (_lat: number, lon: number) => 100 + Math.max(0, 120 - Math.abs(lon - 10.3026) * 66_000);
     const p = (await computeProfile(items, 30, narrow, null))!;
     expect(p.samples.length).toBeLessThan(400);
-    expect(Math.min(...p.samples.map((s, i) => p.planned[i]! - p.ground[i]!))).toBeLessThan(-45);
+    expect(Math.min(...p.samples.map((_, i) => p.planned[i]! - p.ground[i]!))).toBeLessThan(-45);
     expect((await firstGroundHit(items, narrow, null))?.seq).toBe(2);
     // In the order they are flown, on the same leg.
     expect(p.samples.every((s, i) => i === 0 || (s.d >= p.samples[i - 1].d && s.to >= p.samples[i - 1].to))).toBe(true);
