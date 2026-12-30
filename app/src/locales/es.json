@@ -5272,6 +5272,11 @@
       "body": "El vehículo está armado. Con este cambio deja de recibir el heartbeat de esta estación terrestre, lo que puede activar su failsafe de GCS (regreso o aterrizaje).",
       "ok": "Cambiar de todos modos"
     },
+    "quitArmed": {
+      "title": "¿Cerrar la aplicación con un vehículo armado?",
+      "body": "Hay un vehículo armado. Cerrar la aplicación termina todos los enlaces, lo que puede activar su failsafe de GCS (regreso o aterrizaje).",
+      "ok": "Cerrar la aplicación"
+    },
     "safetyOff": {
       "title": "¿Desactivar el interruptor de seguridad?",
       "body": "Las salidas quedan activas: los motores y servos pueden moverse con el vehículo armado.",

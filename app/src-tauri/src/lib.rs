@@ -54,6 +54,7 @@ mod plugin_drivers;
 mod plugin_flight;
 mod plugin_native;
 mod plugins;
+mod quit;
 mod review;
 mod rtk;
 mod share;
@@ -2685,6 +2686,7 @@ pub fn run() {
         .manage(updates::Updates::default())
         .manage(review::ReviewState::default())
         .manage(open_files::OpenedFiles::default())
+        .manage(quit::Quit::default())
         .manage(uavlink::PendingLink::default())
         .manage(notch::NotchState::default())
         .manage(sik::SikState::default())
@@ -2914,6 +2916,12 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            #[cfg(desktop)]
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                if window.label() == "main" && !quit::may_close(window.app_handle()) {
+                    api.prevent_close();
+                }
+            }
             if let tauri::WindowEvent::Focused(f) = event {
                 joystick::on_focus(window.app_handle(), window.label(), *f);
             }
@@ -3450,6 +3458,8 @@ pub fn run() {
             sitl::sitl_params_read,
             sitl::sitl_params_write,
             open_files::opened_files_take,
+            quit::quit_question_shown,
+            quit::quit_confirmed,
             open_files::open_default_apps_settings,
             plan_open_path,
         ])

@@ -43,6 +43,8 @@ export type Action =
   | { kind: "satelliteLink" }
   /** Our heartbeat stops, or comes from another system ID (Connections > Ground Station). */
   | { kind: "ownHeartbeat" }
+  /** Closing the app: every link ends. */
+  | { kind: "quit" }
   | { kind: "safetyOff" }
   | { kind: "rtl" }
   | { kind: "land" }
@@ -95,10 +97,10 @@ export interface Ask {
 }
 
 /** Leaving, switching or marking links: changes only this app, so view only allows it. */
-const LOCAL: ReadonlySet<Action["kind"]> = new Set(["disconnect", "switchLink", "satelliteLink", "ownHeartbeat"]);
+const LOCAL: ReadonlySet<Action["kind"]> = new Set(["disconnect", "switchLink", "satelliteLink", "ownHeartbeat", "quit"]);
 
 /** Leaving or marking the links, or writing parameters: not a command over the satellite link. */
-const NOT_SENT: ReadonlySet<Action["kind"]> = new Set(["disconnect", "switchLink", "satelliteLink", "ownHeartbeat", "params"]);
+const NOT_SENT: ReadonlySet<Action["kind"]> = new Set(["disconnect", "switchLink", "satelliteLink", "ownHeartbeat", "quit", "params"]);
 
 /**
  * `askFor`, for a vehicle heard only over a high latency (satellite) link:
@@ -137,6 +139,8 @@ export function askFor(action: Action, armed: boolean): Ask | null {
       return armed ? { key: "satelliteLinkArmed", danger: true } : null;
     case "ownHeartbeat":
       return armed ? { key: "ownHeartbeatArmed", danger: true } : null;
+    case "quit":
+      return armed ? { key: "quitArmed", danger: true } : null;
     case "safetyOff":
       return { key: "safetyOff", danger: false };
     // Return, land, go-around and hold only make a vehicle safer; a picture changes nothing.

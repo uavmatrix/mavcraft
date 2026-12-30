@@ -5327,6 +5327,11 @@
       "body": "Pojazd jest uzbrojony. Po tej zmianie nie odbiera już heartbeatu tej stacji naziemnej, co może uruchomić jego failsafe GCS (powrót lub lądowanie).",
       "ok": "Zmień mimo to"
     },
+    "quitArmed": {
+      "title": "Zamknąć aplikację przy uzbrojonym pojeździe?",
+      "body": "Jeden z pojazdów jest uzbrojony. Zamknięcie aplikacji kończy wszystkie łącza, co może uruchomić jego failsafe GCS (powrót lub lądowanie).",
+      "ok": "Zamknij aplikację"
+    },
     "safetyOff": {
       "title": "Wyłączyć przełącznik bezpieczeństwa?",
       "body": "Wyjścia będą aktywne: silniki i serwa mogą się poruszyć, gdy pojazd jest uzbrojony.",

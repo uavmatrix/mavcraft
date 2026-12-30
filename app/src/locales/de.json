@@ -5217,6 +5217,11 @@
       "body": "Das Fahrzeug ist scharf. Mit dieser Änderung empfängt es den Heartbeat dieser Bodenstation nicht mehr, was seinen GCS-Failsafe (Rückkehr oder Landung) auslösen kann.",
       "ok": "Trotzdem ändern"
     },
+    "quitArmed": {
+      "title": "App schließen, während ein Fahrzeug scharf ist?",
+      "body": "Ein Fahrzeug ist scharf. Das Schließen der App beendet alle Verbindungen, was dessen GCS-Failsafe (Rückkehr oder Landung) auslösen kann.",
+      "ok": "App schließen"
+    },
     "safetyOff": {
       "title": "Sicherheitsschalter ausschalten?",
       "body": "Die Ausgänge werden scharf: Motoren und Servos können sich bewegen, wenn das Fahrzeug scharf ist.",

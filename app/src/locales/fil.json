@@ -5217,6 +5217,11 @@
       "body": "Naka-arm ang sasakyan. Sa pagbabagong ito, hindi na nito maririnig ang heartbeat ng ground station na ito, na maaaring mag-trigger ng GCS failsafe nito (bumalik o lumapag).",
       "ok": "Baguhin pa rin"
     },
+    "quitArmed": {
+      "title": "Isara ang app habang naka-arm?",
+      "body": "May naka-arm na sasakyan. Tatapusin ng pagsara ng app ang lahat ng link, na maaaring mag-trigger ng GCS failsafe nito (bumalik o lumapag).",
+      "ok": "Isara ang app"
+    },
     "safetyOff": {
       "title": "I-off ang safety switch?",
       "body": "Magiging live ang mga output: maaaring gumalaw ang mga motor at servo kapag naka-arm ang sasakyan.",

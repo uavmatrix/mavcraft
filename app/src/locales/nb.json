@@ -5216,6 +5216,11 @@
       "body": "Fartøyet er armert. Med denne endringen hører det ikke lenger heartbeat fra denne bakkestasjonen, og det kan utløse GCS-failsafen (retur eller landing).",
       "ok": "Endre likevel"
     },
+    "quitArmed": {
+      "title": "Lukke appen mens et fartøy er armert?",
+      "body": "Et fartøy er armert. Når appen lukkes, brytes alle forbindelser, og det kan utløse GCS-failsafen (retur eller landing).",
+      "ok": "Lukk appen"
+    },
     "safetyOff": {
       "title": "Slå av sikkerhetsbryteren?",
       "body": "Utgangene blir aktive: motorer og servoer kan bevege seg når fartøyet er armert.",

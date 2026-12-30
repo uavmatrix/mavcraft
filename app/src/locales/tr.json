@@ -5217,6 +5217,11 @@
       "body": "Araç kilidi açık. Bu değişiklikle araç bu yer istasyonunun heartbeat'ini artık almaz; bu, aracın YKİ failsafe'ini (dönüş veya iniş) tetikleyebilir.",
       "ok": "Yine de değiştir"
     },
+    "quitArmed": {
+      "title": "Araç kilidi açıkken uygulama kapatılsın mı?",
+      "body": "Bir aracın kilidi açık. Uygulamayı kapatmak tüm bağlantıları sonlandırır ve aracın YKİ failsafe'ini (dönüş veya iniş) tetikleyebilir.",
+      "ok": "Uygulamayı kapat"
+    },
     "safetyOff": {
       "title": "Güvenlik anahtarı kapatılsın mı?",
       "body": "Çıkışlar canlı olur: araç kilidi açıkken motorlar ve servolar hareket edebilir.",

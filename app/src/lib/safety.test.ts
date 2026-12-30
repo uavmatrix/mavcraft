@@ -45,6 +45,13 @@ describe("askFor", () => {
     expect(askForSatellite({ kind: "ownHeartbeat" }, true)?.satellite).toBeUndefined();
   });
 
+  it("asks before the app closes on an armed vehicle", () => {
+    expect(askFor({ kind: "quit" }, false)).toBeNull();
+    expect(askFor({ kind: "quit" }, true)).toEqual({ key: "quitArmed", danger: true });
+    // Nothing is sent, so a satellite link adds no note, and view only doesn't stop it.
+    expect(askForSatellite({ kind: "quit" }, true)?.satellite).toBeUndefined();
+  });
+
   it("asks before writing a parameter file to an armed vehicle", () => {
     expect(askFor({ kind: "params", count: 5 }, false)).toBeNull();
     expect(askFor({ kind: "params", count: 5 }, true)).toMatchObject({ key: "paramsArmed", danger: true });

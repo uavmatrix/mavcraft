@@ -5217,6 +5217,11 @@
       "body": "Het voertuig is gescherpt. Met deze wijziging ontvangt het de heartbeat van dit grondstation niet meer, wat zijn GCS-failsafe kan activeren (terugkeren of landen).",
       "ok": "Toch wijzigen"
     },
+    "quitArmed": {
+      "title": "App sluiten terwijl een voertuig gescherpt is?",
+      "body": "Er is een voertuig gescherpt. De app sluiten verbreekt alle verbindingen, wat zijn GCS-failsafe kan activeren (terugkeren of landen).",
+      "ok": "App sluiten"
+    },
     "safetyOff": {
       "title": "Veiligheidsschakelaar uitzetten?",
       "body": "De uitgangen worden actief: motoren en servo's kunnen bewegen wanneer het voertuig gescherpt is.",
