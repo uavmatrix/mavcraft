@@ -12,7 +12,7 @@ import { fmtDistance } from "../../lib/geo";
 import { heightChart, ticksFor, type Chart, type Mark } from "../../lib/heightChart";
 import { useVehicleHomeKey, withVehicleHome } from "../../lib/homeItem";
 import { usesAlt } from "../../lib/mission";
-import { useSurfaceVehicle } from "../../lib/surveyState";
+import { useDives, useSurfaceVehicle } from "../../lib/surveyState";
 import { groundMissing, raiseRow, routeVertices, useProfileCursor, useProfilePrefs, type Profile, type ProfileFrame } from "../../lib/terrainProfile";
 import { fmtNum, fromDisplay, toDisplay, unitOf, useUnits } from "../../lib/units";
 import { actionGroups, tellingGroups } from "../../lib/heightActions";
@@ -73,6 +73,8 @@ export function HeightProfile({ onSelect, onOpen, lead, empty }: { onSelect: (se
     [profile, size, frame, minClearance, tops, lane, moving, items.length],
   );
   const surface = useSurfaceVehicle();
+  // Nothing to stay clear of: it drives on the ground, or dives below the water.
+  const free = useDives() || surface;
   const blocks = useMemo(() => deliveryBlocks(items), [items]);
   const holds = useMemo(() => new Set(found?.vertices.filter((v) => v.holds).map((v) => v.seq)), [found]);
   /** Whether a row's height can be changed here. */
@@ -191,7 +193,7 @@ export function HeightProfile({ onSelect, onOpen, lead, empty }: { onSelect: (se
       <div className="flex items-center gap-3 ps-3 pe-4 pt-2 text-xs whitespace-nowrap shrink-0">
         {lead}
         <span className="flex-1" />
-        {chart && !surface && found && groundMissing(found) && hv === null && (
+        {chart && !free && found && groundMissing(found) && hv === null && (
           <span className="text-warn truncate min-w-0" title={t("planList.height.unchecked")}>
             {t("planList.height.unchecked")}
           </span>
@@ -200,7 +202,7 @@ export function HeightProfile({ onSelect, onOpen, lead, empty }: { onSelect: (se
         {hv !== null && !moving && chart && (
           <div className="num text-[11px] flex gap-2.5 truncate max-lg:hidden">
             <span>{fmtDistance(profile!.samples[hv].d)}</span>
-            {!surface && (
+            {!free && (
               <span>
                 <span className="text-dim">{t("profile.clearance")}</span> <span className={hp !== null && hg !== null && hp - hg < minClearance ? "text-warn" : ""}>{hp !== null && hg !== null ? height(hp - hg) : "—"}</span>
               </span>
@@ -217,7 +219,7 @@ export function HeightProfile({ onSelect, onOpen, lead, empty }: { onSelect: (se
             </button>
           ))}
         </div>
-        {!surface && (
+        {!free && (
           <label className="flex items-center gap-1.5 text-muted self-center" title={t("profile.minClearanceHint")}>
             <svg width="26" height="8" aria-hidden>
               <line x1="1" x2="25" y1="4" y2="4" stroke="currentColor" strokeWidth="1.6" strokeDasharray="4 4" />

@@ -3,6 +3,8 @@ import type { MissionItem } from "./core";
 import { computeProfile, firstGroundHit, landsLevel, raiseRow, returnFlight, routeVertices, withHighGround, type ReturnFlight } from "./terrainProfile";
 import { useApp } from "./store";
 import { useSurveyPrefs } from "./surveyState";
+import { isUnder } from "./routePieces";
+import { groundHits } from "../components/plan/TerrainCheck";
 import { legClearance, lowLegAt, lowestClearance, lowSamples, obstacles, samplesKey, topsFor } from "./clearance";
 
 const it_ = (command: number, frame: number, x: number, y: number, z: number): MissionItem => ({ seq: 0, frame, command, param1: 0, param2: 0, param3: 0, param4: 0, x, y, z });
@@ -22,6 +24,40 @@ async function minClearanceAfter(items: MissionItem[], fix: { seq: number; z: nu
 
 /** The way home of a copter with ArduPilot's defaults. */
 const COPTER_RETURN: ReturnFlight = { alt: 15, slope: false };
+
+describe("a submarine's plan", () => {
+  // The ground heights over water are its surface: every depth is "in the ground".
+  const dive = [home, wp(10.002, -10), wp(10.004, -10), it_(20, 2, 0, 0, 0)];
+  const t = (cls: string) => ({ firmware: "ardupilot", class: cls }) as unknown as NonNullable<ReturnType<typeof useApp.getState>["t"]>;
+  const connect = (cls: string | null) => useApp.setState({ vehicleSeen: !!cls, t: cls ? t(cls) : null });
+
+  it("is not checked against the ground, and keeps its depths", async () => {
+    connect("sub");
+    try {
+      const p = (await computeProfile(dive, 20, flat))!;
+      expect(p.surface).toBe(true);
+      expect(p.warnings).toEqual([]);
+      expect(p.jumps).toBeUndefined();
+      expect(p.planned.at(-1)).toBe(90);
+      expect(legClearance(p, null, 20, (s) => dive[s].z)).toEqual([]);
+      expect(p.samples.some((_, i) => isUnder(p, p.ground, p.samples.map(() => false), i))).toBe(false);
+      expect(await firstGroundHit(dive, flat)).toBeNull();
+      expect(await groundHits(dive)).toBe(0);
+    } finally {
+      connect(null);
+    }
+  });
+
+  it("is still an error for a copter", async () => {
+    connect("copter");
+    try {
+      expect(legClearance((await computeProfile(dive, 20, flat))!, null, 20, (s) => dive[s].z).length).toBeGreaterThan(0);
+      expect(await firstGroundHit(dive, flat)).toMatchObject({ clearance: -10 });
+    } finally {
+      connect(null);
+    }
+  });
+});
 
 describe("clearance", () => {
   it("is clear over flat ground", async () => {

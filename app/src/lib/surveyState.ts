@@ -5,7 +5,7 @@
 import { useMemo } from "react";
 import { create } from "zustand";
 import type { MissionItem } from "./core";
-import { CMD, ignoresAltitude, isNavWithPosition, isRoutePoint, renumber, spliceRows } from "./mission";
+import { CMD, divesUnder, ignoresAltitude, isNavWithPosition, isRoutePoint, renumber, spliceRows } from "./mission";
 import { definePrefs } from "./prefs";
 import { live, useApp } from "./store";
 import { useGeo } from "./geofence";
@@ -121,6 +121,12 @@ export function usePlanVehicle(): PlanVehicle {
 export function useSurfaceVehicle(): boolean {
   const v = usePlanVehicle();
   return ignoresAltitude(v.firmware, v.class);
+}
+
+/** Whether the plan is for a submarine: it has heights, but no ground to stay clear of (divesUnder). */
+export function useDives(): boolean {
+  const v = usePlanVehicle();
+  return divesUnder(v.firmware, v.class);
 }
 
 /** Start a survey; `pts` is a polygon (grid), a line (corridor), or a structure's middle and a point on its edge. */

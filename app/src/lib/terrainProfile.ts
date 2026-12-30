@@ -9,7 +9,7 @@ import { useEffect } from "react";
 import { create } from "zustand";
 import type { MissionItem } from "./core";
 import { distanceM } from "./geo";
-import { CMD, ignoresAltitude, isLanding, isNavWithPosition, isRoutePoint, jumpLegs, keepsHeight, returnLeg, PLACE_HEIGHT } from "./mission";
+import { CMD, divesUnder, ignoresAltitude, isLanding, isNavWithPosition, isRoutePoint, jumpLegs, keepsHeight, returnLeg, PLACE_HEIGHT } from "./mission";
 import { withVehicleHome } from "./homeItem";
 import { groundElevation, quickGround } from "./offline";
 import { vehicleSpeeds } from "./missionStats";
@@ -267,7 +267,7 @@ export interface Profile {
   warnings: { seq: number; clearance: number; d: number }[];
   /** The legs flown by jumps, and the flight home after a Return row, each a profile of its own: they are not on the route, so not on its chart. Their `d` go on after its end. */
   jumps?: Profile[];
-  /** Driven by a rover or boat: the route lies on the ground whatever heights its rows have, so nothing is too low. */
+  /** Driven by a rover or boat: the route lies on the ground whatever heights its rows have, so nothing is too low. Or dived by a submarine, at its rows' depths. */
   surface?: true;
   /** This profile is the flight home after a Return row, which ends over home (or a rally point) at the row's number. `lift`: metres the vehicle climbs to its return height before it sets off. */
   ret?: { lift: number; /** The way home flown only while the plan's rally points are not on the vehicle: checked, not drawn. */ unsent?: true };
@@ -292,11 +292,11 @@ export interface ReturnFlight {
   unsent?: boolean;
 }
 
-/** The way home of the connected vehicle from its own parameters, else of the one picked to plan for (planVehicle). Null: its heights are not checked (a rover or boat). */
+/** The way home of the connected vehicle from its own parameters, else of the one picked to plan for (planVehicle). Null: its heights are not checked (a rover, boat or submarine). */
 export function returnFlight(s: FlownBy = useApp.getState(), rally = useGeo.getState().rally): ReturnFlight | null {
   const v = planVehicle(s);
   const { firmware, class: cls, vtol, params } = v;
-  if (ignoresAltitude(firmware, cls)) return null;
+  if (ignoresAltitude(firmware, cls) || divesUnder(firmware, cls)) return null;
   const ardu = firmware === "ardupilot";
   const m = vehicleSpeeds(params, firmware, cls, vtol).model;
   return { alt: m.rtlAlt, slope: m.rtlSlope, ...(rally.length ? { over: !ardu, to: returnToRule(rally, v), unsent: rallyUnsent() } : {}) };
@@ -320,6 +320,12 @@ export function useFlightKey(): string {
 export function drivesRoute(): boolean {
   const v = planVehicle();
   return ignoresAltitude(v.firmware, v.class);
+}
+
+/** Whether the route is a submarine's, connected or picked to plan for: under the water, where the ground's height isn't known. */
+export function divesRoute(): boolean {
+  const v = planVehicle();
+  return divesUnder(v.firmware, v.class);
 }
 
 /** Combine the route with ground heights. `ground[i]` belongs to `samples[i]`; `vertexGround[k]` to vertex k. */
@@ -441,22 +447,29 @@ export async function looksProfile(items: MissionItem[], elev: (lat: number, lon
   return buildProfile(v, lone ? sampleRoute(v, 1) : [], lone ? home : [], home, 0, looks);
 }
 
+/** The profile with nothing in it too low. */
+const unchecked = (p: Profile): Profile => ({ ...p, surface: true, warnings: [], ...(p.jumps ? { jumps: p.jumps.map((j) => ({ ...j, surface: true as const, warnings: [] })) } : {}) });
+
 /** Fetch ground heights and build the profile. `elev` is offline.groundElevation (injected for tests).
  *  A home row without a spot (planned with no drone) is the vehicle's home once it has one.
  *  `ret`: how the vehicle flies home on a Return row (null: not checked). `copter`: it flies to a Land row level (landsLevel).
- *  `surface`: it drives the route. */
+ *  `surface`: it drives the route; "under": it dives below the surface the ground heights give. */
 export async function computeProfile(
   items: MissionItem[],
   minClearance: number,
   elev: (lat: number, lon: number) => Promise<number | null>,
   ret: ReturnFlight | null = returnFlight(),
   copter = landsLevel(),
-  surface = drivesRoute(),
+  surface: boolean | "under" = divesRoute() ? "under" : drivesRoute(),
 ): Promise<Profile | null> {
+  if (surface === "under") {
+    const p = await computeProfile(items, 0, elev, null, copter, false);
+    return p && unchecked(p);
+  }
   if (surface) {
     // On the ground all the way: at no height over it, and with no clearance to keep. A camera target keeps its own height.
     const p = await computeProfile(items.map((it, i) => (i > 0 && !PLACE_HEIGHT.has(it.command) ? { ...it, z: 0, frame: 10 } : it)), 0, elev, null, false, false);
-    return p && { ...p, surface: true, warnings: [], ...(p.jumps ? { jumps: p.jumps.map((j) => ({ ...j, surface: true as const, warnings: [] })) } : {}) };
+    return p && unchecked(p);
   }
   const v = routeVertices(withVehicleHome(items), copter);
   if (v.length < 2) return null;
@@ -514,7 +527,7 @@ export async function firstGroundHit(
   elev: (lat: number, lon: number) => Promise<number | null>,
   ret: ReturnFlight | null = returnFlight(),
   copter = landsLevel(),
-  surface = drivesRoute(),
+  surface: boolean | "under" = divesRoute() ? "under" : drivesRoute(),
 ): Promise<{ seq: number; clearance: number } | null> {
   const p = await computeProfile(items, 0, elev, ret, copter, surface).catch(() => null);
   const w = p && [p, ...(p.jumps ?? [])].flatMap((x) => x.warnings)[0];

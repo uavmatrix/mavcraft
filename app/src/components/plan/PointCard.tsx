@@ -12,7 +12,7 @@ import { useLowLegs } from "../../lib/clearance";
 import { closePoint, pinOnMap, planMap, usePointCard } from "../../lib/planMap";
 import { besideOf, type Placed } from "../../lib/besidePoint";
 import { live, useApp } from "../../lib/store";
-import { useSurfaceVehicle } from "../../lib/surveyState";
+import { useDives, useSurfaceVehicle } from "../../lib/surveyState";
 import { unitOf } from "../../lib/units";
 import { wpKind, wpSvg } from "../../lib/wpLook";
 import { CommandSelect, NumInput } from "../../views/PlanView";
@@ -166,9 +166,10 @@ function Editor({ i, it, p, surface, more, onMore }: { i: number; it: MissionIte
   const route = isRoutePoint(it);
   const hasPos = (def ? def.pos : it.frame !== 2) && !missingPosition(it);
   const frames = framesFor(firmware);
-  // How high this point is over the ground under it, once the ground is known.
+  // How high this point is over the ground under it, once the ground is known. Not under water.
+  const dives = useDives();
   const agl = useLowLegs((s) => {
-    if (s.mission?.[i] !== it || !s.profile) return null;
+    if (dives || s.mission?.[i] !== it || !s.profile) return null;
     const k = s.profile.vertices.findIndex((v) => v.seq === i);
     // Not for a row flown to at the height before it (a copter's landing): its own altitude doesn't set that height.
     if (k < 0 || s.profile.vertices[k].holds) return null;
