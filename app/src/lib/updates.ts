@@ -7,6 +7,8 @@ import { create } from "zustand";
 import { core, inTauri, type UpdateInfo } from "./core";
 import { errorText } from "./actions";
 import { useApp } from "./store";
+import { useFleet } from "./fleet";
+import { useLogs } from "./logs";
 import { isMobile } from "./platform";
 
 export type UpdatePhase = "idle" | "checking" | "available" | "downloading" | "ready" | "installing" | "error";
@@ -113,6 +115,21 @@ export async function downloadUpdate(): Promise<void> {
   } catch (e) {
     if (gen === generation) set({ phase: "available", progress: null, error: errorText(e) });
   }
+}
+
+/**
+ * No update now: a live vehicle is armed, the one in use or another of the
+ * fleet, and installing restarts the app. Same rule as the core: a replayed
+ * log showing an armed vehicle doesn't count.
+ */
+export function updateBlocked(app: { connected: boolean; t: { armed: boolean } | null }, fleet: { armed: boolean }[], replaying: boolean): boolean {
+  return !replaying && ((app.connected && !!app.t?.armed) || fleet.some((v) => v.armed));
+}
+
+export function useUpdateBlocked(): boolean {
+  const replaying = useLogs((s) => !!s.replay);
+  const fleet = useFleet((f) => f.vehicles.some((v) => v.armed));
+  return useApp((s) => updateBlocked(s, [{ armed: fleet }], replaying));
 }
 
 /** Install now and restart. The core refuses while armed. */

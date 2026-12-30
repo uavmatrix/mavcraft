@@ -3987,7 +3987,7 @@
     "downloading": "{{version}} downloaden…",
     "ready": "Versie {{version}} is gedownload. Wordt geïnstalleerd bij afsluiten, of herstart nu.",
     "restartNow": "Nu herstarten",
-    "armed": "Niet terwijl het voertuig is gescherpt. De update wordt na de landing geïnstalleerd bij het afsluiten.",
+    "armed": "Niet terwijl een voertuig is gescherpt. De update wordt na de landing geïnstalleerd bij het afsluiten.",
     "unsupported": "Deze build werkt zichzelf niet bij.",
     "mobileDownload": "De download opent in je browser. Open het bestand om het te installeren.",
     "railAvailable": "Update",

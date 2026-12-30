@@ -3987,7 +3987,7 @@
     "downloading": "Laster ned {{version}}…",
     "ready": "Versjon {{version}} er lastet ned. Den installeres når du avslutter, eller start på nytt nå.",
     "restartNow": "Start på nytt nå",
-    "armed": "Ikke mens fartøyet er armert. Oppdateringen installeres når du avslutter etter landing.",
+    "armed": "Ikke mens et fartøy er armert. Oppdateringen installeres når du avslutter etter landing.",
     "unsupported": "Denne versjonen oppdaterer seg ikke selv.",
     "mobileDownload": "Nedlastingen åpnes i nettleseren din. Åpne filen for å installere den.",
     "railAvailable": "Oppdatering",

@@ -3,8 +3,7 @@
 import { useTranslation } from "react-i18next";
 import { ResetLink } from "./ResetSection";
 import { useApp } from "../lib/store";
-import { useLogs } from "../lib/logs";
-import { checkForUpdate, downloadUpdate, installUpdateNow, setUpdateChannel, useUpdates } from "../lib/updates";
+import { checkForUpdate, downloadUpdate, installUpdateNow, setUpdateChannel, useUpdateBlocked, useUpdates } from "../lib/updates";
 import { Row, SectionTitle } from "./ParamControls";
 import { isMobile } from "../lib/platform";
 import { isolate } from "../lib/bidi";
@@ -14,9 +13,7 @@ export function UpdatesSection() {
   const { t } = useTranslation();
   const settings = useApp((s) => s.settings);
   const setSettings = useApp((s) => s.setSettings);
-  // Same rule as the core: a replayed log showing an armed vehicle doesn't block updates.
-  const replaying = useLogs((s) => !!s.replay);
-  const armed = useApp((s) => s.connected && !!s.t?.armed) && !replaying;
+  const armed = useUpdateBlocked();
   const u = useUpdates();
 
   return (

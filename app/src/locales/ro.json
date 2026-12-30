@@ -4027,7 +4027,7 @@
     "downloading": "Se descarcă {{version}}…",
     "ready": "Versiunea {{version}} este descărcată. Se instalează când închideți aplicația sau reporniți acum.",
     "restartNow": "Repornește acum",
-    "armed": "Nu cât timp vehiculul este armat. Actualizarea se instalează când închideți aplicația după aterizare.",
+    "armed": "Nu cât timp un vehicul este armat. Actualizarea se instalează când închideți aplicația după aterizare.",
     "unsupported": "Această versiune nu se actualizează singură.",
     "mobileDownload": "Descărcarea se deschide în browser. Deschideți fișierul ca să îl instalați.",
     "railAvailable": "Actualizare",
