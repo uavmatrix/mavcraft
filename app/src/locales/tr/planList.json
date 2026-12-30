@@ -34,7 +34,8 @@
     "more_other": "ve {{count}} yer daha",
     "point": "Rota noktası {{n}} yüksekliği",
     "resize": "Yükseklik profilini daha uzun veya kısa yapmak için sürükleyin",
-    "empty": "İki nokta olduğunda rotanın yerden yüksekliği burada görünür."
+    "empty": "İki nokta olduğunda rotanın yerden yüksekliği burada görünür.",
+    "unchecked": "Rotanın tamamı yere göre denetlenemedi: arazi yükseklikleri eksik."
   },
   "row": {
     "aboveHome": "Evin üstünde",

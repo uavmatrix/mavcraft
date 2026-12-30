@@ -15,7 +15,7 @@ import { commandDef } from "../../lib/missionCommands";
 import { useEnergy } from "../../lib/energyLearn";
 import { groundElevation } from "../../lib/offline";
 import { useProfilePrefs } from "../../lib/terrainProfile";
-import { useSurveyPrefs, currentVehicle } from "../../lib/surveyState";
+import { useSurveyPrefs, currentVehicle, usePlanVehicle } from "../../lib/surveyState";
 import { batteryParams, type Track } from "../../lib/missionStats";
 import {
   PREVIEW_SPEEDS,
@@ -103,6 +103,7 @@ export function PreviewBar() {
   const prefs = usePreviewPrefs();
   const { items, stats, track, amps, startPct, capacity, surface } = useMissionStats();
   const vehicle = useVehicle();
+  const planned = usePlanVehicle();
   const camera = useSurveyPrefs((s) => s.camera);
   const portrait = useSurveyPrefs((s) => s.portrait);
   const minClearance = useProfilePrefs((p) => p.minClearance);
@@ -118,9 +119,9 @@ export function PreviewBar() {
   const home = items[0];
   const model = useMemo(() => {
     const heads = trackHeadings(track, vehicle.rule);
-    const cams = cameraStates(items, track.order, relAlt(home));
+    const cams = cameraStates(items, track.order, relAlt(home), planned.firmware);
     return { heads, cams };
-  }, [track, items, home, vehicle.rule]);
+  }, [track, items, home, vehicle.rule, planned.firmware]);
   const fov = useMemo(() => cameraFov(camera, portrait), [camera, portrait]);
   const bp = useMemo(() => (vehicleSeen ? batteryParams(params, firmware) : { capacity, lowMah: null, critMah: null }), [vehicleSeen, params, firmware, capacity]);
 

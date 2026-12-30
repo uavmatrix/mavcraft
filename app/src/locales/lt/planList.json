@@ -36,7 +36,8 @@
     "more_other": "ir dar {{count}} vietų",
     "point": "Maršruto taško {{n}} aukštis",
     "resize": "Vilkite, kad aukščio profilis būtų aukštesnis ar žemesnis",
-    "empty": "Maršruto aukštis virš žemės čia rodomas, kai bus du taškai."
+    "empty": "Maršruto aukštis virš žemės čia rodomas, kai bus du taškai.",
+    "unchecked": "Nepavyko patikrinti viso maršruto pagal žemės paviršių: trūksta reljefo aukščių."
   },
   "row": {
     "aboveHome": "Virš namų",

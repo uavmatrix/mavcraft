@@ -123,14 +123,14 @@
     "region": "Règles",
     "regionHelp": {
       "faa": "Règles américaines : votre position en direct est obligatoire.",
-      "eu": "Règles UE : numéro d'opérateur UE avec sa clé de contrôle, décollage ou position fixe autorisés.",
-      "other": "Autres pays : identifiants envoyés tels que saisis."
+      "eu": "Règles UE et Royaume-Uni : numéro d'opérateur avec sa clé de contrôle, décollage ou position fixe autorisés.",
+      "other": "Autres pays : identifiants envoyés tels que saisis. Un numéro d'opérateur UE ou britannique n'envoie jamais ses 3 caractères secrets."
     },
     "operatorId": "ID opérateur",
     "operatorIdHelp": {
       "faa": "Facultatif aux États-Unis (numéro d'enregistrement FAA).",
-      "eu": "Votre numéro d'opérateur UE complet avec les 3 caractères secrets après le tiret. Seuls les 16 premiers caractères sont diffusés.",
-      "other": "Votre numéro d'enregistrement d'opérateur, jusqu'à 20 caractères."
+      "eu": "Votre numéro d'opérateur UE ou britannique complet avec les 3 caractères secrets à la fin. Seuls les 16 premiers caractères sont diffusés.",
+      "other": "Votre numéro d'enregistrement d'opérateur, jusqu'à 20 caractères. Pour un numéro UE ou britannique, seuls les 16 premiers caractères sont diffusés."
     },
     "euBroadcast": "Valide. Diffusé comme {{id}}.",
     "selfId": "Description",

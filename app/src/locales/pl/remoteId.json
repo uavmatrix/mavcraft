@@ -123,14 +123,14 @@
     "region": "Przepisy",
     "regionHelp": {
       "faa": "Przepisy USA: wymagana jest Twoja pozycja na żywo.",
-      "eu": "Przepisy UE: numer operatora UE z sumą kontrolną; dozwolona lokalizacja startu lub stała.",
-      "other": "Inne kraje: ID są wysyłane tak, jak wpisano."
+      "eu": "Przepisy UE i Wielkiej Brytanii: numer operatora z sumą kontrolną; dozwolona lokalizacja startu lub stała.",
+      "other": "Inne kraje: ID są wysyłane tak, jak wpisano. Numer operatora z UE lub Wielkiej Brytanii nigdy nie wysyła swoich 3 tajnych znaków."
     },
     "operatorId": "ID operatora",
     "operatorIdHelp": {
       "faa": "Opcjonalne w USA (numer rejestracyjny FAA).",
-      "eu": "Pełny numer operatora UE z 3 tajnymi znakami po myślniku. Nadawanych jest tylko pierwszych 16 znaków.",
-      "other": "Twój numer rejestracyjny operatora, do 20 znaków."
+      "eu": "Pełny numer operatora z UE lub Wielkiej Brytanii z 3 tajnymi znakami na końcu. Nadawanych jest tylko pierwszych 16 znaków.",
+      "other": "Twój numer rejestracyjny operatora, do 20 znaków. W przypadku numeru z UE lub Wielkiej Brytanii nadawanych jest tylko pierwszych 16 znaków."
     },
     "euBroadcast": "Poprawne. Nadawane jako {{id}}.",
     "selfId": "Opis",

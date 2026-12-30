@@ -123,14 +123,14 @@
     "region": "Aturan",
     "regionHelp": {
       "faa": "Aturan AS: posisi langsung Anda wajib.",
-      "eu": "Aturan UE: nomor operator UE dengan pemeriksanya, lokasi lepas landas atau tetap diizinkan.",
-      "other": "Negara lain: ID dikirim sesuai yang diketik."
+      "eu": "Aturan UE dan Inggris Raya: nomor operator dengan pemeriksanya, lokasi lepas landas atau tetap diizinkan.",
+      "other": "Negara lain: ID dikirim sesuai yang diketik. Nomor operator UE atau Inggris Raya tidak pernah mengirim 3 karakter rahasianya."
     },
     "operatorId": "ID operator",
     "operatorIdHelp": {
       "faa": "Opsional di AS (nomor registrasi FAA).",
-      "eu": "Nomor operator UE lengkap Anda dengan 3 karakter rahasia setelah tanda hubung. Hanya 16 karakter pertama yang disiarkan.",
-      "other": "Nomor registrasi operator Anda, maksimal 20 karakter."
+      "eu": "Nomor operator UE atau Inggris Raya lengkap Anda dengan 3 karakter rahasia di akhir. Hanya 16 karakter pertama yang disiarkan.",
+      "other": "Nomor registrasi operator Anda, maksimal 20 karakter. Untuk nomor UE atau Inggris Raya, hanya 16 karakter pertama yang disiarkan."
     },
     "euBroadcast": "Valid. Disiarkan sebagai {{id}}.",
     "selfId": "Deskripsi",

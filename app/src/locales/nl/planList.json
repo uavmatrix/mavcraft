@@ -34,7 +34,8 @@
     "more_other": "en nog {{count}} plekken",
     "point": "Hoogte van waypoint {{n}}",
     "resize": "Sleep om het hoogteprofiel hoger of lager te maken",
-    "empty": "De hoogte van de route boven de grond verschijnt hier zodra er twee punten zijn."
+    "empty": "De hoogte van de route boven de grond verschijnt hier zodra er twee punten zijn.",
+    "unchecked": "De hele route kon niet met de grond worden vergeleken: terreinhoogtes ontbreken."
   },
   "row": {
     "aboveHome": "Boven start",

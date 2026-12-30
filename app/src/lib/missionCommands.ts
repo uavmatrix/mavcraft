@@ -22,6 +22,8 @@ export interface CommandDef {
   /** Seconds the vehicle stays here, from the params (for ETA). */
   holdS?: (p: [number, number, number, number]) => number;
   params: [ParamDef | null, ParamDef | null, ParamDef | null, ParamDef | null];
+  /** Replaced by newer commands: shown and edited in a plan that has it, not offered for a new row. */
+  old?: boolean;
   /** Parameter 5, kept in `x`, of a command without a position. */
   p5?: ParamDef;
 }
@@ -62,6 +64,8 @@ export const COMMANDS: CommandDef[] = [
   { id: 184, name: "DO_REPEAT_SERVO", cat: "do", pos: false, params: [P("servo", "", 9), P("pwm", "µs", 1500), P("count", "", 1), P("cycle", "s", 1)] },
   { id: 195, name: "DO_SET_ROI_LOCATION", cat: "do", pos: true, params: [_, _, _, _] },
   { id: 197, name: "DO_SET_ROI_NONE", cat: "do", pos: false, params: [_, _, _, _] },
+  // What Mission Planner writes. ArduPilot ignores the mode; for PX4 it must be 3, a place.
+  { id: 201, name: "DO_SET_ROI", cat: "do", pos: true, old: true, params: [P("roiMode", "", 3), _, _, _] },
   { id: 205, name: "DO_MOUNT_CONTROL", cat: "do", pos: false, params: [P("pitch", "°"), P("roll", "°"), P("yaw", "°"), _] },
   { id: 1000, name: "DO_GIMBAL_MANAGER_PITCHYAW", cat: "do", pos: false, params: [P("pitch", "°"), P("yaw", "°"), P("pitchRate", "°/s"), P("yawRate", "°/s")] },
   { id: 207, name: "DO_FENCE_ENABLE", cat: "do", pos: false, params: [P("enable", "", 1), _, _, _] },

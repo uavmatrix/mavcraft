@@ -29,6 +29,7 @@
     "title_few": "Zapisati {{count}} promjene?",
     "title_other": "Zapisati {{count}} promjena?",
     "lead": "Vozilo odmah koristi ove vrijednosti. Nakon promjene pažljivo poletite i budite spremni sletjeti.",
+    "leadReboot": "Vozilo odmah koristi ove vrijednosti, osim označenih: one čekaju ponovno pokretanje. Nakon promjene pažljivo poletite i budite spremni sletjeti.",
     "armed": "Vozilo je armirano. Nove vrijednosti odmah djeluju, u letu.",
     "param": "Parametar",
     "from": "Sada",

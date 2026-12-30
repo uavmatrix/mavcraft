@@ -25,3 +25,14 @@ describe("NumField commit", () => {
     expect(numFieldValue("394", 394.03, 0)).toBe(394);
   });
 });
+
+describe("the simulator's failures and wind", () => {
+  it("use this box: one of their own put a 0 in the way of a minus sign", () => {
+    // The box is empty to the app while only the minus sign is there.
+    expect(numFieldValue("", 0.5, -5, 5)).toBeNull();
+    expect(numFieldValue("-1.5", 0.5, -5, 5)).toBe(-1.5);
+    const raw = import.meta.glob("../SimFaults.tsx", { query: "?raw", import: "default", eager: true })["../SimFaults.tsx"] as string;
+    expect(raw).toContain("<NumField live");
+    expect(raw).not.toContain('type="number"');
+  });
+});

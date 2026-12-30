@@ -27,6 +27,7 @@
     "title_one": "Skrive {{count}} endring?",
     "title_other": "Skrive {{count}} endringer?",
     "lead": "Fartøyet bruker disse med en gang. Ta av forsiktig etter en endring, og vær klar til å lande.",
+    "leadReboot": "Fartøyet bruker disse med en gang, unntatt de merkede: de venter på en omstart. Ta av forsiktig etter en endring, og vær klar til å lande.",
     "armed": "Fartøyet er armert. De nye verdiene trer i kraft med en gang, under flyging.",
     "param": "Parameter",
     "from": "Nå",

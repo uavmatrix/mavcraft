@@ -29,6 +29,7 @@
     "title_many": "Scrivi {{count}} modifiche?",
     "title_other": "Scrivere {{count}} modifiche?",
     "lead": "Il veicolo usa questi valori subito. Dopo una modifica decolla con cautela e tieniti pronto ad atterrare.",
+    "leadReboot": "Il veicolo usa questi valori subito, tranne quelli segnalati: quelli attendono un riavvio. Dopo una modifica decolla con cautela e tieniti pronto ad atterrare.",
     "armed": "Il veicolo è armato. I nuovi valori hanno effetto immediato, in volo.",
     "param": "Parametro",
     "from": "Ora",

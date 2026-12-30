@@ -6,6 +6,7 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) })
 
 import type { FleetVehicle } from "./core";
 import { useFleet } from "./fleet";
+import { dropParamDraft } from "./paramDraft";
 import { useApp } from "./store";
 import { changes, discard, edit, openReview, resetTune, reviewUndo, useTune, writeReviewed } from "./tuneStore";
 
@@ -20,6 +21,14 @@ describe("staged tuning edits", () => {
   beforeEach(() => {
     useApp.setState({ params: params as never });
     resetTune();
+  });
+
+  it("forgets the edits and the undo of a drone whose link was replaced", () => {
+    edit("ATC_RAT_RLL_P", 0.15);
+    useTune.setState({ last: { ATC_RAT_PIT_P: 0.1 } });
+    // actions.ts does this for each opened link, whatever page is open.
+    dropParamDraft();
+    expect(useTune.getState()).toMatchObject({ pending: {}, last: {} });
   });
 
   it("stages, drops back-to-vehicle edits and discards", () => {

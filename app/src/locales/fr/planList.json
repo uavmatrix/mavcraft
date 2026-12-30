@@ -35,7 +35,8 @@
     "more_other": "et {{count}} autres endroits",
     "point": "Hauteur du point de cheminement {{n}}",
     "resize": "Faites glisser pour agrandir ou réduire le profil de hauteur",
-    "empty": "La hauteur du trajet au-dessus du sol s’affiche ici dès qu’il y a deux points."
+    "empty": "La hauteur du trajet au-dessus du sol s’affiche ici dès qu’il y a deux points.",
+    "unchecked": "Impossible de vérifier tout l'itinéraire par rapport au sol : des hauteurs de terrain manquent."
   },
   "row": {
     "aboveHome": "Au-dessus de l’origine",

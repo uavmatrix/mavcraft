@@ -27,6 +27,7 @@
     "title_one": "{{count}} Änderung schreiben?",
     "title_other": "{{count}} Änderungen schreiben?",
     "lead": "Das Fahrzeug übernimmt diese sofort. Hebe nach einer Änderung vorsichtig ab und sei bereit zu landen.",
+    "leadReboot": "Das Fahrzeug übernimmt diese sofort, außer den markierten: Die warten auf einen Neustart. Hebe nach einer Änderung vorsichtig ab und sei bereit zu landen.",
     "armed": "Das Fahrzeug ist scharf. Die neuen Werte wirken sofort, auch im Flug.",
     "param": "Parameter",
     "from": "Jetzt",

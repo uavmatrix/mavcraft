@@ -1188,7 +1188,7 @@
     "grad": "坡度",
     "az": "方位",
     "eta": "預計抵達",
-    "dragRow": "拖曳以重新排序",
+    "dragRow": "拖曳以重新排序（或選取後使用箭頭）",
     "dragging_other": "正在移動 {{count}} 個項目",
     "dragHomeFirst": "起飛點永遠排在最前",
     "noPosition": "無位置",
@@ -1266,6 +1266,7 @@
       "zoomPos": "變焦位置",
       "zoomStep": "變焦步進",
       "focusLock": "鎖定對焦",
+      "roiMode": "模式",
       "interval": "間隔",
       "total": "總計",
       "sequence": "序列",
@@ -1304,6 +1305,7 @@
       "DO_REPEAT_SERVO": "重複伺服",
       "DO_SET_ROI_LOCATION": "興趣區域",
       "DO_SET_ROI_NONE": "清除興趣區域",
+      "DO_SET_ROI": "興趣區域 (201)",
       "DO_MOUNT_CONTROL": "雲台（掛載）",
       "DO_GIMBAL_MANAGER_PITCHYAW": "雲台俯仰/偏航",
       "DO_FENCE_ENABLE": "啟用圍欄",
@@ -2648,7 +2650,7 @@
       "menu": "影片選單"
     },
     "toggleHud": "切換 HUD",
-    "urlHelp": "rtsp、udp 或 http（MJPEG）網址",
+    "urlHelp": "rtsp、udp（RTP 或 MPEG-TS，也支援群播）或 http（MJPEG）網址",
     "waiting": "等待影片…",
     "codecUnsupported": "此電腦無法解碼 {{codec}} 影片",
     "waitingKey": "等待關鍵影格…",
@@ -3001,7 +3003,7 @@
     "armed": "載具解鎖時無法執行。請先上鎖。",
     "view_only": "僅供檢視：此裝置不會變更載具。請詢問飛行員。",
     "drone_view_only": "僅檢視：無人機擁有者只允許這台電腦觀看，不能控制。擁有者可以在 UAVcast 的 地面站 › 直連 中授予完整存取權限。",
-    "not_armed": "請先解鎖載具（滑動以解鎖），再起飛。",
+    "not_armed": "尚未解鎖，因此沒有傳送任何指令。使用「解鎖並起飛」可一次滑動完成兩步。",
     "waiting_for_position": "未武裝：載具尚無 GPS 位置，因此會拒絕此任務。請等待其位置估計採用 GPS（模擬器啟動後約需 40 秒）。",
     "no_mission": "未武裝：載具上沒有任務。請先在「計畫」中將計畫寫入載具。",
     "hint": {
@@ -3510,7 +3512,7 @@
     "inspector": {
       "total_one": "{{count}} 則訊息 · {{hz}} 則/秒",
       "total_other": "{{count}} 則訊息 · {{hz}} 則/秒",
-      "filter": "篩選訊息",
+      "filter": "篩選訊息或傳送者",
       "resume": "繼續",
       "pause": "暫停",
       "message": "訊息",
@@ -3817,7 +3819,7 @@
   "logs": {
     "recording": "錄製中",
     "telemetryLog": "遙測紀錄",
-    "telemetryLogHelp": "連線上的每則訊息，從連線後的第一則訊息起，都會寫入 .tlog 檔案。Mission Planner 與 QGroundControl 可以開啟。",
+    "telemetryLogHelp": "連線上的每則訊息，從連線後的第一則訊息起，都會寫入 .tlog 檔案。「僅在已武裝時」會刪除載具從未解鎖的工作階段。日誌分析、Mission Planner 與 QGroundControl 可以開啟。",
     "waiting": "載具開始傳送資料時開始記錄",
     "off": "未記錄",
     "folder": "資料夾",
@@ -3949,7 +3951,7 @@
   "updates": {
     "title": "更新",
     "auto": "檢查更新",
-    "autoHelp": "在背景靜默檢查。在您選擇前，不會下載或安裝任何內容。",
+    "autoHelp": "應用程式啟動時以及每隔幾小時檢查一次。在您選擇前，不會下載或安裝任何內容。",
     "channel": "版本頻道",
     "channels": {
       "stable": "穩定版",
@@ -4231,7 +4233,7 @@
     "lossModeHelp": "控制權一律會交還給 RC 遙控器。也可以選擇同時切換模式。",
     "lossRelease": "僅交還控制權",
     "focus": "應用程式未在前景時",
-    "focusHelpRow": "Windows 在其他應用程式位於前景時無法讀取搖桿。請選擇在您重新點擊回到本應用程式之前要傳送的內容。",
+    "focusHelpRow": "大多數搖桿在其他應用程式位於前景時仍可使用。Windows 上有少數搖桿只有在本應用程式位於前景時才能讀取；請選擇在您重新點擊回到本應用程式之前，要為這些搖桿傳送的內容。",
     "focusPolicy": {
       "neutral": "搖桿回中",
       "hold": "保持",
@@ -4358,7 +4360,7 @@
     "active": "使用中",
     "activeHelp": "使用中的載具會驅動 HUD、設定、參數與載具抽屜",
     "switching": "切換中…",
-    "rowHelp": "點擊以選取並在地圖上跟隨（再點一次可顯示整個機群）· Shift/Ctrl 點擊可加入 · 按兩下設為使用中 · 按右鍵查看更多",
+    "rowHelp": "點擊以選取：它會成為使用中的載具（HUD 和側邊面板隨之切換，除非 HUD 已釘選），地圖也會跟隨它；再點一次可顯示整個機群 · Shift/Ctrl 點擊可加入 · 按右鍵查看更多",
     "pinnedHelp": "HUD 已固定於此載具：選擇其他載具不會移動它",
     "armedShort": "已解鎖",
     "disarmedShort": "已上鎖",

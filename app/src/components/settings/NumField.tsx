@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 /**
  * What a NumField commits when it loses focus, or null for nothing. `typed` is
@@ -25,6 +25,8 @@ export function NumField({
   digits = 1,
   disabled,
   width = "w-16",
+  testId,
+  live,
 }: {
   value: number;
   onCommit: (v: number) => void;
@@ -36,13 +38,19 @@ export function NumField({
   disabled?: boolean;
   /** Tailwind width class of the box. */
   width?: string;
+  testId?: string;
+  /** Also commits while a number is typed, for a button beside it that waits for a change. */
+  live?: boolean;
 }) {
   const shown = String(+value.toFixed(digits));
   // What is being typed; null shows what is saved, also when a commit is rounded
   // back to the same value (port 8554.4 → 8554).
   const [typed, setTyped] = useState<string | null>(null);
+  // What a `live` box had before the typing: emptied, it goes back to that, not to a number passed on the way.
+  const before = useRef(value);
   const commit = () => {
-    const c = numFieldValue(typed, value, min, max);
+    const empty = live && typed !== null && (typed.trim() === "" || !isFinite(Number(typed)));
+    const c = empty ? (before.current !== value ? before.current : null) : numFieldValue(typed, value, min, max);
     if (c !== null) onCommit(c);
     setTyped(null);
   };
@@ -51,12 +59,18 @@ export function NumField({
       <input
         className={`input ${width} num text-end`}
         type="number"
+        data-testid={testId}
         step={step}
         min={min}
         max={max}
         disabled={disabled}
         value={typed ?? shown}
-        onChange={(e) => setTyped(e.target.value)}
+        onChange={(e) => {
+          setTyped(e.target.value);
+          const c = live ? numFieldValue(e.target.value, value, min, max) : null;
+          if (c !== null) onCommit(c);
+        }}
+        onFocus={() => (before.current = value)}
         onBlur={commit}
         onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
       />
