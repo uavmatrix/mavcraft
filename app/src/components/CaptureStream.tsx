@@ -9,6 +9,7 @@ import { captureError, constraints, hasCapture, parseCapture, rememberDevice, re
 import { addSample, emptyStreamStats, type StreamStats } from "../lib/videoStats";
 import type { DecodeStats } from "../lib/videoSink";
 import { VideoStats } from "./VideoStats";
+import { StreamBadges } from "./StreamBadges";
 import { LOST_PICTURE, VideoNotice } from "./VideoNotice";
 import { SourceName } from "./SourceName";
 import { TapAim } from "./TapAim";
@@ -255,6 +256,7 @@ export function CaptureStream({ url, hud, compact, primary, aspectBox, label = f
       )}
       {!playing && <VideoNotice text={t(code)} lines={compact ? [] : [spec?.name]} hud={hud !== "off"} />}
       {playing && <TapAim url={url} />}
+      <StreamBadges url={url} primary={!!primary} lost={!playing} />
       {statsOn && stats ? (
         <VideoStats url={url} stats={stats} compact={compact} label={label} />
       ) : (

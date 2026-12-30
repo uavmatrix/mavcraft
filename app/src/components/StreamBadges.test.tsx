@@ -5,7 +5,9 @@ import "../i18n";
 import { useGoLive } from "../lib/goLive";
 import { useHudOut } from "../lib/hudOutput";
 import { useApp } from "../lib/store";
-import { StreamBadges } from "./VideoView";
+import { SYNTH_VIEW } from "../lib/synthView";
+import { StreamBadges } from "./StreamBadges";
+import { VideoView } from "./VideoView";
 
 const url = "udp://0.0.0.0:5600";
 
@@ -28,4 +30,13 @@ it("keeps the outputs above the line for messages while the picture is live", ()
   const html = renderToStaticMarkup(<StreamBadges url={url} primary lost={false} />);
   expect(html).toContain("bottom-8");
   expect(renderToStaticMarkup(<StreamBadges url={url} primary={false} lost />)).not.toContain("LIVE");
+});
+
+it("shows what every kind of main video is sent to: a capture device and the terrain view too", () => {
+  for (const u of ["capture:?id=1&name=HDMI", SYNTH_VIEW]) {
+    const html = renderToStaticMarkup(<VideoView url={u} hud="full" />);
+    expect(html).toContain("LIVE");
+    expect(html).toContain("OUT");
+    expect(renderToStaticMarkup(<VideoView url={u} hud="full" primary={false} />)).not.toContain("LIVE");
+  }
 });
