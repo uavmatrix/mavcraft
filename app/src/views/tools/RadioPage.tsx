@@ -9,6 +9,7 @@ import type { TFunction } from "i18next";
 import { AlertTriangle, MoveHorizontal, Check, ChevronRight, CircleDot, Info, Loader2, Lock, Plane, Radio, RadioReceiver, RefreshCw, RotateCcw, Upload, X } from "lucide-react";
 import { errorText } from "../../lib/actions";
 import { core, inTauri, isCoreError, type SerialPortInfo } from "../../lib/core";
+import { useFleet, useVehicleLink } from "../../lib/fleet";
 import { guardLinkChange } from "../../lib/safety";
 import { useApp } from "../../lib/store";
 import {
@@ -31,6 +32,7 @@ import {
   serialBaud,
   shown,
   sik,
+  reportFor,
   sikPageShown,
   startSikBridge,
   useSik,
@@ -46,6 +48,7 @@ import {
   type Spec,
 } from "../../lib/sik";
 import { leftNumber } from "../../lib/typedNumber";
+import { serialPortOf } from "../../lib/usbBoards";
 import { Bar, Header } from "./common";
 import { arrow, isolate } from "../../lib/bidi";
 
@@ -82,6 +85,11 @@ export function RadioPage() {
 
   // Live reports: ATI7 while the setup session is open, RADIO_STATUS otherwise.
   const open = !!st.radios;
+  // The link of the drone in use: with several open, each can have its own radio.
+  const link = useVehicleLink();
+  useEffect(() => {
+    if (!useSik.getState().radios) useSik.getState().set({ report: null, history: [] });
+  }, [link]);
   useEffect(() => {
     if (!inTauri) return;
     let stop = false;
@@ -92,9 +100,7 @@ export function RadioPage() {
           if (useSik.getState().busy) return;
           r = await sik.report();
         } else {
-          const all = await sik.radioStatus();
-          const url = useApp.getState().linkUrl;
-          r = all.find((x) => x.url === url) ?? all[0] ?? null;
+          r = reportFor(await sik.radioStatus(), link);
         }
       } catch {
         r = null;
@@ -109,7 +115,7 @@ export function RadioPage() {
       stop = true;
       clearInterval(id);
     };
-  }, [open]);
+  }, [open, link]);
 
   // Leaving the page gives the port back to the MAVLink link.
   useEffect(sikPageShown, []);
@@ -134,7 +140,9 @@ function ClosedView({ error, setError }: { error: string | null; setError: (e: s
   const { t } = useTranslation();
   const prefs = useSikPrefs();
   const demo = useApp((s) => s.demo);
-  const linkUrl = useApp((s) => (s.connected ? s.linkUrl : null));
+  const connected = useApp((s) => s.connected);
+  const vehicleLink = useVehicleLink();
+  const links = useFleet((f) => f.links);
   const report = useSik((s) => s.report);
   const history = useSik((s) => s.history);
   const busy = useSik((s) => s.busy);
@@ -142,8 +150,10 @@ function ClosedView({ error, setError }: { error: string | null; setError: (e: s
   useEffect(() => {
     if (inTauri) void core.serialPorts().then(setPorts, () => setPorts([]));
   }, []);
-  // Prefer the port the vehicle link uses (that's usually the radio).
-  const linkPort = linkUrl?.startsWith("serial:") ? linkUrl.slice(7).replace(/:\d+$/, "") : null;
+  // Prefer the port the link of the drone in use has (that's usually the radio).
+  const linkPort = connected && vehicleLink ? serialPortOf(vehicleLink) : null;
+  /** A link is open on this port, any drone's. */
+  const inUse = (name: string) => connected && [vehicleLink, ...links].some((u) => !!u && serialPortOf(u) === name);
   const port = defaultRadioPort(prefs.port, ports.map((p) => p.name), linkPort, demo);
 
   const doOpen = async () => {
@@ -160,8 +170,8 @@ function ClosedView({ error, setError }: { error: string | null; setError: (e: s
     }
   };
   const start = () => {
-    // Opening pauses the vehicle link on this port: confirm while armed.
-    if (linkPort && linkPort === port) void guardLinkChange(doOpen);
+    // Opening pauses the link on this port: confirm while armed.
+    if (inUse(port)) void guardLinkChange(doOpen);
     else void doOpen();
   };
 
@@ -180,7 +190,7 @@ function ClosedView({ error, setError }: { error: string | null; setError: (e: s
                 <option key={p.name} value={p.name}>
                   {p.name}
                   {p.description ? ` · ${p.description}` : ""}
-                  {p.name === linkPort ? ` · ${t("sik.vehicleLink")}` : ""}
+                  {inUse(p.name) ? ` · ${t("sik.vehicleLink")}` : ""}
                 </option>
               ))}
               {demo && <option value={DEMO_PORT}>{t("sik.demoRadios")}</option>}
@@ -197,7 +207,7 @@ function ClosedView({ error, setError }: { error: string | null; setError: (e: s
               {busy === "open" ? t("sik.opening") : t("sik.open")}
             </button>
           </div>
-          {linkPort && port === linkPort && <p className="text-[10.5px] text-warn mt-1.5">{t("sik.pausesLink")}</p>}
+          {inUse(port) && <p className="text-[10.5px] text-warn mt-1.5">{t("sik.pausesLink")}</p>}
           {error && <p className="text-[11px] text-bad mt-1.5">{error}</p>}
         </div>
       </div>
