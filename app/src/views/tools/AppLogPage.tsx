@@ -8,6 +8,7 @@ import { ArrowDownToLine, Copy, FolderOpen, Pause, Play, Search, Trash2 } from "
 import { APP_LOG_KEEP, filterLines, lineLevel, mergeTail, type AppLogFilter } from "../../lib/appLog";
 import { recentLog, refreshDiag, useDiag } from "../../lib/diag";
 import { definePrefs } from "../../lib/prefs";
+import { showsFolders } from "../../lib/device";
 import { tools } from "../../lib/tools";
 import { useApp } from "../../lib/store";
 import { Header } from "./common";
@@ -119,7 +120,7 @@ export function AppLogPage() {
         <button className="btn btn-ghost px-1.5" onClick={() => setTail((p) => ({ all: p.all, hidden: p.all.length }))} title={t("appLog.clearTip")} aria-label={t("appLog.clearTip")}>
           <Trash2 size={13} aria-hidden />
         </button>
-        {logDir && (
+        {showsFolders && logDir && (
           <button className="btn btn-ghost px-1.5" onClick={() => void tools.reveal(logDir).catch(() => {})} title={t("help.openLogFolder")} aria-label={t("help.openLogFolder")}>
             <FolderOpen size={13} aria-hidden />
           </button>

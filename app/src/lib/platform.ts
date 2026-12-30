@@ -4,12 +4,12 @@
 // `isMobile` / `isPhone` for what a phone does differently (one video at a
 // time, no pop-out windows, no in-app updates).
 
-import { iosDevice, isIOS, isMobile } from "./device";
+import { iosDevice, isIOS, isMobile, showsFolders } from "./device";
 import { useApp, type Settings as AppSettings } from "./store";
 import { refuseViewOnly } from "./safety";
 import { DEFAULT_LABEL_FIELDS } from "./vehicleLabel";
 
-export { iosDevice, isIOS, isMobile };
+export { iosDevice, isIOS, isMobile, showsFolders };
 
 /** A phone: the short side of the screen is under 600 CSS px (tablets are bigger). */
 export function phoneSized(w: number, h: number): boolean {

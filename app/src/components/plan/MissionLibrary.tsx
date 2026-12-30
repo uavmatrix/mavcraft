@@ -8,6 +8,7 @@ import { useApp, live } from "../../lib/store";
 import { inTauri, isCoreError, type MissionItem, type Opened, type PlanFence, type RallyPoint } from "../../lib/core";
 import { rallyForFile } from "../../lib/geofenceImport";
 import { errorText } from "../../lib/actions";
+import { showsFolders } from "../../lib/device";
 import { tools } from "../../lib/tools";
 import { fmtDist, useUnits } from "../../lib/units";
 import { useLogbook, startLogbook } from "../../lib/logbook";
@@ -255,9 +256,11 @@ export function MissionLibraryPanel({ plan, onOpen }: { plan: () => PlanNow; onO
           <span className="flex-1 truncate" title={lib.root}>
             {t("missionLibrary.count", { count: total })}
           </span>
-          <button className="btn btn-ghost h-6 px-1.5" onClick={() => void tools.reveal(lib.root)} title={lib.root}>
-            <FolderOpen size={12} /> {t("missionLibrary.openFolder")}
-          </button>
+          {showsFolders && (
+            <button className="btn btn-ghost h-6 px-1.5" onClick={() => void tools.reveal(lib.root)} title={lib.root}>
+              <FolderOpen size={12} /> {t("missionLibrary.openFolder")}
+            </button>
+          )}
         </div>
       )}
     </Card>
