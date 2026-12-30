@@ -784,9 +784,13 @@ export function photoError(reason: string): string {
 }
 
 async function guarded<T>(p: Promise<T>): Promise<T | undefined> {
+  const { info } = useReview.getState();
   try {
     return await p;
   } catch (e) {
+    const now = useReview.getState();
+    // Asked about a log that another one picked in this window took the place of, or is about to.
+    if (isCoreError(e) && e.code === "review_stale" && info && (now.info !== info || now.loading)) return undefined;
     // Another window opened a log in its place: show the list, not that log under this one's name.
     if (isCoreError(e) && e.code === "review_stale") useReview.getState().set({ info: null, track: null, report: null, changes: [], plotted: [], ...NO_CURSOR });
     useApp.getState().toast("error", reviewError(e));
@@ -838,21 +842,33 @@ function listenForOthers(): Promise<string> {
   return listening;
 }
 
+/** The core read this log after one picked later had opened: there is nothing to show and nothing wrong. */
+const superseded = (e: unknown): undefined => {
+  if (isCoreError(e) && e.code === "review_superseded") return undefined;
+  throw e;
+};
+
+/** Logs picked in this window so far. */
+let picks = 0;
+
 /** Open a log (from a path, or a file dialog when none is given). */
 export async function openLog(path?: string) {
   if (inTauri) void listenForOthers().catch(() => {});
   const st = useReview.getState();
   const p = path ?? (await guarded(api.pick(dirOf(useReviewPrefs.getState().recent[0]))));
   if (!p) return;
+  const pick = ++picks;
   st.set({ loading: p.split(/[\\/]/).pop() ?? p });
-  const info = await guarded(api.open(p));
+  const info = await guarded(api.open(p).catch(superseded));
+  // Another log picked while this one was read is still loading.
+  const loaded = pick === picks ? { loading: null } : {};
   if (!info) {
-    st.set({ loading: null });
+    st.set(loaded);
     return;
   }
   // Another window opened a log after this one: the core has that one now.
   if (info.generation !== undefined && info.generation < newest) {
-    st.set({ loading: null });
+    st.set(loaded);
     return;
   }
   announce(info.generation);
@@ -862,7 +878,7 @@ export async function openLog(path?: string) {
   const presets = availablePresets(info);
   const first = presets.includes("attitude") ? "attitude" : presets[0];
   const plotted = first ? withColors(presetFields(info, first)) : [];
-  st.set({ info, loading: null, view: [0, Math.max(info.duration_s, 1)], yZoom: NO_Y, zoomBack: [], ...NO_CURSOR, plotted, track: null, report: null, changes: [] });
+  st.set({ info, ...loaded, view: [0, Math.max(info.duration_s, 1)], yZoom: NO_Y, zoomBack: [], ...NO_CURSOR, plotted, track: null, report: null, changes: [] });
   // A log without them is no error: the graph just has no parameter marks.
   const changes = api.paramChanges().catch(() => [] as ParamChange[]);
   const [track, report] = await Promise.all([guarded(api.track()), guarded(api.report())]);
