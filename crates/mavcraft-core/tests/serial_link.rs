@@ -236,6 +236,8 @@ fn the_bootloader_is_for_the_vehicle_in_use() {
     let radio = Device::plug_in("mavcraft-usb-radio", heartbeat_of(3));
     let usb = board.link().to_url();
     gcs.connect(&board.link()).unwrap();
+    // The first link, until a vehicle is heard.
+    assert_eq!(gcs.vehicle_link(), Some(usb.clone()));
     gcs.add_link(&net).unwrap();
     gcs.add_link(&radio.link()).unwrap();
     let on_air = Arc::new(AtomicBool::new(true));

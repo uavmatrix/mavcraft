@@ -623,14 +623,15 @@ impl Gcs {
             .map(|l| l.url.clone())
     }
 
-    /// The link the vehicle in use is heard on, else the first one: with
-    /// several open, that one can be another vehicle's.
+    /// The link the vehicle in use is heard on (none when that one is
+    /// closed), or the first one while no vehicle is in use: with several
+    /// open, the first can be another vehicle's.
     pub fn vehicle_link(&self) -> Option<String> {
         let sys = self.target().0;
-        let own = self.fleet().into_iter().find(|v| v.sysid == sys);
-        own.map(|v| v.link)
-            .filter(|l| self.link_urls().contains(l))
-            .or_else(|| self.link_url())
+        match self.fleet().into_iter().find(|v| v.sysid == sys) {
+            Some(v) => Some(v.link).filter(|l| self.link_urls().contains(l)),
+            None => self.link_url(),
+        }
     }
 
     /// The latest RADIO_STATUS heard on each open link in the last 5 s
