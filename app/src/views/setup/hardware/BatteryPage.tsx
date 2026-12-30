@@ -29,6 +29,7 @@ import {
 import { useBatteries, watchBatteries } from "../../../lib/battery";
 import { useAlerts } from "../../../lib/alerts";
 import { useMonitorParams } from "../../../lib/batteryParams";
+import { boardKey, dropBattPreset, keepBattPreset, useWaitingPreset } from "../../../lib/batteryPreset";
 import { docFor, loadArduPilotDocs, useParamDocs, valueList } from "../../../lib/paramDocs";
 import { useApp, useVehicle } from "../../../lib/store";
 import { ParamNumber, ParamSelect, Row, SectionTitle, useParam } from "../../../components/ParamControls";
@@ -39,12 +40,6 @@ import { RebootToSee } from "../px4/RebootToSee";
 import { BitChips } from "../acfly/AcflyPages";
 import { CalibrateRow, fmt, Notice, Stat, StatStrip, ZeroOffsetRow, namedOptions } from "./common";
 import { isolate } from "../../../lib/bidi";
-
-/**
- * Preset writes waiting for a reboot (ArduPilot creates a monitor's scale
- * parameters only at boot), by "sysid:prefix". Written once they appear.
- */
-const pendingPresets = new Map<string, { name: string; writes: [string, number][] }>();
 
 /** Live readings of battery `n` (1-based): BATTERY_STATUS id n-1, else the HUD's battery 1/2. */
 function useLiveBattery(n: number) {
@@ -197,23 +192,20 @@ function ApBatteryPage() {
   // 1 = RTL): only offer names from this vehicle's own docs.
   const actions = valueList(actDoc);
 
-  const pendingKey = `${sysid}:${pre}`;
-  const pending = pendingPresets.get(pendingKey);
-  const [, rerender] = useState(0);
-  const applySensor = (s: BattSensor) => {
-    const { now, later } = splitWrites(sensorWrites(s, pre, monitor === 3), (k) => params[k] !== undefined);
-    if (later.length) pendingPresets.set(pendingKey, { name: s.name, writes: later });
-    else pendingPresets.delete(pendingKey);
-    rerender((x) => x + 1);
-    void run(core.setParams(now), later.length ? "hardware.battery.presetAfterReboot" : "hardware.battery.presetApplied", { name: s.name });
+  const pending = useWaitingPreset(sysid, pre);
+  const applySensor = async (s: BattSensor) => {
+    if (sysid === undefined) return;
+    const writes = sensorWrites(s, pre, monitor === 3);
+    const { now, later } = splitWrites(writes, (k) => params[k] !== undefined);
+    const of = await boardKey(sysid);
+    if (of) dropBattPreset(of, pre);
+    const sent = core.setParams(now, sysid);
+    // Written after the reboot, when it is the same flight controller (lib/batteryPreset.ts).
+    if (!later.length) return void run(sent, "hardware.battery.presetApplied", { name: s.name });
+    const known = of !== null && of !== "asking";
+    if ((await run(sent, known ? "hardware.battery.presetAfterReboot" : "setup.rebootNeeded", { name: s.name })) !== undefined && known)
+      keepBattPreset({ of, pre, monitor: writes[0][1], name: s.name, writes: later });
   };
-  // After the reboot the parameters are there: finish the preset.
-  useEffect(() => {
-    if (!pending || !pending.writes.every(([k]) => params[k] !== undefined)) return;
-    pendingPresets.delete(pendingKey);
-    rerender((x) => x + 1);
-    void run(core.setParams(pending.writes), "hardware.battery.presetApplied", { name: pending.name });
-  }, [pending, params, pendingKey]);
   const applyBoard = (mpIndex: number) => {
     const b = BATT_BOARDS.find((x) => x.mpIndex === mpIndex);
     if (!b) return;
@@ -230,9 +222,9 @@ function ApBatteryPage() {
       <LiveBattery n={n} monitor={starting ? undefined : monitor} />
       <ParamSelect name={`${pre}_MONITOR`} label={t("hardware.battery.monitor")} help={t("setup.rebootNeeded")} options={monitorOptions} />
       {monitor === 0 && <Notice>{n === 1 ? t("hardware.battery.disabled") : t("hardware.battery.disabledN")}</Notice>}
-      {monitor !== undefined && monitor > 0 && <SensorSelect value={sensor?.id ?? ""} sensors={BATT_SENSORS} onPick={applySensor} />}
+      {monitor !== undefined && monitor > 0 && <SensorSelect value={sensor?.id ?? ""} sensors={BATT_SENSORS} onPick={(x) => void applySensor(x)} />}
       {monitor === 0 && n > 1 && (
-        <SensorSelect value="" sensors={BATT_SENSORS} onPick={applySensor} />
+        <SensorSelect value="" sensors={BATT_SENSORS} onPick={(x) => void applySensor(x)} />
       )}
       {pending && <Notice tone="warn">{t("hardware.battery.presetPending", { name: pending.name })}</Notice>}
       {starting && <RebootToSee body="hardware.battery.rebootToSee" />}
@@ -380,7 +372,7 @@ function Px4BatteryPage() {
       {analog && (
         <>
           <SectionTitle>{t("hardware.battery.sensor")}</SectionTitle>
-          <SensorSelect value={sensor?.id ?? ""} sensors={analogSensors()} onPick={applySensor} />
+          <SensorSelect value={sensor?.id ?? ""} sensors={analogSensors()} onPick={(x) => void applySensor(x)} />
           <MetaParam name={`${pre}_V_CHANNEL`} label={t("hardware.battery.voltPin")} />
           <MetaParam name={`${pre}_I_CHANNEL`} label={t("hardware.battery.currPin")} />
           <MetaParam name={`${pre}_V_DIV`} label={t("hardware.battery.voltDiv")} />
