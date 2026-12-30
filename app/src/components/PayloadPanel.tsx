@@ -37,6 +37,7 @@ import { live, type GadgetCfg } from "../lib/store";
 import { MenuBox, Item, Sep, MoveItems, type MoveTo } from "./GadgetMenu";
 import { CameraSettings } from "./CameraSettings";
 import { isolate } from "../lib/bidi";
+import { useLetGo } from "../lib/useLostFocus";
 
 export type PayloadMenuAt = { x: number; y: number };
 
@@ -102,9 +103,10 @@ export function PayloadPanel({
         </div>
       ) : (
         <>
-          {gimbal && <GimbalSection g={gimbal} all={view!.gimbals} choose={setGSel} />}
+          {/* Another vehicle's gimbal or camera is another part: what was held or dragged ends. */}
+          {gimbal && <GimbalSection key={`g${view!.sysid}/${gimbal.comp}/${gimbal.device}`} g={gimbal} all={view!.gimbals} choose={setGSel} />}
           {gimbal && camera && <div className="h-px bg-line/60 mx-2.5" />}
-          {camera && <CameraSection c={camera} all={view!.cameras} choose={setCSel} />}
+          {camera && <CameraSection key={`c${view!.sysid}/${camera.comp}/${camera.device}`} c={camera} all={view!.cameras} choose={setCSel} />}
         </>
       )}
       {menu && <PayloadMenu g={g} at={menu} frame={frame} onClose={() => setMenu(null)} returnFocus={returnFocus} />}
@@ -289,6 +291,7 @@ function Pad({ g, aim }: { g: GimbalView; aim: (pitch: number, yaw: number, wait
   const { t } = useTranslation();
   const box = useRef<HTMLDivElement>(null);
   const [knob, setKnob] = useState<{ x: number; y: number } | null>(null);
+  const letGo = useLetGo();
   const spot = padSpot(g);
   const ref = refOf(g);
   // Horizon and straight-ahead lines.
@@ -320,6 +323,7 @@ function Pad({ g, aim }: { g: GimbalView; aim: (pitch: number, yaw: number, wait
       setKnob(cur);
     };
     const up = () => {
+      letGo.current = null;
       clearInterval(id);
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerup", up);
@@ -328,6 +332,7 @@ function Pad({ g, aim }: { g: GimbalView; aim: (pitch: number, yaw: number, wait
       // Always stop, so the gimbal never keeps turning.
       void core.gimbalRate(ref, 0, 0).catch(() => {});
     };
+    letGo.current = up;
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", up);
@@ -540,19 +545,21 @@ function CameraSection({ c, all, choose }: { c: CameraView; all: CameraView[]; c
 
 /** A button that acts while held (continuous zoom and focus). */
 function Hold({ icon: Icon, label, on, off }: { icon: LucideIcon; label: string; on: () => void; off: () => void }) {
-  const held = useRef(false);
+  const letGo = useLetGo();
+  const press = () => {
+    letGo.current = () => {
+      letGo.current = null;
+      off();
+    };
+    on();
+  };
   const down = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    held.current = true;
-    on();
+    press();
   };
-  const up = () => {
-    if (!held.current) return;
-    held.current = false;
-    off();
-  };
+  const up = () => letGo.current?.();
   return (
     <button
       className="btn h-6 w-7 px-0 justify-center"
@@ -562,8 +569,9 @@ function Hold({ icon: Icon, label, on, off }: { icon: LucideIcon; label: string;
       onPointerDown={down}
       onPointerUp={up}
       onPointerCancel={up}
-      onKeyDown={(e) => (e.key === " " || e.key === "Enter") && !e.repeat && (held.current = true, on())}
+      onKeyDown={(e) => (e.key === " " || e.key === "Enter") && !e.repeat && press()}
       onKeyUp={(e) => (e.key === " " || e.key === "Enter") && up()}
+      onBlur={up}
     >
       <Icon size={12} />
     </button>
