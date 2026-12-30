@@ -435,7 +435,7 @@ impl Joystick {
         }
         sh.session = Some(Session {
             key,
-            url: gcs.link_url(),
+            url: gcs.vehicle_link(),
             target,
             kind,
             output,
@@ -707,11 +707,20 @@ impl Joystick {
                 let g = &self.inner.gcs;
                 if let Some(s) = sh.session.as_mut() {
                     let target = g.target();
+                    let link = g.vehicle_link();
+                    // Heard over another of its links now, with the one it
+                    // was driven over still open: carry on.
+                    if target == s.target
+                        && link != s.url
+                        && s.url.as_ref().is_some_and(|u| g.link_urls().contains(u))
+                    {
+                        s.url = link.clone();
+                    }
                     if dev.is_none() {
                         stop_why = Some(StopReason::DeviceLost);
                     } else if g.is_replaying() {
                         stop_why = Some(StopReason::Replay);
-                    } else if target.0 == 0 || (target == s.target && g.link_url() != s.url) {
+                    } else if target.0 == 0 || (target == s.target && link != s.url) {
                         stop_why = Some(StopReason::LinkLost);
                     } else if target != s.target && !g.fleet().iter().any(|v| v.sysid == s.target.0)
                     {
@@ -734,7 +743,7 @@ impl Joystick {
                         }
                         log::info!("joystick: vehicle {} -> {}", s.target.0, target.0);
                         s.target = target;
-                        s.url = g.link_url();
+                        s.url = link;
                         s.last = [None; CHANNELS];
                         s.armed = false;
                         s.waiting = Some(JoyError::SticksOff);

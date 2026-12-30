@@ -434,6 +434,30 @@ fn follows_the_active_vehicle_safely() {
     joy.shutdown();
 }
 
+/// Closing the link of another vehicle, the first one opened, is nothing to
+/// the vehicle being flown: the joystick goes on.
+#[test]
+fn closing_another_vehicles_link_leaves_the_joystick_on() {
+    let (gcs, joy, dev, _sims) = two_vehicles(14711);
+    gcs.set_active(2).unwrap();
+    wait_until("drives vehicle 2", Duration::from_secs(5), || {
+        let s = joy.status();
+        s.vehicle == Some(2) && s.waiting.is_none()
+    });
+    let fleet = gcs.fleet();
+    let first = fleet.iter().find(|v| v.sysid == 1).unwrap().link.clone();
+    assert_eq!(gcs.link_url().as_ref(), Some(&first));
+    gcs.remove_link(&first).unwrap();
+    sleep(Duration::from_millis(500));
+    let st = joy.status();
+    assert!(st.enabled, "stopped: {:?}", st.stopped);
+    dev.set("pad", "a0", 1.0);
+    wait_until("the sticks still work", Duration::from_secs(5), || {
+        gcs.telemetry().rc[5] > 1800
+    });
+    joy.shutdown();
+}
+
 /// A button for AUTO or Start mission on a disarmed copter isn't sent (AUTO
 /// would leave it unable to arm); the app gets `not_armed` and asks to arm.
 #[test]
