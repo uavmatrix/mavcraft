@@ -2,7 +2,7 @@
 // the autopilot should use them, switch each on or off for yaw, and remove
 // ones that are gone. Saving writes COMPASS_PRIOn_ID / COMPASS_USEn and asks
 // for a reboot, which is when ArduPilot applies the order.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronUp, GripVertical, X } from "lucide-react";
 import { core } from "../../lib/core";
@@ -11,7 +11,7 @@ import { useApp, useVehicle } from "../../lib/store";
 import { useFleet } from "../../lib/fleet";
 import { noteCompassOrder, setCompassRebooting, useCompassCalReboot } from "../../lib/compassReboot";
 import { rebootAndReload } from "../../lib/rebootReload";
-import { busText, compassOrder, moveEntry, needsReboot, priorityWrites, sensorName, SLOTS, type CompassEntry } from "../../lib/compassPriority";
+import { busText, compassOrder, moveEntry, needsReboot, priorityWrites, rowAt, sensorName, SLOTS, type CompassEntry } from "../../lib/compassPriority";
 import { SectionTitle } from "../../components/ParamControls";
 import { ConfirmButton } from "../../components/VehicleActions";
 import { Lead } from "./common";
@@ -45,9 +45,10 @@ export function CompassOrder() {
   const armed = useVehicle((v) => v.armed, false);
   const order = useMemo(() => compassOrder(params), [params]);
   const [draft, setDraft] = useState<CompassEntry[] | null>(null);
-  const [drag, setDrag] = useState<{ from: number; over: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const { rebooting, reboot } = useCompassReboot();
+  const rows = useRef<HTMLDivElement>(null);
+  const { drag, grip } = useRowDrag(rows, busy || rebooting ? null : (draft ?? order?.entries ?? []).map((c) => c.id).join(), (from, to) => move(from, to));
   const sysid = useApp((s) => s.t?.sysid ?? 0);
   // A saved order that a reboot hasn't applied yet. The parameters alone can't
   // show it: a removed compass leaves the others in their slots.
@@ -77,7 +78,7 @@ export function CompassOrder() {
     <>
       <SectionTitle>{t("setup.compass.prio.title")}</SectionTitle>
       <Lead>{t("setup.compass.prio.lead")}</Lead>
-      <div className="mx-3 rounded-lg border border-line bg-panel overflow-hidden" onDragEnd={() => setDrag(null)}>
+      <div className="mx-3 rounded-lg border border-line bg-panel overflow-hidden" ref={rows}>
         {list.map((c, i) => (
           <div key={c.id}>
             {i === SLOTS && <div className="px-3 py-1 text-[10.5px] text-dim bg-raised/50 border-t border-line">{t("setup.compass.prio.notUsedBelow", { n: SLOTS })}</div>}
@@ -86,13 +87,9 @@ export function CompassOrder() {
               i={i}
               count={list.length}
               locked={busy || rebooting}
-              dragOver={drag !== null && drag.over === i && drag.from !== i}
-              onDragStart={() => setDrag({ from: i, over: i })}
-              onDragOver={() => drag && drag.over !== i && setDrag({ ...drag, over: i })}
-              onDrop={() => {
-                if (drag) move(drag.from, i);
-                setDrag(null);
-              }}
+              dragged={drag?.from === i}
+              dropAt={drag && drag.over === i && drag.from !== i ? (i < drag.from ? "above" : "below") : null}
+              onGrip={(e) => grip(i, e)}
               onMove={(to) => move(i, to)}
               onUse={(use) => edit(list.map((x) => (x.id === c.id ? { ...x, use } : x)))}
               onRemove={() => edit(list.filter((x) => x.id !== c.id))}
@@ -126,22 +123,81 @@ export function CompassOrder() {
   );
 }
 
+/** Drags a row of `list` by its grip. Pointer events, not HTML drag and drop:
+ *  that never drops in the Windows webview (its native file-drop handler
+ *  takes it) and doesn't start on touch screens. Escape or leaving cancels, and
+ *  so does another list (`key`) meanwhile: the rows are other compasses then. */
+function useRowDrag(list: React.RefObject<HTMLElement | null>, key: string | null, onDrop: (from: number, to: number) => void) {
+  const [drag, setDrag] = useState<{ from: number; over: number } | null>(null);
+  const drop = useRef(onDrop);
+  useEffect(() => void (drop.current = onDrop));
+  const cancel = useRef<(() => void) | null>(null);
+  useEffect(() => () => cancel.current?.(), [key]);
+
+  const grip = (from: number, e: React.PointerEvent) => {
+    if (e.button !== 0 || cancel.current) return;
+    e.preventDefault();
+    const id = e.pointerId;
+    let over = from;
+    const body = document.body.style;
+    const { cursor, userSelect } = body;
+    body.cursor = "grabbing";
+    body.userSelect = "none";
+    setDrag({ from, over });
+    const end = (dropped: boolean) => {
+      cancel.current = null;
+      body.cursor = cursor;
+      body.userSelect = userSelect;
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("blur", onStop);
+      setDrag(null);
+      if (dropped && over !== from) drop.current(from, over);
+    };
+    const onMove = (ev: PointerEvent) => {
+      const rows = [...(list.current?.querySelectorAll("[data-row]") ?? [])].map((r) => r.getBoundingClientRect());
+      if (ev.pointerId !== id || !rows.length) return;
+      over = rowAt(rows, ev.clientY);
+      setDrag({ from, over });
+    };
+    const onUp = (ev: PointerEvent) => ev.pointerId === id && end(true);
+    const onCancel = (ev: PointerEvent) => ev.pointerId === id && end(false);
+    const onStop = () => end(false);
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key !== "Escape") return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      end(false);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancel);
+    window.addEventListener("keydown", onKey, true);
+    window.addEventListener("blur", onStop);
+    cancel.current = onStop;
+  };
+  return { drag, grip };
+}
+
 interface RowProps {
   c: CompassEntry;
   i: number;
   count: number;
   /** Saving or rebooting: no edits until it is done. */
   locked: boolean;
-  dragOver: boolean;
-  onDragStart: () => void;
-  onDragOver: () => void;
-  onDrop: () => void;
+  /** The row being dragged. */
+  dragged: boolean;
+  /** The dragged row lands here, on this side. */
+  dropAt: "above" | "below" | null;
+  onGrip: (e: React.PointerEvent) => void;
   onMove: (to: number) => void;
   onUse: (use: boolean) => void;
   onRemove: () => void;
 }
 
-function Row({ c, i, count, locked, dragOver, onDragStart, onDragOver, onDrop, onMove, onUse, onRemove }: RowProps) {
+function Row({ c, i, count, locked, dragged, dropAt, onGrip, onMove, onUse, onRemove }: RowProps) {
   const { t } = useTranslation();
   const used = i < SLOTS;
   const name = sensorName(c.dev) ?? (c.dev.bus === "dronecan" ? t("setup.compass.prio.dronecan") : t("setup.compass.prio.unknown"));
@@ -157,24 +213,13 @@ function Row({ c, i, count, locked, dragOver, onDragStart, onDragOver, onDrop, o
             : { text: i === 0 ? t("setup.compass.prio.primary") : t("setup.compass.prio.ok"), cls: "text-ok" };
   return (
     <div
-      draggable={!locked}
-      onDragStart={(e) => {
-        e.dataTransfer.effectAllowed = "move";
-        e.dataTransfer.setData("text/plain", String(c.id));
-        onDragStart();
-      }}
-      onDragOver={(e) => {
-        e.preventDefault();
-        onDragOver();
-      }}
-      onDrop={(e) => {
-        e.preventDefault();
-        onDrop();
-      }}
-      className={`grid grid-cols-[14px_18px_1fr_auto] items-center gap-x-2 px-2 py-1.5 border-t border-line/60 first:border-t-0 ${dragOver ? "bg-primary/10 shadow-[inset_0_2px_0_var(--primary)]" : ""} ${used ? "" : "opacity-70"}`}
+      data-row
+      className={`grid grid-cols-[14px_18px_1fr_auto] items-center gap-x-2 px-2 py-1.5 border-t border-line/60 first:border-t-0 ${dropAt === "above" ? "bg-primary/10 shadow-[inset_0_2px_0_var(--primary)]" : dropAt === "below" ? "bg-primary/10 shadow-[inset_0_-2px_0_var(--primary)]" : ""} ${dragged ? "opacity-50" : used ? "" : "opacity-70"}`}
       title={`${t("setup.compass.prio.devId")} ${c.id}`}
     >
-      <GripVertical size={13} className="text-dim cursor-grab" aria-hidden />
+      <span className={`text-dim self-stretch flex items-center touch-none ${locked ? "" : "cursor-grab"}`} onPointerDown={locked ? undefined : onGrip} aria-hidden>
+        <GripVertical size={13} />
+      </span>
       <span className={`num text-[12px] text-center ${used ? "text-fg font-semibold" : "text-dim"}`}>{used ? i + 1 : "–"}</span>
       <div className="min-w-0">
         <div className="flex items-baseline gap-1.5 min-w-0">
