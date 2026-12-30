@@ -122,14 +122,16 @@ export function startDrivers() {
 }
 
 /** Listen first, then ask for the state: nothing is missed, and what events brought in the meantime (newer) is kept. */
-async function follow() {
+export async function follow() {
   try {
     const { listen } = await import("@tauri-apps/api/event");
     await Promise.all([
       listen<DriverStatus>("plugin-driver", (e) => put(e.payload)),
       listen<{ id: string; values: Record<string, DriverValueNow>; rate: number }>("plugin-driver-values", (e) => {
-        const cur = useDrivers.getState().status[e.payload.id] ?? emptyStatus(e.payload.id);
-        put({ ...cur, values: e.payload.values, rate: e.payload.rate });
+        // A driver whose state hasn't come yet: the answer below brings it, with its values.
+        // Making one up here would keep a running driver "stopped, no port" in this window.
+        const cur = useDrivers.getState().status[e.payload.id];
+        if (cur) put({ ...cur, values: e.payload.values, rate: e.payload.rate });
       }),
     ]);
     const list = await invoke<DriverStatus[]>("plugin_drivers_status");
