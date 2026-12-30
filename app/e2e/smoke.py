@@ -139,7 +139,7 @@ if (!b) return false; b.scrollIntoView({block: 'center'}); b.click(); return b.i
 def press(label):
     """A two-tap confirm button: tap, then "Tap again to confirm"; then any confirm dialog."""
     c = click_text(label)
-    time.sleep(0.5)
+    time.sleep(0.8)  # a second tap sooner than 600 ms is a double tap, not the confirmation
     click_text("Tap again to confirm")
     time.sleep(0.6)  # the confirm dialog ignores clicks in its first 250 ms
     dlg = d.execute_script("const dl = document.querySelector('[role=alertdialog]'); if (!dl) return null; const bs = dl.querySelectorAll('button'); bs[bs.length - 1].click(); return dl.innerText.slice(0, 120);")
@@ -209,7 +209,7 @@ def strip(id_, taps=1):
         ok = d.execute_script("const b = [...document.querySelectorAll('[data-strip=' + arguments[0] + ']')].find(b => b.offsetParent && !b.disabled); if (!b) return false; b.scrollIntoView({block: 'center'}); b.click(); return b.innerText.trim();", id_)
         if not ok:
             return None
-        time.sleep(0.6)
+        time.sleep(0.8)  # as press(): the second tap must not count as a double tap
     return ok
 
 
