@@ -6,7 +6,7 @@ import { Row, SectionTitle } from "../ParamControls";
 import { run } from "../../lib/actions";
 import { isKey, keyFromPassphrase, randomKey, sendKeyToVehicle, useSigning } from "../../lib/signing";
 import { useApp } from "../../lib/store";
-import { connectTo } from "../../lib/connectTo";
+import { reconnect } from "../../lib/connectTo";
 
 function OnOff({ on, set }: { on: boolean; set: (v: boolean) => void }) {
   const { t } = useTranslation();
@@ -27,7 +27,7 @@ export function SigningSection() {
   const sg = useSigning();
   const vehicle = useApp((s) => s.vehicleSeen && !!s.t);
   const armed = useApp((s) => !!s.t?.armed);
-  const link = useApp((s) => (s.connected && !s.demo ? s.linkUrl : null));
+  const link = useApp((s) => s.connected && !s.demo && !!s.linkUrl);
   const [pass, setPass] = useState("");
   const [show, setShow] = useState(false);
   const valid = isKey(sg.key);
@@ -84,7 +84,7 @@ export function SigningSection() {
       </Row>
       {link && (
         <div className="px-3 py-2">
-          <button className="btn w-full" disabled={armed} onClick={() => void connectTo(link)}>
+          <button className="btn w-full" disabled={armed} onClick={() => void reconnect()}>
             {t("signing.reconnect")}
           </button>
         </div>
