@@ -263,6 +263,8 @@ struct Vehicle {
     gps: (GpsFixType, u8, u16),
     /// Simulated seconds since start (advances with `step`).
     clock: f32,
+    /// When it was switched on, for the time since boot in its messages.
+    boot: Instant,
     /// A timed loiter in AUTO ends at this clock time.
     hold_until: Option<f32>,
     /// Demo mode: the scripted show, while it runs.
@@ -335,6 +337,7 @@ impl Vehicle {
             orbit: None,
             gps: (GpsFixType::GPS_FIX_TYPE_RTK_FIXED, 18, 70),
             clock: 0.0,
+            boot: Instant::now(),
             hold_until: None,
             tour: None,
             payload: Default::default(),
@@ -1197,7 +1200,7 @@ fn tx_loop(
 ) {
     let dt = 0.04; // 25 Hz
     let mut tick: u64 = 0;
-    let start = Instant::now();
+    let start = v.lock().unwrap().boot;
     // Seeded from the clock: each simulator gets its own noise.
     let mut seed = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -2160,6 +2163,17 @@ fn handle_command(v: &mut Vehicle, c: &COMMAND_LONG_DATA) -> MavResult {
         // Its flight controller's version and serial number.
         MavCmd::MAV_CMD_REQUEST_MESSAGE if c.param1 as u32 == 148 => {
             let msg = autopilot_version(v.px4, v.sysid, v.board);
+            v.outbox.push(msg);
+            MAV_RESULT_ACCEPTED
+        }
+        // Its clocks, as every autopilot answers.
+        MavCmd::MAV_CMD_REQUEST_MESSAGE if c.param1 as u32 == 2 => {
+            let msg = MavMessage::SYSTEM_TIME(SYSTEM_TIME_DATA {
+                time_unix_usec: std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_or(0, |d| d.as_micros() as u64),
+                time_boot_ms: v.boot.elapsed().as_millis() as u32,
+            });
             v.outbox.push(msg);
             MAV_RESULT_ACCEPTED
         }
