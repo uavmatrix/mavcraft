@@ -157,7 +157,7 @@ export const useFleet = create<FleetStore>((set) => ({
   dialog: null,
   addDrone: false,
   addDronePrefill: null,
-  pairing: { candidates: [], free_sysid: 0, taken_sysids: [] },
+  pairing: { candidates: [], free_sysid: 0, taken_sysids: [], second_links: [] },
   hidden: [],
   switching: null,
   links: [],
