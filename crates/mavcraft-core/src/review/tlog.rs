@@ -778,7 +778,7 @@ mod tests {
                 MavMessage::CAMERA_IMAGE_CAPTURED(CAMERA_IMAGE_CAPTURED_DATA {
                     lat,
                     lon: if lat == 0 { 0 } else { 100_000_000 },
-                    capture_result: 1,
+                    capture_result: MavBool::MAV_BOOL_TRUE,
                     ..Default::default()
                 }),
             );
