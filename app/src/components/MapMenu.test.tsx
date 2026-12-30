@@ -57,9 +57,9 @@ describe("Orbit here in the map menu", () => {
 });
 
 describe("a rover's map menu", () => {
-  const menu = (vehicles: FleetVehicle[]) => {
-    const fleet = { vehicles, selection: [] };
-    const tools = { menu: { x: 10, y: 10, lat: 59.901, lon: 10.7 } };
+  const at = { lat: 59.901, lon: 10.7 };
+  const menu = (vehicles: FleetVehicle[], selection: number[] = [], tools: object = { menu: { x: 10, y: 10, ...at }, coords: null }) => {
+    const fleet = { vehicles, selection };
     Object.assign(useFleet.getInitialState(), fleet);
     Object.assign(useMapTools.getInitialState(), tools);
     useFleet.setState(fleet);
@@ -74,6 +74,29 @@ describe("a rover's map menu", () => {
     expect(html).toContain("Drive to coordinates…");
     for (const no of ["Fly to", "Take off", "Needs a flying vehicle"]) expect(html).not.toContain(no);
     expect(menu([rover({ armed: false })])).toContain("Disarmed");
+  });
+
+  it("asks for coordinates without a height", () => {
+    const dialog = (vehicles: FleetVehicle[], selection: number[] = []) => menu(vehicles, selection, { menu: null, coords: { kind: "flyTo", ...at } });
+    const drive = dialog([rover({})]);
+    expect(drive).toContain("Drive to coordinates…");
+    expect(drive).not.toContain('type="number"');
+    expect(drive).toMatch(/<button class="btn btn-primary[^>]*>Next/);
+    expect(drive).not.toMatch(/btn-primary[^>]*disabled=/);
+    // With a copter selected too, the height is asked for.
+    const both = dialog([rover({}), vehicle(2, "ardupilot", "copter")], [1, 2]);
+    expect(both).toContain("Fly to coordinates…");
+    expect(both).toContain('type="number"');
+  });
+
+  it("says fly, and what is missing, for a rover and a copter together", () => {
+    const copter = { ...vehicle(2, "ardupilot", "copter"), airborne: false } as FleetVehicle;
+    const html = menu([rover({ has_position: false }), copter], [1, 2]);
+    expect(html).toContain("Fly to here");
+    expect(html).toContain("Take off…");
+    expect(html).toContain("Needs a flying vehicle");
+    // The rover can go, so the row says what happens.
+    expect(menu([rover({}), copter], [1, 2])).not.toContain("Needs a flying vehicle");
   });
 
   it("stays as it is for a copter", () => {

@@ -138,7 +138,7 @@ function MapMenu({ x, y, lat, lon, amsl, video }: MapMenuAt) {
   const flying = tv.some((v) => v.airborne);
   const drive = allDrive(tv);
   // Why none of them can be sent to the point now.
-  const cant = tv.length && tv.every(cantFlyTo) ? cantFlyTo(tv[0]) : null;
+  const cant = tv.length && tv.every(cantFlyTo) ? cantFlyTo(tv.find(flies) ?? tv[0]) : null;
   const goHint = !cant ? (drive ? undefined : t("mapMenu.flyHereHint")) : tv.some(flies) && cant !== "fleet.skip.noPosition" ? t("mapMenu.needsFlying") : t(cant);
   const tel = live.t;
   const from = tel?.has_position ? distBearing([tel.lat, tel.lon], [lat, lon]) : null;
@@ -320,6 +320,7 @@ function CoordsDialog({ kind, lat, lon }: { kind: CoordsFor; lat: number; lon: n
   const [text, setText] = useState(fmtLatLon(lat, lon));
   const [alt, setAlt] = useState(String(Math.round(live.t?.alt_rel || defaultAlt)));
   const vehicles = useFleet((f) => f.vehicles);
+  useFleet((f) => f.selection); // mapTargets reads it
   const targets = mapTargets();
   // A rover or boat drives there: no height to give.
   const drive = allDrive(vehicles.filter((v) => targets.includes(v.sysid)));
