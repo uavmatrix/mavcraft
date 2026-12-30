@@ -150,6 +150,8 @@ export function mapToolsLayer(map: L.Map, openMenu: (at: MapMenuAt) => void) {
     const sysid = live.t?.sysid;
     const keys = ["CAMERA_FEEDBACK.img_idx", "CAMERA_FEEDBACK.lat", "CAMERA_FEEDBACK.lng", "CAMERA_FEEDBACK.alt_rel", "CAMERA_FEEDBACK.yaw"];
     const v = await invoke<(number | null)[]>("mav_values", { keys }).catch(() => null);
+    // Another vehicle became the active one meanwhile: the values may be of either.
+    if (sysid !== live.t?.sysid) return;
     if (!v || !sysid || !pictures.isNew(sysid, v[0]) || v[1] === null || v[2] === null) return;
     const f = footprint(v[1] / 1e7, v[2] / 1e7, v[3] ?? live.t?.alt_rel ?? 0, v[4] ?? live.t?.heading ?? 0, s.hfov, s.vfov);
     addFootprint(f);

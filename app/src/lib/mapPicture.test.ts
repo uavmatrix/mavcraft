@@ -32,6 +32,7 @@ const [one, two] = [copter(1, 59.9), copter(2, 59.95)];
 beforeEach(async () => {
   await startFleetBridge(true);
   refuses = [];
+  await new Promise((r) => setTimeout(r, 2)); // Apart in time from the last test's reports.
   live.t = { ...one, has_position: true } as unknown as typeof live.t;
   useFleet.setState({ vehicles: [one, two], jobs: {}, dialog: null, selection: [] });
   useMapTools.setState({ footprint: true, footprints: [] });
@@ -67,6 +68,14 @@ it("leaves one footprint for a picture the vehicle also reports, where it was ta
   const next = under({ ...one, lat: 59.901 });
   addFootprint(next);
   expect(useMapTools.getState().footprints).toEqual([under(two), taken, next]);
+});
+
+it("leaves one too when the vehicle reports before the last of the group has answered", async () => {
+  const taken = under({ ...one, lat: 59.9001 });
+  mapCommand("triggerCamera", {}, false, [1, 2]);
+  addFootprint(taken);
+  await vi.waitFor(() => expect(useMapTools.getState().footprints).toHaveLength(2));
+  expect(useMapTools.getState().footprints).toEqual([taken, under(two)]);
 });
 
 it("sees each picture a vehicle reports once, its first one too", () => {
