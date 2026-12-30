@@ -24,6 +24,7 @@ import {
   bandColor,
   bearingTo,
   deviationDots,
+  easeValue,
   rightOfTrack,
   fmtTimer,
   gaugeBands,
@@ -67,7 +68,7 @@ function useFrame(draw: (dt: number, now: number) => void) {
 }
 
 /** Exponential smoothing toward `target` (rate per second). */
-const ease = (cur: number, target: number, dt: number, rate = 12) => (isFinite(cur) ? cur + (target - cur) * (1 - Math.exp(-dt * rate)) : target);
+const ease = (cur: number, target: number, dt: number, rate = 12) => easeValue(cur, target, dt, rate);
 /** Same for angles in degrees, the short way round. */
 const easeAngle = (cur: number, target: number, dt: number, rate = 12) => (isFinite(cur) ? cur + angleDiff(cur, target) * (1 - Math.exp(-dt * rate)) : target);
 /** An angle in -180..180. */
@@ -538,7 +539,7 @@ function Gauge({ g }: { g: GadgetCfg }) {
       setText(subVal.current, isFinite(v) ? `${fmtValue(v, sub.decimals, sub.wrap)} ${sub.unit}`.trim() : "—");
     }
     if (!ok) return;
-    sm.current = ease(sm.current, raw, dt, alti ? 8 : 10);
+    sm.current = easeValue(sm.current, raw, dt, alti ? 8 : 10, !baro && f.wrap);
     const v = sm.current;
     if (alti) {
       const [h100, h1000, h10000] = altHands(v);
