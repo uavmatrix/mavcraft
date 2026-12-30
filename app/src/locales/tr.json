@@ -1140,6 +1140,7 @@
     "read": "Oku",
     "save": "Planı dosyaya kaydet",
     "saved": "Plan kaydedildi",
+    "savedNoGeo": "Coğrafi sınır ve rally noktaları olmadan kaydedildi. .waypoints dosyası bunları içeremez: korumak için .plan olarak kaydedin.",
     "speedMs": "Hız m/s",
     "title": "Plan",
     "unsaved": "Kaydedilmedi",

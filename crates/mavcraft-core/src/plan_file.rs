@@ -74,6 +74,12 @@ pub struct PlanFence {
     pub ret: Option<FenceReturn>,
 }
 
+impl PlanFence {
+    pub fn is_empty(&self) -> bool {
+        self.polygons.is_empty() && self.circles.is_empty() && self.ret.is_none()
+    }
+}
+
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
 pub struct RallyPoint {
     pub lat: f64,

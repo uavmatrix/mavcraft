@@ -1139,6 +1139,7 @@
     "read": "Läs",
     "save": "Spara plan till fil",
     "saved": "Planen sparad",
+    "savedNoGeo": "Sparat utan stängsel och samlingspunkter. En .waypoints-fil kan inte innehålla dem: spara som .plan för att behålla dem.",
     "speedMs": "Fart m/s",
     "title": "Plan",
     "unsaved": "Osparad",

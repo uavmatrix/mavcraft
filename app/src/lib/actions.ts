@@ -154,6 +154,14 @@ export async function runSave(p: Promise<boolean>, okKey: string): Promise<boole
   return saved;
 }
 
+/** The same for a plan (core.planSave): says it when the file has no fence and rally points. */
+export async function runPlanSave(p: Promise<boolean | null>): Promise<boolean> {
+  const leftOut = await run(p);
+  if (typeof leftOut !== "boolean") return false;
+  useApp.getState().toast(leftOut ? "warn" : "ok", t(leftOut ? "plan.savedNoGeo" : "plan.saved"));
+  return true;
+}
+
 /** ArduPilot sends every word of its accelerometer calibration as a critical
  *  text meant for a console: "Place vehicle level and press any key." and, when
  *  it ended, "Calibration successful" or "cancelled". None is an error, and the

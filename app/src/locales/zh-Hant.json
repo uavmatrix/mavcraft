@@ -1130,6 +1130,7 @@
     "read": "讀取",
     "save": "將航線儲存至檔案",
     "saved": "航線已儲存",
+    "savedNoGeo": "已儲存，但不含地理圍欄和集結點。.waypoints 檔案無法包含它們：如需保留，請另存為 .plan。",
     "speedMs": "速度 m/s",
     "title": "航線",
     "unsaved": "未儲存",

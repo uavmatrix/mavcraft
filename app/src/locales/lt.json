@@ -1188,6 +1188,7 @@
     "read": "Nuskaityti",
     "save": "Įrašyti planą į failą",
     "saved": "Planas įrašytas",
+    "savedNoGeo": "Įrašyta be geozonos ir atsarginių taškų. .waypoints failas negali jų talpinti: įrašykite kaip .plan, kad jie išliktų.",
     "speedMs": "Greitis m/s",
     "title": "Planas",
     "unsaved": "Neįrašyta",

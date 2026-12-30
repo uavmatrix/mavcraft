@@ -1163,6 +1163,7 @@
     "read": "Lire",
     "save": "Enregistrer le plan dans un fichier",
     "saved": "Plan enregistré",
+    "savedNoGeo": "Enregistré sans la géofence ni les points de ralliement. Un fichier .waypoints ne peut pas les contenir : enregistrez en .plan pour les garder.",
     "speedMs": "Vitesse m/s",
     "title": "Plan",
     "unsaved": "Non enregistré",

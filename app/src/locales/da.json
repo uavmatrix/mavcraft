@@ -1139,6 +1139,7 @@
     "read": "Læs",
     "save": "Gem plan til fil",
     "saved": "Plan gemt",
+    "savedNoGeo": "Gemt uden hegn og samlepunkter. En .waypoints-fil kan ikke indeholde dem: gem som .plan for at beholde dem.",
     "speedMs": "Hastighed m/s",
     "title": "Plan",
     "unsaved": "Ikke gemt",

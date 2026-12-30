@@ -1163,6 +1163,7 @@
     "read": "Leer",
     "save": "Guardar plan en archivo",
     "saved": "Plan guardado",
+    "savedNoGeo": "Guardado sin la geocerca ni los puntos de rally. Un archivo .waypoints no puede contenerlos: guarda como .plan para conservarlos.",
     "speedMs": "Velocidad m/s",
     "title": "Plan",
     "unsaved": "Sin guardar",
