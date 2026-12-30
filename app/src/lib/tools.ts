@@ -296,6 +296,8 @@ export interface ToolsStore {
   /** The last retry: attempt number and what went wrong before it. */
   fwRetry: { attempt: number; detail: string } | null;
   /** The connected vehicle's board, kept between visits to the page, by its link and system id. */
+  /** The build type to show on the Firmware page, set by the page that sent the user there. Taken once. */
+  fwWant: FwVehicle | null;
   fwVehicle: { link: string; info: VehicleBoard } | null;
   set: (p: Partial<ToolsStore>) => void;
 }
@@ -331,6 +333,7 @@ export const useTools = create<ToolsStore>((set) => ({
   fw: null,
   fwPhase: null,
   fwRetry: null,
+  fwWant: null,
   fwVehicle: null,
   set: (p) => set(p),
 }));

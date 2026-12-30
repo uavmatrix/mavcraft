@@ -11,7 +11,7 @@ import { useVehicle } from "../../lib/store";
 import { beginOnVehicle } from "../../lib/setupVehicle";
 import { dfu, dfuRows, osKind, UDEV_COMMAND, windowsDriverOk, ZADIG_URL, type DfuBoard, type DfuSeen, type DfuSource } from "../../lib/dfu";
 import { openExternal } from "../../lib/help";
-import { FW_VEHICLES, fmtBytes, frac, tools, useTools, type Channel, type FirmwareChoice } from "../../lib/tools";
+import { FW_VEHICLES, fmtBytes, frac, tools, useTools, type Channel, type FirmwareChoice, type FwVehicle } from "../../lib/tools";
 import { Step } from "../setup/common";
 import { Bar } from "./common";
 import { InstallProgress } from "./FirmwarePage";
@@ -22,7 +22,7 @@ type Want = "ardupilot" | "bootloader" | "inav";
  * `onBootloader(autopilot)`: the ArduPilot bootloader is on the board and
  * waits for firmware; the page goes back to the normal install for it.
  */
-export function DfuPanel({ onBack, onBootloader }: { onBack: () => void; onBootloader: (autopilot: "ardupilot" | "px4") => void }) {
+export function DfuPanel({ kind, onBack, onBootloader }: { kind: FwVehicle; onBack: () => void; onBootloader: (autopilot: "ardupilot" | "px4") => void }) {
   const { t } = useTranslation();
   const st = useTools();
   const os = osKind();
@@ -32,7 +32,7 @@ export function DfuPanel({ onBack, onBootloader }: { onBack: () => void; onBootl
   const [want, setWant] = useState<Want>("ardupilot");
   const [then, setThen] = useState<"ardupilot" | "px4">("px4");
   const [channel, setChannel] = useState<Channel>("stable");
-  const [vehicle, setVehicle] = useState("Copter");
+  const [vehicle, setVehicle] = useState<string>(kind);
   const [query, setQuery] = useState("");
   const [choices, setChoices] = useState<FirmwareChoice[] | null>(null);
   const [listing, setListing] = useState(false);
