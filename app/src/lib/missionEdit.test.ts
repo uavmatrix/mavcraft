@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { MissionItem } from "./core";
 import { CMD, newWaypoint } from "./mission";
-import { addWaypointHere, deleteItem, insertNear, insertOnLeg, insertRow, moveItem, removeRows, setItemAlt, setItemCommand, typeChoices, waypointAt } from "./missionEdit";
+import { addWaypointHere, deleteItem, insertNear, insertOnLeg, insertRow, moveItem, removeRows, setItemAlt, setItemCommand, typeChoices, waypointAt, withCommandRow } from "./missionEdit";
 import { useApp } from "./store";
 
 const wp = (seq: number, lat: number, lon: number, z = 30): MissionItem => newWaypoint(seq, lat, lon, z);
@@ -103,9 +103,22 @@ describe("store actions", () => {
   it("sets altitude and type, keeping the place", () => {
     setItemAlt(1, 75);
     expect(m()[1].z).toBe(75);
-    setItemCommand(1, CMD.NAV_LAND);
-    expect(m()[1].command).toBe(CMD.NAV_LAND);
+    setItemCommand(1, CMD.NAV_LOITER_TIME);
+    expect(m()[1].command).toBe(CMD.NAV_LOITER_TIME);
     expect(m()[1].x).toBe(60.001);
     expect(m()[1].z).toBe(75);
+  });
+  it("puts a landing on the ground, and a landing turned back into a waypoint at the height before it", () => {
+    setItemAlt(1, 75);
+    setItemCommand(2, CMD.NAV_LAND);
+    expect(m()[2]).toMatchObject({ command: CMD.NAV_LAND, x: 60.002, z: 0, frame: 3 });
+    setItemCommand(2, CMD.NAV_WAYPOINT);
+    expect(m()[2]).toMatchObject({ command: CMD.NAV_WAYPOINT, x: 60.002, z: 75, frame: 3 });
+  });
+  it("adds a landing on the ground, not at the height new waypoints get", () => {
+    const at = withCommandRow(m(), m().length, CMD.NAV_LAND);
+    expect(at[at.length - 1]).toMatchObject({ command: CMD.NAV_LAND, z: 0, frame: 3 });
+    const loiter = withCommandRow(m(), m().length, CMD.NAV_LOITER_TIME);
+    expect(loiter[loiter.length - 1].z).toBeGreaterThan(0);
   });
 });

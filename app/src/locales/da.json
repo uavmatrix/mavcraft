@@ -6173,7 +6173,7 @@
     "rates": "Stigning / nedstigning",
     "defaults": "Standarder",
     "ratesVehicle": "Fra køretøjets parametre.",
-    "ratesDefault": "Standard copter-rater: forbind et køretøj for at bruge dets egne.",
+    "ratesDefault": "Standardrater: forbind et køretøj for at bruge dets egne.",
     "useVehicleSpeed": "Brug køretøjets hastighed ({{speed}})",
     "useVehicleSpeedHint": "Sæt planens hastighed til køretøjets krydstogtshastigheds-parameter.",
     "terrainGuessed": "Ingen højdedata for terrænrammens højder endnu: de regnes som højder over hjemmepunkt."

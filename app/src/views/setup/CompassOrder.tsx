@@ -3,29 +3,18 @@
 // ones that are gone. Saving writes COMPASS_PRIOn_ID / COMPASS_USEn and asks
 // for a reboot, which is when ArduPilot applies the order.
 import { useMemo, useState } from "react";
-import { create } from "zustand";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronUp, GripVertical, X } from "lucide-react";
 import { core } from "../../lib/core";
 import { run } from "../../lib/actions";
 import { useApp, useVehicle } from "../../lib/store";
 import { useFleet } from "../../lib/fleet";
-import { setCompassRebooting, useCompassCalReboot } from "../../lib/compassReboot";
+import { noteCompassOrder, setCompassRebooting, useCompassCalReboot } from "../../lib/compassReboot";
 import { rebootAndReload } from "../../lib/rebootReload";
-import { busText, compassOrder, moveEntry, priorityWrites, sensorName, SLOTS, type CompassEntry } from "../../lib/compassPriority";
+import { busText, compassOrder, moveEntry, needsReboot, priorityWrites, sensorName, SLOTS, type CompassEntry } from "../../lib/compassPriority";
 import { SectionTitle } from "../../components/ParamControls";
 import { ConfirmButton } from "../../components/VehicleActions";
 import { Lead } from "./common";
-
-/**
- * Vehicles with a saved order that a reboot hasn't applied yet. Kept outside
- * the page, so leaving Setup doesn't lose it: a removed compass leaves the
- * others in their slots, so the parameters alone can't show it.
- */
-const usePending = create<{ sysids: number[]; set: (sysid: number, on: boolean) => void }>((set) => ({
-  sysids: [],
-  set: (sysid, on) => set((s) => ({ sysids: on ? [...new Set([...s.sysids, sysid])] : s.sysids.filter((x) => x !== sysid) })),
-}));
 
 /** Reboots the vehicle on show and reads its settings again: a new order and
  *  a finished calibration both wait for that. */
@@ -45,8 +34,7 @@ export function useCompassReboot() {
       refresh: () => core.refreshParams(),
     }).catch(() => false);
     setCompassRebooting(sysid, false);
-    if (back) usePending.getState().set(sysid, false);
-    else useApp.getState().toast("warn", t("setup.compass.prio.notBack"));
+    if (!back) useApp.getState().toast("warn", t("setup.compass.prio.notBack"));
   };
   return { rebooting, reboot };
 }
@@ -61,7 +49,9 @@ export function CompassOrder() {
   const [busy, setBusy] = useState(false);
   const { rebooting, reboot } = useCompassReboot();
   const sysid = useApp((s) => s.t?.sysid ?? 0);
-  const saved = usePending((s) => s.sysids.includes(sysid));
+  // A saved order that a reboot hasn't applied yet. The parameters alone can't
+  // show it: a removed compass leaves the others in their slots.
+  const saved = useCompassCalReboot((s) => s.orders.includes(sysid));
   if (!order || (order.entries.length === 0 && !saved)) return null;
 
   const list = draft ?? order.entries;
@@ -73,14 +63,15 @@ export function CompassOrder() {
 
   const save = async () => {
     setBusy(true);
-    const ok = await run(core.setParams(writes), "setup.compass.prio.saved");
+    const reordered = needsReboot(writes);
+    const ok = await run(core.setParams(writes), reordered ? "setup.compass.prio.saved" : "setup.compass.savedStatus");
     setBusy(false);
     if (ok !== undefined) {
       setDraft(null);
-      usePending.getState().set(sysid, true);
+      if (reordered) noteCompassOrder(sysid);
     }
   };
-  const needsReboot = order.rebootNeeded || saved;
+  const waits = order.rebootNeeded || saved;
 
   return (
     <>
@@ -108,7 +99,7 @@ export function CompassOrder() {
             />
           </div>
         ))}
-        {(dirty || needsReboot) && (
+        {(dirty || waits) && (
           <div className="flex items-center gap-2 px-3 py-2 border-t border-line bg-raised/40">
             {dirty ? (
               <>

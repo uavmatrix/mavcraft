@@ -6173,7 +6173,7 @@
     "rates": "Stigning / sjunkning",
     "defaults": "Standard",
     "ratesVehicle": "Från fordonets parametrar.",
-    "ratesDefault": "Standardvärden för copter: anslut ett fordon för att använda dess egna.",
+    "ratesDefault": "Standardvärden: anslut ett fordon för att använda dess egna.",
     "useVehicleSpeed": "Använd fordonets hastighet ({{speed}})",
     "useVehicleSpeedHint": "Sätt planens hastighet till fordonets parameter för kryssfart.",
     "terrainGuessed": "Inga höjddata för höjder i terrängram ännu: de räknas som höjder över hem."

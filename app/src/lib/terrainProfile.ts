@@ -11,10 +11,10 @@ import { distanceM } from "./geo";
 import { CMD, ignoresAltitude, isLanding, isNavWithPosition, isRoutePoint, jumpLegs, keepsHeight, returnLeg } from "./mission";
 import { withVehicleHome } from "./homeItem";
 import { vehicleSpeeds } from "./missionStats";
-import { paramValue, type Params } from "./paramNames";
+import { paramValue } from "./paramNames";
 import { definePrefs } from "./prefs";
 import { useApp } from "./store";
-import { currentVehicle, useSurveyPrefs } from "./surveyState";
+import { currentVehicle, planVehicle, useSurveyPrefs, type FlownBy } from "./surveyState";
 
 export type ProfileFrame = "amsl" | "rel" | "agl";
 
@@ -187,27 +187,15 @@ export interface ReturnFlight {
   slope: boolean;
 }
 
-/** What returnFlight reads of the app's state: the vehicle and its parameters. */
-export interface FlownBy {
-  vehicleSeen: boolean;
-  params: Params;
-  t: { firmware?: string | null; class?: string | null } | null | undefined;
-  profile: { kind: { vtol: string } } | null | undefined;
-}
-
-/** As a copter with ArduPilot's defaults does it: what Plan takes the vehicle for while none is connected. */
-export const COPTER_RETURN: ReturnFlight = { alt: 15, slope: false };
-
-/** The connected vehicle's way home, from its own parameters as mission stats read them. Null: its heights are not checked (a rover or boat). */
+/** The way home of the connected vehicle from its own parameters, else of the one picked to plan for (planVehicle). Null: its heights are not checked (a rover or boat). */
 export function returnFlight(s: FlownBy = useApp.getState()): ReturnFlight | null {
-  if (!s.vehicleSeen) return COPTER_RETURN;
-  const [firmware, cls] = [s.t?.firmware, s.t?.class];
+  const { firmware, class: cls, vtol, params } = planVehicle(s);
   if (ignoresAltitude(firmware, cls)) return null;
   const ardu = firmware === "ardupilot";
   // A QuadPlane comes home as a plane (its RTL altitude, not Q_RTL_ALT), whatever it does once there.
-  const m = vehicleSpeeds(s.params, firmware, cls, !(ardu && cls === "plane") && s.profile?.kind.vtol === "yes").model;
+  const m = vehicleSpeeds(params, firmware, cls, !(ardu && cls === "plane") && vtol).model;
   // ArduCopter's RTL_ALT 0 is "at the height it has", which mission stats read as the default.
-  const own = ardu && cls === "copter" ? paramValue(s.params, "RTL_ALT", firmware) : undefined;
+  const own = ardu && cls === "copter" ? paramValue(params, "RTL_ALT", firmware) : undefined;
   return { alt: own !== undefined && own <= 0 ? null : m.rtlAlt, slope: m.fixedWing && ardu };
 }
 

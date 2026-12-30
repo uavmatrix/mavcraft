@@ -1,6 +1,8 @@
-// ArduPilot won't arm after a compass calibration was started, saved or not,
-// until it reboots ("Compass calibrated requires reboot"). This remembers which
-// vehicles that is true for, so the Compass page can say so before arming fails.
+// Two compass changes wait for a reboot, and the parameters don't tell when it
+// has been. ArduPilot won't arm after a compass calibration was started, saved
+// or not, until it reboots ("Compass calibrated requires reboot"), and it uses
+// a new priority order from the next boot. This remembers which vehicles wait
+// for which, so the Compass page can say so, however the vehicle is restarted.
 import { create } from "zustand";
 import type { FleetVehicle } from "./core";
 import { useFleet } from "./fleet";
@@ -9,35 +11,51 @@ import { useApp } from "./store";
 
 // Shared by all windows (Setup pages open in their own), so kept in localStorage.
 const KEY = "mavcraft.compassCalReboot";
+const ORDER_KEY = "mavcraft.compassOrderReboot";
 
-function load(): number[] {
+function load(key: string): number[] {
   try {
-    const v: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+    const v: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
     return Array.isArray(v) ? v.filter((x) => typeof x === "number") : [];
   } catch {
     return [];
   }
 }
 
-export const useCompassCalReboot = create<{ sysids: readonly number[]; rebooting: readonly number[] }>(() => ({ sysids: load(), rebooting: [] }));
+export const useCompassCalReboot = create<{ sysids: readonly number[]; orders: readonly number[]; rebooting: readonly number[] }>(() => ({ sysids: load(KEY), orders: load(ORDER_KEY), rebooting: [] }));
 
-function save(sysids: readonly number[]) {
-  useCompassCalReboot.setState({ sysids });
+function keep(key: string, sysids: readonly number[]) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(sysids));
+    localStorage.setItem(key, JSON.stringify(sysids));
   } catch {
     /* storage full or off: this window still knows */
   }
 }
 
+/** Vehicles whose calibration waits. */
+function save(sysids: readonly number[]) {
+  useCompassCalReboot.setState({ sysids });
+  keep(KEY, sysids);
+}
+
+/** Vehicles whose saved priority order waits. */
+function saveOrders(orders: readonly number[]) {
+  useCompassCalReboot.setState({ orders });
+  keep(ORDER_KEY, orders);
+}
+
 if (typeof window !== "undefined") {
   window.addEventListener("storage", (e) => {
-    if (e.key === KEY) useCompassCalReboot.setState({ sysids: load() });
+    if (e.key === KEY) useCompassCalReboot.setState({ sysids: load(KEY) });
+    if (e.key === ORDER_KEY) useCompassCalReboot.setState({ orders: load(ORDER_KEY) });
   });
 }
 
 /** A new app session (main window start): what happened before it says nothing now. */
-export const resetCompassCal = () => save([]);
+export function resetCompassCal() {
+  save([]);
+  saveOrders([]);
+}
 
 /** The vehicle accepted the start of a compass calibration. */
 export function noteCompassCal(sysid: number) {
@@ -45,9 +63,17 @@ export function noteCompassCal(sysid: number) {
   if (!sysids.includes(sysid)) save([...sysids, sysid]);
 }
 
+/** A new priority order was saved on the vehicle. */
+export function noteCompassOrder(sysid: number) {
+  const { orders } = useCompassCalReboot.getState();
+  if (!orders.includes(sysid)) saveOrders([...orders, sysid]);
+}
+
+/** The vehicle restarted: nothing waits any more. */
 export function clearCompassCal(sysid: number) {
-  const { sysids } = useCompassCalReboot.getState();
+  const { sysids, orders } = useCompassCalReboot.getState();
   if (sysids.includes(sysid)) save(sysids.filter((x) => x !== sysid));
+  if (orders.includes(sysid)) saveOrders(orders.filter((x) => x !== sysid));
 }
 
 /** Whether a reboot asked for on the Compass page is under way: one at a time per vehicle. */
@@ -80,9 +106,17 @@ export function watchCompassReboots() {
   });
 
   useFleet.subscribe((s, before) => {
-    const { sysids } = useCompassCalReboot.getState();
-    if (!sysids.length) return;
+    const { sysids, orders } = useCompassCalReboot.getState();
+    if (!sysids.length && !orders.length) return;
     const left = stillWaiting(sysids, s.vehicles, before.vehicles);
     if (left.length !== sysids.length) save(left);
+    // Unlike a calibration, a new order doesn't always stop it from arming,
+    // and a lost link says little: for the vehicle in use the core tells a
+    // restart by its boot clock ("vehicleRestarted"). Others have no such clock here.
+    const active = useApp.getState().t?.sysid;
+    const others = orders.filter((id) => id !== active);
+    const waiting = stillWaiting(others, s.vehicles.map((v) => ({ ...v, armed: false })), before.vehicles);
+    const leftOrders = orders.filter((id) => id === active || waiting.includes(id));
+    if (leftOrders.length !== orders.length) saveOrders(leftOrders);
   });
 }

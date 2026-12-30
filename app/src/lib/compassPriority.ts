@@ -225,6 +225,9 @@ export function priorityWrites(p: Params, order: OrderedCompass[]): [string, num
   return writes;
 }
 
+/** Whether these writes wait for a reboot: the order does, the Use switches ArduPilot follows at once. */
+export const needsReboot = (writes: readonly (readonly [string, number])[]) => writes.some(([name]) => name.startsWith("COMPASS_PRIO"));
+
 /** Move one row from `from` to `to` (both indexes in the list). */
 export function moveEntry<T>(list: T[], from: number, to: number): T[] {
   if (from === to || from < 0 || from >= list.length) return list;

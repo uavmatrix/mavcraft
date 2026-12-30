@@ -2377,9 +2377,26 @@ fn recording_name(product: &str, ext: &str) -> String {
     )
 }
 
+/// The files these streams are being recorded to now. Hold the streams' lock
+/// until after `prune_recordings`: no recording can start in between.
+fn recordings_running(
+    streams: &std::collections::HashMap<u64, Stream>,
+) -> impl Iterator<Item = std::path::PathBuf> + '_ {
+    streams.values().filter_map(|s| {
+        let c = s.ctl.lock().unwrap();
+        Some(c.recorder.as_ref()?.path().to_path_buf())
+    })
+}
+
 /// Delete the oldest recordings in `dir` until they use at most `max_bytes`.
-/// Only files this app names and writes are touched. Returns how many went.
-fn prune_recordings(dir: &std::path::Path, product: &str, max_bytes: u64) -> usize {
+/// Only files this app names and writes are touched, and none of `running`:
+/// those are still being recorded. Returns how many went.
+fn prune_recordings(
+    dir: &std::path::Path,
+    product: &str,
+    max_bytes: u64,
+    running: &[std::path::PathBuf],
+) -> usize {
     let Ok(rd) = std::fs::read_dir(dir) else {
         return 0;
     };
@@ -2406,6 +2423,9 @@ fn prune_recordings(dir: &std::path::Path, product: &str, max_bytes: u64) -> usi
         if total <= max_bytes {
             break;
         }
+        if running.contains(&p) {
+            continue;
+        }
         if std::fs::remove_file(&p).is_ok() {
             total -= len;
             removed += 1;
@@ -2417,7 +2437,8 @@ fn prune_recordings(dir: &std::path::Path, product: &str, max_bytes: u64) -> usi
 /// Start or stop recording stream `id` to the Videos folder. Starting returns
 /// the file it will write; stopping returns the finished file, if any.
 /// `format` is mp4, mov or mkv; with `max_mb`, the oldest recordings are
-/// deleted first so that the folder stays under that size.
+/// deleted first so that the folder stays under that size. The ones still
+/// being recorded stay.
 #[tauri::command]
 fn video_record(
     app: AppHandle,
@@ -2427,7 +2448,10 @@ fn video_record(
     format: Option<String>,
     max_mb: Option<u64>,
 ) -> CmdResult<Option<String>> {
+    // The HUD output first and on its own: it looks at the streams while it starts.
+    let mut running: Vec<_> = hudout::recording().into_iter().collect();
     let streams = state.video.lock().unwrap();
+    running.extend(recordings_running(&streams));
     let s = streams.get(&id).ok_or_else(|| io_err("no such stream"))?;
     let mut c = s.ctl.lock().unwrap();
     if !on {
@@ -2447,20 +2471,14 @@ fn video_record(
         .filter(|f| mavcraft_video::record::FORMATS.contains(&f.as_str()))
         .unwrap_or_else(|| "mp4".into());
     if let Some(mb) = max_mb.filter(|&m| m > 0) {
-        let n = prune_recordings(&dir, &product, mb.saturating_mul(1024 * 1024));
+        let max = mb.saturating_mul(1024 * 1024);
+        let n = prune_recordings(&dir, &product, max, &running);
         if n > 0 {
             log::info!("recording: deleted {n} old recording(s) to stay under {mb} MB");
         }
     }
-    let mut path = dir.join(recording_name(&product, &ext));
-    // Two files in the same second (a view swap): don't overwrite the first.
-    let mut n = 2;
-    while path.exists() {
-        let stem = recording_name(&product, &ext).replace(&format!(".{ext}"), "");
-        path = dir.join(format!("{stem}-{n}.{ext}"));
-        n += 1;
-    }
-    c.record_to = Some(path);
+    // A second file in the same second gets a number when it is opened.
+    c.record_to = Some(dir.join(recording_name(&product, &ext)));
     if let Err(e) = c.open_recorder() {
         c.record_to = None;
         return Err(CmdError {
@@ -2468,7 +2486,8 @@ fn video_record(
             detail: Some(e),
         });
     }
-    // The file actually written: an H.265 stream's goes to .mkv.
+    // The file actually written: an H.265 stream's goes to .mkv, and one
+    // whose name was taken has a number.
     Ok(c.recording_path())
 }
 
@@ -3443,6 +3462,45 @@ pub fn run() {
             }
             _ => {}
         });
+}
+
+#[cfg(test)]
+mod prune_tests {
+    use super::prune_recordings;
+
+    /// A long recording can be over the limit on its own.
+    #[test]
+    fn a_recording_still_running_is_not_deleted() {
+        let dir = std::env::temp_dir().join(format!("mavcraft-prune-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = |name: &str, len: usize, age: u64| {
+            let p = dir.join(name);
+            std::fs::write(&p, vec![0u8; len]).unwrap();
+            let at = std::time::SystemTime::now() - std::time::Duration::from_secs(age);
+            std::fs::File::options()
+                .append(true)
+                .open(&p)
+                .and_then(|f| f.set_modified(at))
+                .unwrap();
+            p
+        };
+        let running = file("MavCraft-2026-12-30-100000.mp4", 300, 900);
+        let old = file("MavCraft-2026-12-30-110000.mp4", 100, 600);
+        let newer = file("MavCraft-HUD-2026-12-30-120000.mkv", 100, 300);
+        let mine = file("holiday.mp4", 900, 9000);
+        let busy = [running.clone()];
+        // Room for the running one and the newest of the finished ones.
+        assert_eq!(prune_recordings(&dir, "MavCraft", 400, &busy), 1);
+        assert!(running.exists() && !old.exists() && newer.exists());
+        // Over the limit on its own: the finished ones go, it stays.
+        assert_eq!(prune_recordings(&dir, "MavCraft", 200, &busy), 1);
+        assert!(running.exists() && !newer.exists());
+        // Finished, it counts like the others.
+        assert_eq!(prune_recordings(&dir, "MavCraft", 200, &[]), 1);
+        assert!(!running.exists() && mine.exists());
+        let _ = std::fs::remove_dir_all(dir);
+    }
 }
 
 #[cfg(test)]
