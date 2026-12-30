@@ -10,8 +10,10 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use mavlink::dialects::ardupilotmega::{MavAutopilot, MavCmd, MavMessage, COMMAND_LONG_DATA};
-use mavlink::{MAVLinkMessageRaw, MavHeader};
+use mavlink::dialects::ardupilotmega::{
+    MavAutopilot, MavCmd, MavMessage, COMMAND_LONG_DATA, HIGH_LATENCY2_DATA,
+};
+use mavlink::{MAVLinkMessageRaw, MavHeader, MessageData};
 
 use super::{header, ActiveLink, CoreEvent, Gcs, LinkRef};
 use crate::autopilot::{Firmware, VehicleClass};
@@ -156,7 +158,19 @@ impl Gcs {
         }
     }
 
-    fn log_raw(&self, raw: &MAVLinkMessageRaw) {
+    fn log_raw(&self, raw: &MAVLinkMessageRaw, src: &LinkRef) {
+        // A satellite link's own summary is no copy of what the other sends.
+        let (sysid, compid) = (raw.system_id() as u8, raw.component_id());
+        if raw.message_id() != HIGH_LATENCY2_DATA::ID
+            && !self
+                .inner
+                .fleet
+                .lock()
+                .unwrap()
+                .logged_from(sysid, compid, src.id)
+        {
+            return;
+        }
         let started = self.inner.logs.live.lock().unwrap().on_rx(raw_bytes(raw));
         if let Some(p) = started {
             self.emit(CoreEvent::LogStarted {
@@ -168,16 +182,20 @@ impl Gcs {
     /// Log a frame of a message we don't have, or the log would seem to have
     /// lost it. Not one that has the id of a message we know but isn't that
     /// message: to every reader of the log it is damaged.
-    pub(super) fn log_unread(&self, raw: &MAVLinkMessageRaw) {
+    pub(super) fn log_unread(&self, raw: &MAVLinkMessageRaw, src: &LinkRef) {
         use mavlink::Message;
         if MavMessage::default_message_from_id(raw.message_id()).is_none() {
-            self.log_raw(raw);
+            self.log_raw(raw, src);
         }
     }
 
     /// Log a frame from the link and decode it.
-    pub(super) fn log_rx(&self, raw: &MAVLinkMessageRaw) -> Option<(MavHeader, MavMessage)> {
-        self.log_raw(raw);
+    pub(super) fn log_rx(
+        &self,
+        raw: &MAVLinkMessageRaw,
+        src: &LinkRef,
+    ) -> Option<(MavHeader, MavMessage)> {
+        self.log_raw(raw, src);
         let msg = crate::newcmd::parse(raw)?;
         Some((
             MavHeader {

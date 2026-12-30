@@ -7,10 +7,11 @@ use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use mavcraft_core::fleet::{FleetAction, FleetStep, ForgetOutcome};
-use mavcraft_core::logging::LogOptions;
+use mavcraft_core::logging::{now_us, tlog::encode, LogOptions, Tlog};
 use mavcraft_core::mission::{MissionItem, FRAME_GLOBAL};
 use mavcraft_core::{CoreEvent, Error, Gcs, LinkConfig};
 use mavcraft_sim::{fleet_home, Sim, SimOptions};
+use mavlink::{dialects::ardupilotmega::MavMessage, MavHeader};
 
 type Events = Arc<Mutex<Vec<CoreEvent>>>;
 type TimedSteps = Arc<Mutex<Vec<(Instant, u64, u8, FleetStep)>>>;
@@ -1485,6 +1486,79 @@ fn same_vehicle_on_two_links_is_not_an_id_clash() {
     wait_until("second link gone", Duration::from_secs(20), || {
         second_link(&gcs, 3).is_empty()
     });
+}
+
+/// UAVcast sending one drone over two links: the log has each message once,
+/// and goes on from the other link when the one in use goes quiet.
+#[test]
+fn a_vehicle_on_two_links_is_logged_once() {
+    let dir = std::env::temp_dir().join(format!("mavcraft-twolinks-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let (gcs, _events) = gcs();
+    let opts = LogOptions {
+        keep_unarmed: true,
+        ..LogOptions::default()
+    };
+    gcs.configure_logging(true, Some(dir.clone()), opts);
+    gcs.set_paired([3]);
+    gcs.connect(&udp(14786)).unwrap();
+    gcs.add_link(&udp(14787)).unwrap();
+    let relay = Fanout::start(14788, [14786, 14787]);
+    let _a = Sim::start_with(
+        "udpout:127.0.0.1:14788",
+        SimOptions {
+            sysid: 3,
+            imu_noise: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    wait_until("vehicle 3", Duration::from_secs(5), || gcs.target().0 == 3);
+    sleep(Duration::from_secs(1));
+    let from = now_us();
+    let own = gcs.fleet()[0].link.clone();
+    let (port, other) = match own.ends_with("14786") {
+        true => (14786, 14787),
+        false => (14787, 14786),
+    };
+    // Its camera is only on the other link.
+    let camera = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+    for _ in 0..8 {
+        let id = MavHeader {
+            system_id: 3,
+            component_id: 100,
+            sequence: 0,
+        };
+        let raw = encode(id, &MavMessage::HEARTBEAT(Default::default()));
+        camera.send_to(&raw, ("127.0.0.1", other)).unwrap();
+        sleep(Duration::from_millis(500));
+    }
+    let cut = now_us();
+    relay.down.store(port, std::sync::atomic::Ordering::SeqCst);
+    sleep(Duration::from_secs(5));
+    let path = gcs.log_status().path.expect("a log");
+    gcs.disconnect();
+
+    let log = Tlog::open(std::path::Path::new(&path)).unwrap();
+    // The simulator's noise makes every attitude another one.
+    let attitudes = |a: u64, b: u64| {
+        let all: Vec<String> = log
+            .frames
+            .iter()
+            .filter(|f| f.sysid == 3 && f.msgid == 30 && (a..b).contains(&f.t_us))
+            .map(|f| format!("{:?}", log.decode(f).unwrap().1))
+            .collect();
+        let each: std::collections::BTreeSet<&String> = all.iter().collect();
+        (all.len(), each.len())
+    };
+    let (all, each) = attitudes(from, cut);
+    assert!(all > 10, "{all} attitudes");
+    assert_eq!(all, each, "attitudes logged more than once");
+    let of_camera = log.frames.iter().filter(|f| f.compid == 100).count();
+    assert_eq!(of_camera, 8, "the camera on the other link");
+    let (after, _) = attitudes(cut + 3_000_000, u64::MAX);
+    assert!(after > 5, "the other link isn't logged: {after}");
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// USB and a telemetry radio to one vehicle: each port gets messages of its

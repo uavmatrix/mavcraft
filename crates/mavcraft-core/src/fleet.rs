@@ -35,6 +35,9 @@ use crate::Error;
 /// After this long without a message a vehicle's link is stale, then lost.
 pub const STALE_AFTER: Duration = Duration::from_secs(2);
 pub const LOST_AFTER: Duration = Duration::from_secs(5);
+/// A component heard on the vehicle's own link this recently sends copies on
+/// the other links. Longer than between two messages of a quiet one.
+const COPY_AFTER: Duration = Duration::from_secs(10);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -379,6 +382,9 @@ pub(crate) struct Fleet {
     /// Second links to a fleet vehicle, by (system id, link address): when the
     /// vehicle was last heard there.
     second_links: BTreeMap<(u8, String), Instant>,
+    /// When each component of a fleet vehicle was last heard on the link the
+    /// vehicle is using, by (system id, component id), with that link.
+    on_own_link: BTreeMap<(u8, u8), (u32, Instant)>,
     /// Vehicles the user disconnected on a link they share with others, by
     /// link address: ignored there until the user opens that link again, also
     /// when a dropped connection comes back. Heard on another link, they join
@@ -514,6 +520,28 @@ impl Fleet {
         self.vehicles
             .get(&sysid)
             .is_none_or(|e| e.heard_on(link_id))
+    }
+
+    /// Whether what component `compid` of `sysid` sends on `link_id` goes into
+    /// the log. A vehicle on two links sends everything twice: a log with both
+    /// copies has each message and photo twice, and where one link is slower,
+    /// mode changes that never happened. Its second link counts once its own
+    /// is quiet, and for a component heard only there (a camera).
+    pub(crate) fn logged_from(&mut self, sysid: u8, compid: u8, link_id: u32) -> bool {
+        let Some(e) = self.vehicles.get(&sysid) else {
+            return true;
+        };
+        if e.heard_on(link_id) {
+            self.on_own_link
+                .insert((sysid, compid), (link_id, Instant::now()));
+            return true;
+        }
+        e.on_hl()
+            || e.route_age() > STALE_AFTER
+            || self
+                .on_own_link
+                .get(&(sysid, compid))
+                .is_none_or(|(l, t)| *l != e.route_link_id() || t.elapsed() > COPY_AFTER)
     }
 }
 
