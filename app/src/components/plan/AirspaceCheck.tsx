@@ -14,6 +14,7 @@ import { useVehicleHomeKey } from "../../lib/homeItem";
 import { usePluginLive, type FindingLevel } from "../../lib/pluginLive";
 import { currentFindings } from "../../lib/pluginPlan";
 import { isPhone } from "../../lib/platform";
+import { useFlightKey } from "../../lib/terrainProfile";
 import { PopList } from "./PopList";
 import { installedOf, pluginName } from "../../lib/plugins";
 
@@ -30,6 +31,8 @@ export function AirspaceCheck() {
   const prefs = useAirspacePrefs();
   // The path starts at the vehicle's home when the plan has none of its own.
   const vHome = useVehicleHomeKey();
+  // Its return height and the way it flies to a landing belong to the path too.
+  const flight = useFlightKey();
   const { conflicts, near } = useAirspaceCheck();
   const [open, setOpen] = useState(false);
   // Findings of plugins for this very plan (none while they are still checking an edit).
@@ -46,7 +49,7 @@ export function AirspaceCheck() {
       clearTimeout(timer);
     };
     // prefs: any filter change re-checks.
-  }, [mission, rev, prefs, vHome]);
+  }, [mission, rev, prefs, vHome, flight]);
 
   // Leaving the Plan view clears the highlight.
   useEffect(() => () => useAirspaceCheck.setState({ conflicts: [], near: [] }), []);

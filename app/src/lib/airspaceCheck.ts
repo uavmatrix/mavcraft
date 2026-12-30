@@ -7,6 +7,7 @@ import { withVehicleHome } from "./homeItem";
 import { isNavWithPosition } from "./mission";
 import { groundElevation } from "./offline";
 import { live } from "./store";
+import { landsLevel, returnFlight } from "./terrainProfile";
 import type { MissionItem } from "./core";
 
 const FRAME_GLOBAL = 0;
@@ -53,7 +54,7 @@ export async function checkMissionAirspace(mission: MissionItem[], strict = fals
       .filter((it, i) => (i === 0 || isNavWithPosition(it)) && (it.x !== 0 || it.y !== 0))
       .map(async (it) => ground.set(key(it.x, it.y), await groundElevation(it.x, it.y).catch(() => null))),
   );
-  const path = missionPath(items, homeAmsl(items), (lat, lon) => ground.get(key(lat, lon)) ?? null);
+  const path = missionPath(items, homeAmsl(items), (lat, lon) => ground.get(key(lat, lon)) ?? null, { ret: returnFlight(), level: landsLevel() });
   return { conflicts: checkMission(path, airspace, (a) => shown(a, p)), near: nearAirports(path, airports, p.ringKm), checked: p.show };
 }
 
