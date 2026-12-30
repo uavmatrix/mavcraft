@@ -12,7 +12,7 @@ import { connectTo } from "../lib/connectTo";
 import { core } from "../lib/core";
 import { startDemoMode } from "../lib/demo";
 import type { DroneModel } from "../lib/droneModel";
-import { ACTIVE_COLOR, useFleet } from "../lib/fleet";
+import { ACTIVE_COLOR, candidateKey, newVehicles, pairAdd, useFleet } from "../lib/fleet";
 import { fmtDistance } from "../lib/geo";
 import { fleetDrones, inOrder, numberedName, startEntries, useKnownDrones, type StartEntry } from "../lib/knownDrones";
 import { linkAddress, linkLabel, linkText } from "../lib/linkLabel";
@@ -130,6 +130,10 @@ export function StartView() {
   const together = [...new Set(entries.map((e) => e.link))].filter((u) => first.includes(u));
   const working = busy || searching;
   const waiting = connected && !working;
+  // Heard on the open link, but not one of the user's drones yet: it waits for Add, and nothing else here would say so.
+  const pairing = useFleet((s) => s.pairing);
+  const notMine = useFleet((s) => s.hidden);
+  const heard = waiting ? newVehicles({ pairing, hidden: notMine }).filter((c) => !c.clash) : [];
   const lastFlight = (key: string | undefined): Flight | undefined => {
     const all = (book?.data.flights ?? []).filter((f) => !f.simulated && (key === undefined || f.aircraft === key));
     return all.reduce<Flight | undefined>((a, b) => (!a || b.takeoffMs > a.takeoffMs ? b : a), undefined);
@@ -158,10 +162,29 @@ export function StartView() {
         <section className="relative flex-1 min-h-[300px] flex items-center">
           <Drone3D className="start-drone absolute!" model={hero?.drone?.model ?? QUAD} accent={hero?.drone?.color ?? ACTIVE_COLOR} idle floating zoom={1.12} />
           <div className="relative w-full max-w-[min(560px,58%)] max-md:max-w-none py-8 [@media(max-height:500px)]:py-4 pointer-events-none [&_button]:pointer-events-auto">
-            <p className={`flex items-center gap-2.5 text-[14px] font-medium ${status.cls}`} role="status">
-              <i className={`w-2 h-2 rounded-full shrink-0 ${status.tone}`} />
-              {status.text}
-            </p>
+            {heard.length ? (
+              <div className="grid gap-1.5 justify-items-start" role="status" data-testid="start-new">
+                {heard.map((c) => {
+                  const name = `${t(`vehicleClass.${c.class}`)} ${c.sysid}`;
+                  return (
+                    <div key={candidateKey(c)} className="flex items-center gap-2.5 text-[14px] font-medium text-ok">
+                      <i className="w-2 h-2 rounded-full shrink-0 bg-ok" />
+                      <span>
+                        {t("pair.newTitle", { count: 1 })}: {isolate(name)}
+                      </span>
+                      <button className="btn btn-primary h-7 px-3" aria-label={`${t("pair.add")}: ${name}`} onClick={() => void pairAdd(c.sysid, c.link)}>
+                        <Plus size={13} /> {t("pair.add")}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className={`flex items-center gap-2.5 text-[14px] font-medium ${status.cls}`} role="status">
+                <i className={`w-2 h-2 rounded-full shrink-0 ${status.tone}`} />
+                {status.text}
+              </p>
+            )}
             <h1 className="mt-2 font-semibold tracking-[-0.03em] leading-[1.04] pb-[0.16em] -mb-[0.16em] text-balance wrap-anywhere line-clamp-3" style={{ fontSize: `clamp(34px, ${title.length > 22 ? 3.6 : title.length > 12 ? 4.6 : 6.2}vw, ${title.length > 22 ? 52 : title.length > 12 ? 66 : 88}px)` }} title={title}>
               <bdi>{title}</bdi>
             </h1>
