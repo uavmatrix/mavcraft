@@ -306,6 +306,7 @@ export function tools3d(scene: Scene3D) {
   drawPois();
   drawStamps();
   drawSpot();
+  cursor();
 
   const unsub = useMapTools.subscribe((s, prev) => {
     if (s.videoSpot !== prev.videoSpot) drawSpot();
