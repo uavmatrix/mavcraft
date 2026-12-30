@@ -7,7 +7,6 @@ import {
   CALC,
   changeText,
   cutName,
-  eventText,
   fmtParam,
   formulaErrorText,
   insertInFormula,
