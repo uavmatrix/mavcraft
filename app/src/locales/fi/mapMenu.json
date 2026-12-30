@@ -6,6 +6,8 @@
   "needsFlying": "Vaatii lentävän ilma-aluksen",
   "flyHereAlt": "Lennä tänne korkeudelle…",
   "flyCoords": "Lennä koordinaatteihin…",
+  "driveHere": "Aja tänne",
+  "driveCoords": "Aja koordinaatteihin…",
   "takeoff": "Nousu…",
   "takeoffHint": "Valitse korkeus; esikatsele ensin",
   "orbit": "Kiertorata täällä…",

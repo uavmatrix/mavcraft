@@ -6,6 +6,8 @@
   "needsFlying": "Kräver en flygande farkost",
   "flyHereAlt": "Flyg hit på höjd…",
   "flyCoords": "Flyg till koordinater…",
+  "driveHere": "Kör hit",
+  "driveCoords": "Kör till koordinater…",
   "takeoff": "Starta…",
   "takeoffHint": "Välj höjden; förhandsgranska först",
   "orbit": "Kretsa här…",

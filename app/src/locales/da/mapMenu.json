@@ -6,6 +6,8 @@
   "needsFlying": "Kræver et flyvende køretøj",
   "flyHereAlt": "Flyv hertil i højde…",
   "flyCoords": "Flyv til koordinater…",
+  "driveHere": "Kør hertil",
+  "driveCoords": "Kør til koordinater…",
   "takeoff": "Start…",
   "takeoffHint": "Vælg højden; forhåndsvis først",
   "orbit": "Kredsflyv her…",

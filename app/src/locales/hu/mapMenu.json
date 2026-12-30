@@ -6,6 +6,8 @@
   "needsFlying": "Repülő járműre van szükség",
   "flyHereAlt": "Repülés ide, adott magasságban…",
   "flyCoords": "Repülés koordinátákra…",
+  "driveHere": "Vezetés ide",
+  "driveCoords": "Vezetés koordinátákhoz…",
   "takeoff": "Felszállás…",
   "takeoffHint": "Válassza ki a magasságot; előbb tekintse meg",
   "orbit": "Körözés itt…",

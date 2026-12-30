@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FleetVehicle, Firmware, VehicleClass, VehicleCommands, Vtol } from "./core";
-import { armFirstOffer, fmtDist, holdMode, landMode, planAction, rtlMode, switchesForward } from "./fleetPlan";
+import { armFirstOffer, canLand, canTakeOff, fmtDist, holdMode, landMode, planAction, rtlMode, switchesForward } from "./fleetPlan";
 // Written by the core's own tests from its per-vehicle tables (autopilot.rs).
 import table from "./vehicleCommands.fixture.json";
 
@@ -623,5 +623,17 @@ describe("commands to a formation", () => {
       const plan = planAction(kind, [air(1), air(2), air(3)], { wingmen });
       expect(plan.rows.some((r) => r.skip?.key === "fleet.skip.followsLeader")).toBe(false);
     }
+  });
+});
+
+describe("what a vehicle can do at all", () => {
+  const of = (firmware: string, cls: string) => ({ class: cls, vtol: "no", commands: table.find((r) => r.firmware === firmware && r.class === cls && r.vtol === "no")!.commands }) as unknown as FleetVehicle;
+  it("Land is no command of its own on a rover or boat: it is their Hold", () => {
+    for (const cls of ["rover", "boat"]) for (const fw of ["ardupilot", "px4"]) expect(canLand(of(fw, cls))).toBe(false);
+    for (const cls of ["copter", "plane", "sub"]) expect(canLand(of("ardupilot", cls))).toBe(true);
+  });
+  it("a rover never takes off", () => {
+    expect(canTakeOff(of("ardupilot", "rover"))).toBe(false);
+    expect(canTakeOff(of("ardupilot", "copter"))).toBe(true);
   });
 });

@@ -6,6 +6,8 @@
   "needsFlying": "Potřebuje letící vozidlo",
   "flyHereAlt": "Letět sem ve výšce…",
   "flyCoords": "Letět na souřadnice…",
+  "driveHere": "Jet sem",
+  "driveCoords": "Jet na souřadnice…",
   "takeoff": "Vzlet…",
   "takeoffHint": "Zvolte výšku; nejdřív náhled",
   "orbit": "Kroužit zde…",

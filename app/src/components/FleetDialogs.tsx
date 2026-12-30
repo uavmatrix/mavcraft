@@ -60,7 +60,7 @@ import { jobLabel,
   type JobRow,
 } from "../lib/fleet";
 import { ICON_SIZES } from "../lib/iconSize";
-import { MAX_GAP, SPACED, armFirstOffer, planAction, type ActionKind, type Msg, type PlanOptions } from "../lib/fleetPlan";
+import { MAX_GAP, SPACED, allDrive, armFirstOffer, planAction, type ActionKind, type Msg, type PlanOptions } from "../lib/fleetPlan";
 import { HelpTip } from "./HelpTip";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { SwarmAlphaNotice } from "./SwarmAlphaNotice";
@@ -516,7 +516,7 @@ function PreviewDialog({ action, targets, opts }: { action: ActionKind; targets:
   const offer = armFirstOffer(plan, vehicles, mode);
   const skipped = plan.rows.filter((r) => !r.impact).length;
   const warned = plan.rows.filter((r) => r.impact && r.warnings.length).length;
-  const label = action === "mode" ? t("fleet.action.modeTo", { mode: mode ? t(`mode.${mode}`, { defaultValue: mode }) : "…" }) : action === "vtolTransition" ? jobLabel(plan.action) : t(`fleet.action.${action}`);
+  const label = action === "mode" ? t("fleet.action.modeTo", { mode: mode ? t(`mode.${mode}`, { defaultValue: mode }) : "…" }) : action === "vtolTransition" ? jobLabel(plan.action) : t(action === "flyTo" && allDrive(vehicles) ? "mapMenu.driveHere" : `fleet.action.${action}`);
   const confirm = async () => {
     setBusy(true);
     await confirmPlan(plan);
@@ -554,9 +554,10 @@ function PreviewDialog({ action, targets, opts }: { action: ActionKind; targets:
           {t("fleet.preview.point")}: {opts.point.lat.toFixed(7)}, {opts.point.lon.toFixed(7)}
         </div>
       )}
-      {action === "flyTo" && (
+      {/* A rover or boat drives there: no height to pick. */}
+      {action === "flyTo" && (!allDrive(vehicles) || vehicles.length > 1) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 border-b border-line/70 text-[12px]">
-          <label className="flex items-center gap-2">
+          <label className="flex items-center gap-2" hidden={allDrive(vehicles)}>
             {t("fleet.preview.alt")}
             <span className="seg">
               <button data-on={flyAlt === null} onClick={() => setFlyAlt(null)}>

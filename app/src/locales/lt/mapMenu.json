@@ -6,6 +6,8 @@
   "needsFlying": "Reikia skrendančio aparato",
   "flyHereAlt": "Skristi čia tam tikru aukščiu…",
   "flyCoords": "Skristi į koordinates…",
+  "driveHere": "Važiuoti čia",
+  "driveCoords": "Važiuoti į koordinates…",
   "takeoff": "Pakilti…",
   "takeoffHint": "Pasirinkite aukštį; pirmiausia peržiūrėkite",
   "orbit": "Skristi orbita čia…",

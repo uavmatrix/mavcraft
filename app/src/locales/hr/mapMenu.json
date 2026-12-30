@@ -6,6 +6,8 @@
   "needsFlying": "Treba vozilo u letu",
   "flyHereAlt": "Leti ovdje na visini…",
   "flyCoords": "Leti na koordinate…",
+  "driveHere": "Vozi ovamo",
+  "driveCoords": "Vozi do koordinata…",
   "takeoff": "Poleti…",
   "takeoffHint": "Odaberite visinu; prvo pregledajte",
   "orbit": "Kruži ovdje…",

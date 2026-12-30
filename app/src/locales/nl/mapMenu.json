@@ -6,6 +6,8 @@
   "needsFlying": "Vereist een vliegend voertuig",
   "flyHereAlt": "Hier naartoe vliegen op hoogte…",
   "flyCoords": "Naar coördinaten vliegen…",
+  "driveHere": "Hierheen rijden",
+  "driveCoords": "Naar coördinaten rijden…",
   "takeoff": "Opstijgen…",
   "takeoffHint": "Kies de hoogte; eerst voorbeeld",
   "orbit": "Hier cirkelen…",

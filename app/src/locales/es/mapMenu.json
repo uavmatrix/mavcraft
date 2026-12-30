@@ -6,6 +6,8 @@
   "needsFlying": "Requiere un vehículo en vuelo",
   "flyHereAlt": "Volar hasta aquí a altitud…",
   "flyCoords": "Volar a coordenadas…",
+  "driveHere": "Conducir hasta aquí",
+  "driveCoords": "Conducir a coordenadas…",
   "takeoff": "Despegar…",
   "takeoffHint": "Elige la altitud; vista previa primero",
   "orbit": "Orbitar aquí…",

@@ -6,6 +6,8 @@
   "needsFlying": "Cần phương tiện đang bay",
   "flyHereAlt": "Bay tới đây ở độ cao…",
   "flyCoords": "Bay tới tọa độ…",
+  "driveHere": "Chạy tới đây",
+  "driveCoords": "Chạy tới tọa độ…",
   "takeoff": "Cất cánh…",
   "takeoffHint": "Chọn độ cao; xem trước trước",
   "orbit": "Bay vòng quanh đây…",

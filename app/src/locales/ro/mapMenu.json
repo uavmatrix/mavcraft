@@ -6,6 +6,8 @@
   "needsFlying": "Necesită un vehicul în zbor",
   "flyHereAlt": "Zboară aici la altitudine…",
   "flyCoords": "Zboară la coordonate…",
+  "driveHere": "Condu până aici",
+  "driveCoords": "Condu la coordonate…",
   "takeoff": "Decolare…",
   "takeoffHint": "Alege altitudinea; previzualizează mai întâi",
   "orbit": "Orbitează aici…",

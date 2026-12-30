@@ -6,6 +6,8 @@
   "needsFlying": "Memerlukan kendaraan yang sedang terbang",
   "flyHereAlt": "Terbang ke sini pada ketinggian…",
   "flyCoords": "Terbang ke koordinat…",
+  "driveHere": "Jalan ke sini",
+  "driveCoords": "Jalan ke koordinat…",
   "takeoff": "Lepas landas…",
   "takeoffHint": "Pilih ketinggian; pratinjau dulu",
   "orbit": "Orbit di sini…",

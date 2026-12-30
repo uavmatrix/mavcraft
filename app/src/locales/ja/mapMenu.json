@@ -6,6 +6,8 @@
   "needsFlying": "飛行中の機体が必要です",
   "flyHereAlt": "高度を指定してここへ飛行…",
   "flyCoords": "座標へ飛行…",
+  "driveHere": "ここへ走行",
+  "driveCoords": "座標へ走行…",
   "takeoff": "離陸…",
   "takeoffHint": "高度を選択します。先にプレビュー",
   "orbit": "ここを周回…",

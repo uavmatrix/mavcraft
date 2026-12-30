@@ -25,7 +25,7 @@ function orbitRow(vehicles: FleetVehicle[], selection: number[] = []) {
   useFleet.setState(fleet);
   useMapTools.setState(tools);
   const html = renderToStaticMarkup(<MapOverlays />);
-  expect(html).toContain("Fly to here");
+  expect(html).toMatch(/(Fly|Drive) to here/);
   return html.match(/<button(?:(?!<button).)*?Orbit here…/s)?.[0] ?? null;
 }
 
@@ -53,5 +53,32 @@ describe("Orbit here in the map menu", () => {
 
   it("asks for one vehicle when one of several can orbit", () => {
     expect(orbitRow([vehicle(1, "ardupilot", "copter"), vehicle(2, "px4", "copter")], [1, 2])).toContain("disabled=");
+  });
+});
+
+describe("a rover's map menu", () => {
+  const menu = (vehicles: FleetVehicle[]) => {
+    const fleet = { vehicles, selection: [] };
+    const tools = { menu: { x: 10, y: 10, lat: 59.901, lon: 10.7 } };
+    Object.assign(useFleet.getInitialState(), fleet);
+    Object.assign(useMapTools.getInitialState(), tools);
+    useFleet.setState(fleet);
+    useMapTools.setState(tools);
+    return renderToStaticMarkup(<MapOverlays />);
+  };
+  const rover = (o: object) => ({ ...vehicle(1, "ardupilot", "rover"), airborne: false, ...o }) as FleetVehicle;
+
+  it("drives there, and offers no takeoff or height", () => {
+    const html = menu([rover({})]);
+    expect(html).toContain("Drive to here");
+    expect(html).toContain("Drive to coordinates…");
+    for (const no of ["Fly to", "Take off", "Needs a flying vehicle"]) expect(html).not.toContain(no);
+    expect(menu([rover({ armed: false })])).toContain("Disarmed");
+  });
+
+  it("stays as it is for a copter", () => {
+    const html = menu([vehicle(1, "ardupilot", "copter")]);
+    for (const has of ["Fly to here", "Fly to here at altitude…", "Fly to coordinates…", "Take off…", "Keeps its altitude"]) expect(html).toContain(has);
+    expect(menu([{ ...vehicle(1, "ardupilot", "copter"), armed: false, airborne: false } as FleetVehicle])).toContain("Needs a flying vehicle");
   });
 });

@@ -65,7 +65,7 @@ import {
   type MapMenuAt,
 } from "../lib/mapTools";
 import type { FleetVehicle } from "../lib/core";
-import { fmtDist, MAX_ORBIT_RADIUS, MIN_ORBIT_RADIUS } from "../lib/fleetPlan";
+import { allDrive, canTakeOff, cantFlyTo, flies, fmtDist, MAX_ORBIT_RADIUS, MIN_ORBIT_RADIUS } from "../lib/fleetPlan";
 import { holdsPlan, saysNoMission, usePlanOnVehicle } from "../lib/planOnVehicle";
 import { live, useApp } from "../lib/store";
 import { fmtNum, unitOf } from "../lib/units";
@@ -136,6 +136,10 @@ function MapMenu({ x, y, lat, lon, amsl, video }: MapMenuAt) {
   const fence = fenceRadius(params);
   const near = nearestPoi(lat, lon, 200);
   const flying = tv.some((v) => v.airborne);
+  const drive = allDrive(tv);
+  // Why none of them can be sent to the point now.
+  const cant = tv.length && tv.every(cantFlyTo) ? cantFlyTo(tv[0]) : null;
+  const goHint = !cant ? (drive ? undefined : t("mapMenu.flyHereHint")) : tv.some(flies) && cant !== "fleet.skip.noPosition" ? t("mapMenu.needsFlying") : t(cant);
   const tel = live.t;
   const from = tel?.has_position ? distBearing([tel.lat, tel.lon], [lat, lon]) : null;
 
@@ -195,11 +199,11 @@ function MapMenu({ x, y, lat, lon, amsl, video }: MapMenuAt) {
         </div>
 
         {/* Move the vehicle */}
-        <Item icon={<Navigation size={13} />} label={t("mapMenu.flyHere")} hint={noVehicle ?? (flying ? t("mapMenu.flyHereHint") : t("mapMenu.needsFlying"))} disabled={none} onClick={cmd(() => mapCommand("flyTo", { point, flyAlt: null }, true))} />
-        <Item icon={<Navigation size={13} />} label={t("mapMenu.flyHereAlt")} hint={noVehicle} disabled={none} onClick={cmd(() => mapCommand("flyTo", { point, flyAlt: Math.round(tv[0]?.alt_rel || defaultAlt) || defaultAlt }, true))} />
-        <Item icon={<Crosshair size={13} />} label={t("mapMenu.flyCoords")} hint={noVehicle} disabled={none} onClick={cmd(() => set({ coords: { kind: "flyTo", lat, lon } }))} />
+        <Item icon={<Navigation size={13} />} label={t(drive ? "mapMenu.driveHere" : "mapMenu.flyHere")} hint={noVehicle ?? goHint} disabled={none} onClick={cmd(() => mapCommand("flyTo", { point, flyAlt: null }, true))} />
+        {!drive && <Item icon={<Navigation size={13} />} label={t("mapMenu.flyHereAlt")} hint={noVehicle} disabled={none} onClick={cmd(() => mapCommand("flyTo", { point, flyAlt: Math.round(tv[0]?.alt_rel || defaultAlt) || defaultAlt }, true))} />}
+        <Item icon={<Crosshair size={13} />} label={t(drive ? "mapMenu.driveCoords" : "mapMenu.flyCoords")} hint={noVehicle} disabled={none} onClick={cmd(() => set({ coords: { kind: "flyTo", lat, lon } }))} />
         {(none || tv.some(canOrbit)) && <Item icon={<Orbit size={13} />} label={t("mapMenu.orbit")} hint={orbitHint} disabled={!orbitHow} onClick={cmd(() => set({ orbitAt: { lat, lon, x, y } }))} />}
-        <Item icon={<PlaneTakeoff size={13} />} label={t("mapMenu.takeoff")} hint={noVehicle ?? t("mapMenu.takeoffHint")} disabled={none} onClick={cmd(() => mapCommand("takeoff", {}, true))} />
+        {(none || tv.some(canTakeOff)) && <Item icon={<PlaneTakeoff size={13} />} label={t("mapMenu.takeoff")} hint={noVehicle ?? t("mapMenu.takeoffHint")} disabled={none} onClick={cmd(() => mapCommand("takeoff", {}, true))} />}
         <Sep />
 
         {/* Camera and gimbal */}
@@ -315,14 +319,18 @@ function CoordsDialog({ kind, lat, lon }: { kind: CoordsFor; lat: number; lon: n
   const defaultAlt = useApp((s) => s.settings.defaultWpAlt);
   const [text, setText] = useState(fmtLatLon(lat, lon));
   const [alt, setAlt] = useState(String(Math.round(live.t?.alt_rel || defaultAlt)));
+  const vehicles = useFleet((f) => f.vehicles);
+  const targets = mapTargets();
+  // A rover or boat drives there: no height to give.
+  const drive = allDrive(vehicles.filter((v) => targets.includes(v.sysid)));
   const p = parseLatLon(text);
   const a = Number(alt);
-  const ok = p && (kind !== "flyTo" || (alt.trim() !== "" && Number.isFinite(a) && a >= 0));
+  const ok = p && (kind !== "flyTo" || drive || (alt.trim() !== "" && Number.isFinite(a) && a >= 0));
   const close = () => set({ coords: null });
   const go = () => {
     if (!ok) return;
     close();
-    if (kind === "flyTo") mapCommand("flyTo", { point: p, flyAlt: a }, true);
+    if (kind === "flyTo") mapCommand("flyTo", { point: p, flyAlt: drive ? null : a }, true);
     else void mapRoiCommand(p);
   };
   return (
@@ -339,7 +347,7 @@ function CoordsDialog({ kind, lat, lon }: { kind: CoordsFor; lat: number; lon: n
       >
         <div className="flex items-center gap-2.5 px-4 pt-3.5 pb-2.5 border-b border-line/70">
           <span className="text-primary">{kind === "flyTo" ? <Navigation size={15} /> : <Eye size={15} />}</span>
-          <div className="flex-1 text-[14px] font-semibold">{kind === "flyTo" ? t("mapMenu.flyCoords") : t("mapMenu.pointCoords")}</div>
+          <div className="flex-1 text-[14px] font-semibold">{t(kind !== "flyTo" ? "mapMenu.pointCoords" : drive ? "mapMenu.driveCoords" : "mapMenu.flyCoords")}</div>
           <button type="button" className="text-dim hover:text-fg" onClick={close}>
             <X size={15} />
           </button>
@@ -350,7 +358,7 @@ function CoordsDialog({ kind, lat, lon }: { kind: CoordsFor; lat: number; lon: n
             <input autoFocus className="input h-7 num" value={text} onChange={(e) => setText(e.target.value)} onFocus={(e) => e.target.select()} />
             <span className={`text-[10.5px] ${p || !text.trim() ? "text-dim" : "text-bad"}`}>{p ? fmtDms(p.lat, p.lon) : t("mapMenu.coordsHelp")}</span>
           </label>
-          {kind === "flyTo" && (
+          {kind === "flyTo" && !drive && (
             <label className="flex items-center gap-2">
               <span className="text-muted">{t("fleet.preview.alt")}</span>
               <input type="number" className="input h-7 w-20 num text-end" value={alt} min={0} onChange={(e) => setAlt(e.target.value)} />
