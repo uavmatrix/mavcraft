@@ -773,11 +773,17 @@ pub(crate) fn view(s: &Store, fb: &Fallback, heading: f32, now: Instant) -> Payl
             {
                 f.remove(
                     CameraCapFlags::CAMERA_CAP_FLAGS_HAS_BASIC_ZOOM
-                        | CameraCapFlags::CAMERA_CAP_FLAGS_HAS_BASIC_FOCUS
-                        | CameraCapFlags::CAMERA_CAP_FLAGS_HAS_TRACKING_POINT
-                        | CameraCapFlags::CAMERA_CAP_FLAGS_HAS_TRACKING_RECTANGLE
-                        | CameraCapFlags::CAMERA_CAP_FLAGS_HAS_TRACKING_GEO_STATUS,
+                        | CameraCapFlags::CAMERA_CAP_FLAGS_HAS_BASIC_FOCUS,
                 );
+                // Tracking started before the first camera was heard can
+                // still be stopped.
+                if c.track.requested.is_none() {
+                    f.remove(
+                        CameraCapFlags::CAMERA_CAP_FLAGS_HAS_TRACKING_POINT
+                            | CameraCapFlags::CAMERA_CAP_FLAGS_HAS_TRACKING_RECTANGLE
+                            | CameraCapFlags::CAMERA_CAP_FLAGS_HAS_TRACKING_GEO_STATUS,
+                    );
+                }
             }
             let elapsed = if c.recording {
                 now.duration_since(c.status_at).as_millis() as u32
@@ -1590,7 +1596,8 @@ impl Gcs {
         }
     }
 
-    fn camera_command_number(&self, c: &CameraView) -> f32 {
+    /// The camera id of a command to `c`, see [`Store::command_number`].
+    pub(crate) fn camera_command_number(&self, c: &CameraView) -> f32 {
         let s = self.inner.payload.lock().unwrap();
         s.command_number(c.comp, c.device) as f32
     }
@@ -1628,9 +1635,10 @@ impl Gcs {
         }
         // All streams. ArduPilot reads the stream as the number of the camera
         // and takes 0 for the first one (AP_Camera::handle_command).
-        let stream = match c.comp {
-            AUTOPILOT => self.camera_command_number(&c),
-            _ => 0.0,
+        let stream = if c.comp == AUTOPILOT && self.firmware() == Firmware::ArduPilot {
+            self.camera_command_number(&c)
+        } else {
+            0.0
         };
         let res = if start {
             // Capture status once a second.
@@ -1677,7 +1685,15 @@ impl Gcs {
         let res = self.command_long_to(
             Some(c.comp),
             MavCmd::MAV_CMD_SET_CAMERA_ZOOM,
-            [kind as u32 as f32, v, c.device as f32, 0.0, 0.0, 0.0, 0.0],
+            [
+                kind as u32 as f32,
+                v,
+                self.camera_command_number(&c),
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+            ],
         );
         if matches!(zoom, Zoom::Level(_) | Zoom::Step(0)) {
             self.camera_refresh(&c);
@@ -1697,7 +1713,15 @@ impl Gcs {
         self.command_long_to(
             Some(c.comp),
             MavCmd::MAV_CMD_SET_CAMERA_FOCUS,
-            [kind as u32 as f32, v, c.device as f32, 0.0, 0.0, 0.0, 0.0],
+            [
+                kind as u32 as f32,
+                v,
+                self.camera_command_number(&c),
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+            ],
         )
     }
 
@@ -1713,7 +1737,15 @@ impl Gcs {
         let res = self.command_long_to(
             Some(c.comp),
             MavCmd::MAV_CMD_SET_CAMERA_MODE,
-            [c.device as f32, m as u32 as f32, 0.0, 0.0, 0.0, 0.0, 0.0],
+            [
+                self.camera_command_number(&c),
+                m as u32 as f32,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+            ],
         );
         self.camera_refresh(&c);
         res
@@ -2039,6 +2071,7 @@ mod tests {
         model[..name.len()].copy_from_slice(name.as_bytes());
         MavMessage::CAMERA_INFORMATION(CAMERA_INFORMATION_DATA {
             flags: CameraCapFlags::CAMERA_CAP_FLAGS_CAPTURE_IMAGE
+                | CameraCapFlags::CAMERA_CAP_FLAGS_HAS_TRACKING_POINT
                 | CameraCapFlags::CAMERA_CAP_FLAGS_CAPTURE_VIDEO
                 | CameraCapFlags::CAMERA_CAP_FLAGS_HAS_BASIC_ZOOM,
             model_name: model,
@@ -2079,6 +2112,13 @@ mod tests {
             ]
         );
         assert_eq!((s.command_number(1, 0), s.command_number(1, 2)), (1, 2));
+        // Tracking started while only Belly was heard can still be stopped.
+        s.track_of(1, 2)
+            .unwrap()
+            .started(crate::camera_track::TrackKind::Point);
+        assert!(view(&s, &no_fallback(), 0.0, now).cameras[1].can_track_point);
+        s.track_of(1, 2).unwrap().stopped();
+        assert!(!view(&s, &no_fallback(), 0.0, now).cameras[1].can_track_point);
         // The status messages don't say which of them they are about.
         s.apply(
             &hdr(1),
