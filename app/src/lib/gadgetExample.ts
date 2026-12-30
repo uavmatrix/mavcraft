@@ -165,6 +165,7 @@ export function exampleBrief(now: number): Briefing {
       rain: 0,
       rain_prob: 5,
       thunder_prob: 0,
+      thunder: false,
       cloud: 35,
       cloud_low: 10,
       fog: 0,

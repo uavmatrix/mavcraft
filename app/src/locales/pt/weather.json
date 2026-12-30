@@ -106,6 +106,7 @@
     "rain": "Chuva {{v}} mm/h (máx. {{limit}})",
     "kp": "Kp {{v}}: GPS e bússola podem falhar",
     "thunder": "Chance de trovoada {{v}} % (máx. {{limit}} %)",
+    "thunderForecast": "Trovoada na previsão",
     "icing": "Risco de gelo",
     "fog": "Neblina {{v}} %",
     "noSurface": "Previsão à superfície incompleta",

@@ -1,7 +1,7 @@
 //! Real answers from MET Norway and Open-Meteo (Oslo, 18 Dec 2026, trimmed),
 //! parsed the way the briefing and the map's wind field use them.
 
-use mavcraft_core::weather::{grid_from, parse_metno, parse_open_meteo, parse_time};
+use mavcraft_core::weather::{fill_gaps, grid_from, parse_metno, parse_open_meteo, parse_time};
 
 #[test]
 fn met_norway_hours() {
@@ -19,6 +19,48 @@ fn met_norway_hours() {
     assert_eq!(h[2].rain, Some(0.0));
     assert_eq!(h[2].symbol, "cloudy");
     assert!(parse_metno(b"{}").is_err());
+}
+
+/// The same answer as MET Norway gives it outside the Nordic countries
+/// (docs.api.met.no, Locationforecast data model): no gusts, no chance of thunder.
+#[test]
+fn gusts_and_thunder_where_met_norway_has_none() {
+    let mut doc: serde_json::Value =
+        serde_json::from_slice(include_bytes!("data/weather/metno.json")).unwrap();
+    for s in doc["properties"]["timeseries"].as_array_mut().unwrap() {
+        let d = &mut s["data"];
+        d["instant"]["details"]
+            .as_object_mut()
+            .unwrap()
+            .remove("wind_speed_of_gust");
+        if let Some(n) = d.get_mut("next_1_hours") {
+            n["details"]
+                .as_object_mut()
+                .unwrap()
+                .remove("probability_of_thunder");
+        }
+    }
+    let levels = ["10m", "80m"];
+    let mut a = parse_open_meteo(include_bytes!("data/weather/openmeteo.json"), &levels)
+        .unwrap()
+        .remove(0);
+    let bare = |d: &serde_json::Value| parse_metno(&serde_json::to_vec(d).unwrap()).unwrap();
+    let mut h = bare(&doc);
+    assert!(h.iter().all(|h| h.gust.is_none() && !h.thunder));
+    // Open-Meteo's gust is the highest of the hour before its time.
+    fill_gaps(&mut h, &a);
+    assert_eq!((h[0].gust, h[0].thunder), (Some(2.9), false));
+    a.code = vec![Some(3.0), Some(95.0), Some(3.0)];
+    fill_gaps(&mut h, &a);
+    assert!(h[0].thunder);
+    // MET Norway's own word for it.
+    doc["properties"]["timeseries"][0]["data"]["next_1_hours"]["summary"]["symbol_code"] =
+        "rainshowersandthunder_day".into();
+    assert!(bare(&doc)[0].thunder);
+    // Where MET Norway has them, they stay.
+    let mut n = parse_metno(include_bytes!("data/weather/metno.json")).unwrap();
+    fill_gaps(&mut n, &a);
+    assert_eq!((n[0].gust, n[0].thunder), (Some(1.4), false));
 }
 
 #[test]
