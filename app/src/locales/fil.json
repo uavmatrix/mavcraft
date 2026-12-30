@@ -4426,6 +4426,7 @@
       "title": "Mga link",
       "primary": "Pangunahin",
       "noVehicle": "Wala pang narinig na sasakyan",
+      "second": "Ikalawang link sa {{name}}",
       "remove": "Isara ang link na ito",
       "udpPort": "UDP port",
       "add": "Magdagdag ng link",

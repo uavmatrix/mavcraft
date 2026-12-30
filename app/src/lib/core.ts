@@ -1366,6 +1366,8 @@ export interface PairingState {
   free_sysid: number;
   /** Every id a vehicle can't be given now. */
   taken_sysids: number[];
+  /** Links on which a fleet vehicle is heard as well, beside its own. */
+  second_links: { sysid: number; link: string }[];
 }
 
 export type ForgetOutcome = { kind: "closedLink"; url: string } | { kind: "muted" };
