@@ -18,8 +18,10 @@ vi.mock("../core", async (orig) => {
 
 import { ask, clearChat, converse, MAX_ROUNDS, stopAsking, useChat } from "./agent";
 import { stageInParams } from "./apply";
+import { vehicleKey } from "./context";
 import { settingRows } from "./settingStores";
 import { useParamStage, takeStaged } from "./stage";
+import { useFleet } from "../fleet";
 import { useApp } from "../store";
 import type { AiContext } from "./tools";
 
@@ -97,6 +99,23 @@ describe("assistant conversation", () => {
     stageInParams([{ kind: "param", vehicle: "udp#1:1", name: "SERIAL0_BAUD", from: 115, to: 57, reboot: true, why: "", warnings: [] }]);
     expect(takeStaged("udp#2:1")).toEqual({});
     expect(useParamStage.getState().fromAssistant).toEqual({});
+    useApp.setState({ t: null });
+  });
+
+  it("a suggestion stays when the link of another vehicle closes", () => {
+    const own = "tcpout:10.0.0.2:5760";
+    useFleet.setState({ vehicles: [{ sysid: 1, link: "udp" }, { sysid: 2, link: own }] as never });
+    useApp.setState({ t: { sysid: 2, compid: 1 } as never, linkUrl: "udp" });
+    const key = vehicleKey();
+    expect(key).toBe(`${own}#2:1`);
+    // Vehicle 1's link was the first one: the app's link is now vehicle 2's.
+    useFleet.setState({ vehicles: [{ sysid: 2, link: own }] as never });
+    useApp.setState({ linkUrl: own });
+    expect(vehicleKey()).toBe(key);
+    // Not in the fleet yet: the app's link.
+    useFleet.setState({ vehicles: [] });
+    useApp.setState({ linkUrl: "udp" });
+    expect(vehicleKey()).toBe("udp#2:1");
     useApp.setState({ t: null });
   });
 
