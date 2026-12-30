@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { fmtCoord } from "./coords";
 import { distBearing, fenceRadius, fmtDms, footprint, parseLatLon, parsePois } from "./mapTools";
 
 describe("coordinates", () => {
@@ -19,6 +20,12 @@ describe("coordinates", () => {
     expect(s).toBe(`59°54'42.48"N 10°45'03.24"W`);
     const p = parseLatLon(s)!;
     expect(p.lon).toBeCloseTo(-10.7509, 5);
+  });
+
+  it("never writes 60 seconds: they go to the next minute", () => {
+    expect(fmtDms(59.9166666, 10.9999999)).toBe(`59°55'00.00"N 11°00'00.00"E`);
+    // The readout on the map says the same.
+    expect(fmtDms(59.9166666, 10.9999999)).toBe(fmtCoord(59.9166666, 10.9999999, "dms"));
   });
 
   it("measures distance and bearing", () => {
