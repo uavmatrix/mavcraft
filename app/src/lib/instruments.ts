@@ -4,6 +4,7 @@
 // components/Instruments.tsx; this module holds their options, presets and
 // the maths (scale angles, colour bands, slip ball, turn rate, pressure
 // altitude, course deviation), so it can be tested without a DOM.
+import { approachDeg360 } from "./angles";
 import type { Telemetry } from "./core";
 import { baseField, type Field } from "./fields";
 import type { GadgetCfg, GadgetKind } from "./store";
@@ -432,3 +433,14 @@ export function fmtTimer(s: number): string {
 
 /** Default size of each instrument. */
 export const INST_SIZE: Record<InstKind, number> = { attitude: 200, gauge: 180, compass: 200, turn: 180, clock: 160 };
+
+/**
+ * A shown value one frame of `dt` seconds closer to `target` (exponential,
+ * `rate` per second). `wrap`: a compass angle, which goes the short way and
+ * stays on 0..360, so a needle doesn't sweep back round its dial past north.
+ */
+export function easeValue(cur: number, target: number, dt: number, rate: number, wrap = false): number {
+  if (!isFinite(cur)) return target;
+  const k = 1 - Math.exp(-dt * rate);
+  return wrap ? approachDeg360(cur, target, k) : cur + (target - cur) * k;
+}

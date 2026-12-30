@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { altHands, angleDiff, armTimer, bandAt, batteryScale, bearingTo, guessCells, cleanInst, deviationDots, fmtTimer, gaugeBands, GAUGE_PRESETS, instForField, opt, pressureAlt, rightOfTrack, scaleStart, slipBall, turnRate, valueAngle } from "./instruments";
+import { altHands, angleDiff, armTimer, bandAt, batteryScale, bearingTo, guessCells, cleanInst, deviationDots, easeValue, fmtTimer, gaugeBands, GAUGE_PRESETS, instForField, opt, pressureAlt, rightOfTrack, scaleStart, slipBall, turnRate, valueAngle } from "./instruments";
 
 const level = { roll: 0, pitch: 0, pitchspeed: 0, yawspeed: 0, airspeed: 20, groundspeed: 20 };
 
@@ -13,6 +13,15 @@ describe("gauge scale", () => {
   it("clamps values to the ends", () => {
     expect(valueAngle(-5, 0, 10, 270, "bottom")).toBe(225);
     expect(valueAngle(50, 0, 10, 270, "bottom")).toBe(225 + 270);
+  });
+  it("eases a heading over north the short way, any other value straight", () => {
+    const seen: number[] = [];
+    for (let v = 358, i = 0; i < 60; i++) seen.push((v = easeValue(v, 2, 1 / 60, 10, true)));
+    expect(seen.every((v) => v >= 358 || v <= 2)).toBe(true);
+    expect(seen.at(-1)).toBeCloseTo(2, 1);
+    expect(easeValue(300, 20, 1 / 60, 10)).toBeGreaterThan(200);
+    expect(easeValue(300, 20, 1 / 60, 10)).toBeLessThan(300);
+    expect(easeValue(NaN, 20, 1 / 60, 10, true)).toBe(20);
   });
   it("makes bands from warning limits", () => {
     expect(gaugeBands(undefined, { bad: "high", warn: 28, crit: 34 }, 0, 40).map((b) => b.color)).toEqual(["green", "yellow", "red"]);
