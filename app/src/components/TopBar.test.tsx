@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import "../i18n";
 import { useApp } from "../lib/store";
 import { useJoy, type JoyStatus } from "../lib/joystick";
+import { useShare, type ShareInfo } from "../lib/share";
 import type { Telemetry } from "../lib/core";
 import { StatusBar } from "./StatusBar";
 import { TopBar } from "./TopBar";
@@ -96,11 +97,13 @@ describe("top bar chips stay on one line", () => {
     return !open.some((a) => /\b(whitespace-nowrap|truncate)\b/.test(a));
   };
 
-  it("arm state, mode, recording and joystick", () => {
+  it("arm state, mode, recording, joystick and sharing", () => {
     Object.assign(useApp.getInitialState(), { recording: { "udp://:5600": { path: "/tmp/a.mp4" } }, modes: ["STABILIZE", "SMART_RTL"] });
     Object.assign(useJoy.getInitialState(), { status: { enabled: false, device: "virtual", stopped: "device_lost", vehicle: null, waiting: null } as unknown as JoyStatus });
+    const status = { live: true, viewers: 2, expiresAt: 0, ended: null, problem: null };
+    Object.assign(useShare.getInitialState(), { info: { active: true, link: "x", keep: false, status } satisfies ShareInfo });
     const html = render({ t: { ...tel, mode: "SMART_RTL" } });
-    for (const text of ["Disarmed", "Smart RTL", ">REC", "Joystick stopped"]) expect(wraps(html, text), text).toBe(false);
+    for (const text of ["Disarmed", "Smart RTL", ">REC", "Joystick stopped", ">Sharing"]) expect(wraps(html, text), text).toBe(false);
     expect(wraps(render({ t: { ...tel, armed: true } }), ">Armed"), "Armed").toBe(false);
   });
 });
