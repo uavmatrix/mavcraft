@@ -1,7 +1,8 @@
 {
   "takeoffAlt": "Felszállási magasság",
   "frame": "Magasságvonatkoztatás",
-  "speed": "Utazósebesség (időkhöz)",
+  "speed": "Terv sebessége",
+  "speedHelp": "Ezzel számolja a terv idejét, és ez a flottaküldetés sebessége. Egyetlen jármű a saját sebességével repül, amíg egy pont be nem állít egyet.",
   "spline": "Útpont típusa",
   "types": {
     "straight": "Egyenes",

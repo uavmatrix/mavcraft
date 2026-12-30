@@ -161,7 +161,6 @@ const FRAME_LABEL: Record<number, string> = { 0: "aboveSea", 5: "aboveSea", 3: "
 function Editor({ i, it, p, surface, more, onMore }: { i: number; it: MissionItem; p: PointEdits; surface: boolean; more: boolean; onMore: () => void }) {
   const { t } = useTranslation();
   const firmware = useApp((a) => a.t?.firmware);
-  const cruise = useApp((a) => a.settings.planSpeed);
   const def = commandDef(it.command, firmware) ?? commandDef(it.command);
   const hasAlt = usesAlt(it) && !surface;
   const route = isRoutePoint(it);
@@ -217,8 +216,9 @@ function Editor({ i, it, p, surface, more, onMore }: { i: number; it: MissionIte
           </Tile>
         )}
         {route && (
+          // Empty until the mission sets one: the vehicle flies its own then, whatever speed the times are counted with.
           <Tile label={t("planList.row.speed")} title={t("planList.row.speedHint")} unit={unitOf("speed")}>
-            <NumInput className={BIG} dim="speed" digits={1} value={speedOn(p.items, i, cruise)} onCommit={(v) => v > 0 && p.onSpeed(i, v)} />
+            <NumInput className={BIG} dim="speed" digits={1} placeholder="—" value={speedOn(p.items, i)} onCommit={(v) => v > 0 && p.onSpeed(i, v)} />
           </Tile>
         )}
         {p5 && (

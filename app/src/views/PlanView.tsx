@@ -845,8 +845,8 @@ export function PlanView() {
                   </select>
                 </>
               )}
-              <label className="flex items-center gap-1 text-dim shrink-0 max-[1240px]:hidden">
-                <span>{t("plan.speed")}</span>
+              <label className="flex items-center gap-1 text-dim shrink-0 max-[1240px]:hidden" title={t("planner.speedHelp")}>
+                <span>{t("planner.speed")}</span>
                 <NumInput className="w-10" dim="speed" digits={1} value={s.settings.planSpeed} onCommit={(v) => v > 0 && s.setSettings({ planSpeed: v })} />
                 {unitOf("speed")}
               </label>
@@ -1137,6 +1137,7 @@ export function NumInput({
   dim,
   onEmpty,
   locked = false,
+  placeholder,
 }: {
   /** null or NaN: not set, an empty field. */
   value: number | null;
@@ -1152,6 +1153,8 @@ export function NumInput({
   onEmpty?: () => void;
   /** Shown but not editable (and skipped by Tab). */
   locked?: boolean;
+  /** Shown while the field is empty. */
+  placeholder?: string;
 }) {
   useUnits((u) => (dim ? u[dim] : "")); // re-render on a unit change
   const value = dim && si !== null ? toDisplay(dim, si) : si;
@@ -1178,6 +1181,7 @@ export function NumInput({
       readOnly={locked}
       tabIndex={locked ? -1 : undefined}
       title={title}
+      placeholder={placeholder}
       onChange={(e) => setText(e.target.value)}
       onFocus={(e) => e.target.select()}
       {...keys}

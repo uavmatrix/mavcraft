@@ -1,7 +1,8 @@
 {
   "takeoffAlt": "이륙 고도",
   "frame": "고도 기준",
-  "speed": "순항 속도 (시간 계산용)",
+  "speed": "계획 속도",
+  "speedHelp": "계획의 시간을 계산하고 편대 임무의 속도가 됩니다. 기체 한 대는 지점에서 속도를 정할 때까지 자체 속도로 비행합니다.",
   "spline": "웨이포인트 유형",
   "types": { "straight": "직선", "spline": "스플라인" },
   "splineHelp": "스플라인 웨이포인트는 각 지점을 부드럽게 지나는 곡선을 그립니다 (ArduCopter 및 Rover).",

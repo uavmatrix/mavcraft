@@ -1,7 +1,8 @@
 {
   "takeoffAlt": "Výška vzletu",
   "frame": "Výškový rámec",
-  "speed": "Cestovná rýchlosť (pre časy)",
+  "speed": "Rýchlosť plánu",
+  "speedHelp": "Počítajú sa ňou časy plánu a je to rýchlosť misie flotily. Jedno vozidlo letí vlastnou rýchlosťou, kým ju niektorý bod nenastaví.",
   "spline": "Typ bodu trasy",
   "types": {
     "straight": "Priamy",

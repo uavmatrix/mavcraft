@@ -1,7 +1,8 @@
 {
   "takeoffAlt": "Takeoff altitude",
   "frame": "Altitude frame",
-  "speed": "Cruise speed (for times)",
+  "speed": "Plan speed",
+  "speedHelp": "Counts the plan's times and is the speed of a fleet mission. A single vehicle flies its own speed until a point sets one.",
   "spline": "Waypoint type",
   "types": { "straight": "Straight", "spline": "Spline" },
   "splineHelp": "Spline waypoints curve smoothly through each point (ArduCopter and Rover).",

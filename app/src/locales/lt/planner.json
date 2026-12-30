@@ -1,7 +1,8 @@
 {
   "takeoffAlt": "Pakilimo aukštis",
   "frame": "Aukščio atskaitos taškas",
-  "speed": "Skrydžio greitis (laikams)",
+  "speed": "Plano greitis",
+  "speedHelp": "Pagal jį skaičiuojami plano laikai ir juo skrendama parko misija. Vienas aparatas skrenda savo greičiu, kol kuris nors taškas jo nenustato.",
   "spline": "Maršruto taško tipas",
   "types": {
     "straight": "Tiesus",

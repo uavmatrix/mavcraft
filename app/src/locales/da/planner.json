@@ -1,7 +1,8 @@
 {
   "takeoffAlt": "Starthøjde",
   "frame": "Højdereference",
-  "speed": "Krydshastighed (til tider)",
+  "speed": "Planhastighed",
+  "speedHelp": "Bruges til planens tider og er hastigheden for en flådemission. Et enkelt køretøj flyver sin egen hastighed, indtil et punkt sætter en.",
   "spline": "Waypoint-type",
   "types": {
     "straight": "Lige",

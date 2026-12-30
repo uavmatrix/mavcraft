@@ -1,7 +1,8 @@
 {
   "takeoffAlt": "Độ cao cất cánh",
   "frame": "Hệ quy chiếu độ cao",
-  "speed": "Tốc độ bay hành trình (để tính thời gian)",
+  "speed": "Tốc độ kế hoạch",
+  "speedHelp": "Dùng để tính thời gian của kế hoạch và là tốc độ của nhiệm vụ đội bay. Một phương tiện bay theo tốc độ riêng cho đến khi một điểm đặt tốc độ.",
   "spline": "Loại điểm đường bay",
   "types": { "straight": "Thẳng", "spline": "Spline" },
   "splineHelp": "Điểm spline đi qua từng điểm theo đường cong mượt (ArduCopter và Rover).",

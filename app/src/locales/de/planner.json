@@ -1,7 +1,8 @@
 {
   "takeoffAlt": "Starthöhe",
   "frame": "Höhenbezug",
-  "speed": "Reisegeschwindigkeit (für Zeiten)",
+  "speed": "Plangeschwindigkeit",
+  "speedHelp": "Damit werden die Zeiten des Plans berechnet, und eine Flottenmission fliegt sie. Ein einzelnes Fahrzeug fliegt seine eigene Geschwindigkeit, bis ein Punkt eine setzt.",
   "spline": "Wegpunkttyp",
   "types": { "straight": "Gerade", "spline": "Spline" },
   "splineHelp": "Spline-Wegpunkte verlaufen weich durch jeden Punkt (ArduCopter und Rover).",

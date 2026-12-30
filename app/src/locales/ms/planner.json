@@ -1,7 +1,8 @@
 {
   "takeoffAlt": "Ketinggian berlepas",
   "frame": "Bingkai ketinggian",
-  "speed": "Kelajuan jelajah (untuk masa)",
+  "speed": "Kelajuan pelan",
+  "speedHelp": "Mengira masa pelan dan menjadi kelajuan misi armada. Satu kenderaan terbang pada kelajuannya sendiri sehingga satu titik menetapkannya.",
   "spline": "Jenis titik laluan",
   "types": { "straight": "Lurus", "spline": "Spline" },
   "splineHelp": "Titik laluan spline melengkung licin melalui setiap titik (ArduCopter dan Rover).",

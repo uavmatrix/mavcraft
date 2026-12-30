@@ -1,7 +1,8 @@
 {
   "takeoffAlt": "Nousukorkeus",
   "frame": "Korkeuden viitekehys",
-  "speed": "Risteilynopeus (ajoille)",
+  "speed": "Suunnitelman nopeus",
+  "speedHelp": "Laskee suunnitelman ajat ja on laivuetehtävän nopeus. Yksittäinen kulkuneuvo lentää omaa nopeuttaan, kunnes jokin piste asettaa nopeuden.",
   "spline": "Välipisteen tyyppi",
   "types": { "straight": "Suora", "spline": "Spline" },
   "splineHelp": "Spline-välipisteet kaartuvat sulavasti jokaisen pisteen läpi (ArduCopter ja Rover).",

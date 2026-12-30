@@ -1,7 +1,8 @@
 {
   "takeoffAlt": "Quota di decollo",
   "frame": "Riferimento di quota",
-  "speed": "Velocità di crociera (per i tempi)",
+  "speed": "Velocità del piano",
+  "speedHelp": "Serve a calcolare i tempi del piano ed è la velocità di una missione di flotta. Un singolo veicolo vola alla propria velocità finché un punto non ne imposta una.",
   "spline": "Tipo di waypoint",
   "types": {
     "straight": "Rettilinea",

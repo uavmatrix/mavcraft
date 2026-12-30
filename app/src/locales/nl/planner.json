@@ -1,7 +1,8 @@
 {
   "takeoffAlt": "Opstijghoogte",
   "frame": "Hoogtereferentie",
-  "speed": "Kruissnelheid (voor tijden)",
+  "speed": "Plansnelheid",
+  "speedHelp": "Berekent de tijden van het plan en is de snelheid van een vlootmissie. Eén voertuig vliegt zijn eigen snelheid tot een punt er een instelt.",
   "spline": "Routepunttype",
   "types": {
     "straight": "Recht",

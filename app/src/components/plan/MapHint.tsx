@@ -1,7 +1,7 @@
 // The bar over the Plan map that says what the next click on it does: placing
 // waypoints (and what they get), each step of a drawing, or shaping what has
 // just been drawn.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, Flag, Info, MapPin, Package, PlaneLanding, ShieldCheck, Undo2, type LucideIcon } from "lucide-react";
 import { polygonArea, useGeo } from "../../lib/geofence";
@@ -156,8 +156,7 @@ function WaypointBar() {
   const next = useApp((s) => Math.max(1, s.mission.length));
   const firmware = useApp((a) => a.t?.firmware);
   const surface = useSurfaceVehicle();
-  const { defaultWpAlt, defaultFrame, planSpeed } = useApp((s) => s.settings);
-  const set = useApp((s) => s.setSettings);
+  const { defaultWpAlt, defaultFrame } = useApp((s) => s.settings);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -172,14 +171,15 @@ function WaypointBar() {
     };
   }, [open]);
   const frame = defaultFrameFor(defaultFrame, firmware);
-  const frames = framesFor(firmware);
-  const frameKey = frames.find((f) => f.id === frame)?.key;
+  const frameKey = framesFor(firmware).find((f) => f.id === frame)?.key;
   return (
     <div ref={ref} className={`${BAR} relative`}>
       <MapPin size={16} className="text-(--route) shrink-0" />
       <span className="truncate">{next > 1 ? t("mapDraw.waypoint", { n: next }) : t("mapDraw.waypointFirst")}</span>
-      <button className="h-7 px-2.5 rounded-lg bg-fg/[0.07] hover:bg-fg/[0.12] text-[12.5px] text-muted hover:text-fg flex items-center gap-2 whitespace-nowrap shrink-0" onClick={() => setOpen(!open)} aria-expanded={open} title={t("mapDraw.newPoints")} data-testid="new-waypoints">
-        {!surface && (
+      <button className="h-7 px-2.5 rounded-lg bg-fg/[0.07] hover:bg-fg/[0.12] text-[12.5px] text-muted hover:text-fg flex items-center gap-2 whitespace-nowrap shrink-0" onClick={() => setOpen(!open)} aria-expanded={open} title={t(surface ? "planner.speed" : "mapDraw.newPoints")} data-testid="new-waypoints">
+        {surface ? (
+          t("planner.speed")
+        ) : (
           <>
             <span className="num text-fg">
               {fmtNum("alt", defaultWpAlt, 0)} {unitOf("alt")}
@@ -187,43 +187,68 @@ function WaypointBar() {
             {frameKey && <span className="max-md:hidden">{t(frameKey)}</span>}
           </>
         )}
-        <span className="num text-fg">
-          {fmtNum("speed", planSpeed, 0)} {unitOf("speed")}
-        </span>
         <ChevronDown size={12} className={open ? "rotate-180" : ""} />
       </button>
-      {open && (
-        <div className="absolute top-full mt-1.5 end-0 w-[290px] rounded-xl border border-line bg-panel shadow-2xl p-3.5 text-xs flex flex-col gap-2.5 cursor-default" onDoubleClick={(e) => e.stopPropagation()}>
-          <b className="text-[13px] font-semibold">{t("mapDraw.newPoints")}</b>
-          {!surface && (
-            <>
-              <Setting label={t("plan.defaultAlt")}>
-                <NumInput className="!h-7 w-20" dim="alt" digits={1} value={defaultWpAlt} onCommit={(v) => set({ defaultWpAlt: v })} />
-                <span className="w-7 text-dim">{unitOf("alt")}</span>
-              </Setting>
-              <Setting label={t("mapDraw.measured")}>
-                <select className="input h-7 px-1.5 text-xs w-[136px]" value={frame} onChange={(e) => set({ defaultFrame: Number(e.target.value) })}>
-                  {frames.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {t(f.key)}
-                    </option>
-                  ))}
-                </select>
-              </Setting>
-            </>
-          )}
-          <Setting label={t("plan.speed")}>
-            <NumInput className="!h-7 w-20" dim="speed" digits={1} value={planSpeed} onCommit={(v) => v > 0 && set({ planSpeed: v })} />
-            <span className="w-7 text-dim">{unitOf("speed")}</span>
-          </Setting>
-          <p className="text-dim leading-relaxed flex gap-1.5">
-            <Info size={13} className="shrink-0 mt-px" /> {t("mapDraw.newPointsHelp")}
-          </p>
-        </div>
-      )}
+      {open && <NewPoints surface={surface} />}
     </div>
   );
 }
+
+/** What each new point gets, and apart from that the speed the whole plan is counted with. */
+export function NewPoints({ surface }: { surface: boolean }) {
+  const { t } = useTranslation();
+  const firmware = useApp((a) => a.t?.firmware);
+  const { defaultWpAlt, defaultFrame, planSpeed } = useApp((s) => s.settings);
+  const set = useApp((s) => s.setSettings);
+  const box = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState<number>();
+  // A phone held sideways, or a tall height graph, can leave the map lower than this box: then it scrolls.
+  useLayoutEffect(() => {
+    const map = box.current!.closest<HTMLElement>("[data-testid=map-hint]")?.parentElement;
+    if (!map) return;
+    const fit = () => setRoom(Math.max(120, map.getBoundingClientRect().bottom - box.current!.getBoundingClientRect().top - 4));
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(map);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <div ref={box} style={{ maxHeight: room }} className="absolute top-full mt-1.5 end-0 w-[400px] overflow-y-auto rounded-xl border border-line bg-panel shadow-2xl px-3.5 py-2.5 text-xs flex flex-col gap-2 [&>*]:shrink-0 cursor-default" onDoubleClick={(e) => e.stopPropagation()}>
+      {/* A rover or boat ignores waypoint altitude: there is nothing to pick for its new points. */}
+      {!surface && (
+        <>
+          <b className="text-[13px] font-semibold">{t("mapDraw.newPoints")}</b>
+          <Setting label={t("plan.defaultAlt")}>
+            <NumInput className="!h-7 w-20" dim="alt" digits={1} value={defaultWpAlt} onCommit={(v) => set({ defaultWpAlt: v })} />
+            <span className="w-7 text-dim">{unitOf("alt")}</span>
+          </Setting>
+          <Setting label={t("mapDraw.measured")}>
+            <select className="input h-7 px-1.5 text-xs w-[136px]" value={defaultFrameFor(defaultFrame, firmware)} onChange={(e) => set({ defaultFrame: Number(e.target.value) })}>
+              {framesFor(firmware).map((f) => (
+                <option key={f.id} value={f.id}>
+                  {t(f.key)}
+                </option>
+              ))}
+            </select>
+          </Setting>
+          <Help>{t("mapDraw.newPointsHelp")}</Help>
+          <hr className="border-line" />
+        </>
+      )}
+      <Setting label={t("planner.speed")}>
+        <NumInput className="!h-7 w-20" dim="speed" digits={1} value={planSpeed} onCommit={(v) => v > 0 && set({ planSpeed: v })} />
+        <span className="w-7 text-dim">{unitOf("speed")}</span>
+      </Setting>
+      <Help>{t("planner.speedHelp")}</Help>
+    </div>
+  );
+}
+
+const Help = ({ children }: { children: string }) => (
+  <p className="text-dim leading-snug flex gap-1.5">
+    <Info size={13} className="shrink-0 mt-px" /> {children}
+  </p>
+);
 
 function Setting({ label, children }: { label: string; children: React.ReactNode }) {
   return (

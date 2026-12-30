@@ -1,7 +1,8 @@
 {
   "takeoffAlt": "Wysokość startu",
   "frame": "Układ wysokości",
-  "speed": "Prędkość przelotowa (do czasów)",
+  "speed": "Prędkość planu",
+  "speedHelp": "Służy do liczenia czasów planu i jest prędkością misji floty. Pojedynczy pojazd leci z własną prędkością, dopóki punkt jej nie ustawi.",
   "spline": "Typ punktu trasy",
   "types": {
     "straight": "Prosty",

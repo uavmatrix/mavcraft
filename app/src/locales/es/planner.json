@@ -1,7 +1,8 @@
 {
   "takeoffAlt": "Altitud de despegue",
   "frame": "Marco de altitud",
-  "speed": "Velocidad de crucero (para tiempos)",
+  "speed": "Velocidad del plan",
+  "speedHelp": "Calcula los tiempos del plan y es la velocidad de una misión de flota. Un solo vehículo vuela a su propia velocidad hasta que un punto fije una.",
   "spline": "Tipo de punto de ruta",
   "types": {
     "straight": "Recto",
