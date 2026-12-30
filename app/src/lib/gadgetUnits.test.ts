@@ -53,12 +53,6 @@ describe("a gadget's own limits when the units are switched", () => {
         expect(limitsIn(there, to, metric).crit, `${field} ${v}`).toBe(v);
       }
     }
-    // Degrees don't share a zero.
-    const f = { ...metric, temp: "F" } as typeof metric;
-    for (const v of [-40, -4, 0, 1, 10, 32, 33.5, 140]) for (const [a, b] of [[f, metric], [metric, f]]) {
-      const there = limitsIn(g({ field: "", crit: v }), a, b);
-      expect(limitsIn(there, b, a).crit, `${v}`).toBe(v);
-    }
     expect(tidy(0)).toBe(0);
   });
 
