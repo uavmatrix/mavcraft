@@ -27,7 +27,7 @@ import { manualUrl, type LinkKind } from "../lib/manualLink";
 import { activeFilter, ConnectionRow, ConnectionSummary, ConnectionToolbar, linkMatches, linkText } from "./ConnectionList";
 import { isUavlink, useDefaultBrand, nextUdpPort } from "../lib/uavlink";
 import { SaveFleetButton, SavedFleetsSection, useSavedFleetsSummary } from "./SavedFleets";
-import { forgetLoadedFleet, useReopen } from "../lib/savedFleets";
+import { forgetLoadedFleet, isReplayLink, useReopen } from "../lib/savedFleets";
 import { openLinkDoctor } from "../lib/linkDoctor";
 import { isMobile } from "../lib/platform";
 
@@ -95,6 +95,8 @@ function StatusCard() {
   const q = activeFilter(filter, shown.length);
   if (filter && !q) setFilter("");
   const rows = shown.filter((u) => linkMatches(q, u, vehicles.filter((v) => v.link === u), linkText(u)));
+  // Not during a log replay: the live links come back by themselves when it ends.
+  const notOpen = reopen.restoring || shown.some(isReplayLink) ? [] : reopen.pending.filter((u) => !shown.includes(u) && linkMatches(q, u, [], linkText(u)));
   return (
     <div className="m-3 rounded-md border border-line bg-raised/40 overflow-hidden border-s-2 border-l-primary">
       <ConnectionSummary links={shown} />
@@ -105,8 +107,10 @@ function StatusCard() {
           {rows.map((u) => (
             <ConnectionRow key={u} url={u} removable={shown.length > 1} />
           ))}
-          {!reopen.restoring && reopen.pending.filter((u) => !shown.includes(u)).map((u) => <NotOpenRow key={u} url={u} />)}
-          {q && !rows.length && <p className="px-3 py-2 text-[10.5px] text-dim">{t("connections.noMatch")}</p>}
+          {notOpen.map((u) => (
+            <NotOpenRow key={u} url={u} />
+          ))}
+          {q && !rows.length && !notOpen.length && <p className="px-3 py-2 text-[10.5px] text-dim">{t("connections.noMatch")}</p>}
         </>
       )}
     </div>

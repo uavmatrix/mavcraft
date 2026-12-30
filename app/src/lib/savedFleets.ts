@@ -475,10 +475,10 @@ export async function openTogether(links: string[], again = false) {
       useApp.getState().set({ connected: false });
       const failed = await openLinks(cleanLinks(links), mine);
       if (mine !== session) return;
-      const info = await core.linkInfo().catch(() => null);
-      if (mine !== session) return;
       // The ones that didn't open stay on the list for next start: the drone may just be off.
       setPending(kept(failed));
+      const info = await core.linkInfo().catch(() => null);
+      if (mine !== session) return;
       if (info) noteOpenLinks(info.links ?? [], info.connected, info.demo, info.simLinks);
       if (failed.length) useApp.getState().toast("warn", i18n.t("fleets.restoreFailed", { count: failed.length }));
     });

@@ -40,6 +40,7 @@ import {
   openTogether,
   restoreOtherLinks,
   saveFleet,
+  undropOpenLink,
   uniqueFleetName,
   useReopen,
   useSavedFleets,
@@ -76,6 +77,11 @@ describe("last time's links reopened on start", () => {
     holdOpenLinks(true);
     await restoreOtherLinks(drone, [drone, off]);
     expect(useReopen.getState()).toEqual({ restoring: false, pending: [off] });
+    // Removed there, and taken back.
+    dropOpenLink(off);
+    expect(useReopen.getState().pending).toEqual([]);
+    undropOpenLink(off, true);
+    expect(useReopen.getState().pending).toEqual([off]);
     noteOpenLinks([drone, off], true, false);
     expect(useReopen.getState().pending).toEqual([]);
   });

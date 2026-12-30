@@ -28,3 +28,7 @@ it("shows a link from last time that did not open, until it does", () => {
 it("does not call links failed that are still being opened", () => {
   expect(notOpen({ restoring: true })).toEqual([]);
 });
+
+it("lists none during a log replay, which brings the live links back itself", () => {
+  expect(notOpen({}, ["replay:flight.tlog"])).toEqual([]);
+});
