@@ -83,7 +83,8 @@ function unitsOf(info: LogInfo | null): Map<string, string | undefined> {
 const NO_MARKS: EventMark[] = [];
 const NOT_MEASURED: { of: Plotted[]; rows: (Measure | null)[] } = { of: [], rows: [] };
 
-export function LogGraph() {
+/** `lead` (a phone): goes before the graph's buttons, and the field names get a row of their own under both. */
+export function LogGraph({ lead }: { lead?: React.ReactNode }) {
   const { t } = useTranslation();
   const info = useReview((s) => s.info);
   const plotted = useReview((s) => s.plotted);
@@ -482,7 +483,7 @@ export function LogGraph() {
       data-review-graph
     >
       {/* The fields and the graph's buttons sit above the plot, never over the curves. */}
-      <div className="shrink-0 flex items-start gap-2 ps-2 pe-1.5 pt-1">
+      <div className={`shrink-0 flex ps-2 pe-1.5 pt-1 ${lead ? "flex-col-reverse" : "items-start gap-2"}`}>
         <div className="flex-1 min-w-0 flex flex-wrap gap-x-1 gap-y-0.5 max-h-[92px] overflow-y-auto py-[3px]" data-legend>
           {legend.map((p) => {
             const v = cursor === null ? null : valueAt(data.current.get(sid(p)), cursor);
@@ -527,6 +528,8 @@ export function LogGraph() {
           })}
         </div>
         <div className="shrink-0 flex items-center gap-0.5">
+          {lead}
+          {lead && <span className="flex-1" />}
           {yManual && (
             <button className={btn} title={t("review.graph.fitYTip")} onClick={() => zoomTo({ yZoom: [] })}>
               <MoveVertical size={12} />

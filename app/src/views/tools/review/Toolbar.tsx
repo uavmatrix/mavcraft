@@ -71,8 +71,8 @@ function Item({ on, disabled, title, onClick, children }: { on?: boolean; disabl
   );
 }
 
-/** Graph and map, graph only or map only, and a menu for the single panels. `narrow`: a phone, where the map always sits under the graph. */
-export function LayoutControls({ narrow }: { narrow: boolean }) {
+/** Graph and map, graph only or map only, and a menu for the single panels. `forced`: a phone, where the map sits where there is room for it. */
+export function LayoutControls({ forced }: { forced: "below" | "beside" | null }) {
   const { t } = useTranslation();
   const l = useReviewLayout();
   const now = shownPanels(l);
@@ -100,7 +100,7 @@ export function LayoutControls({ narrow }: { narrow: boolean }) {
               </Item>
             ))}
             <Line />
-            <Item on={l.below || narrow} disabled={narrow} onClick={() => l.set({ below: !l.below })}>
+            <Item on={forced ? forced === "below" : l.below} disabled={!!forced} onClick={() => l.set({ below: !l.below })}>
               {t("review.layout.below")}
             </Item>
             <Item on={l.marks} onClick={() => l.set({ marks: !l.marks })}>
