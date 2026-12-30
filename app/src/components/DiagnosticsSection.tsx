@@ -10,7 +10,7 @@ import { buildDiagnostics, copyDiagnostics, helpLinks, openExternal } from "../l
 import { errorText } from "../lib/actions";
 import { tools } from "../lib/tools";
 import { useApp } from "../lib/store";
-import { isMobile } from "../lib/platform";
+import { isMobile, showsFolders } from "../lib/platform";
 import { openPageMenu, openPageWindow, usePageWindows } from "../lib/pageWindows";
 import { Row, SectionTitle } from "./ParamControls";
 import { OnOff } from "./HeadingLegend";
@@ -125,7 +125,7 @@ export function DiagnosticsSection() {
             <SquareArrowOutUpRight size={12} strokeWidth={1.9} aria-hidden />
           </button>
         )}
-        {diag?.log_dir && (
+        {showsFolders && diag?.log_dir && (
           // An icon, as on the App log page: with its label the row wrapped in longer languages.
           <button className="btn h-6 px-1.5" onClick={() => void tools.reveal(diag.log_dir!).catch(() => {})} title={`${t("help.openLogFolder")}: ${diag.log_dir}`} aria-label={t("help.openLogFolder")}>
             <FolderOpen size={12} strokeWidth={1.9} aria-hidden />

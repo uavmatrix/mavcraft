@@ -14,3 +14,13 @@ export const isIOS: boolean = typeof navigator !== "undefined" && iosDevice(navi
 
 /** True in the Android, iPhone and iPad app (and a mobile browser previewing the UI). */
 export const isMobile: boolean = isIOS || (typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent));
+
+/**
+ * Whether a button can open a folder of the app in a file manager. On a
+ * computer it can, and an iPhone or iPad has the Files app. Android keeps the
+ * app's folder away from every other app, so there is nothing to open there.
+ */
+export const canShowFolder = (ua: string, touchPoints: number): boolean => iosDevice(ua, touchPoints) || !/Android/i.test(ua);
+
+/** Whether this device can show a folder of the app. */
+export const showsFolders: boolean = typeof navigator === "undefined" || canShowFolder(navigator.userAgent, navigator.maxTouchPoints);
