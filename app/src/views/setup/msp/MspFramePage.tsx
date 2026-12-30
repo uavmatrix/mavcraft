@@ -135,7 +135,7 @@ export function MspFramePage() {
       <Lead>{t(bf ? "setup.msp.frame.leadBf" : "setup.msp.frame.leadInav")}</Lead>
       <div className="px-3 pb-2 flex items-center gap-3 text-[11px] text-dim">
         <span className="flex-1">{t("setup.msp.frame.note")}</span>
-        {armed && <span className="text-warn">{t("setup.msp.rx.armedNoEdit")}</span>}
+        {armed && <span className="text-warn">{t("setup.disarmFirst")}</span>}
         <button className="btn h-7 px-3" disabled={!(dirty || bad.size > 0) || busy} onClick={() => (setMsg(null), setRows(from.rules), setEdit(from))}>
           <Undo2 size={13} /> {t("setup.msp.ports.undo")}
         </button>
