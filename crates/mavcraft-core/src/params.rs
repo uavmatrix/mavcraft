@@ -185,7 +185,9 @@ impl ParamStore {
         self.by_name.is_empty()
     }
 
-    /// Store a PARAM_VALUE. Returns (name, value) when it was stored.
+    /// Store a PARAM_VALUE. Returns (name, value) when that is news: another
+    /// ground station on the same link that reads the list has the vehicle
+    /// send every parameter again, and none of them changed.
     pub fn apply(&mut self, p: &PARAM_VALUE_DATA) -> Option<(String, f64)> {
         let name = id_str(&p.param_id);
         if name.is_empty() {
@@ -206,7 +208,7 @@ impl ParamStore {
             self.seen_index.insert(p.param_index);
         }
         let index = p.param_index;
-        self.by_name.insert(
+        let before = self.by_name.insert(
             name.clone(),
             Param {
                 name: name.clone(),
@@ -215,7 +217,8 @@ impl ParamStore {
                 index,
             },
         );
-        Some((name, value))
+        let news = before.is_none_or(|b| b.value.to_bits() != value.to_bits());
+        news.then_some((name, value))
     }
 
     /// The parameter stored under exactly this name.
@@ -359,6 +362,28 @@ pub fn parse_pck(data: &[u8]) -> Option<Vec<PackedParam>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_value_it_has_is_no_news() {
+        let val = |name: &str, v: f32| PARAM_VALUE_DATA {
+            param_id: name.into(),
+            param_value: v,
+            param_type:
+                crate::mavlink::dialects::ardupilotmega::MavParamType::MAV_PARAM_TYPE_REAL32,
+            param_count: 2,
+            param_index: 0,
+        };
+        let mut s = ParamStore::default();
+        let news = |v: f64| Some(("ANGLE_MAX".to_string(), v));
+        assert_eq!(s.apply(&val("ANGLE_MAX", 30.0)), news(30.0));
+        // Another ground station reads the list.
+        assert_eq!(s.apply(&val("ANGLE_MAX", 30.0)), None);
+        assert_eq!(s.apply(&val("ANGLE_MAX", 45.0)), news(45.0));
+        // One that is not a number doesn't change either.
+        assert!(s.apply(&val("ANGLE_MAX", f32::NAN)).is_some());
+        assert!(s.apply(&val("ANGLE_MAX", f32::NAN)).is_none());
+        assert_eq!(s.len(), 1);
+    }
 
     #[test]
     fn px4_bytewise() {
