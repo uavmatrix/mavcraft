@@ -484,7 +484,7 @@ mod tests {
             )
         };
         for heli_first in [true, false] {
-            let mut e = vec![
+            let mut e = [
                 entry("HELICOPTER", "apj", "CubeOrangePlus-heli/arducopter-heli"),
                 entry("Copter", "apj", "CubeOrangePlus/arducopter"),
                 entry(
