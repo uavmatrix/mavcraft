@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { AlertTriangle, RotateCcw, Undo2 } from "lucide-react";
 import { useFieldKeys } from "../../../lib/fieldKeys";
 import { useApp } from "../../../lib/store";
+import { useFrameBoot } from "../../../lib/frameReboot";
 import { docFor, useParamDocs } from "../../../lib/paramDocs";
 import {
   closeReview,
@@ -24,6 +25,7 @@ import {
   snap,
   typedValue,
   valueOf,
+  waitsForReboot,
   flagRange,
   type Change,
   type Flag,
@@ -327,6 +329,9 @@ export function ReviewDialog() {
   // Keep the list in step with edits made while it is open (there are none
   // from the dialog itself, but a vehicle update can change "from").
   useApp((s) => s.params);
+  const of = useApp((s) => s.paramsOf);
+  const booted = useFrameBoot((s) => (of === null ? undefined : s.booted[of]));
+  const reboots = (c: Change) => waitsForReboot(c, booted?.[c.name]);
   useEffect(() => {
     if (!list) return;
     const onKey = (e: KeyboardEvent) => {
@@ -358,7 +363,7 @@ export function ReviewDialog() {
             {t("tuning.review.title", { count: list.length })}
           </div>
           <p className="text-[11.5px] text-muted mt-0.5">
-            {t("tuning.review.lead")}
+            {t(list.some(reboots) ? "tuning.review.leadReboot" : "tuning.review.lead")}
           </p>
         </div>
         {armed && (
@@ -391,7 +396,7 @@ export function ReviewDialog() {
             </thead>
             <tbody>
               {list.map((c) => (
-                <ReviewLine key={c.name} c={c} />
+                <ReviewLine key={c.name} c={c} reboot={reboots(c)} />
               ))}
             </tbody>
           </table>
@@ -424,7 +429,7 @@ export function ReviewDialog() {
   );
 }
 
-function ReviewLine({ c }: { c: Change }) {
+function ReviewLine({ c, reboot }: { c: Change; reboot: boolean }) {
   const { t } = useTranslation();
   const p = pctChange(c.from, c.to);
   const unit = c.def.options || c.def.bits ? "" : (c.def.unit ?? "");
@@ -437,6 +442,7 @@ function ReviewLine({ c }: { c: Change }) {
             {t("tuning.review.linked", { name: c.linkedTo })}
           </div>
         )}
+        {reboot && <div className="text-[10.5px] text-warn">{t("paramDocs.rebootAfter")}</div>}
         {c.flags.map((f) => (
           <div
             key={f}

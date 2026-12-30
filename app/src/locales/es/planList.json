@@ -35,7 +35,8 @@
     "more_other": "y {{count}} lugares más",
     "point": "Altura del waypoint {{n}}",
     "resize": "Arrastra para hacer el perfil de altura más alto o más bajo",
-    "empty": "La altura de la ruta sobre el suelo aparece aquí cuando hay dos puntos."
+    "empty": "La altura de la ruta sobre el suelo aparece aquí cuando hay dos puntos.",
+    "unchecked": "No se pudo comprobar toda la ruta contra el suelo: faltan alturas del terreno."
   },
   "row": {
     "aboveHome": "Sobre casa",

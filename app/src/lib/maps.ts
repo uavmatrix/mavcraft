@@ -381,6 +381,12 @@ export function setLayer(l: ResolvedLayer): SetLayer {
 
 export const ELEVATION_SET_LAYER: SetLayer = { key: ELEVATION_LAYER.key, zoom_offset: 0, max_zoom: ELEVATION_LAYER.maxZoom };
 
+/** A zoom range with one end picked anew: the other end moves with it instead of ending up on the wrong side. */
+export function zoomRange(now: { minZoom: number; maxZoom: number }, pick: { minZoom: number } | { maxZoom: number }): { minZoom: number; maxZoom: number } {
+  if ("minZoom" in pick) return { minZoom: pick.minZoom, maxZoom: Math.max(now.maxZoom, pick.minZoom) };
+  return { minZoom: Math.min(now.minZoom, pick.maxZoom), maxZoom: pick.maxZoom };
+}
+
 /** Tiles a set will hold: the same count the tile store plans. */
 export function countTiles(b: Bounds, minZoom: number, maxZoom: number, layers: SetLayer[]): number {
   const seen = new Set<string>();

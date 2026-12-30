@@ -29,6 +29,7 @@
     "title_one": "Scrii {{count}} modificare?",
     "title_other": "Scrii {{count}} de modificări?",
     "lead": "Vehiculul le folosește imediat. Decolează cu atenție după o modificare și fii gata să aterizezi.",
+    "leadReboot": "Vehiculul le folosește imediat, cu excepția celor marcate: acelea așteaptă o repornire. Decolează cu atenție după o modificare și fii gata să aterizezi.",
     "armed": "Vehiculul este armat. Valorile noi intră în vigoare imediat, în zbor.",
     "param": "Parametru",
     "from": "Acum",

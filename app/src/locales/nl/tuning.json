@@ -27,6 +27,7 @@
     "title_one": "{{count}} wijziging schrijven?",
     "title_other": "{{count}} wijzigingen schrijven?",
     "lead": "Het voertuig gebruikt deze meteen. Stijg voorzichtig op na een wijziging en wees klaar om te landen.",
+    "leadReboot": "Het voertuig gebruikt deze meteen, behalve de gemarkeerde: die wachten op een herstart. Stijg voorzichtig op na een wijziging en wees klaar om te landen.",
     "armed": "Het voertuig is gearmd. De nieuwe waarden werken direct, tijdens de vlucht.",
     "param": "Parameter",
     "from": "Nu",

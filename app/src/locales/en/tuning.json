@@ -27,6 +27,7 @@
     "title_one": "Write {{count}} change?",
     "title_other": "Write {{count}} changes?",
     "lead": "The vehicle uses these at once. Take off carefully after a change and be ready to land.",
+    "leadReboot": "The vehicle uses these at once, except the marked ones: those wait for a reboot. Take off carefully after a change and be ready to land.",
     "armed": "The vehicle is armed. The new values take effect immediately, in flight.",
     "param": "Parameter",
     "from": "Now",

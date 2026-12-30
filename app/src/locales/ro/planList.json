@@ -35,7 +35,8 @@
     "more_other": "și încă {{count}} de locuri",
     "point": "Altitudinea punctului de traseu {{n}}",
     "resize": "Trage ca să faci profilul de altitudine mai înalt sau mai scund",
-    "empty": "Altitudinea traseului deasupra solului apare aici când sunt două puncte."
+    "empty": "Altitudinea traseului deasupra solului apare aici când sunt două puncte.",
+    "unchecked": "Nu s-a putut verifica întregul traseu față de sol: lipsesc înălțimile terenului."
   },
   "row": {
     "aboveHome": "Deasupra punctului de start",

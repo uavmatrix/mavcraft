@@ -35,7 +35,8 @@
     "more_other": "e altri {{count}} punti",
     "point": "Altezza del waypoint {{n}}",
     "resize": "Trascina per rendere il profilo di altezza più alto o più basso",
-    "empty": "L'altezza del percorso sul suolo appare qui quando ci sono due punti."
+    "empty": "L'altezza del percorso sul suolo appare qui quando ci sono due punti.",
+    "unchecked": "Impossibile verificare tutto il percorso rispetto al suolo: mancano le quote del terreno."
   },
   "row": {
     "aboveHome": "Sopra la base",

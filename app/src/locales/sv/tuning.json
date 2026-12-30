@@ -27,6 +27,7 @@
     "title_one": "Skriva {{count}} ändring?",
     "title_other": "Skriva {{count}} ändringar?",
     "lead": "Farkosten använder dessa direkt. Ta försiktigt av efter en ändring och var redo att landa.",
+    "leadReboot": "Farkosten använder dessa direkt, utom de markerade: de väntar på en omstart. Ta försiktigt av efter en ändring och var redo att landa.",
     "armed": "Farkosten är armerad. De nya värdena gäller omedelbart, under flygning.",
     "param": "Parameter",
     "from": "Nu",

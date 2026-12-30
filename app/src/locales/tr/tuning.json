@@ -27,6 +27,7 @@
     "title_one": "{{count}} değişiklik yazılsın mı?",
     "title_other": "{{count}} değişiklik yazılsın mı?",
     "lead": "Araç bu değerleri hemen kullanır. Bir değişiklikten sonra dikkatli kalkış yapın ve iniş için hazır olun.",
+    "leadReboot": "Araç, işaretli olanlar dışında bu değerleri hemen kullanır: onlar yeniden başlatmayı bekler. Bir değişiklikten sonra dikkatli kalkış yapın ve iniş için hazır olun.",
     "armed": "Araç silahlı. Yeni değerler uçuş sırasında hemen etkili olur.",
     "param": "Parametre",
     "from": "Şimdi",

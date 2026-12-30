@@ -34,7 +34,8 @@
     "more_other": "og {{count}} steder til",
     "point": "Høyde for waypoint {{n}}",
     "resize": "Dra for å gjøre høydeprofilen høyere eller lavere",
-    "empty": "Rutens høyde over bakken vises her når det er to punkter."
+    "empty": "Rutens høyde over bakken vises her når det er to punkter.",
+    "unchecked": "Hele ruten kunne ikke sjekkes mot bakken: terrenghøyder mangler."
   },
   "row": {
     "aboveHome": "Over hjem",

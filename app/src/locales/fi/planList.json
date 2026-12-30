@@ -34,7 +34,8 @@
     "more_other": "ja {{count}} muuta paikkaa",
     "point": "Välipisteen {{n}} korkeus",
     "resize": "Vedä muuttaaksesi korkeusprofiilin kokoa",
-    "empty": "Reitin korkeus maanpinnasta näkyy tässä, kun pisteitä on kaksi."
+    "empty": "Reitin korkeus maanpinnasta näkyy tässä, kun pisteitä on kaksi.",
+    "unchecked": "Koko reittiä ei voitu tarkistaa maanpintaa vasten: maaston korkeuksia puuttuu."
   },
   "row": {
     "aboveHome": "Kodin yläpuolella",

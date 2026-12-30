@@ -290,6 +290,7 @@ export function PlanView() {
     if (blocks.length) s.toast("warn", t("airspace.pluginUploadWarn", { text: blocks.length > 1 ? `${blocks[0].text} (+${blocks.length - 1})` : blocks[0].text }));
     const hit = await groundHits(items);
     if (hit) s.toast("warn", t("profile.writeWarn", { count: hit }));
+    else if (hit === null && !surface) s.toast("warn", t("planList.height.unchecked"));
     // The vehicle the plan goes to: the chip next to Write follows this one write.
     const sysid = live.t?.sysid ?? 0;
     // Winch drops get holds long enough for this vehicle's winch (planned offline or for another one).
@@ -1201,7 +1202,7 @@ function commandOptions(commands: ReturnType<typeof commandsFor>, t: TFunction) 
       t,
       list: CATEGORIES.map((cat) => (
         <optgroup key={cat} label={t(`plan.cat.${cat}`)}>
-          {commands.filter((c) => c.cat === cat).map((c) => (
+          {commands.filter((c) => c.cat === cat && !c.old).map((c) => (
             <option key={c.id} value={c.id}>
               {t(`plan.cmdName.${c.name}`, { defaultValue: c.name })}
             </option>
@@ -1230,6 +1231,7 @@ export function CommandSelect({ value, onChange, className = "", locked = false 
             : t("plan.cmd.other", { id: value })}
         </option>
       )}
+      {known && other?.old && <option value={other.id}>{t(`plan.cmdName.${other.name}`, { defaultValue: other.name })}</option>}
       {commandOptions(commands, t)}
     </select>
   );
