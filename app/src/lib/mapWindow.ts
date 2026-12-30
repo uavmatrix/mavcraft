@@ -6,13 +6,15 @@
 // pop-outs. What only the main window knows is sent over: the mission on the
 // map, the geofence, the rally points and the imported overlays (they live in
 // the main window's Plan view), the trails flown before the pop-out opened,
-// and what plugins' services (which run in the main window only) put on the
-// maps and in Preflight.
+// what plugins' services (which run in the main window only) put on the maps
+// and in Preflight, and that the next click on the map points the camera (the
+// payload panel's ROI button), which either window can turn on and off.
 import i18n from "../i18n";
 import { windowTitle } from "./windowTitle";
 import type { MissionItem } from "./core";
 import { fleetLive } from "./fleet";
 import { useGeo, type FenceZone, type RallyPoint } from "./geofence";
+import { useMapTools } from "./mapTools";
 import { mainOnly } from "./popout";
 import { usePreviewFrame, type PreviewFrame } from "./missionPreview";
 import { useOverlays, type Overlay } from "./planImport";
@@ -27,6 +29,8 @@ export const MAP_HASH = "#map";
 
 const HELLO = "mavcraft://map-hello";
 const STATE = "mavcraft://map-state";
+/** From the map window: `roiPick` changed there. */
+const ROI_PICK = "mavcraft://map-roi-pick";
 
 export interface MapState {
   mission?: MissionItem[];
@@ -42,6 +46,8 @@ export interface MapState {
   trails?: Record<number, TrailPoint[]>;
   /** The Plan view's mission preview (null: closed), sent while it plays. */
   preview?: PreviewFrame | null;
+  /** The next click on the map points the camera there. */
+  roiPick?: boolean;
   /** Plugins' live map layers and preflight items (lib/pluginLive.ts), whole each time. */
   pluginLive?: { layers: ReturnType<typeof usePluginLive.getState>["layers"]; preflight: ReturnType<typeof usePluginLive.getState>["preflight"] };
 }
@@ -102,9 +108,15 @@ export async function serveMapWindow() {
       trail: live.trail,
       trails: fleetLive.trails,
       preview: usePreviewFrame.getState().frame,
+      roiPick: useMapTools.getState().roiPick,
       pluginLive: pluginLiveNow(),
     }),
   );
+  // Picked (or given up) on the map there, or turned on in a payload panel there.
+  await listen<boolean>(ROI_PICK, (e) => useMapTools.getState().set({ roiPick: e.payload === true }));
+  useMapTools.subscribe((s, p) => {
+    if (s.roiPick !== p.roiPick && useApp.getState().mapDetached) send({ roiPick: s.roiPick });
+  });
   // Plugins' shapes and preflight items: at most 5 times a second, always the last.
   let liveTimer = 0;
   usePluginLive.subscribe((s, p) => {
@@ -148,6 +160,7 @@ export function applyMapState(p: MapState) {
   if (Array.isArray(p.overlays)) useOverlays.setState({ overlays: p.overlays });
   if (p.synced && typeof p.synced === "object") usePlanOnVehicle.setState({ synced: p.synced });
   if (p.pluginLive && typeof p.pluginLive === "object") usePluginLive.setState({ layers: p.pluginLive.layers ?? {}, preflight: p.pluginLive.preflight ?? {} });
+  if (typeof p.roiPick === "boolean") useMapTools.getState().set({ roiPick: p.roiPick });
   if (p.preview !== undefined) usePreviewFrame.setState({ frame: p.preview && typeof p.preview === "object" ? p.preview : null });
   if (Array.isArray(p.trail) && p.trail.length > live.trail.length) {
     live.trail = [...p.trail];
@@ -175,6 +188,9 @@ export async function joinMainWindow(waitMs = 800): Promise<void> {
   await listen<MapState>(STATE, (e) => {
     applyMapState(e.payload);
     first();
+  });
+  useMapTools.subscribe((s, p) => {
+    if (s.roiPick !== p.roiPick) void emitTo("main", ROI_PICK, s.roiPick).catch(() => {});
   });
   await emitTo("main", HELLO).catch(() => first());
   await Promise.race([ready, new Promise<void>((r) => setTimeout(r, waitMs))]);

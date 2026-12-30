@@ -101,6 +101,9 @@ export function mapToolsLayer(map: L.Map, openMenu: (at: MapMenuAt) => void) {
     }
   });
 
+  // Asked for a point before this map was here (it moved to its own window or back).
+  if (useMapTools.getState().roiPick) map.getContainer().style.cursor = "crosshair";
+
   // Measuring: the line follows the mouse; a click fixes the end, the next clears it.
   const updateMeasure = () => {
     const from = useMapTools.getState().measureFrom;
