@@ -9,6 +9,8 @@ import { inTauri, type MissionItem, type Opened, type PlanFence, type RallyPoint
 import { distanceM } from "./geo";
 import type { LatLon, Site } from "./logbook";
 import { planSignature } from "./planOnVehicle";
+import { useGeo } from "./geofence";
+import { useApp } from "./store";
 
 export interface LibraryMission {
   path: string;
@@ -65,6 +67,25 @@ export function leaveLibraryMission(was?: MissionItem[], now?: MissionItem[]) {
   if (was && now && planSignature(was) === planSignature(now)) return;
   useLibrary.getState().set({ current: null });
 }
+
+/** The plan in the planner now, layer by layer. */
+const planParts = () => {
+  const { zones, ret, rally } = useGeo.getState();
+  return [useApp.getState().mission, zones, ret, rally];
+};
+let opened: unknown[] | null = null;
+
+/** The planner shows a plan just opened from a file. It counts as not on the vehicle yet (missionDirty), but nothing in it was changed.
+ * Not when a fence or rally points that weren't saved (`was`) stay beside it, because the file brings none (`geo`): those would go without a word. */
+export function markOpened(geo: { fence: boolean; rally: boolean }, was: { fenceDirty: boolean; rallyDirty: boolean }) {
+  opened = (geo.fence || !was.fenceDirty) && (geo.rally || !was.rallyDirty) ? planParts() : null;
+}
+
+/** The plan was saved: the file may hold another one than was opened, so an undo back to that one is a change. */
+export const forgetOpened = () => void (opened = null);
+
+/** Whether the planner still shows that plan, untouched: another one can take its place without asking. */
+export const isAsOpened = (): boolean => !!opened && planParts().every((x, i) => x === opened![i]);
 
 export async function refreshLibrary(): Promise<void> {
   if (!inTauri) return;

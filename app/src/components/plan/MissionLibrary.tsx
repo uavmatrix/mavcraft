@@ -13,7 +13,7 @@ import { tools } from "../../lib/tools";
 import { fmtDist, useUnits } from "../../lib/units";
 import { useLogbook, startLogbook } from "../../lib/logbook";
 import { closeFleetMission } from "../../lib/fleetMission";
-import { defaultSite, groupMissions, libraryApi, missionAt, refreshLibrary, filedAs, siteChoices, useLibrary, type LibraryMission } from "../../lib/missionLibrary";
+import { defaultSite, groupMissions, libraryApi, missionAt, refreshLibrary, filedAs, forgetOpened, isAsOpened, siteChoices, useLibrary, type LibraryMission } from "../../lib/missionLibrary";
 import { locale } from "../../lib/locale";
 import { useSecondPress } from "../../lib/useSecondPress";
 
@@ -121,6 +121,7 @@ export function MissionLibraryPanel({ plan, onOpen }: { plan: () => PlanNow; onO
     setBusy(true);
     try {
       const path = await libraryApi.save({ site: siteName, name: name.trim(), items: p.items, fence: p.fence, rally: await rallyForFile(p.rally), vehicle: p.vehicle, overwrite: overwrite || same });
+      forgetOpened();
       useLibrary.getState().set({ current: { path, name: name.trim(), site: siteName } });
       useApp.getState().set({ missionDirty: false });
       replace.drop();
@@ -139,7 +140,7 @@ export function MissionLibraryPanel({ plan, onOpen }: { plan: () => PlanNow; onO
 
   const openOne = async (m: LibraryMission) => {
     // Unsaved changes in the planner: a second click replaces them.
-    if (dirty && mission.length > 1 && !sure.press(`open:${m.path}`)) return;
+    if (dirty && mission.length > 1 && !isAsOpened() && !sure.press(`open:${m.path}`)) return;
     sure.drop();
     try {
       const r = await libraryApi.open(m.path);
