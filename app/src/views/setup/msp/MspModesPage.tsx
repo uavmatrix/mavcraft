@@ -139,7 +139,11 @@ function RangeRow({ setup, range, fw, disabled, onChange, onRemove }: { setup: M
   useLiveFrame((tel) => {
     const us = tel.rc?.[range.aux + 4];
     const on = inRange(us, range, fw);
-    if (dot.current) dot.current.dataset.on = String(on);
+    if (dot.current) {
+      // No value comes in for channels above 18: unknown, not off.
+      dot.current.style.visibility = us === undefined ? "hidden" : "";
+      dot.current.dataset.on = String(on);
+    }
     if (marker.current) {
       marker.current.style.display = us ? "" : "none";
       if (us) marker.current.style.left = `${trackPct(us)}%`;
