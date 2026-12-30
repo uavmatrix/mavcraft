@@ -201,11 +201,8 @@ export function returnFlight(s: FlownBy = useApp.getState(), rally = useGeo.getS
   const { firmware, class: cls, vtol, params } = v;
   if (ignoresAltitude(firmware, cls)) return null;
   const ardu = firmware === "ardupilot";
-  // A QuadPlane comes home as a plane (its RTL altitude, not Q_RTL_ALT), whatever it does once there.
-  const m = vehicleSpeeds(params, firmware, cls, !(ardu && cls === "plane") && vtol).model;
-  // ArduCopter's RTL_ALT 0 is "at the height it has", which mission stats read as the default.
-  const own = ardu && cls === "copter" ? paramValue(params, "RTL_ALT", firmware) : undefined;
-  return { alt: own !== undefined && own <= 0 ? null : m.rtlAlt, slope: m.fixedWing && ardu, ...(rally.length ? { over: !ardu, to: returnToRule(rally, v), unsent: rallyUnsent() } : {}) };
+  const m = vehicleSpeeds(params, firmware, cls, vtol).model;
+  return { alt: m.rtlAlt, slope: m.rtlSlope, ...(rally.length ? { over: !ardu, to: returnToRule(rally, v), unsent: rallyUnsent() } : {}) };
 }
 
 /** The same as text, with how it flies to a landing, to check the ground again when the vehicle, its return height or the vehicle planned for changes. */
