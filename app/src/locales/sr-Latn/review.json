@@ -61,6 +61,7 @@
     "disarmed": "Disarmovano",
     "error": "Greška {{sub}} (kod {{code}})",
     "errorCleared": "{{sub}} otklonjeno",
+    "ekfCore": "EKF je prešao na jezgro {{n}}",
     "event": "Događaj {{id}}"
   },
   "evId": {

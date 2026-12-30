@@ -61,6 +61,7 @@
     "disarmed": "פורק",
     "error": "שגיאת {{sub}} (קוד {{code}})",
     "errorCleared": "{{sub}} נוקה",
+    "ekfCore": "ה-EKF עבר לליבה {{n}}",
     "event": "אירוע {{id}}"
   },
   "evId": {

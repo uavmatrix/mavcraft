@@ -28,6 +28,7 @@
 use serde::Serialize;
 use serde_json::{json, Map, Value};
 
+use super::digest::err_cleared;
 use super::notch;
 use super::{percentile, Column, Event, Format, ReviewLog};
 use crate::autopilot::VehicleClass;
@@ -1551,7 +1552,7 @@ fn arming(log: &ReviewLog) -> Option<Check> {
 fn errors(log: &ReviewLog, df: bool) -> Check {
     let ev = &log.info().events;
     if df {
-        // Failsafes and crash detection fail; other errors warn. Code 0 clears.
+        // Failsafes and crash detection fail; other errors warn.
         let serious = |s: u32| matches!(s, 5 | 6 | 7 | 8 | 12 | 17 | 25 | 26 | 29);
         let mut worst = Status::Pass;
         let mut count = 0u64;
@@ -1559,7 +1560,7 @@ fn errors(log: &ReviewLog, df: bool) -> Check {
         let mut first_subsys = 0;
         for e in ev {
             if let Event::Error { t, subsys, code } = e {
-                if *code == 0 || !in_flight(log, *t) {
+                if err_cleared(*subsys, *code) || !in_flight(log, *t) {
                     continue;
                 }
                 count += 1;

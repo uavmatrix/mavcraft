@@ -61,6 +61,7 @@
     "disarmed": "Disarmattu",
     "error": "{{sub}} virhe (koodi {{code}})",
     "errorCleared": "{{sub}} poistettu",
+    "ekfCore": "EKF vaihtoi ytimeen {{n}}",
     "event": "Tapahtuma {{id}}"
   },
   "evId": {

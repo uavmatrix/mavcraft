@@ -61,6 +61,7 @@
     "disarmed": "غير مُسلَّح",
     "error": "خطأ {{sub}} (الرمز {{code}})",
     "errorCleared": "تم مسح {{sub}}",
+    "ekfCore": "تحوّل EKF إلى النواة {{n}}",
     "event": "الحدث {{id}}"
   },
   "evId": {

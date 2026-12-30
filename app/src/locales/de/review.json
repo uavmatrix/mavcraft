@@ -61,6 +61,7 @@
     "disarmed": "Entwaffnet",
     "error": "{{sub}}-Fehler (Code {{code}})",
     "errorCleared": "{{sub}} gelöscht",
+    "ekfCore": "EKF hat auf Kern {{n}} gewechselt",
     "event": "Ereignis {{id}}"
   },
   "evId": {

@@ -61,6 +61,7 @@
     "disarmed": "Naka-disarm",
     "error": "Error sa {{sub}} (code {{code}})",
     "errorCleared": "Na-clear ang {{sub}}",
+    "ekfCore": "Lumipat ang EKF sa core {{n}}",
     "event": "Event {{id}}"
   },
   "evId": {

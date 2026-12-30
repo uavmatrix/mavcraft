@@ -61,6 +61,7 @@
     "disarmed": "무장 해제됨",
     "error": "{{sub}} 오류 (코드 {{code}})",
     "errorCleared": "{{sub}} 해제됨",
+    "ekfCore": "EKF가 코어 {{n}}(으)로 전환됨",
     "event": "이벤트 {{id}}"
   },
   "evId": {

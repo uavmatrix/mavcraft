@@ -61,6 +61,7 @@
     "disarmed": "DISARMED",
     "error": "{{sub}} त्रुटि (कोड {{code}})",
     "errorCleared": "{{sub}} साफ़ हुआ",
+    "ekfCore": "EKF कोर {{n}} पर बदल गया",
     "event": "घटना {{id}}"
   },
   "evId": {

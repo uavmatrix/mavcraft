@@ -61,6 +61,7 @@
     "disarmed": "Vypnuto",
     "error": "Chyba {{sub}} (kód {{code}})",
     "errorCleared": "{{sub}} vymazáno",
+    "ekfCore": "EKF přepnul na jádro {{n}}",
     "event": "Událost {{id}}"
   },
   "evId": {
