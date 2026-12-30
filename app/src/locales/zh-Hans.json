@@ -1116,7 +1116,7 @@
     "download": "从飞行器读取任务",
     "downloaded": "已从飞行器读取任务",
     "empty": "请先添加项目再写入",
-    "subSkips": "ArduSub 会跳过水面以上的航点:{{rows}}。请将其高度设为 0 或更低。",
+    "subSkips": "ArduSub 会跳过航点 {{rows}}。它只接受相对返航点 0 或更低、或相对水底 0 或更高的高度。",
     "hint": "点击地图添加航点",
     "home": "返航点",
     "items_one": "{{count}} 项",

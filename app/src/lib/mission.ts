@@ -48,18 +48,29 @@ export function divesUnder(firmware: string | null | undefined, vehicleClass: st
   return firmware === "ardupilot" && vehicleClass === "sub";
 }
 
-/** The altitude new waypoints get: the planner's default, 0 on a vehicle that ignores it, and never over the water on a submarine (tooHighForSub). */
-export function newWaypointAlt(defaultAlt: number, firmware: string | null | undefined, vehicleClass: string | null | undefined): number {
-  return ignoresAltitude(firmware, vehicleClass) ? 0 : divesUnder(firmware, vehicleClass) ? Math.min(0, defaultAlt) : defaultAlt;
+/** The altitude new waypoints get: the planner's default, 0 on a vehicle that ignores it. A submarine has a default of its own, 0 or lower: a depth would send the next aircraft into the ground. */
+export function newWaypointAlt(set: { defaultWpAlt: number; subWpAlt: number }, firmware: string | null | undefined, vehicleClass: string | null | undefined): number {
+  return ignoresAltitude(firmware, vehicleClass) ? 0 : divesUnder(firmware, vehicleClass) ? Math.min(0, set.subWpAlt) : set.defaultWpAlt;
+}
+
+/** The setting that changes newWaypointAlt to `alt` for this vehicle. */
+export function setNewWaypointAlt(alt: number, firmware: string | null | undefined, vehicleClass: string | null | undefined): { defaultWpAlt: number } | { subWpAlt: number } {
+  return divesUnder(firmware, vehicleClass) ? { subWpAlt: Math.min(0, alt) } : { defaultWpAlt: alt };
 }
 
 /** Heights counted from home. */
 const aboveHome = (it: MissionItem) => it.frame === FRAME_RELATIVE || it.frame === FRAME_RELATIVE_INT;
 
-/** The points a submarine leaves out: ArduSub skips each one that is over home ("Alt above home must be negative"; 0 is fine) and goes on with the next. */
-export function tooHighForSub(items: MissionItem[], firmware: string | null | undefined, vehicleClass: string | null | undefined): number[] {
+/**
+ * The points a submarine leaves out, going on with the next (ArduSub's
+ * start_command): over home ("Alt above home must be negative"; 0 is fine),
+ * under the bottom ("Alt above terrain must be positive") and any height
+ * above sea level ("Bad alt frame").
+ */
+export function skippedBySub(items: MissionItem[], firmware: string | null | undefined, vehicleClass: string | null | undefined): number[] {
   if (!divesUnder(firmware, vehicleClass)) return [];
-  return items.flatMap((it, i) => (i > 0 && aboveHome(it) && it.z > 0 && isRoutePoint(it) ? [i] : []));
+  const skips = (it: MissionItem) => (aboveHome(it) ? it.z > 0 : it.frame === 10 || it.frame === 11 ? it.z < 0 : true);
+  return items.flatMap((it, i) => (i > 0 && isRoutePoint(it) && skips(it) ? [i] : []));
 }
 
 /** A new waypoint as the vehicle will fly it: at 0 on a rover or boat, whatever height the row before it has, and no higher than 0 on a submarine. */

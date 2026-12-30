@@ -20,7 +20,7 @@ import { PlanSyncChip } from "../components/plan/PlanSyncChip";
 import { flyPlanInSim } from "../lib/sitl";
 import { fmtDistance } from "../lib/geo";
 import { fieldText, fmtNum, fromDisplay, signedFixed, toDisplay, type Dim, unitOf, useUnits } from "../lib/units";
-import { bulkHeightRows, bulkValues, changeCommand, CMD, fmtDuration, heightRow, legs, missingPosition, missingTakeoff, movedTo, moveRows, newWaypointAlt, px4MissionNeeds, renumber, surfaceAlt, tooHighForSub, usesAlt, waypointAfter, withTakeoff } from "../lib/mission";
+import { bulkHeightRows, bulkValues, changeCommand, CMD, fmtDuration, heightRow, legs, missingPosition, missingTakeoff, movedTo, moveRows, newWaypointAlt, px4MissionNeeds, renumber, setNewWaypointAlt, skippedBySub, surfaceAlt, usesAlt, waypointAfter, withTakeoff } from "../lib/mission";
 import { insertRow, prevPos, removeRows, withCommandRow, withTakeoffRow } from "../lib/missionEdit";
 import { CATEGORIES, FRAMES, commandDef, commandsFor, defaultFrameFor, framesFor, paramField } from "../lib/missionCommands";
 import { useFieldKeys } from "../lib/fieldKeys";
@@ -243,7 +243,7 @@ export function PlanView() {
     const blk = blockAt(blocks, row);
     const i = blk ? blk.start + blk.count - 1 : row;
     const b = base();
-    const wp = withPlannerDefaults(surfaceAlt(waypointAfter(b, i, newWaypointAlt(s.settings.defaultWpAlt, firmware, vehicleClass), defaultFrameFor(s.settings.defaultFrame, firmware), planCenter()), firmware, vehicleClass));
+    const wp = withPlannerDefaults(surfaceAlt(waypointAfter(b, i, newWaypointAlt(s.settings, firmware, vehicleClass), defaultFrameFor(s.settings.defaultFrame, firmware), planCenter()), firmware, vehicleClass));
     update(insertRow(b, i + 1, wp), [i + 1]);
     void verifyHeight(i + 1, heightRow(b, i));
   };
@@ -293,14 +293,14 @@ export function PlanView() {
     const hit = await groundHits(fromVehicleHome(items));
     if (hit) s.toast("warn", t("profile.writeWarn", { count: hit }));
     else if (hit === null) s.toast("warn", t("planList.height.unchecked"));
-    const skipped = tooHighForSub(items, firmware, vehicleClass);
-    if (skipped.length) s.toast("warn", t("plan.subSkips", { rows: skipped.join(", ") }));
     // The vehicle the plan goes to: the chip next to Write follows this one write.
     const sysid = live.t?.sysid ?? 0;
     // Winch drops get holds long enough for this vehicle's winch (planned offline or for another one).
     const params = useApp.getState().params;
     const fit = pv(params, "WINCH_RATE_MAX") !== undefined ? fitWinchHolds(ensureHome(items), winchTiming(params)) : null;
     const plan = fromVehicleHome(fit?.changed ? fit.mission : ensureHome(items));
+    const skipped = skippedBySub(plan, firmware, vehicleClass);
+    if (skipped.length) s.toast("warn", t("plan.subSkips", { rows: skipped.join(", ") }));
     if (fit?.changed) s.toast("info", t("delivery.holdsFitted", { count: fit.changed }));
     const epoch = startWrite(sysid);
     try {
@@ -551,7 +551,7 @@ export function PlanView() {
     setSel(withWholeBlocks([i], blocks));
     s.set({ selectedWp: i });
   };
-  const wpAlt = newWaypointAlt(s.settings.defaultWpAlt, firmware, vehicleClass);
+  const wpAlt = newWaypointAlt(s.settings, firmware, vehicleClass);
   const command = (i: number, c: number) => update(items.map((x, j) => (j === i ? changeCommand(items, i, c, wpAlt, prevPos(items, i) ?? planCenter(), firmware) : x)));
   const speedTo = (i: number, v: number) => {
     const plane = s.profile ? s.profile.commands.speed === "air" : vehicleClass === "plane";
@@ -839,7 +839,7 @@ export function PlanView() {
                   {/* Narrow windows have no room for what new waypoints get: the bar on the map sets the same. */}
                   <label className="flex items-center gap-1 text-dim shrink-0 max-[1240px]:hidden">
                     <span>{t("plan.defaultAlt")}</span>
-                    <NumInput className="w-12" dim="alt" digits={1} value={wpAlt} onCommit={(v) => s.setSettings({ defaultWpAlt: v })} />
+                    <NumInput className="w-12" dim="alt" digits={1} value={wpAlt} onCommit={(v) => s.setSettings(setNewWaypointAlt(v, firmware, vehicleClass))} />
                     {unitOf("alt")}
                   </label>
                   <select className="input h-6 px-1 text-xs shrink-0 max-[1240px]:hidden" value={defaultFrameFor(s.settings.defaultFrame, firmware)} onChange={(e) => s.setSettings({ defaultFrame: Number(e.target.value) })} title={t("plan.defaultFrame")}>
@@ -1418,7 +1418,7 @@ function HomeRow({ it, blocked, onInsert }: { it: MissionItem; blocked: boolean;
 /** Edit several rows at once: altitude, frame, command, delete. */
 function BulkBar({ items, sel, count, onApply, onDelete }: { items: MissionItem[]; sel: number[]; count: number; onApply: (next: MissionItem[]) => void; onDelete: () => void }) {
   const firmware = useApp((a) => a.t?.firmware);
-  const wpAlt = useApp((a) => newWaypointAlt(a.settings.defaultWpAlt, a.t?.firmware, a.t?.class));
+  const wpAlt = useApp((a) => newWaypointAlt(a.settings, a.t?.firmware, a.t?.class));
   const { t } = useTranslation();
   const set = new Set(sel);
   // What the selected rows have now: their height starts from the first with one, never from home's.

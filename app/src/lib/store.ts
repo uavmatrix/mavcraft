@@ -148,6 +148,8 @@ export interface Settings {
   mapShadeUncached: "offline" | "always" | "never";
   takeoffAlt: number;
   defaultWpAlt: number;
+  /** The same for a submarine: a depth, 0 or lower. */
+  subWpAlt: number;
   logOpen: boolean;
   /** Height of the open log strip, px. */
   logH: number;
@@ -403,6 +405,7 @@ export const DEFAULT_SETTINGS: Settings = {
   mapShadeUncached: "offline",
   takeoffAlt: 10,
   defaultWpAlt: 30,
+  subWpAlt: 0,
   logOpen: true,
   logH: 132,
   gadgets: [],

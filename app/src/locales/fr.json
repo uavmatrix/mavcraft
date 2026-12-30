@@ -1149,7 +1149,7 @@
     "download": "Lire la mission depuis le véhicule",
     "downloaded": "Mission lue depuis le véhicule",
     "empty": "Ajoutez des éléments avant d'écrire",
-    "subSkips": "ArduSub saute les points au-dessus de l'eau : {{rows}}. Mettez leur altitude à 0 ou moins.",
+    "subSkips": "ArduSub saute les points {{rows}}. Il accepte des altitudes de 0 ou moins depuis le départ, ou de 0 ou plus depuis le fond.",
     "hint": "Cliquez sur la carte pour ajouter des waypoints",
     "home": "Départ",
     "items_one": "{{count}} élément",

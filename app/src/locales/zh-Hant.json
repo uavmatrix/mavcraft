@@ -1116,7 +1116,7 @@
     "download": "從載具讀取任務",
     "downloaded": "已從載具讀取任務",
     "empty": "寫入前請先新增項目",
-    "subSkips": "ArduSub 會略過水面以上的航點：{{rows}}。請將其高度設為 0 或更低。",
+    "subSkips": "ArduSub 會略過航點 {{rows}}。它只接受相對起飛點 0 或更低、或相對水底 0 或更高的高度。",
     "hint": "點擊地圖即可新增航點",
     "home": "起飛點",
     "items_one": "{{count}} 個項目",

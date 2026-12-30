@@ -1126,7 +1126,7 @@
     "download": "Basahin ang misyon mula sa sasakyan",
     "downloaded": "Nabasa ang misyon mula sa sasakyan",
     "empty": "Magdagdag ng item bago isulat",
-    "subSkips": "Nilalaktawan ng ArduSub ang mga puntong nasa ibabaw ng tubig: {{rows}}. Gawing 0 o mas mababa ang taas nila.",
+    "subSkips": "Nilalaktawan ng ArduSub ang mga puntong {{rows}}. Tinatanggap nito ang taas na 0 o mas mababa mula sa home, o 0 o mas mataas mula sa ilalim.",
     "hint": "I-click ang mapa para magdagdag ng waypoint",
     "home": "Home",
     "items_one": "{{count}} item",

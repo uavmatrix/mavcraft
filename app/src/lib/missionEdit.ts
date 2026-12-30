@@ -62,7 +62,7 @@ export function withTakeoffRow(items: MissionItem[]): MissionItem[] {
 /** Plan › Add › a command: as row `at`, where the item before it is (or `fallback`, the middle of the map), never at 0°, 0°. */
 export function withCommandRow(items: MissionItem[], at: number, command: number, fallback?: { lat: number; lon: number }): MissionItem[] {
   const { settings, t } = useApp.getState();
-  const wp = newWaypoint(at, 0, 0, newWaypointAlt(settings.defaultWpAlt, t?.firmware, t?.class), defaultFrameFor(settings.defaultFrame, t?.firmware));
+  const wp = newWaypoint(at, 0, 0, newWaypointAlt(settings, t?.firmware, t?.class), defaultFrameFor(settings.defaultFrame, t?.firmware));
   return insertRow(items, at, withCommand(wp, command, prevPos(items, at) ?? fallback, t?.firmware));
 }
 
@@ -99,7 +99,7 @@ export const insertNear = mainOnly("wp.insert", (i: number, where: "before" | "a
   const blk = blockAt(blocks, i);
   const at = blk ? (where === "before" ? blk.start : blk.start + blk.count) : gapOutsideBlocks(where === "before" ? i : i + 1, blocks);
   const c = live.planCenter;
-  const wp = withPlannerDefaults(surfaceAlt(waypointAt(items, at, newWaypointAlt(s.settings.defaultWpAlt, s.t?.firmware, s.t?.class), defaultFrameFor(s.settings.defaultFrame, s.t?.firmware), c ? { lat: c[0], lon: c[1] } : undefined), s.t?.firmware, s.t?.class));
+  const wp = withPlannerDefaults(surfaceAlt(waypointAt(items, at, newWaypointAlt(s.settings, s.t?.firmware, s.t?.class), defaultFrameFor(s.settings.defaultFrame, s.t?.firmware), c ? { lat: c[0], lon: c[1] } : undefined), s.t?.firmware, s.t?.class));
   commit(insertRow(items, at, wp), at);
   void verifyHeight(at, heightRow(items, at - 1));
 });
@@ -116,7 +116,7 @@ export const insertOnLeg = mainOnly("wp.leg", (from: number, to: number, lat: nu
   const at = gapOutsideBlocks(to, deliveryBlocks(items));
   const [a, b] = [items[from], items[to]];
   const { firmware, class: cls } = s.t ?? {};
-  let wp = { ...waypointAt(items, at, newWaypointAlt(s.settings.defaultWpAlt, firmware, cls), defaultFrameFor(s.settings.defaultFrame, firmware)), x: lat, y: lon };
+  let wp = { ...waypointAt(items, at, newWaypointAlt(s.settings, firmware, cls), defaultFrameFor(s.settings.defaultFrame, firmware)), x: lat, y: lon };
   const level = from > 0 && a.frame === b.frame && usesAlt(a) && usesAlt(b) && b.command !== CMD.NAV_LAND && b.command !== 85;
   if (level) wp = { ...wp, frame: b.frame, z: Math.round(((a.z + b.z) / 2) * 10) / 10 };
   commit(insertRow(items, at, withPlannerDefaults(surfaceAlt(wp, firmware, cls))), at);
@@ -148,7 +148,7 @@ export const setItemCommand = mainOnly("wp.type", (i: number, command: number) =
   const s = useApp.getState();
   const it = s.mission[i];
   if (!it || it.command === command || blockAt(deliveryBlocks(s.mission), i)) return;
-  const next = changeCommand(s.mission, i, command, newWaypointAlt(s.settings.defaultWpAlt, s.t?.firmware, s.t?.class), undefined, s.t?.firmware);
+  const next = changeCommand(s.mission, i, command, newWaypointAlt(s.settings, s.t?.firmware, s.t?.class), undefined, s.t?.firmware);
   // Every choice has a place: the item stays where it is.
   commit(
     s.mission.map((x, j) => (j === i ? { ...next, x: it.x, y: it.y } : x)),

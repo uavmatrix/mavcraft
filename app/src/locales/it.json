@@ -1149,7 +1149,7 @@
     "download": "Leggi missione dal veicolo",
     "downloaded": "Missione letta dal veicolo",
     "empty": "Aggiungi elementi prima di scrivere",
-    "subSkips": "ArduSub salta i punti sopra l'acqua: {{rows}}. Imposta la loro quota a 0 o meno.",
+    "subSkips": "ArduSub salta i punti {{rows}}. Accetta quote di 0 o meno dalla base, o di 0 o più dal fondo.",
     "hint": "Clicca sulla mappa per aggiungere waypoint",
     "home": "Base",
     "items_one": "{{count}} elemento",

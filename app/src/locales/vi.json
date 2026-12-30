@@ -1118,7 +1118,7 @@
     "download": "Đọc nhiệm vụ từ phương tiện",
     "downloaded": "Đã đọc nhiệm vụ từ phương tiện",
     "empty": "Thêm mục trước khi ghi",
-    "subSkips": "ArduSub bỏ qua các điểm phía trên mặt nước: {{rows}}. Hãy đặt độ cao của chúng là 0 hoặc thấp hơn.",
+    "subSkips": "ArduSub bỏ qua các điểm {{rows}}. Nó nhận độ cao 0 hoặc thấp hơn tính từ home, hoặc 0 hoặc cao hơn tính từ đáy.",
     "hint": "Nhấp lên bản đồ để thêm điểm đường bay",
     "home": "Home",
     "items_one": "{{count}} mục",

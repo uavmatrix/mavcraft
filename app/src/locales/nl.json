@@ -1126,7 +1126,7 @@
     "download": "Missie uitlezen van voertuig",
     "downloaded": "Missie uitgelezen van voertuig",
     "empty": "Voeg items toe voordat je schrijft",
-    "subSkips": "ArduSub slaat punten boven het water over: {{rows}}. Zet hun hoogte op 0 of lager.",
+    "subSkips": "ArduSub slaat de punten {{rows}} over. Het neemt hoogtes van 0 of lager vanaf start, of 0 of hoger vanaf de bodem.",
     "hint": "Klik op de kaart om routepunten toe te voegen",
     "home": "Start",
     "items_one": "{{count}} item",
