@@ -169,12 +169,20 @@ impl ParamStore {
     }
 
     /// The download ended. Once it is complete, a parameter that did not
-    /// arrive is one the vehicle no longer has.
-    pub fn end_download(&mut self, complete: bool) {
+    /// arrive is one the vehicle no longer has. Returns what turned out to
+    /// have changed when it is not complete: nobody reads the list then.
+    pub fn end_download(&mut self, complete: bool) -> Vec<(String, f64)> {
         self.downloading = false;
         if complete {
             self.previous.clear();
+            return Vec::new();
         }
+        let old = |name: &str| self.previous.get(name).map(|p| p.value.to_bits());
+        self.by_name
+            .values()
+            .filter(|p| old(&p.name).is_some_and(|v| v != p.value.to_bits()))
+            .map(|p| (p.name.clone(), p.value))
+            .collect()
     }
 
     pub fn len(&self) -> usize {
@@ -185,7 +193,9 @@ impl ParamStore {
         self.by_name.is_empty()
     }
 
-    /// Store a PARAM_VALUE. Returns (name, value) when it was stored.
+    /// Store a PARAM_VALUE. Returns (name, value) when that is news: another
+    /// ground station on the same link that reads the list has the vehicle
+    /// send every parameter again, and none of them changed.
     pub fn apply(&mut self, p: &PARAM_VALUE_DATA) -> Option<(String, f64)> {
         let name = id_str(&p.param_id);
         if name.is_empty() {
@@ -206,7 +216,7 @@ impl ParamStore {
             self.seen_index.insert(p.param_index);
         }
         let index = p.param_index;
-        self.by_name.insert(
+        let before = self.by_name.insert(
             name.clone(),
             Param {
                 name: name.clone(),
@@ -215,7 +225,8 @@ impl ParamStore {
                 index,
             },
         );
-        Some((name, value))
+        let news = before.is_none_or(|b| b.value.to_bits() != value.to_bits());
+        news.then_some((name, value))
     }
 
     /// The parameter stored under exactly this name.
@@ -359,6 +370,36 @@ pub fn parse_pck(data: &[u8]) -> Option<Vec<PackedParam>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_value_it_has_is_no_news() {
+        let val = |name: &str, v: f32| PARAM_VALUE_DATA {
+            param_id: name.into(),
+            param_value: v,
+            param_type:
+                crate::mavlink::dialects::ardupilotmega::MavParamType::MAV_PARAM_TYPE_REAL32,
+            param_count: 2,
+            param_index: 0,
+        };
+        let mut s = ParamStore::default();
+        let news = |v: f64| Some(("ANGLE_MAX".to_string(), v));
+        assert_eq!(s.apply(&val("ANGLE_MAX", 30.0)), news(30.0));
+        // Another ground station reads the list.
+        assert_eq!(s.apply(&val("ANGLE_MAX", 30.0)), None);
+        assert_eq!(s.apply(&val("ANGLE_MAX", 45.0)), news(45.0));
+        // It changed during a download that failed: reported once at the end.
+        s.begin_download();
+        s.apply(&val("ANGLE_MAX", 50.0));
+        s.apply(&val("RTL_ALT", 15.0));
+        assert_eq!(s.end_download(false), [("ANGLE_MAX".to_string(), 50.0)]);
+        s.begin_download();
+        s.apply(&val("ANGLE_MAX", 60.0));
+        assert_eq!(s.end_download(true), []);
+        // One that is not a number doesn't change either.
+        assert!(s.apply(&val("ANGLE_MAX", f32::NAN)).is_some());
+        assert!(s.apply(&val("ANGLE_MAX", f32::NAN)).is_none());
+        assert_eq!(s.len(), 1);
+    }
 
     #[test]
     fn px4_bytewise() {
