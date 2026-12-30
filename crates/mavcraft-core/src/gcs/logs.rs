@@ -100,8 +100,10 @@ impl Gcs {
     }
 
     /// Forward every frame from the vehicle to `host:port` over UDP, or stop
-    /// forwarding when `target` is empty.
+    /// forwarding when `target` is empty. An error leaves it off: whoever got
+    /// the traffic before is no longer who the user wants it to go to.
     pub fn set_forward(&self, target: Option<&str>) -> Result<(), Error> {
+        *self.inner.logs.forward.lock().unwrap() = None;
         let sock = match target.map(str::trim).filter(|t| !t.is_empty()) {
             None => None,
             Some(t) => {
