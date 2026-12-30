@@ -2048,6 +2048,7 @@
         "undo": "Cofnij",
         "save": "Zapisz",
         "saved": "Zapisano na płytce.",
+        "restart": "Zrestartuj płytkę (odłącz i podłącz ponownie), aby nowe ustawienia portów zadziałały.",
         "inavLead": "Co działa na każdym porcie szeregowym. Port przyjmuje jedną funkcję lub dwie, gdy INAV pozwala na współdzielenie: MSP z telemetrią, blackbox lub logiem albo odbiornik z telemetrią LTM lub IBUS.",
         "bfLead": "Z którego portu szeregowego korzysta każda funkcja. Funkcje, których nie ma ta wersja Betaflight, nie są wymienione.",
         "noMsp": "Co najmniej jeden port potrzebuje MSP.",

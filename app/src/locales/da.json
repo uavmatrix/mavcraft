@@ -1985,6 +1985,7 @@
         "undo": "Fortryd",
         "save": "Gem",
         "saved": "Gemt på kortet.",
+        "restart": "Genstart controlleren (tag strømmen fra og sæt den i igen), så de nye portindstillinger træder i kraft.",
         "inavLead": "Hvad der kører på hver seriel port. En port tager én funktion, eller to når INAV tillader deling: MSP med telemetri, blackbox eller log, eller modtageren med LTM- eller IBUS-telemetri.",
         "bfLead": "Hvilken seriel port hver funktion bruger. Funktioner denne Betaflight-version ikke har, vises ikke.",
         "noMsp": "Mindst én port skal bruge MSP.",

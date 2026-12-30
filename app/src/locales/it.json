@@ -2017,6 +2017,7 @@
         "undo": "Annulla",
         "save": "Salva",
         "saved": "Salvato sulla scheda.",
+        "restart": "Riavvia la scheda (scollegala e ricollegala) perché le nuove impostazioni delle porte abbiano effetto.",
         "inavLead": "Cosa gira su ogni porta seriale. Una porta svolge una funzione, oppure due quando INAV permette la condivisione: MSP con telemetria, blackbox o log, oppure il ricevitore con telemetria LTM o IBUS.",
         "bfLead": "Quale porta seriale usa ogni funzione. Le funzioni che questa build di Betaflight non ha non sono elencate.",
         "noMsp": "Almeno una porta deve avere MSP.",

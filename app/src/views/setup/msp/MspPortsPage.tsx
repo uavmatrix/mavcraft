@@ -7,9 +7,11 @@ import { Save, Undo2, X } from "lucide-react";
 import { core, type MspSetting, type MspInavPort } from "../../../lib/core";
 import { errorText } from "../../../lib/actions";
 import { BF_FEATURES, INAV_BAUDS, INAV_FUNCTIONS, bfByName, bfSettingNames, bfSharedPorts, inavBaudsUsed, inavPortName, inavProblem } from "../../../lib/mspPorts";
+import { noteMspRestart } from "../../../lib/mspRestart";
 import { useApp, useVehicle } from "../../../lib/store";
 import { SectionTitle } from "../../../components/ParamControls";
 import { Lead } from "../common";
+import { RestartNote } from "./RestartNote";
 
 type Msg = { ok: boolean; text: string } | null;
 
@@ -34,6 +36,7 @@ function Header({ dirty, busy, msg, onSave, onUndo }: { dirty: boolean; busy: bo
         </button>
       </div>
       {msg && <p className={`px-3 pb-2 text-[11px] ${msg.ok ? "text-ok" : "text-bad"}`}>{msg.text}</p>}
+      <RestartNote page="ports" text={t("setup.msp.ports.restart")} />
     </>
   );
 }
@@ -84,6 +87,7 @@ function InavPorts() {
     setEdit(edit.map((p) => (p.id === id ? f(p) : p)));
   };
   const save = async () => {
+    const sysid = useApp.getState().t?.sysid;
     setBusy(true);
     setMsg(null);
     const want = changed;
@@ -93,6 +97,8 @@ function InavPorts() {
       setBoard(back);
       setEdit(back);
       setPending(false);
+      // Nothing to restart for when the board kept its old ports.
+      if (sysid !== undefined && (pending || JSON.stringify(back) !== JSON.stringify(board))) noteMspRestart(sysid, "ports");
       const kept = want.every((p) => back.some((b) => JSON.stringify(b) === JSON.stringify(p)));
       setMsg(kept ? { ok: true, text: t("setup.msp.ports.saved") } : { ok: false, text: t("setup.msp.ports.notKept") });
     } catch (e) {
@@ -204,6 +210,7 @@ function BfPorts() {
 
   const changed = Object.keys(edit).filter((n) => edit[n] !== board[n]?.value);
   const save = async () => {
+    const sysid = useApp.getState().t?.sysid;
     setBusy(true);
     setMsg(null);
     const want = { ...edit };
@@ -213,6 +220,7 @@ function BfPorts() {
       setBoard(back);
       setEdit(Object.fromEntries(Object.values(back).map((x) => [x.name, x.value])));
       setPending(false);
+      if (sysid !== undefined && (pending || Object.values(back).some((x) => x.value !== board[x.name]?.value))) noteMspRestart(sysid, "ports");
       // Betaflight drops clashing port claims when it reloads its settings,
       // including ones not edited here: compare every setting.
       const dropped = Object.keys(want).filter((n) => want[n] != null && back[n]?.value !== want[n]);

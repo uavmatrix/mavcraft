@@ -2017,6 +2017,7 @@
         "undo": "Anulează",
         "save": "Salvează",
         "saved": "Salvat pe placă.",
+        "restart": "Reporniți placa (scoateți și reconectați-o) pentru ca noile setări ale porturilor să aibă efect.",
         "inavLead": "Ce rulează pe fiecare port serial. Un port preia o funcție, sau două când INAV permite partajarea: MSP cu telemetrie, blackbox sau jurnal, ori receptorul cu telemetrie LTM sau IBUS.",
         "bfLead": "Ce port serial folosește fiecare funcție. Funcțiile pe care nu le are această versiune Betaflight nu sunt listate.",
         "noMsp": "Cel puțin un port are nevoie de MSP.",

@@ -1973,6 +1973,7 @@
         "undo": "Buat asal",
         "save": "Simpan",
         "saved": "Disimpan ke papan.",
+        "restart": "Mulakan semula papan (cabut dan pasang semula) supaya tetapan port baharu berkuat kuasa.",
         "inavLead": "Apa yang berjalan pada setiap port bersiri. Satu port memegang satu fungsi, atau dua apabila INAV membenarkan perkongsian: MSP dengan telemetri, blackbox atau log, atau penerima dengan LTM atau telemetri IBUS.",
         "bfLead": "Port bersiri mana yang digunakan oleh setiap ciri. Ciri yang tiada dalam binaan Betaflight ini tidak disenaraikan.",
         "noMsp": "Sekurang-kurangnya satu port memerlukan MSP.",

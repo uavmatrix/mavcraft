@@ -2048,6 +2048,7 @@
         "undo": "Anuliuoti",
         "save": "Įrašyti",
         "saved": "Įrašyta į plokštę.",
+        "restart": "Paleiskite plokštę iš naujo (atjunkite ir vėl prijunkite), kad įsigaliotų nauji prievadų nustatymai.",
         "inavLead": "Kas veikia kiekviename nuoseklajame prievade. Prievadas atlieka vieną funkciją arba dvi, jei INAV leidžia dalijimąsi: MSP su telemetrija, blackbox arba žurnalu, arba imtuvas su LTM ar IBUS telemetrija.",
         "bfLead": "Kurį nuoseklųjį prievadą naudoja kiekviena funkcija. Šio Betaflight sąrankos nepalaikomos funkcijos nerodomos.",
         "noMsp": "Bent vienam prievadui reikia MSP.",

@@ -1,4 +1,4 @@
-// INAV and Betaflight read their mixer and receiver settings when they start:
+// INAV and Betaflight read their mixer, receiver and serial port settings when they start:
 // a new value is saved at once and used after a restart. This remembers which
 // boards wait for one, and for what, until they restart: rebooted from the app,
 // or gone from their serial port meanwhile (over USB that is pulling the plug;
@@ -11,7 +11,7 @@ import { onRebootSent } from "./rebootWatch";
 import { useApp } from "./store";
 
 /** The Setup page whose settings wait. */
-export type RestartFor = "frame" | "radio";
+export type RestartFor = "frame" | "ports" | "radio";
 type Waiting = Readonly<Record<number, readonly RestartFor[]>>;
 
 // Shared by all windows (Setup pages open in their own), so kept in localStorage.

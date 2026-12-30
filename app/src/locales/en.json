@@ -1986,6 +1986,7 @@
         "undo": "Undo",
         "save": "Save",
         "saved": "Saved to the board.",
+        "restart": "Restart the board (unplug and plug in again) for the new port settings to take effect.",
         "inavLead": "What runs on each serial port. A port takes one function, or two when INAV allows sharing: MSP with telemetry, blackbox or log, or the receiver with LTM or IBUS telemetry.",
         "bfLead": "Which serial port each feature uses. Features this Betaflight build doesn't have aren't listed.",
         "noMsp": "At least one port needs MSP.",

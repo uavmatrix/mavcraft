@@ -1986,6 +1986,7 @@
         "undo": "Kumoa",
         "save": "Tallenna",
         "saved": "Tallennettu kortille.",
+        "restart": "Käynnistä kortti uudelleen (irrota ja kytke virta) uusien porttiasetusten voimaan tulemiseksi.",
         "inavLead": "Mitä kukin sarjaportti tekee. Portilla on yksi tehtävä, tai kaksi, kun INAV sallii jakamisen: MSP telemetrian, mustan laatikon tai lokin kanssa, tai vastaanotin LTM- tai IBUS-telemetrian kanssa.",
         "bfLead": "Mitä sarjaporttia kukin ominaisuus käyttää. Ominaisuuksia, joita tämä Betaflight-versio ei tue, ei luetella.",
         "noMsp": "Vähintään yksi portti tarvitsee MSP:n.",

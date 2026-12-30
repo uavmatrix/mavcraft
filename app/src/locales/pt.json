@@ -2017,6 +2017,7 @@
         "undo": "Desfazer",
         "save": "Salvar",
         "saved": "Salvo na placa.",
+        "restart": "Reinicie a placa (desconecte e conecte novamente) para que as novas configurações das portas tenham efeito.",
         "inavLead": "O que roda em cada porta serial. Uma porta assume uma função, ou duas quando o INAV permite compartilhar: MSP com telemetria, blackbox ou log, ou o receptor com telemetria LTM ou IBUS.",
         "bfLead": "Qual porta serial cada recurso usa. Os recursos que esta build do Betaflight não tem não aparecem.",
         "noMsp": "Pelo menos uma porta precisa de MSP.",

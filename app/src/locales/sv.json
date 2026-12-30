@@ -1985,6 +1985,7 @@
         "undo": "Ångra",
         "save": "Spara",
         "saved": "Sparat till kortet.",
+        "restart": "Starta om kortet (dra ur och sätt i det) för att de nya portinställningarna ska gälla.",
         "inavLead": "Vad som körs på varje seriell port. En port tar en funktion, eller två när INAV tillåter delning: MSP med telemetri, blackbox eller logg, eller mottagaren med LTM eller IBUS-telemetri.",
         "bfLead": "Vilken seriell port varje funktion använder. Funktioner som den här Betaflight-versionen saknar visas inte.",
         "noMsp": "Minst en port behöver MSP.",

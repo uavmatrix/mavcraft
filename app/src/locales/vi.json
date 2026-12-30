@@ -1973,6 +1973,7 @@
         "undo": "Hoàn tác",
         "save": "Lưu",
         "saved": "Đã lưu vào bo mạch.",
+        "restart": "Khởi động lại bo mạch (rút và cắm lại) để cài đặt cổng mới có hiệu lực.",
         "inavLead": "Chức năng chạy trên mỗi cổng serial. Một cổng nhận một chức năng, hoặc hai khi INAV cho phép dùng chung: MSP với telemetry, blackbox hoặc log, hoặc bộ thu với telemetry LTM hoặc IBUS.",
         "bfLead": "Mỗi tính năng dùng cổng serial nào. Các tính năng mà bản Betaflight này không có sẽ không được liệt kê.",
         "noMsp": "Cần ít nhất một cổng có MSP.",
