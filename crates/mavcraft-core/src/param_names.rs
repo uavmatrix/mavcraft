@@ -152,6 +152,7 @@ mod tests {
         assert_eq!(alias("SR9_ADSB").unwrap().name, "MAV10_ADSB");
         assert_eq!(alias("SYSID_THISMAV").unwrap().name, "MAV_SYSID");
         assert_eq!(alias("MAV_GCS_SYSID").unwrap().name, "SYSID_MYGCS");
+        assert_eq!(alias("SYSID_ENFORCE").unwrap().name, "MAV_OPTIONS");
         assert!(alias("BATT_CAPACITY").is_none());
     }
 
