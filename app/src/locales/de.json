@@ -3493,7 +3493,8 @@
         "Plane": "Flugzeug",
         "Rover": "Rover",
         "Sub": "U-Boot",
-        "Heli": "Heli"
+        "Heli": "Heli",
+        "AntennaTracker": "Antennennachführung"
       },
       "stage": {
         "erase": "Lösche",

@@ -11,13 +11,12 @@ import { useVehicle } from "../../lib/store";
 import { beginOnVehicle } from "../../lib/setupVehicle";
 import { dfu, dfuRows, osKind, UDEV_COMMAND, windowsDriverOk, ZADIG_URL, type DfuBoard, type DfuSeen, type DfuSource } from "../../lib/dfu";
 import { openExternal } from "../../lib/help";
-import { fmtBytes, frac, tools, useTools, type Channel, type FirmwareChoice } from "../../lib/tools";
+import { FW_VEHICLES, fmtBytes, frac, tools, useTools, type Channel, type FirmwareChoice } from "../../lib/tools";
 import { Step } from "../setup/common";
 import { Bar } from "./common";
 import { InstallProgress } from "./FirmwarePage";
 
 type Want = "ardupilot" | "bootloader" | "inav";
-const VEHICLES = ["Copter", "Plane", "Rover", "Sub", "Heli"];
 
 /**
  * `onBootloader(autopilot)`: the ArduPilot bootloader is on the board and
@@ -347,7 +346,7 @@ export function DfuPanel({ onBack, onBootloader }: { onBack: () => void; onBootl
                 ))}
               </div>
               <div className="seg">
-                {VEHICLES.map((v) => (
+                {FW_VEHICLES.map((v) => (
                   <button key={v} data-on={vehicle === v} onClick={() => show({ vehicle: v })}>
                     {t(`tools.fw.vehicle.${v}`)}
                   </button>

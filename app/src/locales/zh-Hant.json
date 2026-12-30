@@ -3474,7 +3474,8 @@
         "Plane": "Plane",
         "Rover": "Rover",
         "Sub": "Sub",
-        "Heli": "Heli"
+        "Heli": "Heli",
+        "AntennaTracker": "天線追蹤器"
       },
       "stage": {
         "erase": "清除中",

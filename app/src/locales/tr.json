@@ -3493,7 +3493,8 @@
         "Plane": "Uçak",
         "Rover": "Rover",
         "Sub": "Denizaltı",
-        "Heli": "Helikopter"
+        "Heli": "Helikopter",
+        "AntennaTracker": "Anten takipçisi"
       },
       "stage": {
         "erase": "Siliniyor",

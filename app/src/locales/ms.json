@@ -3476,7 +3476,8 @@
         "Plane": "Kapal terbang",
         "Rover": "Rover",
         "Sub": "Sub",
-        "Heli": "Heli"
+        "Heli": "Heli",
+        "AntennaTracker": "Penjejak antena"
       },
       "stage": {
         "erase": "Memadam",

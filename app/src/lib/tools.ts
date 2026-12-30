@@ -136,7 +136,7 @@ export function rankChoices(list: FirmwareChoice[], boardId: number | null, name
 }
 
 /** The ArduPilot builds listed on the Firmware page, by vehicle. */
-export const FW_VEHICLES = ["Copter", "Plane", "Rover", "Sub", "Heli"] as const;
+export const FW_VEHICLES = ["Copter", "Plane", "Rover", "Sub", "Heli", "AntennaTracker"] as const;
 export type FwVehicle = (typeof FW_VEHICLES)[number];
 
 /** The build that fits a connected vehicle, or null when its type has none in the list. */
@@ -144,6 +144,7 @@ export function fwVehicleOf(cls: string | null | undefined, mavType: number | un
   if (cls === "copter") return mavType === 4 ? "Heli" : "Copter"; // MAV_TYPE_HELICOPTER
   if (cls === "plane") return "Plane";
   if (cls === "rover" || cls === "boat") return "Rover";
+  if (mavType === 5) return "AntennaTracker"; // MAV_TYPE_ANTENNA_TRACKER
   return cls === "sub" ? "Sub" : null;
 }
 

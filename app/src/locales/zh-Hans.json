@@ -3474,7 +3474,8 @@
         "Plane": "固定翼",
         "Rover": "地面车",
         "Sub": "潜航器",
-        "Heli": "直升机"
+        "Heli": "直升机",
+        "AntennaTracker": "天线跟踪器"
       },
       "stage": {
         "erase": "擦除中",

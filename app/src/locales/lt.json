@@ -3567,7 +3567,8 @@
         "Plane": "Lėktuvas",
         "Rover": "Roveris",
         "Sub": "Povandeninis",
-        "Heli": "Sraigtasparnis"
+        "Heli": "Sraigtasparnis",
+        "AntennaTracker": "Antenos sekiklis"
       },
       "stage": {
         "erase": "Trinama",

@@ -3529,7 +3529,8 @@
         "Plane": "מטוס",
         "Rover": "רובר",
         "Sub": "צוללת",
-        "Heli": "מסוק"
+        "Heli": "מסוק",
+        "AntennaTracker": "מעקב אנטנה"
       },
       "stage": {
         "erase": "מוחק",

@@ -3530,7 +3530,8 @@
         "Plane": "Avión",
         "Rover": "Rover",
         "Sub": "Submarino",
-        "Heli": "Helicóptero"
+        "Heli": "Helicóptero",
+        "AntennaTracker": "Seguidor de antena"
       },
       "stage": {
         "erase": "Borrando",

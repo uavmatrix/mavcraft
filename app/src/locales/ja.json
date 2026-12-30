@@ -3476,7 +3476,8 @@
         "Plane": "飛行機",
         "Rover": "ローバー",
         "Sub": "潜水艇",
-        "Heli": "ヘリコプター"
+        "Heli": "ヘリコプター",
+        "AntennaTracker": "アンテナトラッカー"
       },
       "stage": {
         "erase": "消去中",
