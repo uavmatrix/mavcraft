@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { MissionItem } from "./core";
 import { useGeo } from "./geofence";
 import { useApp } from "./store";
-import { filedAs, isAsOpened, markOpened, leaveLibraryMission, useLibrary, defaultSite, groupMissions, missionAt, siteAt, siteChoices, type LibraryMission } from "./missionLibrary";
+import { filedAs, forgetOpened, isAsOpened, markOpened, leaveLibraryMission, useLibrary, defaultSite, groupMissions, missionAt, siteAt, siteChoices, type LibraryMission } from "./missionLibrary";
 
 const item = (over: Partial<MissionItem>): MissionItem => ({ seq: 0, frame: 3, command: 16, current: false, autocontinue: true, param1: 0, param2: 0, param3: 0, param4: 0, x: 0, y: 0, z: 30, ...over }) as MissionItem;
 const sites = [
@@ -11,12 +11,33 @@ const sites = [
 ];
 const m = (over: Partial<LibraryMission>): LibraryMission => ({ path: over.name ?? "x", name: "x", site: "", modifiedMs: 0, items: 3, home: null, at: null, lengthM: 0, fence: false, rally: 0, error: null, ...over });
 
+const whole = { fence: true, rally: true };
+const clean = { fenceDirty: false, rallyDirty: false };
+
 describe("mission library", () => {
+  it("still asks when an unsaved fence or rally points stay beside the opened mission", () => {
+    const asks = (geo: { fence: boolean; rally: boolean }, was: { fenceDirty: boolean; rallyDirty: boolean }) => (markOpened(geo, was), !isAsOpened());
+    const mission = { fence: false, rally: false };
+    expect(asks(mission, clean)).toBe(false);
+    expect(asks(mission, { ...clean, fenceDirty: true })).toBe(true);
+    expect(asks(mission, { ...clean, rallyDirty: true })).toBe(true);
+    // The file's own took their place.
+    expect(asks({ ...mission, fence: true }, { ...clean, fenceDirty: true })).toBe(false);
+    expect(asks({ ...mission, fence: true }, { fenceDirty: true, rallyDirty: true })).toBe(true);
+    expect(asks(whole, { fenceDirty: true, rallyDirty: true })).toBe(false);
+  });
+  it("asks after an undo back to the opened plan once another one was saved over it", () => {
+    markOpened(whole, clean);
+    expect(isAsOpened()).toBe(true);
+    forgetOpened();
+    expect(isAsOpened()).toBe(false);
+  });
   it("knows a plan that was only opened from one that was changed, so only the changed one is asked about", () => {
+    forgetOpened();
     expect(isAsOpened()).toBe(false);
     const mission = [item({ frame: 0, x: 60.8, y: 11.1 }), item({ x: 60.81, y: 11.1 })];
     useApp.setState({ mission, missionDirty: true });
-    markOpened();
+    markOpened(whole, clean);
     expect(isAsOpened()).toBe(true);
     useApp.setState({ mission: [...mission, item({ x: 60.82, y: 11.1 })] });
     expect(isAsOpened()).toBe(false);
