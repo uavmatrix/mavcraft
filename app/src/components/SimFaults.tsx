@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Wind as WindIcon, X, Zap } from "lucide-react";
 import { HelpTip } from "./HelpTip";
+import { NumField } from "./settings/NumField";
 import { useFleet } from "../lib/fleet";
 import { simName, useSim, type SimInstance } from "../lib/sitl";
 import {
@@ -84,13 +85,6 @@ export function SimFaults() {
   );
 }
 
-function num(v: string, lo: number, hi: number, round = false) {
-  const n = Number(v);
-  if (!Number.isFinite(n)) return lo;
-  const c = Math.min(hi, Math.max(lo, n));
-  return round ? Math.round(c) : c;
-}
-
 function Failures({ r }: { r: SimInstance }) {
   const { t } = useTranslation();
   const p = useSimFaultPrefs();
@@ -121,24 +115,24 @@ function Failures({ r }: { r: SimInstance }) {
         {f === "gpsGlitch" && (
           <label className="flex flex-col gap-1">
             <span className="text-muted text-[11px]">{t("simFaults.glitchM")}</span>
-            <input className="input num" type="number" min={1} max={5000} value={p.glitchM} onChange={(e) => p.set({ glitchM: num(e.target.value, 1, 5000) })} />
+            <NumField width="w-full !text-start" min={1} max={5000} digits={2} value={p.glitchM} onCommit={(v) => p.set({ glitchM: v })} />
           </label>
         )}
         {f === "baroDrift" && (
           <label className="flex flex-col gap-1">
             <span className="text-muted text-[11px]">{t("simFaults.driftMs")}</span>
-            <input className="input num" type="number" step={0.1} min={-5} max={5} value={p.driftMs} onChange={(e) => p.set({ driftMs: num(e.target.value, -5, 5) })} />
+            <NumField width="w-full !text-start" min={-5} max={5} step={0.1} digits={2} value={p.driftMs} onCommit={(v) => p.set({ driftMs: v })} />
           </label>
         )}
         {f === "motorFail" && (
           <>
             <label className="flex flex-col gap-1">
               <span className="text-muted text-[11px]">{t("simFaults.motor")}</span>
-              <input className="input num" type="number" min={1} max={8} value={p.motor} onChange={(e) => p.set({ motor: num(e.target.value, 1, 8, true) })} data-testid="sim-fault-motor" />
+              <NumField width="w-full !text-start" min={1} max={8} value={p.motor} onCommit={(v) => p.set({ motor: Math.round(v) })} testId="sim-fault-motor" />
             </label>
             <label className="flex flex-col gap-1">
               <span className="text-muted text-[11px]">{t("simFaults.thrust")}</span>
-              <input className="input num" type="number" min={0} max={100} step={10} value={p.thrustPct} onChange={(e) => p.set({ thrustPct: num(e.target.value, 0, 100, true) })} />
+              <NumField width="w-full !text-start" min={0} max={100} step={10} value={p.thrustPct} onCommit={(v) => p.set({ thrustPct: Math.round(v) })} />
             </label>
           </>
         )}
@@ -156,13 +150,13 @@ function Failures({ r }: { r: SimInstance }) {
         )}
         <label className="flex flex-col gap-1">
           <span className="text-muted text-[11px]">{t("simFaults.delay")}</span>
-          <input className="input num" type="number" min={0} max={3600} value={p.delay} onChange={(e) => p.set({ delay: num(e.target.value, 0, 3600, true) })} data-testid="sim-fault-delay" />
+          <NumField width="w-full !text-start" min={0} max={3600} value={p.delay} onCommit={(v) => p.set({ delay: Math.round(v) })} testId="sim-fault-delay" />
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-muted text-[11px]">
             {t("simFaults.lasts")} <HelpTip text={t("simFaults.lastsHint")} />
           </span>
-          <input className="input num" type="number" min={0} max={3600} value={p.lasts} onChange={(e) => p.set({ lasts: num(e.target.value, 0, 3600, true) })} data-testid="sim-fault-lasts" />
+          <NumField width="w-full !text-start" min={0} max={3600} value={p.lasts} onCommit={(v) => p.set({ lasts: Math.round(v) })} testId="sim-fault-lasts" />
         </label>
       </div>
       <button className="btn h-7 gap-1.5 text-warn border-warn/50" disabled={busy || isOn} onClick={() => void injectFault(r, f, opts, p.delay, p.lasts)} data-testid="sim-fault-inject">
@@ -231,7 +225,7 @@ function WindControls({ r }: { r: SimInstance }) {
   const field = (k: keyof Wind, label: string, lo: number, hi: number, step = 1) => (
     <label className="flex flex-col gap-1">
       <span className="text-muted text-[11px]">{label}</span>
-      <input className="input num" type="number" min={lo} max={hi} step={step} value={w[k]} onChange={(e) => edit({ [k]: num(e.target.value, lo, hi) })} data-testid={`sim-wind-${k}`} />
+      <NumField live digits={2} width="w-full !text-start" min={lo} max={hi} step={step} value={w[k]} onCommit={(v) => edit({ [k]: v })} testId={`sim-wind-${k}`} />
     </label>
   );
   return (

@@ -12,7 +12,7 @@
   },
   "empty": {
     "title": "Bir uçuş kaydını incele",
-    "body": "ArduPilot'tan bir DataFlash kaydı (.bin) ya da PX4'ten bir ULog (.ulg) aç veya pencerenin üzerine sürükle. Herhangi bir değeri grafikle, otomatik raporu oku, yolu KML veya GPX olarak dışa aktar ve fotoğraflarını coğrafi etiketle.",
+    "body": "ArduPilot'tan bir DataFlash kaydı (.bin), PX4'ten bir ULog (.ulg) ya da MavCraft'ın kaydettiği bir telemetri kaydı (.tlog) aç veya pencerenin üzerine sürükle. Herhangi bir değeri grafikle, otomatik raporu oku, yolu KML veya GPX olarak dışa aktar ve fotoğraflarını coğrafi etiketle.",
     "recent": "Son kayıtlar"
   },
   "graph": {
@@ -167,7 +167,7 @@
     "31": "Ölü hesaplama güvenlik devresi"
   },
   "errors": {
-    "unknown_format": "Bu bir DataFlash (.bin) ya da ULog (.ulg) kaydı değil.",
+    "unknown_format": "Bu bir DataFlash (.bin), ULog (.ulg) ya da telemetri (.tlog) kaydı değil.",
     "empty": "Kayıtta okunabilir mesaj yok.",
     "io": "Kayıt okunamadı.",
     "none": "Önce bir kayıt aç.",

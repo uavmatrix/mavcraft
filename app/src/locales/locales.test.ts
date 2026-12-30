@@ -108,6 +108,32 @@ describe("locales", () => {
     expect(dups).toEqual([]);
   });
 
+  // When an English text gains a file type or a stream format, the translations have to say so too:
+  // people read there which files and streams MavCraft takes.
+  it("name the same file types and stream formats as the English", () => {
+    const FORMATS = /(?<![\w.])\.[a-z][a-z0-9]{1,6}\b|\b(?:MPEG-TS|MJPEG|RTP)\b/g;
+    const missing: string[] = [];
+    for (const { code } of LANGUAGES) {
+      if (code === "en") continue;
+      const { leaves } = load(code);
+      for (const [key, want] of en) {
+        const got = leaves.get(key);
+        if (typeof want !== "string" || typeof got !== "string") continue;
+        for (const f of new Set(want.match(FORMATS) ?? [])) if (!got.includes(f)) missing.push(`${code} ${key}: ${f}`);
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+
+  it("say how much of an EU or UK operator number is broadcast", () => {
+    for (const { code } of LANGUAGES) {
+      const { leaves } = load(code);
+      for (const key of ["remoteId.setup.operatorIdHelp.eu", "remoteId.setup.operatorIdHelp.other"]) {
+        expect(leaves.get(key), `${code} ${key}`).toContain("16");
+      }
+    }
+  });
+
   for (const { code, name } of LANGUAGES) {
     if (code === "en") continue;
     it(`${name} (${code}) has every English string`, () => {

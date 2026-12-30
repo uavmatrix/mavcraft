@@ -61,7 +61,7 @@ import { useEnergy } from "../lib/energyLearn";
 import { vehicleSpeeds } from "../lib/missionStats";
 import { FleetMissionButton, FleetMissionPanel, useFleetMissionAction } from "../components/FleetMissionPanel";
 import { MissionLibraryButton, MissionLibraryPanel, toggleLibrary } from "../components/plan/MissionLibrary";
-import { leaveLibraryMission, useLibrary } from "../lib/missionLibrary";
+import { forgetOpened, leaveLibraryMission, markOpened, useLibrary } from "../lib/missionLibrary";
 import { useLogs } from "../lib/logs";
 import { REPLAY_BAR_H } from "../components/ReplayBar";
 import { PLAN_HEADER_H, planOpenH, useAppRoot, usePlanRoomy } from "../lib/planDock";
@@ -351,6 +351,7 @@ export function PlanView() {
     setSel([]);
     const left: string[] = [];
     const geo = replacesGeo(f);
+    const was = useGeo.getState();
     // Mission, fence and rally from one file: one undo step.
     asOneStep(() => {
       s.set({ mission: f.mission, missionDirty: true, selectedWp: null });
@@ -363,6 +364,7 @@ export function PlanView() {
         else left.push(t("planImport.rally"));
       }
     });
+    markOpened(geo, was);
     if (f.skipped) left.push(t("planImport.complex", { count: f.skipped }));
     showOpened(f.mission, f.fence.polygons.length + f.fence.circles.length > 0, f.rally.length > 0);
     s.toast(left.length ? "warn" : "ok", left.length ? t("planImport.openedSkipped", { name: r.name, what: left.join(", ") }) : t("planImport.opened", { name: r.name }));
@@ -379,6 +381,7 @@ export function PlanView() {
   const save = async () => {
     const rally = rallyForFile(planSinks.rally?.save());
     const saved = await runPlanSave(rally.then((r) => core.planSave(ensureHome(items), planSinks.fence?.save(), r, vehicleOf())));
+    if (saved) forgetOpened();
     // As when saved in the library. What was edited while the dialog was open isn't in the file.
     if (saved && useApp.getState().mission === items) s.set({ missionDirty: false });
   };

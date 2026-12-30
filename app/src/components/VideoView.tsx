@@ -22,8 +22,7 @@ import { openVideoMenu } from "./VideoMenu";
 import { HudOverlay, useVideoLabelSpot } from "./HudOverlay";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { setHudVideoSource } from "../lib/hudOutput";
-import { HudOutBadge } from "./HudOutput";
-import { LiveBadge } from "./GoLive";
+import { OutputBadges, StreamBadges } from "./StreamBadges";
 import { reportUiError } from "../lib/diag";
 import { isCapture } from "../lib/capture";
 import { CaptureStream } from "./CaptureStream";
@@ -66,41 +65,6 @@ export function VideoView(props: Props) {
     >
       {isSynthView(props.url) ? <SynthStream {...props} /> : isDemoCamera(props.url) ? <DemoStream {...props} /> : isCapture(props.url) ? <CaptureView {...props} /> : <Stream {...props} />}
     </ErrorBoundary>
-  );
-}
-
-/** What the main video is being sent to right now, side by side. */
-function OutputBadges() {
-  return (
-    <div className="absolute inset-x-0 bottom-8 flex flex-wrap-reverse justify-center gap-1 pointer-events-none">
-      <LiveBadge />
-      <HudOutBadge />
-    </div>
-  );
-}
-
-/**
- * That this stream records, and what it is being sent to. Without a picture
- * all of it goes on one line. In a small panel (up to 21rem high) that line is
- * at the bottom: the notice that the video is lost (VideoNotice) stands where
- * the outputs are otherwise.
- */
-export function StreamBadges({ url, primary, lost }: { url: string; primary: boolean; lost: boolean }) {
-  if (lost)
-    return (
-      <div className="absolute inset-x-0 bottom-8 [@container(max-height:21rem)]:bottom-3 flex justify-center gap-1 pointer-events-none">
-        <RecBadge url={url} />
-        {primary && <LiveBadge />}
-        {primary && <HudOutBadge />}
-      </div>
-    );
-  return (
-    <>
-      <div className="absolute inset-x-0 bottom-2 flex justify-center pointer-events-none">
-        <RecBadge url={url} />
-      </div>
-      {primary && <OutputBadges />}
-    </>
   );
 }
 
@@ -157,7 +121,7 @@ function Detached({ url, compact }: { url: string; compact: boolean }) {
 }
 
 /** The synthetic terrain camera: the terrain seen from the vehicle, with the HUD over it like a real stream. */
-function SynthStream({ url, hud, compact = false }: Props) {
+function SynthStream({ url, hud, compact = false, primary = true }: Props) {
   const { t } = useTranslation();
   const [ready, setReady] = useState(false);
   return (
@@ -172,6 +136,8 @@ function SynthStream({ url, hud, compact = false }: Props) {
       {hud === "off" && !compact && (
         <span className="absolute start-2 top-2 px-1.5 rounded-[3px] bg-black/60 text-white/80 text-[10.5px] pointer-events-none">{t("synth.tag")}</span>
       )}
+      {/* The HUD goes out over a plain sky and ground here, not over the terrain. That it goes out still has to show. */}
+      {primary && <OutputBadges />}
     </div>
   );
 }
@@ -446,30 +412,6 @@ function SendersNotice({ url, senders, compact }: { url: string; senders: VideoS
         <span className="h-1.5 w-1.5 rounded-full bg-[#f59e0b]" />
         {compact ? senders.sources.length : label}
       </button>
-    </div>
-  );
-}
-
-/** Red REC dot and running time while this stream records. */
-function RecBadge({ url }: { url: string }) {
-  const { t } = useTranslation();
-  const rec = useApp((s) => s.recording[url]);
-  const [, tick] = useState(0);
-  useEffect(() => {
-    if (!rec) return;
-    const id = setInterval(() => tick((n) => n + 1), 1000);
-    return () => clearInterval(id);
-  }, [rec]);
-  if (!rec) return null;
-  const s = Math.floor((Date.now() - rec.since) / 1000);
-  const mmss = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-  return (
-    <div
-      className="flex items-center gap-1.5 rounded-sm bg-black/55 px-1.5 py-0.5 text-[10.5px] num font-semibold text-white whitespace-nowrap pointer-events-none"
-      title={rec.path}
-    >
-      <span className="h-2 w-2 rounded-full bg-[#ef4444] animate-pulse" />
-      {t("video.rec")} {mmss}
     </div>
   );
 }

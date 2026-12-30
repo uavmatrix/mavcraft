@@ -1200,7 +1200,7 @@
     "grad": "Steig.",
     "az": "Azimut",
     "eta": "ETA",
-    "dragRow": "Zum Neuordnen ziehen",
+    "dragRow": "Zum Neuordnen ziehen (oder auswählen und die Pfeile benutzen)",
     "dragging_one": "{{count}} Element wird verschoben",
     "dragging_other": "{{count}} Elemente werden verschoben",
     "dragHomeFirst": "Start bleibt immer an erster Stelle",
@@ -2665,7 +2665,7 @@
       "menu": "Videomenü"
     },
     "toggleHud": "HUD ein-/ausschalten",
-    "urlHelp": "rtsp-, udp- oder http-URL (MJPEG)",
+    "urlHelp": "rtsp-, udp- (RTP oder MPEG-TS, auch Multicast) oder http-URL (MJPEG)",
     "waiting": "Warte auf Video…",
     "codecUnsupported": "Dieser Computer kann {{codec}}-Video nicht dekodieren",
     "waitingKey": "Warte auf ein Keyframe…",
@@ -3022,7 +3022,7 @@
     "armed": "Nicht bei scharfem Fahrzeug. Entwaffne es zuerst.",
     "view_only": "Nur Ansicht: Dieses Gerät verändert das Fahrzeug nicht. Fragen Sie den Piloten.",
     "drone_view_only": "Nur Ansicht: Der Besitzer der Drohne erlaubt diesem Computer nur zuzusehen, nicht zu steuern. Vollen Zugriff kann er in UAVcast unter Bodenstationen › Direktverbindung geben.",
-    "not_armed": "Schalte das Fahrzeug zuerst scharf (Zum Scharfschalten schieben), dann hebe ab.",
+    "not_armed": "Nicht scharf, daher wurde nichts gesendet. Mit „Scharf schalten und starten“ geht beides in einem Zug.",
     "waiting_for_position": "Nicht scharf: Das Fahrzeug hat noch keine GPS-Position, daher würde es die Mission ablehnen. Warten Sie, bis seine Positionsschätzung GPS verwendet (ein Simulator braucht etwa 40 s nach dem Start).",
     "no_mission": "Nicht scharf: Das Fahrzeug hat keine Mission gespeichert. Schreiben Sie zuerst den Plan unter Plan auf das Fahrzeug.",
     "hint": {
@@ -3531,7 +3531,7 @@
     "inspector": {
       "total_one": "{{count}} Nachricht · {{hz}} Nachr./s",
       "total_other": "{{count}} Nachrichten · {{hz}} Nachr./s",
-      "filter": "Nachrichten filtern",
+      "filter": "Nachrichten oder Absender filtern",
       "resume": "Fortsetzen",
       "pause": "Pausieren",
       "message": "Nachricht",
@@ -3839,7 +3839,7 @@
   "logs": {
     "recording": "Aufnahme",
     "telemetryLog": "Telemetrieprotokoll",
-    "telemetryLogHelp": "Jede Nachricht der Verbindung wird ab der ersten Nachricht nach dem Verbinden in eine .tlog-Datei geschrieben. Mission Planner und QGroundControl können sie öffnen.",
+    "telemetryLogHelp": "Jede Nachricht der Verbindung wird ab der ersten Nachricht nach dem Verbinden in eine .tlog-Datei geschrieben. „Nur wenn scharf“ löscht Sitzungen, in denen das Fahrzeug nie scharf war. Protokollauswertung, Mission Planner und QGroundControl können sie öffnen.",
     "waiting": "Startet, sobald ein Fahrzeug Daten sendet",
     "off": "Keine Protokollierung",
     "folder": "Ordner",
@@ -4257,7 +4257,7 @@
     "lossModeHelp": "Die Steuerung geht immer zurück an den RC-Sender. Optional auch den Modus wechseln.",
     "lossRelease": "Nur Steuerung zurückgeben",
     "focus": "Ohne App-Fokus",
-    "focusHelpRow": "Windows kann keinen Joystick lesen, solange eine andere App den Fokus hat. Wähle, was gesendet wird, bis du zurück ins Fenster klickst.",
+    "focusHelpRow": "Die meisten Joysticks funktionieren weiter, wenn eine andere App den Fokus hat. Einige unter Windows lassen sich nur lesen, solange diese App den Fokus hat; wähle, was für diese gesendet wird, bis du zurück ins Fenster klickst.",
     "focusPolicy": {
       "neutral": "Knüppel zentrieren",
       "hold": "Halten",
@@ -4384,7 +4384,7 @@
     "active": "Aktiv",
     "activeHelp": "Das aktive Fahrzeug steuert HUD, Setup, Parameter und die Fahrzeug-Seitenleiste",
     "switching": "wechsle…",
-    "rowHelp": "Klicken zum Auswählen und Verfolgen auf der Karte (erneut für die ganze Flotte) · Umschalt/Strg-Klick zum Hinzufügen · Doppelklick zum Aktivieren · Rechtsklick für mehr",
+    "rowHelp": "Klicken zum Auswählen: Es wird aktiv (HUD und Seitenleisten folgen, außer das HUD ist fixiert) und die Karte folgt ihm; erneut klicken für die ganze Flotte · Umschalt/Strg-Klick zum Hinzufügen · Rechtsklick für mehr",
     "pinnedHelp": "Das HUD ist auf dieses Fluggerät fixiert: Die Auswahl eines anderen verschiebt es nicht",
     "armedShort": "SCHARF",
     "disarmedShort": "Entwaffnet",

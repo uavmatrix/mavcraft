@@ -1190,7 +1190,7 @@
     "grad": "Độ dốc",
     "az": "Phương vị",
     "eta": "ETA",
-    "dragRow": "Kéo để sắp xếp lại",
+    "dragRow": "Kéo để sắp xếp lại (hoặc chọn rồi dùng các mũi tên)",
     "dragging_other": "Đang di chuyển {{count}} mục",
     "dragHomeFirst": "Nhà luôn ở vị trí đầu tiên",
     "noPosition": "Không có vị trí",
@@ -2652,7 +2652,7 @@
       "menu": "Menu video"
     },
     "toggleHud": "Bật/tắt HUD",
-    "urlHelp": "URL rtsp, udp hoặc http (MJPEG)",
+    "urlHelp": "URL rtsp, udp (RTP hoặc MPEG-TS, cả multicast) hoặc http (MJPEG)",
     "waiting": "Đang chờ video…",
     "codecUnsupported": "Máy tính này không thể giải mã video {{codec}}",
     "waitingKey": "Đang chờ khung hình khóa…",
@@ -3005,7 +3005,7 @@
     "armed": "Không thực hiện được khi phương tiện đã arm. Hãy disarm trước.",
     "view_only": "Chỉ xem: thiết bị này không thay đổi phương tiện. Hãy hỏi phi công.",
     "drone_view_only": "Chỉ xem: chủ drone cho phép máy tính này xem, không điều khiển. Chủ có thể cấp toàn quyền trong UAVcast tại Trạm điều khiển mặt đất › Liên kết trực tiếp.",
-    "not_armed": "Hãy arm phương tiện trước (trượt để arm), rồi cất cánh.",
+    "not_armed": "Chưa arm nên không gửi gì. Dùng Arm và cất cánh để làm cả hai trong một lần trượt.",
     "waiting_for_position": "Chưa arm: phương tiện chưa có vị trí GPS nên sẽ từ chối nhiệm vụ. Hãy đợi cho đến khi ước lượng vị trí dùng GPS (trình mô phỏng cần khoảng 40 s sau khi khởi động).",
     "no_mission": "Chưa arm: phương tiện không có nhiệm vụ. Hãy ghi kế hoạch vào nó trong Kế hoạch trước.",
     "hint": {
@@ -3514,7 +3514,7 @@
     "inspector": {
       "total_one": "{{count}} thông điệp · {{hz}} msg/s",
       "total_other": "{{count}} thông điệp · {{hz}} msg/s",
-      "filter": "Lọc thông điệp",
+      "filter": "Lọc thông điệp hoặc nguồn gửi",
       "resume": "Tiếp tục",
       "pause": "Tạm dừng",
       "message": "Thông điệp",
@@ -3821,7 +3821,7 @@
   "logs": {
     "recording": "Đang ghi",
     "telemetryLog": "Nhật ký telemetry",
-    "telemetryLogHelp": "Mọi thông điệp trên kết nối được ghi vào tệp .tlog, từ thông điệp đầu tiên sau khi kết nối. Mission Planner và QGroundControl có thể mở tệp này.",
+    "telemetryLogHelp": "Mọi thông điệp trên kết nối được ghi vào tệp .tlog, từ thông điệp đầu tiên sau khi kết nối. \"Chỉ khi đã arm\" sẽ xóa các phiên mà phương tiện chưa từng arm. Xem nhật ký, Mission Planner và QGroundControl có thể mở tệp này.",
     "waiting": "Bắt đầu khi phương tiện gửi dữ liệu",
     "off": "Không ghi nhật ký",
     "folder": "Thư mục",
@@ -4236,7 +4236,7 @@
     "lossModeHelp": "Quyền điều khiển luôn trả về bộ phát RC. Có thể đổi chế độ luôn.",
     "lossRelease": "Chỉ trả quyền điều khiển",
     "focus": "Khi ứng dụng mất tiêu điểm",
-    "focusHelpRow": "Windows không đọc được cần điều khiển khi ứng dụng khác có tiêu điểm. Chọn những gì được gửi cho đến khi bạn nhấp lại vào đây.",
+    "focusHelpRow": "Hầu hết cần điều khiển vẫn hoạt động khi ứng dụng khác có tiêu điểm. Một số trên Windows chỉ đọc được khi ứng dụng này có tiêu điểm; chọn những gì được gửi cho các cần đó cho đến khi bạn nhấp lại vào đây.",
     "focusPolicy": {
       "neutral": "Cần gạt ở giữa",
       "hold": "Giữ",
@@ -4363,7 +4363,7 @@
     "active": "Đang hoạt động",
     "activeHelp": "Phương tiện đang hoạt động điều khiển HUD, Thiết lập, Tham số và ngăn Phương tiện",
     "switching": "đang chuyển…",
-    "rowHelp": "Nhấp để chọn và theo dõi trên bản đồ (nhấp lại để hiện cả đội) · Shift/Ctrl-nhấp để thêm · Nhấp đúp để đặt làm đang hoạt động · Nhấp chuột phải để xem thêm",
+    "rowHelp": "Nhấp để chọn: phương tiện đó trở thành đang hoạt động (HUD và các bảng chuyển theo, trừ khi HUD được ghim) và bản đồ theo dõi nó; nhấp lại để hiện cả đội · Shift/Ctrl-nhấp để thêm · Nhấp chuột phải để xem thêm",
     "pinnedHelp": "HUD được ghim vào phương tiện này: chọn phương tiện khác sẽ không di chuyển nó",
     "armedShort": "ĐÃ ARM",
     "disarmedShort": "Đã disarm",

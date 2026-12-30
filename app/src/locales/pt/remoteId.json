@@ -123,14 +123,14 @@
     "region": "Regras",
     "regionHelp": {
       "faa": "Regras dos EUA: sua posição ao vivo é obrigatória.",
-      "eu": "Regras da UE: número de operador da UE com a verificação; localização de decolagem ou fixa permitida.",
-      "other": "Outros países: os IDs são enviados como digitados."
+      "eu": "Regras da UE e do Reino Unido: número de operador com a verificação; localização de decolagem ou fixa permitida.",
+      "other": "Outros países: os IDs são enviados como digitados. Um número de operador da UE ou do Reino Unido nunca envia seus 3 caracteres secretos."
     },
     "operatorId": "ID do operador",
     "operatorIdHelp": {
       "faa": "Opcional nos EUA (número de registro na FAA).",
-      "eu": "Seu número completo de operador da UE com os 3 caracteres secretos após o traço. Apenas os primeiros 16 caracteres são transmitidos.",
-      "other": "Seu número de registro de operador, até 20 caracteres."
+      "eu": "Seu número completo de operador da UE ou do Reino Unido com os 3 caracteres secretos no final. Apenas os primeiros 16 caracteres são transmitidos.",
+      "other": "Seu número de registro de operador, até 20 caracteres. Para um número da UE ou do Reino Unido, apenas os primeiros 16 caracteres são transmitidos."
     },
     "euBroadcast": "Válido. Transmitido como {{id}}.",
     "selfId": "Descrição",
