@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { distanceM } from "./geo";
-import { changeCommand, CMD, isNavWithPosition, jumpLegs, returnLeg, missingTakeoff, newWaypoint, pathLength, px4MissionNeeds, renumber, spliceRows, withCommand, withTakeoff } from "./mission";
+import { changeCommand, CMD, isNavWithPosition, isRoutePoint, jumpLegs, returnLeg, missingTakeoff, newWaypoint, pathLength, px4MissionNeeds, renumber, spliceRows, withCommand, withTakeoff } from "./mission";
 import type { MissionItem } from "./core";
 
 describe("mission helpers", () => {
@@ -12,6 +12,12 @@ describe("mission helpers", () => {
     const rtl = withCommand(newWaypoint(1, 59.9, 10.7, 30), CMD.NAV_RETURN_TO_LAUNCH);
     expect(isNavWithPosition(rtl)).toBe(false);
     expect(rtl.x).toBe(0);
+  });
+  it("knows the old camera target row as a place, not a stop", () => {
+    const roi: MissionItem = { ...newWaypoint(1, 59.9, 10.7, 0), command: 201 };
+    expect(isNavWithPosition(roi)).toBe(true);
+    expect(isRoutePoint(roi)).toBe(false);
+    expect(isNavWithPosition({ ...roi, x: 0, y: 0 })).toBe(false);
   });
   it("measures the path", () => {
     const items = [newWaypoint(0, 1, 0, 0), newWaypoint(1, 1, 0.001, 10)];
