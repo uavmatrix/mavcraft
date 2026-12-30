@@ -15,6 +15,7 @@ import {
   providerById,
   resolveMap,
   setLayer,
+  zoomRange,
   type SetLayer,
 } from "../lib/maps";
 import { TERRAIN_ONLY, importedSets, refreshOffline, tiles, useOffline } from "../lib/offline";
@@ -59,8 +60,8 @@ export function OfflineAreaPanel({ zoom, viewBounds }: { zoom: number; viewBound
       map_type: editing?.map_type ?? (terrainOnly ? "elevation" : m.type),
       layers,
       bounds: draft.bounds,
-      min_zoom: Math.min(draft.minZoom, draft.maxZoom),
-      max_zoom: Math.max(draft.minZoom, draft.maxZoom),
+      min_zoom: draft.minZoom,
+      max_zoom: draft.maxZoom,
     };
     const ok = await run(editing ? tiles.update(editing.id, spec, !imported).then(() => editing.id) : tiles.create(spec));
     setBusy(false);
@@ -83,13 +84,13 @@ export function OfflineAreaPanel({ zoom, viewBounds }: { zoom: number; viewBound
       {!imported && (
         <div className="flex items-center gap-1.5">
           <span className="text-xs text-muted flex-1">{t("map.offline.zooms")}</span>
-          <select className="input h-6 w-16 num text-xs" value={draft.minZoom} onChange={(e) => patch({ minZoom: Number(e.target.value) })}>
+          <select className="input h-6 w-16 num text-xs" value={draft.minZoom} onChange={(e) => patch(zoomRange(draft, { minZoom: Number(e.target.value) }))}>
             {ZOOMS.map((z) => (
               <option key={z}>{z}</option>
             ))}
           </select>
           <span className="text-dim">–</span>
-          <select className="input h-6 w-16 num text-xs" value={draft.maxZoom} onChange={(e) => patch({ maxZoom: Number(e.target.value) })}>
+          <select className="input h-6 w-16 num text-xs" value={draft.maxZoom} onChange={(e) => patch(zoomRange(draft, { maxZoom: Number(e.target.value) }))}>
             {ZOOMS.map((z) => (
               <option key={z}>{z}</option>
             ))}

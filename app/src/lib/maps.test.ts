@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allLayers, countTiles, latToY, lonToX, resolveMap, setLayer, type MapSettings } from "./maps";
+import { allLayers, countTiles, latToY, lonToX, resolveMap, setLayer, zoomRange, type MapSettings } from "./maps";
 import { DEFAULT_SETTINGS, migrateSaved, migrateSettings } from "./store";
 
 const base: MapSettings = {
@@ -14,6 +14,12 @@ const base: MapSettings = {
 };
 
 describe("tile math", () => {
+  it("keeps a zoom range the right way round when one end is picked past the other", () => {
+    const now = { minZoom: 10, maxZoom: 14 };
+    expect(zoomRange(now, { minZoom: 12 })).toEqual({ minZoom: 12, maxZoom: 14 });
+    expect(zoomRange(now, { minZoom: 16 })).toEqual({ minZoom: 16, maxZoom: 16 });
+    expect(zoomRange(now, { maxZoom: 8 })).toEqual({ minZoom: 8, maxZoom: 8 });
+  });
   it("matches the tile store", () => {
     // Same numbers as the Rust tests.
     expect(lonToX(10.75, 10)).toBe(542);
