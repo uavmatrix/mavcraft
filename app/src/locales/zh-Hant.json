@@ -4502,6 +4502,7 @@
       "jumpTag": "從標籤 {{tag}} 繼續任務",
       "jumpTagNow": "立即跳至標籤 {{tag}} 並繼續任務",
       "landStart": "執行任務的降落程序",
+      "landNone": "其任務沒有降落程序，因此會拒絕。請先寫入含降落的計畫，或使用 RTL。",
       "landPlaneCheck": "檢查是否為 QuadPlane，然後垂直降落或執行降落程序",
       "takeoffPlaneCheck": "檢查是否為 QuadPlane：多旋翼垂直起飛，固定翼則使用 TAKEOFF 模式（{{alt}} m）",
       "takeoffPlane": "武裝後切換至 TAKEOFF 模式：暖車、爬升至 {{alt}} m 並在該處盤旋",

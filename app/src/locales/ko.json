@@ -4505,6 +4505,7 @@
       "jumpTag": "태그 {{tag}}부터 미션을 계속",
       "jumpTagNow": "지금 태그 {{tag}}로 이동한 뒤 미션을 계속",
       "landStart": "미션의 착륙 시퀀스를 비행",
+      "landNone": "미션에 착륙 시퀀스가 없어 거부됩니다. 먼저 착륙이 포함된 계획을 쓰거나 RTL을 사용하세요.",
       "landPlaneCheck": "QuadPlane인지 확인한 뒤 수직 착륙하거나 착륙 시퀀스를 비행",
       "takeoffPlaneCheck": "QuadPlane인지 확인: 수직으로 이륙하며, 비행기는 TAKEOFF 모드를 사용합니다 ({{alt}} m)",
       "takeoffPlane": "무장 후 TAKEOFF 모드: 회전 속도를 올리고 {{alt}} m까지 상승한 뒤 그 위치에서 선회합니다",

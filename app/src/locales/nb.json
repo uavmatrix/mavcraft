@@ -4526,6 +4526,7 @@
       "jumpTag": "Fortsetter oppdraget fra merke {{tag}}",
       "jumpTagNow": "Hopper til merke {{tag}} nå og fortsetter oppdraget",
       "landStart": "Flyr oppdragets landingssekvens",
+      "landNone": "Oppdraget har ingen landingssekvens, så det vil nekte. Skriv først en plan med en landing, eller bruk RTL.",
       "landPlaneCheck": "Sjekker om det er en QuadPlane, og lander deretter vertikalt eller flyr landingssekvensen",
       "takeoffPlaneCheck": "Sjekker om det er en QuadPlane: den løfter vertikalt, et fly bruker TAKEOFF-modus ({{alt}} m)",
       "takeoffPlane": "Armeres, deretter TAKEOFF-modus: går opp i fart, stiger til {{alt}} m og sirkler der",

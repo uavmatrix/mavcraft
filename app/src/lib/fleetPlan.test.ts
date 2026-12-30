@@ -359,6 +359,10 @@ describe("a mixed fleet: every vehicle gets its own meaning", () => {
     expect(none.sends).toBe(0);
     expect(none.rows[0].impact).toBe(null);
     expect(none.rows[0].skip?.key).toBe("fleet.skip.noLanding");
+    // Its mission is known to have no landing: it isn't promised, but what the vehicle holds is its own to say.
+    const bare = planAction("land", [plane({ mission_state: 3 })], { noLanding: [2] });
+    expect(bare.sends).toBe(1);
+    expect(bare.rows[0].impact?.key).toBe("fleet.impact.landNone");
     // With a mission, or when it doesn't say (0): sent, and the vehicle answers.
     for (const mission_state of [0, 2, 3, 4, 5]) {
       const p = planAction("land", [plane({ mission_state })]);

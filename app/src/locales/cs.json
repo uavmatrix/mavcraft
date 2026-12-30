@@ -4613,6 +4613,7 @@
       "jumpTag": "Pokračuje v misi od značky {{tag}}",
       "jumpTagNow": "Hned skočí na značku {{tag}} a pokračuje v misi",
       "landStart": "Letí sekvencí přistání z mise",
+      "landNone": "Jeho mise nemá přistávací sekvenci, takže odmítne. Nejdřív zapište plán s přistáním, nebo použijte RTL.",
       "landPlaneCheck": "Ověří, zda jde o QuadPlane, a pak přistane svisle nebo letí sekvencí přistání",
       "takeoffPlaneCheck": "Ověří, zda jde o QuadPlane: svisle se odlepí, letadlo používá režim TAKEOFF ({{alt}} m)",
       "takeoffPlane": "Zbrojí se, pak režim TAKEOFF: rozjede se, vystoupá do {{alt}} m a tam kroužkuje",

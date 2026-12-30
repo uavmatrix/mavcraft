@@ -4526,6 +4526,7 @@
       "jumpTag": "Setzt die Mission ab Marke {{tag}} fort",
       "jumpTagNow": "Springt jetzt zu Marke {{tag}} und setzt die Mission fort",
       "landStart": "Fliegt die Landesequenz der Mission",
+      "landNone": "Seine Mission hat keine Landesequenz, daher wird es ablehnen. Schreiben Sie zuerst einen Plan mit einer Landung oder nutzen Sie RTL.",
       "landPlaneCheck": "Prüft, ob es ein QuadPlane ist, und landet dann senkrecht oder fliegt die Landesequenz",
       "takeoffPlaneCheck": "Prüft, ob es ein QuadPlane ist: Es hebt senkrecht ab, ein Flugzeug verwendet den Modus TAKEOFF ({{alt}} m)",
       "takeoffPlane": "Scharf schalten, dann Modus TAKEOFF: läuft an, steigt auf {{alt}} m und kreist dort",

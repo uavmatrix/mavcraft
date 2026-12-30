@@ -4614,6 +4614,7 @@
       "jumpTag": "Tęsia misiją nuo žymės {{tag}}",
       "jumpTagNow": "Dabar peršoka prie žymės {{tag}} ir tęsia misiją",
       "landStart": "Vykdo misijos nusileidimo seką",
+      "landNone": "Jo misijoje nėra tūpimo sekos, todėl jis atsisakys. Pirmiausia įrašykite planą su tūpimu arba naudokite RTL.",
       "landPlaneCheck": "Patikrina, ar tai QuadPlane, tada tūpia vertikaliai arba vykdo nusileidimo seką",
       "takeoffPlaneCheck": "Patikrina, ar tai QuadPlane: kyla vertikaliai, o lėktuvas naudoja TAKEOFF režimą ({{alt}} m)",
       "takeoffPlane": "Armuojasi, tada TAKEOFF režimas: pasiruošia, pakyla iki {{alt}} m ir sukasi ratu",
