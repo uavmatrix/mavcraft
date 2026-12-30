@@ -160,9 +160,14 @@ impl Gcs {
 
     fn log_raw(&self, raw: &MAVLinkMessageRaw, src: &LinkRef) {
         // A satellite link's own summary is no copy of what the other sends.
-        let sysid = raw.system_id() as u8;
+        let (sysid, compid) = (raw.system_id() as u8, raw.component_id());
         if raw.message_id() != HIGH_LATENCY2_DATA::ID
-            && !self.inner.fleet.lock().unwrap().logged_from(sysid, src.id)
+            && !self
+                .inner
+                .fleet
+                .lock()
+                .unwrap()
+                .logged_from(sysid, compid, src.id)
         {
             return;
         }

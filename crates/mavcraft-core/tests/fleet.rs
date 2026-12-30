@@ -7,10 +7,11 @@ use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use mavcraft_core::fleet::{FleetAction, FleetStep, ForgetOutcome};
-use mavcraft_core::logging::{now_us, LogOptions, Tlog};
+use mavcraft_core::logging::{now_us, tlog::encode, LogOptions, Tlog};
 use mavcraft_core::mission::{MissionItem, FRAME_GLOBAL};
 use mavcraft_core::{CoreEvent, Error, Gcs, LinkConfig};
 use mavcraft_sim::{fleet_home, Sim, SimOptions};
+use mavlink::{dialects::ardupilotmega::MavMessage, MavHeader};
 
 type Events = Arc<Mutex<Vec<CoreEvent>>>;
 type TimedSteps = Arc<Mutex<Vec<(Instant, u64, u8, FleetStep)>>>;
@@ -1515,9 +1516,23 @@ fn a_vehicle_on_two_links_is_logged_once() {
     wait_until("vehicle 3", Duration::from_secs(5), || gcs.target().0 == 3);
     sleep(Duration::from_secs(1));
     let from = now_us();
-    sleep(Duration::from_secs(4));
     let own = gcs.fleet()[0].link.clone();
-    let port = if own.ends_with("14786") { 14786 } else { 14787 };
+    let (port, other) = match own.ends_with("14786") {
+        true => (14786, 14787),
+        false => (14787, 14786),
+    };
+    // Its camera is only on the other link.
+    let camera = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+    for _ in 0..8 {
+        let id = MavHeader {
+            system_id: 3,
+            component_id: 100,
+            sequence: 0,
+        };
+        let raw = encode(id, &MavMessage::HEARTBEAT(Default::default()));
+        camera.send_to(&raw, ("127.0.0.1", other)).unwrap();
+        sleep(Duration::from_millis(500));
+    }
     let cut = now_us();
     relay.down.store(port, std::sync::atomic::Ordering::SeqCst);
     sleep(Duration::from_secs(5));
@@ -1539,6 +1554,8 @@ fn a_vehicle_on_two_links_is_logged_once() {
     let (all, each) = attitudes(from, cut);
     assert!(all > 10, "{all} attitudes");
     assert_eq!(all, each, "attitudes logged more than once");
+    let of_camera = log.frames.iter().filter(|f| f.compid == 100).count();
+    assert_eq!(of_camera, 8, "the camera on the other link");
     let (after, _) = attitudes(cut + 3_000_000, u64::MAX);
     assert!(after > 5, "the other link isn't logged: {after}");
     let _ = std::fs::remove_dir_all(&dir);
