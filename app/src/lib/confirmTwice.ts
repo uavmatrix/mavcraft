@@ -25,3 +25,21 @@ export function confirmPress(askedAt: number | null, now: number): "ask" | "igno
   if (since < CONFIRM_MIN_MS) return "ignore";
   return since <= CONFIRM_WINDOW_MS ? "confirm" : "ask";
 }
+
+/** What a control asks a second press for, and since when. One control can ask for several things (a row of a list each). */
+export interface Asked {
+  key: string;
+  at: number;
+}
+
+/**
+ * A press on `key` in a control that keeps asking until it loses the focus:
+ * delete a file, replace the open plan. Asks first, and takes only a press that
+ * isn't part of the first one as the answer.
+ */
+export function secondPress(asked: Asked | null, key: string, now: number): { asked: Asked | null; confirmed: boolean } {
+  if (asked?.key !== key) return { asked: { key, at: now }, confirmed: false };
+  // A clock that went backwards counts as too soon here as well.
+  if (now - asked.at < CONFIRM_MIN_MS) return { asked, confirmed: false };
+  return { asked: null, confirmed: true };
+}

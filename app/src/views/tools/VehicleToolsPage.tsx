@@ -14,6 +14,7 @@ import { useApp } from "../../lib/store";
 import { tools, type VehicleBoard } from "../../lib/tools";
 import { BaroSection } from "./BaroSection";
 import { Header, NeedVehicle, useHasVehicle } from "./common";
+import { useSecondPress } from "../../lib/useSecondPress";
 
 const VERSION_TYPE: Record<number, string> = { 0: "dev", 64: "alpha", 128: "beta", 192: "rc", 255: "official" };
 
@@ -21,7 +22,7 @@ export function VehicleToolsPage() {
   const { t } = useTranslation();
   const has = useHasVehicle();
   const [info, setInfo] = useState<VehicleBoard | null>(null);
-  const [armedConfirm, setArmedConfirm] = useState<string | null>(null);
+  const second = useSecondPress();
   const ardupilot = useApp((s) => s.t?.firmware) === "ardupilot";
   useEffect(() => {
     if (has) void tools.boardInfo().then(setInfo, () => setInfo(null));
@@ -30,9 +31,7 @@ export function VehicleToolsPage() {
 
   /** Actions that interrupt the vehicle need a second click. */
   const confirmed = (id: string, f: () => void) => () => {
-    if (armedConfirm !== id) return setArmedConfirm(id);
-    setArmedConfirm(null);
-    f();
+    if (second.press(id)) f();
   };
 
   const rows: { id: string; label: string; help: string; btn: string; danger?: boolean; ap?: boolean; run: () => void }[] = [
@@ -101,8 +100,8 @@ export function VehicleToolsPage() {
               {r.label && <div className="text-[12.5px]">{r.label}</div>}
               {r.help && <div className="text-[10.5px] text-dim">{r.help}</div>}
             </div>
-            <button className={`btn ${armedConfirm === r.id ? "btn-danger" : ""}`} onBlur={() => setArmedConfirm(null)} onClick={r.danger ? confirmed(r.id, r.run) : r.run}>
-              {armedConfirm === r.id ? t("tools.vehicle.confirm") : r.btn}
+            <button className={`btn ${second.asking === r.id ? "btn-danger" : ""}`} onBlur={second.drop} onClick={r.danger ? confirmed(r.id, r.run) : r.run}>
+              {second.asking === r.id ? t("tools.vehicle.confirm") : r.btn}
             </button>
           </div>
         ))}
