@@ -1,9 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => null) }));
+const heard: Record<string, (e: { payload: unknown }) => void> = {};
+vi.mock("@tauri-apps/api/event", () => ({
+  listen: vi.fn(async (name: string, cb: (e: { payload: unknown }) => void) => {
+    heard[name] = cb;
+    return () => {};
+  }),
+}));
 
 import { pluginAdds, RISK, type InstalledPlugin, type Manifest, type PluginsState } from "./plugins";
-import { baudOf, deviceValues, emptyStatus, registerDriverValues, useDrivers } from "./pluginDrivers";
+import { invoke } from "@tauri-apps/api/core";
+import { baudOf, deviceValues, emptyStatus, follow, registerDriverValues, useDrivers } from "./pluginDrivers";
 import { driverMsgValue, driverValueKey, driverValues } from "./driverKeys";
 import { knownMav } from "./status";
 import { field, fieldLabel } from "./fields";
@@ -84,5 +92,27 @@ describe("driver plugins", () => {
       },
     });
     expect(deviceValues()).toEqual({ "dev.example.sonar/depth": 1.5, "dev.example.sonar/note": "ok" });
+  });
+
+  it("shows a running driver as running in a window that opens while its values come in", async () => {
+    useDrivers.getState().set({ status: {} });
+    const running = { ...emptyStatus(sonar.id), state: "running" as const, assignment: { address: "COM3", baud: null, on: true }, values: { depth: 1 } };
+    vi.mocked(invoke).mockImplementationOnce(async () => {
+      // The core sends values four times a second: some come before the answer is here.
+      heard["plugin-driver-values"]({ payload: { id: sonar.id, values: { depth: 1.5 }, rate: 10 } });
+      return [running];
+    });
+    await follow();
+    expect(useDrivers.getState().status[sonar.id]).toMatchObject({ state: "running", assignment: { address: "COM3" } });
+    heard["plugin-driver-values"]({ payload: { id: sonar.id, values: { depth: 2 }, rate: 10 } });
+    expect(deviceValues()).toEqual({ "dev.example.sonar/depth": 2 });
+    // A change of state that came before the answer is newer than it.
+    useDrivers.getState().set({ status: {} });
+    vi.mocked(invoke).mockImplementationOnce(async () => {
+      heard["plugin-driver"]({ payload: { ...running, state: "failed" } });
+      return [running];
+    });
+    await follow();
+    expect(useDrivers.getState().status[sonar.id].state).toBe("failed");
   });
 });
