@@ -365,10 +365,17 @@ pub fn err_subsystem(id: u32) -> &'static str {
     }
 }
 
+/// Whether an ArduPilot ERR says that a fault is over: code 0, except where
+/// the code is a number of its own (FLIGHT_MODE: the refused mode,
+/// EKF_PRIMARY: the EKF lane switched to, both from 0).
+pub fn err_cleared(subsys: u32, code: u32) -> bool {
+    code == 0 && !matches!(subsys, 10 | 24)
+}
+
 /// What an ArduPilot ERR means, in plain words.
 pub fn err_meaning(subsys: u32, code: u32) -> String {
     let name = err_subsystem(subsys);
-    if code == 0 {
+    if err_cleared(subsys, code) {
         return format!("{name}: cleared / resolved");
     }
     let what = match (subsys, code) {
@@ -491,7 +498,7 @@ fn event_json(e: &Event) -> Value {
         Event::Armed { t } => json!({"t": round(*t, 1), "what": "ARMED"}),
         Event::Disarmed { t } => json!({"t": round(*t, 1), "what": "DISARMED"}),
         Event::Error { t, subsys, code } => {
-            json!({"t": round(*t, 1), "what": format!("ERR {}", err_meaning(*subsys, *code)), "level": if *code == 0 { "NOTICE" } else { "ERROR" }})
+            json!({"t": round(*t, 1), "what": format!("ERR {}", err_meaning(*subsys, *code)), "level": if err_cleared(*subsys, *code) { "NOTICE" } else { "ERROR" }})
         }
         Event::Event { t, id } => {
             let m = ev_meaning(*id);
@@ -1216,6 +1223,8 @@ mod tests {
         assert!(err_meaning(6, 1).contains("battery failsafe"));
         assert!(err_meaning(10, 5).contains("mode number 5"));
         assert_eq!(err_meaning(16, 0), "EKFCHECK: cleared / resolved");
+        assert!(err_meaning(24, 0).contains("lane 0"));
+        assert!(err_cleared(16, 0) && !err_cleared(24, 0) && !err_cleared(16, 2));
         assert_eq!(ev_meaning(18), "landed (land complete)");
     }
 

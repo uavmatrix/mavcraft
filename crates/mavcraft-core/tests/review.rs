@@ -1470,6 +1470,10 @@ fn errors_after_the_flight_are_not_the_flights() {
     let gps = |at| status(&report(at, 11, 2), "gps");
     assert_ne!(gps(1136), gps(700));
     assert_ne!(gps(1136), Status::Fail);
+    // The EKF going back to its lane 0 is a switch in flight like any other;
+    // code 0 of a failsafe says that it is over.
+    assert_eq!(status(&report(700, 24, 0), "errors"), Status::Warn);
+    assert_eq!(status(&report(700, 5, 0), "errors"), Status::Pass);
 }
 
 /// The parameters a flight changed, with when and from what.

@@ -736,11 +736,17 @@ export function trackAt(tr: Track, t: number): [number, number] | null {
   return [tr.lat[lo] + (tr.lat[hi] - tr.lat[lo]) * f, tr.lon[lo] + (tr.lon[hi] - tr.lon[lo]) * f];
 }
 
+/**
+ * Whether an ArduPilot ERR says that a fault is over: code 0, except where the code is a
+ * number of its own (10 the refused mode, 24 the EKF core switched to, both from 0).
+ */
+export const errCleared = (e: { subsys: number; code: number }) => e.code === 0 && e.subsys !== 10 && e.subsys !== 24;
+
 /** Severity of an event for the timeline: 0 info, 1 warning, 2 error. */
 export function eventSeverity(e: LogEvent): 0 | 1 | 2 {
   switch (e.kind) {
     case "error":
-      return e.code === 0 ? 0 : 2;
+      return errCleared(e) ? 0 : 2;
     case "text":
       return e.level <= 3 ? 2 : e.level === 4 ? 1 : 0;
     default:
@@ -758,7 +764,7 @@ export function eventText(e: LogEvent): string {
       return t("review.ev.disarmed");
     case "error": {
       const sub = i18n.exists(`review.subsys.${e.subsys}`) ? t(`review.subsys.${e.subsys}`) : t("review.subsys.other", { n: e.subsys });
-      return e.code === 0 ? t("review.ev.errorCleared", { sub }) : t("review.ev.error", { sub, code: e.code });
+      return errCleared(e) ? t("review.ev.errorCleared", { sub }) : t("review.ev.error", { sub, code: e.code });
     }
     case "event":
       return i18n.exists(`review.evId.${e.id}`) ? t(`review.evId.${e.id}`) : t("review.ev.event", { id: e.id });
