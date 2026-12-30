@@ -548,7 +548,8 @@ export function availablePresets(info: Pick<LogInfo, "messages">): string[] {
 /** "1:05:03" or "4:07.5" (log time). */
 export function fmtLogTime(s: number, precise = false): string {
   const neg = s < 0;
-  s = Math.abs(s);
+  // Rounded before it is split into minutes and seconds: 59.96 is "1:00.0", never "0:60.0".
+  s = precise ? Math.round(Math.abs(s) * 10) / 10 : Math.abs(s);
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
   const sec = s % 60;

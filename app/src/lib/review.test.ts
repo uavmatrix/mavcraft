@@ -68,6 +68,15 @@ describe("review", () => {
     expect(fmtLogTime(7.46, true)).toBe("0:07.5");
   });
 
+  it("never writes 60 seconds, and reads back what it wrote", () => {
+    expect(fmtLogTime(59.94, true)).toBe("0:59.9");
+    expect(fmtLogTime(59.96, true)).toBe("1:00.0");
+    expect(fmtLogTime(179.97, true)).toBe("3:00.0");
+    expect(fmtLogTime(3599.99, true)).toBe("1:00:00.0");
+    expect(fmtLogTime(-59.96, true)).toBe("-1:00.0");
+    for (let s = 0; s < 7300; s += 0.37) expect(parseLogTime(fmtLogTime(s, true)), String(s)).toBeCloseTo(Math.round(s * 10) / 10, 6);
+  });
+
   it("picks preset fields that exist, first instance", () => {
     expect(presetFields(msgs, "attitude").map((f) => f.field)).toEqual(["Roll", "DesRoll", "Pitch"]);
     expect(presetFields(msgs, "vibration")).toEqual([
