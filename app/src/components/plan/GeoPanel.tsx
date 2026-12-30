@@ -308,7 +308,7 @@ function RallyList() {
             onClick={() => g.set({ sel: { kind: "rally", i } })}
             className={`grid grid-cols-[34px_110px_110px_auto_auto_28px] justify-start items-center gap-2 px-2 h-8 border-b border-line/60 cursor-pointer ${selected ? "bg-raised" : "hover:bg-raised/50"}`}
           >
-            <span className="num font-semibold text-[#facc15]">R{i + 1}</span>
+            <span className="num font-semibold text-[#a16207] dark:text-[#facc15]">R{i + 1}</span>
             <NumInput value={r.lat} digits={7} title={t("plan.lat")} onCommit={(v) => Math.abs(v) <= 90 && updateRally(i, { ...r, lat: v })} />
             <NumInput value={r.lon} digits={7} title={t("plan.lon")} onCommit={(v) => Math.abs(v) <= 180 && updateRally(i, { ...r, lon: v })} />
             <label className="flex items-center gap-1 text-dim">

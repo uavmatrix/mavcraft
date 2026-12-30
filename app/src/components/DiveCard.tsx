@@ -275,7 +275,7 @@ function ModeSection() {
         ))}
       </div>
       {have.has("SURFACE") && (
-        <button className={`mt-1 w-full h-7 rounded border flex items-center justify-center gap-1.5 text-[12px] ${mode === "SURFACE" ? "border-primary text-primary bg-primary/10" : "border-sky-400/50 text-sky-300 hover:bg-sky-400/10"}`} aria-pressed={mode === "SURFACE"} onClick={() => set("SURFACE")}>
+        <button className={`mt-1 w-full h-7 rounded border flex items-center justify-center gap-1.5 text-[12px] ${mode === "SURFACE" ? "border-primary text-primary bg-primary/10" : "border-sky-400/50 text-sky-700 dark:text-sky-300 hover:bg-sky-400/10"}`} aria-pressed={mode === "SURFACE"} onClick={() => set("SURFACE")}>
           <ArrowUpToLine size={12} />
           <span data-gl="label">{subModeLabel("SURFACE")}</span>
         </button>
