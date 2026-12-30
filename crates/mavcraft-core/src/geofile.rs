@@ -352,6 +352,9 @@ fn from_zip(bytes: &[u8]) -> Result<Vec<Feature>, Error> {
     let names: Vec<String> = z
         .file_names()
         .filter_map(|n| n.ok().map(|n| n.into_owned()))
+        // A zip made on a Mac has "__MACOSX/._field.shp" beside "field.shp": the file's
+        // attributes (where it was downloaded from), under the same extension.
+        .filter(|n| !n.rsplit('/').next().is_some_and(|f| f.starts_with("._")))
         .collect();
     let mut read = |name: &str| -> Option<Vec<u8>> {
         let mut f = z.by_name(name).ok()?;
@@ -684,6 +687,45 @@ mod tests {
         }
         let f = read("field.kmz", buf.get_ref(), |_| None).unwrap();
         assert_eq!(f.len(), 4);
+    }
+
+    /// Finder's Compress adds a "._" file for each one with attributes, as downloaded files have.
+    #[test]
+    fn reads_zips_made_on_a_mac() {
+        // AppleDouble: magic, version 2, then the attributes.
+        let extra: &[u8] = b"\x00\x05\x16\x07\x00\x02\x00\x00Mac OS X        ";
+        let zip = |files: &[(&str, &[u8])]| {
+            let mut buf = Cursor::new(Vec::new());
+            let mut z = zip::ZipWriter::new(&mut buf);
+            for (name, bytes) in files {
+                z.start_file(*name, zip::write::SimpleFileOptions::default())
+                    .unwrap();
+                std::io::Write::write_all(&mut z, bytes).unwrap();
+            }
+            z.finish().unwrap();
+            buf.into_inner()
+        };
+        let ring = [(10.0, 60.0), (10.01, 60.0), (10.01, 59.99), (10.0, 60.0)];
+        let shp = square_shp(&ring, &[0]);
+        let d = dbf("North field");
+        let f = read(
+            "field.zip",
+            &zip(&[
+                ("field/field.shp", &shp),
+                ("__MACOSX/field/._field.shp", extra),
+                ("field/field.dbf", &d),
+                ("__MACOSX/field/._field.dbf", extra),
+            ]),
+            |_| None,
+        )
+        .unwrap();
+        assert_eq!((f.len(), f[0].name.as_str()), (1, "North field"));
+        // Whatever the order in the archive.
+        let kmz = zip(&[
+            ("__MACOSX/._field.kml", extra),
+            ("field.kml", KML.as_bytes()),
+        ]);
+        assert_eq!(read("field.kmz", &kmz, |_| None).unwrap().len(), 4);
     }
 
     /// A tiny polygon shapefile: one square with a hole, plus a .dbf with a NAME field.
