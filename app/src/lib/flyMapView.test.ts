@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { areaRev, boundsAround, fitPadding, lastArea, rangeForZoom, resetFlyMapViews, save2d, save3d, saved2d, saved3d, saveOnClose, setArea, viewKey, zoomForRange } from "./flyMapView";
+import { areaRev, boundsAround, centresOn, fitPadding, framed, lastArea, rangeForZoom, resetFlyMapViews, save2d, save3d, saved2d, saved3d, saveOnClose, setArea, viewKey, zoomForRange } from "./flyMapView";
 
 const view2 = { center: [59.9, 10.7] as [number, number], zoom: 15, follow: false, centered: "fix" as const, fleetFitted: true };
 const view3 = { position: [3e6, 6e5, 5.5e6] as [number, number, number], heading: 1, pitch: -0.5, roll: 0, follow: null };
@@ -127,5 +127,24 @@ describe("last area looked at", () => {
     expect(areaRev("main")).toBe(at + 1);
     resetFlyMapViews();
     expect(areaRev("main")).toBe(0);
+  });
+});
+
+describe("the first centring on the vehicle", () => {
+  it("still comes on a map opened over an area looked at before any vehicle was there", () => {
+    const area = { center: [59.9, 10.7] as [number, number], zoom: 16 };
+    expect(framed({ ...area, centered: "" })).toBe(false);
+    expect(framed({ ...area, centered: "fix" })).toBe(true);
+  });
+  it("comes once with the first fix, also when the position was there before it", () => {
+    expect(centresOn("", true, 0)).toBeNull();
+    expect(centresOn("", true, 3)).toBe("fix");
+    expect(centresOn("est", true, 3)).toBe("fix");
+    expect(centresOn("fix", true, 3)).toBeNull();
+  });
+  it("comes once on the last known spot without a fix", () => {
+    expect(centresOn("", false, 0)).toBe("est");
+    expect(centresOn("est", false, 0)).toBeNull();
+    expect(centresOn("fix", false, 0)).toBeNull();
   });
 });

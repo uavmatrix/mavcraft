@@ -1,4 +1,4 @@
-import { fitPadding, lastArea, save2d, saved2d, saveOnClose, setArea, viewKey } from "../lib/flyMapView";
+import { centresOn, fitPadding, framed, lastArea, save2d, saved2d, saveOnClose, setArea, viewKey } from "../lib/flyMapView";
 import { limitZoom } from "./mapZoomLimit";
 // The map: vehicle, home, trail and mission. Leaflet is driven imperatively so
 // telemetry updates never cause React renders.
@@ -302,7 +302,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     });
     if (!editable) vehicle.on("contextmenu", activeMenu).on("click", activeClick);
     // Plan shows the other vehicles too, without moving the view.
-    const fleet = fleetLayer(map, () => setFollow(true), restore ? { fitted: restore.fleetFitted } : area ? { fitted: true } : undefined, { still: editable });
+    const fleet = fleetLayer(map, () => setFollow(true), restore ? { fitted: restore.fleetFitted } : area ? { fitted: framed(area) } : undefined, { still: editable });
     const labels = editable ? null : vehicleLabelLayer(map, () => (shown ? vehicle.getLatLng() : null));
     const wind = editable ? null : windLayer(map, () => (shown ? vehicle.getLatLng() : null), () => [labels?.activeBox() ?? null, noGpsNoteBox(vehicle.getElement())]);
     // Plan too: the same right-click menu, measuring and points of interest as Fly.
@@ -359,6 +359,10 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       setFollow(false);
       const f = useFleet.getState();
       if (!editable && (f.follow !== null || f.fitAll)) f.set({ follow: null, fitAll: false });
+    };
+    const planInView = () => {
+      const view = map.getBounds();
+      return useApp.getState().mission.some((it, i) => i > 0 && isRoutePoint(it) && view.contains([it.x, it.y]));
     };
     const is3d = () => !isPhone && (editable ? useMap3d.getState().plan : useMap3d.getState().fly);
     // Runs every display frame but only touches Leaflet when something changed.
@@ -435,7 +439,9 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         }
       }
       if (sLat !== vehicle.getLatLng().lat || sLon !== vehicle.getLatLng().lng || !shown) vehicle.setLatLng([sLat, sLon]);
-      if (pos[0] !== lastLat || pos[1] !== lastLon) {
+      // The first fix can come after the position, which then stays the same while the vehicle stands still.
+      const go = centresOn(centered, spot.source === "live", tel.gps_fix);
+      if (go || pos[0] !== lastLat || pos[1] !== lastLon) {
         lastLat = pos[0];
         lastLon = pos[1];
         if (!shown) {
@@ -445,11 +451,10 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         // Centre once on the first real GPS fix (2D or better), even if the user
         // panned around before it arrived. Without a fix, centre once on the
         // last known spot so the vehicle is in view, and again when the fix comes.
-        const live_ = spot.source === "live";
-        if (centered !== "fix" && (live_ ? tel.gps_fix >= 2 : centered === "")) {
-          centered = live_ ? "fix" : "est";
-          // A fleet already in view keeps its whole-fleet framing.
-          if (!fleet?.fitted()) {
+        if (go) {
+          centered = go;
+          // A fleet already in view keeps its whole-fleet framing, and Plan the points being worked on.
+          if (!fleet?.fitted() && !(editable && planInView())) {
             map.setView(pos, Math.max(map.getZoom(), 17), { animate: false });
             if (!editable) setFollow(true);
           }

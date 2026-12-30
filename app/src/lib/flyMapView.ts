@@ -133,6 +133,20 @@ export interface Area {
   centered: "" | "est" | "fix";
 }
 
+/** Opening over the area last looked at, the map has shown the vehicles only if they were there to be shown. */
+export const framed = (a: Area) => a.centered !== "";
+
+/**
+ * How far the first centring gets with what is known now, or null when the map
+ * stays where it is: once on the first real GPS fix (2D or better), and before
+ * that once on the last known spot.
+ */
+export function centresOn(centered: Area["centered"], live: boolean, gpsFix: number): "est" | "fix" | null {
+  if (centered === "fix") return null;
+  if (live) return gpsFix >= 2 ? "fix" : null;
+  return centered === "" ? "est" : null;
+}
+
 const areas = new Map<string, Area>();
 const revs = new Map<string, number>();
 
