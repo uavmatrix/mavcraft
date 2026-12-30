@@ -1793,6 +1793,7 @@
       "cw": "U smjeru kazaljke",
       "ccw": "Suprotno od kazaljke",
       "legend": "Slovo = redoslijed testa, broj = izlaz",
+      "legendPx4": "Broj = broj motora u PX4, a ne izlaz",
       "motorOrder": "Redoslijed motora",
       "diagramHelp": "Dodirnite motor da ga pokrenete i provjerite smjer.",
       "testMotors": "Testiraj motore",

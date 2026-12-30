@@ -1824,6 +1824,7 @@
       "cw": "Pagal laikrodžio rodyklę",
       "ccw": "Prieš laikrodžio rodyklę",
       "legend": "Raidė = bandymo tvarka, skaičius = išvestis",
+      "legendPx4": "Skaičius = variklio numeris PX4, ne išvestis",
       "motorOrder": "Variklių tvarka",
       "diagramHelp": "Bakstelėkite variklį, kad jis suktųsi ir patikrintumėte kryptį.",
       "testMotors": "Testuoti variklius",

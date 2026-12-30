@@ -1793,6 +1793,7 @@
       "cw": "În sensul acelor de ceasornic",
       "ccw": "În sens invers acelor de ceasornic",
       "legend": "Litera = ordinea de test, numărul = ieșirea",
+      "legendPx4": "Numărul = numărul motorului în PX4, nu ieșirea",
       "motorOrder": "Ordinea motoarelor",
       "diagramHelp": "Atinge un motor ca să-l învârți și să verifici sensul.",
       "testMotors": "Testează motoarele",

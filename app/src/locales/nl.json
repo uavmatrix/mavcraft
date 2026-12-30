@@ -1762,6 +1762,7 @@
       "cw": "Met de klok mee",
       "ccw": "Tegen de klok in",
       "legend": "Letter = testvolgorde, nummer = uitgang",
+      "legendPx4": "Nummer = motornummer in PX4, niet de uitgang",
       "motorOrder": "Motorvolgorde",
       "diagramHelp": "Tik op een motor om hem te laten draaien en de draairichting te controleren.",
       "testMotors": "Motoren testen",

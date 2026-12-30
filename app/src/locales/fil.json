@@ -1762,6 +1762,7 @@
       "cw": "Clockwise",
       "ccw": "Counter-clockwise",
       "legend": "Letra = ayos ng test, numero = output",
+      "legendPx4": "Numero = numero ng motor sa PX4, hindi ang output",
       "motorOrder": "Ayos ng motor",
       "diagramHelp": "I-tap ang motor para paikutin ito at suriin ang direksyon.",
       "testMotors": "Subukan ang mga motor",

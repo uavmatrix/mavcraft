@@ -1762,6 +1762,7 @@
       "cw": "Im Uhrzeigersinn",
       "ccw": "Gegen den Uhrzeigersinn",
       "legend": "Buchstabe = Testreihenfolge, Zahl = Ausgang",
+      "legendPx4": "Zahl = Motornummer in PX4, nicht der Ausgang",
       "motorOrder": "Motorreihenfolge",
       "diagramHelp": "Tippe auf einen Motor, um ihn laufen zu lassen und die Drehrichtung zu prüfen.",
       "testMotors": "Motoren testen",

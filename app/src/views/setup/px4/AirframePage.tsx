@@ -60,7 +60,7 @@ export function Px4AirframePage() {
           </span>
           {live && (
             <div className="mt-2">
-              <FrameLegend />
+              <FrameLegend numbered />
             </div>
           )}
         </div>

@@ -1762,6 +1762,7 @@
       "cw": "Óramutató járásával egyező",
       "ccw": "Óramutató járásával ellentétes",
       "legend": "Betű = teszt sorrend, szám = kimenet",
+      "legendPx4": "Szám = a motor száma a PX4-ben, nem a kimenet",
       "motorOrder": "Motorsorrend",
       "diagramHelp": "Koppintson egy motorra, hogy megpörgesse és ellenőrizze az irányát.",
       "testMotors": "Motorok tesztelése",

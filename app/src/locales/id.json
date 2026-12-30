@@ -1749,6 +1749,7 @@
       "cw": "Searah jarum jam",
       "ccw": "Berlawanan jarum jam",
       "legend": "Huruf = urutan tes, angka = output",
+      "legendPx4": "Angka = nomor motor di PX4, bukan output",
       "motorOrder": "Urutan motor",
       "diagramHelp": "Ketuk motor untuk memutarnya dan memeriksa arahnya.",
       "testMotors": "Tes motor",

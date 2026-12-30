@@ -1762,6 +1762,7 @@
       "cw": "Saat yönünde",
       "ccw": "Saat yönünün tersine",
       "legend": "Harf = test sırası, sayı = çıkış",
+      "legendPx4": "Sayı = PX4'teki motor numarası, çıkış değil",
       "motorOrder": "Motor sırası",
       "diagramHelp": "Yönünü kontrol etmek için bir motora dokunup döndürün.",
       "testMotors": "Motorları test et",

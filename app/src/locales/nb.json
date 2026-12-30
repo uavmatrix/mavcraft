@@ -1762,6 +1762,7 @@
       "cw": "Med urviseren",
       "ccw": "Mot urviseren",
       "legend": "Bokstav = testrekkefølge, tall = utgang",
+      "legendPx4": "Tall = motorens nummer i PX4, ikke utgangen",
       "motorOrder": "Motorrekkefølge",
       "diagramHelp": "Trykk på en motor for å snurre den og sjekke retningen.",
       "testMotors": "Test motorer",
