@@ -4500,6 +4500,7 @@
       "rtlAlt": "Returns {{dist}} home at {{alt}} m, then lands",
       "rtl": "Returns {{dist}} home at its own RTL altitude",
       "rtlDrive": "Drives {{dist}} back home",
+      "surface": "Comes up to the surface where it is, not back home",
       "land": "Lands here from {{alt}} m",
       "mission": "{{from}} → {{to}}: flies its uploaded mission",
       "hold": "{{from}} → {{to}}: stops where it is",

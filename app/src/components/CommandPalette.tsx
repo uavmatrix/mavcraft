@@ -912,7 +912,8 @@ function buildItems(
     veh("arm", t("actions.arm"), { kind: "arm" }, () => (shouldArmNow() ? void guard({ kind: "arm" }, () => run(core.arm(true), "actions.armed")) : s.set({ drawer: "vehicle" }))),
     veh("disarm", t("actions.disarm"), { kind: "disarm" }, () => void guard({ kind: "disarm" }, () => run(core.arm(false), "actions.disarmed"))),
     veh("takeoff", t("actions.takeoff", { alt: fmtAlt(takeoffAlt) }), { kind: "takeoff", alt: takeoffAlt }, () => void takeoffOrArm()),
-    veh("rtl", t("actions.rtl"), { kind: "rtl" }, () => void guard({ kind: "rtl" }, () => run(core.rtl())), "rtl return home"),
+    // A submarine has no Return: it comes up to the surface.
+    veh("rtl", t(s.profile?.commands?.rtl === "SURFACE" ? "sub.mode.SURFACE" : "actions.rtl"), { kind: "rtl" }, () => void guard({ kind: "rtl" }, () => run(core.rtl())), "rtl return home"),
     veh("land", t("actions.land"), { kind: "land" }, () => void guard({ kind: "land" }, () => run(core.land())), "land down"),
     veh("hold", t("palette.hold"), { kind: "hold" }, () => mapCommand("hold", {}), "hold brake pause loiter stop"),
     veh("speed", t("speed.change"), undefined, () => openSpeed(), "speed change airspeed groundspeed cruise faster slower velocity"),

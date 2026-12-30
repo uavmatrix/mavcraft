@@ -4587,6 +4587,7 @@
       "rtlAlt": "Vrátí se domů {{dist}} ve výšce {{alt}} m a pak přistane",
       "rtl": "Vrátí se domů {{dist}} ve své výšce pro návrat",
       "rtlDrive": "Popojede {{dist}} zpět domů",
+      "surface": "Vynoří se tam, kde je, nevrací se domů",
       "land": "Přistane tady z výšky {{alt}} m",
       "mission": "{{from}} → {{to}}: letí nahranou misí",
       "hold": "{{from}} → {{to}}: zastaví, kde je",

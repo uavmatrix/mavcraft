@@ -4499,6 +4499,7 @@
       "rtlAlt": "Återvänder hem {{dist}} på {{alt}} m och landar sedan",
       "rtl": "Återvänder hem {{dist}} på sin egen RTL-höjd",
       "rtlDrive": "Kör {{dist}} tillbaka hem",
+      "surface": "Går upp till ytan där den är, inte hem",
       "land": "Landar här från {{alt}} m",
       "mission": "{{from}} → {{to}}: flyger sitt uppladdade uppdrag",
       "hold": "{{from}} → {{to}}: stannar där den är",

@@ -4479,6 +4479,7 @@
       "rtlAlt": "Quay về home cách {{dist}} ở {{alt}} m, rồi hạ cánh",
       "rtl": "Quay về home cách {{dist}} ở độ cao RTL riêng của nó",
       "rtlDrive": "Di chuyển {{dist}} về home",
+      "surface": "Nổi lên mặt nước tại chỗ, không về home",
       "land": "Hạ cánh tại đây từ {{alt}} m",
       "mission": "{{from}} → {{to}}: bay nhiệm vụ đã tải lên",
       "hold": "{{from}} → {{to}}: dừng tại chỗ",

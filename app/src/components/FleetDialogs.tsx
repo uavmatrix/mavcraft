@@ -60,7 +60,7 @@ import { jobLabel,
   type JobRow,
 } from "../lib/fleet";
 import { ICON_SIZES } from "../lib/iconSize";
-import { MAX_GAP, SPACED, allDrive, armFirstOffer, planAction, type ActionKind, type Msg, type PlanOptions } from "../lib/fleetPlan";
+import { MAX_GAP, SPACED, allDrive, armFirstOffer, planAction, surfaces, type ActionKind, type Msg, type PlanOptions } from "../lib/fleetPlan";
 import { HelpTip } from "./HelpTip";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { SwarmAlphaNotice } from "./SwarmAlphaNotice";
@@ -268,7 +268,7 @@ function VehicleMenu({ x, y, sysid }: { x: number; y: number; sysid: number }) {
 
   const actionItem = (kind: ActionKind, icon: React.ReactNode) => {
     const r = one(kind);
-    return <Item icon={icon} label={t(`fleet.action.${kind}`)} hint={r.impact ? tm(r.impact) : r.skip ? tm(r.skip) : undefined} disabled={!r.impact} onClick={() => act(kind)} />;
+    return <Item icon={icon} label={t(kind === "rtl" && surfaces([v]) ? "sub.mode.SURFACE" : `fleet.action.${kind}`)} hint={r.impact ? tm(r.impact) : r.skip ? tm(r.skip) : undefined} disabled={!r.impact} onClick={() => act(kind)} />;
   };
 
   return (
@@ -516,7 +516,7 @@ function PreviewDialog({ action, targets, opts }: { action: ActionKind; targets:
   const offer = armFirstOffer(plan, vehicles, mode);
   const skipped = plan.rows.filter((r) => !r.impact).length;
   const warned = plan.rows.filter((r) => r.impact && r.warnings.length).length;
-  const label = action === "mode" ? t("fleet.action.modeTo", { mode: mode ? t(`mode.${mode}`, { defaultValue: mode }) : "…" }) : action === "vtolTransition" ? jobLabel(plan.action) : t(action === "flyTo" && allDrive(vehicles) ? "mapMenu.driveHere" : `fleet.action.${action}`);
+  const label = action === "mode" ? t("fleet.action.modeTo", { mode: mode ? t(`mode.${mode}`, { defaultValue: mode }) : "…" }) : action === "vtolTransition" ? jobLabel(plan.action) : t(action === "flyTo" && allDrive(vehicles) ? "mapMenu.driveHere" : action === "rtl" && surfaces(vehicles) ? "sub.mode.SURFACE" : `fleet.action.${action}`);
   const confirm = async () => {
     setBusy(true);
     await confirmPlan(plan);

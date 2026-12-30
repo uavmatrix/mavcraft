@@ -4588,6 +4588,7 @@
       "rtlAlt": "Vráti sa {{dist}} domov vo výške {{alt}} m a potom pristane",
       "rtl": "Vráti sa {{dist}} domov vo svojej výške RTL",
       "rtlDrive": "Pojazdom sa vráti {{dist}} domov",
+      "surface": "Vynorí sa tam, kde je, nevracia sa domov",
       "land": "Pristane tu z {{alt}} m",
       "mission": "{{from}} → {{to}}: letí svoju nahranú misiu",
       "hold": "{{from}} → {{to}}: zastaví sa na mieste",

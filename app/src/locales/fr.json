@@ -4544,6 +4544,7 @@
       "rtlAlt": "Revient {{dist}} au départ à {{alt}} m, puis atterrit",
       "rtl": "Revient {{dist}} au départ à sa propre altitude RTL",
       "rtlDrive": "Roule {{dist}} jusqu'au départ",
+      "surface": "Remonte à la surface là où il est, sans revenir au départ",
       "land": "Atterrit ici depuis {{alt}} m",
       "mission": "{{from}} → {{to}} : vole sa mission envoyée",
       "hold": "{{from}} → {{to}} : s'arrête là où il est",

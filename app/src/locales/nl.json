@@ -4500,6 +4500,7 @@
       "rtlAlt": "Keert terug naar start op {{dist}} afstand op {{alt}} m, daarna landt het",
       "rtl": "Keert terug naar start op {{dist}} afstand op de eigen terugkeerhoogte",
       "rtlDrive": "Rijdt {{dist}} terug naar start",
+      "surface": "Komt boven waar hij is, gaat niet terug naar start",
       "land": "Landt hier vanaf {{alt}} m",
       "mission": "{{from}} → {{to}}: vliegt de geüploade missie",
       "hold": "{{from}} → {{to}}: stopt waar het is",

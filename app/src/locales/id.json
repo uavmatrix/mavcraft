@@ -4479,6 +4479,7 @@
       "rtlAlt": "Kembali {{dist}} ke home pada {{alt}} m, lalu mendarat",
       "rtl": "Kembali {{dist}} ke home pada ketinggian RTL-nya sendiri",
       "rtlDrive": "Berkendara {{dist}} kembali ke home",
+      "surface": "Naik ke permukaan di tempatnya, tidak kembali ke home",
       "land": "Mendarat di sini dari {{alt}} m",
       "mission": "{{from}} → {{to}}: terbang mengikuti misi yang diunggah",
       "hold": "{{from}} → {{to}}: berhenti di tempatnya",

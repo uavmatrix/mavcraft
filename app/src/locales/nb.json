@@ -4500,6 +4500,7 @@
       "rtlAlt": "Returnerer {{dist}} hjem på {{alt}} m, og lander deretter",
       "rtl": "Returnerer {{dist}} hjem på sin egen RTL-høyde",
       "rtlDrive": "Kjører {{dist}} tilbake hjem",
+      "surface": "Stiger til overflaten der den er, ikke hjem",
       "land": "Lander her fra {{alt}} m",
       "mission": "{{from}} → {{to}}: flyr oppdraget som er lastet opp",
       "hold": "{{from}} → {{to}}: stopper der den er",

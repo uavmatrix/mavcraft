@@ -4588,6 +4588,7 @@
       "rtlAlt": "Wraca {{dist}} do startu na {{alt}} m, potem ląduje",
       "rtl": "Wraca {{dist}} do startu na własnej wysokości powrotu",
       "rtlDrive": "Wraca {{dist}} do startu",
+      "surface": "Wynurza się tam, gdzie jest, nie wraca do startu",
       "land": "Ląduje tutaj z {{alt}} m",
       "mission": "{{from}} → {{to}}: leci wgraną misją",
       "hold": "{{from}} → {{to}}: zatrzymuje się w miejscu",

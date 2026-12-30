@@ -8,12 +8,12 @@
 // To add a control, add an entry to FLIGHT_STRIP: an icon, a label, when it is
 // shown or enabled, and either `run` (one click) or `panel` (a popover beside
 // the strip, like Change altitude).
-import { ArrowUpDown, CircleDashed, Ellipsis, Fan, Gauge, House, Minus, Package, Pause, Plane as PlaneIcon, PlaneLanding, PlaneTakeoff, Play, Plus, Umbrella, type LucideIcon } from "lucide-react";
+import { ArrowUpDown, ArrowUpToLine, CircleDashed, Ellipsis, Fan, Gauge, House, Minus, Package, Pause, Plane as PlaneIcon, PlaneLanding, PlaneTakeoff, Play, Plus, Umbrella, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { FleetVehicle } from "../lib/core";
 import { openPreview, useFleet } from "../lib/fleet";
-import { canLand, switchesForward, VTOL_FORWARD, VTOL_HOVER } from "../lib/fleetPlan";
+import { canLand, surfaces, switchesForward, VTOL_FORWARD, VTOL_HOVER } from "../lib/fleetPlan";
 import { mapCommand, mapTargets } from "../lib/mapTools";
 import { useBlocker } from "../lib/placement";
 import { live, useApp } from "../lib/store";
@@ -229,15 +229,17 @@ export function FlightStrip() {
       </button>
     );
   };
+  // A submarine's Return is Surface.
+  const up = surfaces(ctx.targets);
   return (
     <div ref={box} className="absolute end-2.5 bottom-[62px] max-h-[calc(100%-68px)] z-690 flex flex-col" data-flight-strip data-action role="toolbar" aria-label={t("flightStrip.label")}>
       {/* On a low screen the keys share the height, so all of them stay in reach. */}
       <div className="flex flex-col gap-1.5 min-h-0">
         {primary.map(key)}
         {HOME_KEYS.filter((k) => ctx.targets.some(k.can)).map(({ kind, icon: Icon }) => (
-          <button key={kind} data-strip={kind} className="flight-key" disabled={!anyArmed(ctx)} title={t(`fleet.action.${kind}Help`)} onClick={() => (setOpen(null), openPreview(kind, ids(ctx), {}, "strip"))}>
-            <Icon size={19} strokeWidth={1.9} />
-            <span>{t(`fleet.action.${kind}Short`)}</span>
+          <button key={kind} data-strip={kind} className="flight-key" disabled={!anyArmed(ctx)} title={t(up && kind === "rtl" ? "fleet.impact.surface" : `fleet.action.${kind}Help`)} onClick={() => (setOpen(null), openPreview(kind, ids(ctx), {}, "strip"))}>
+            {up && kind === "rtl" ? <ArrowUpToLine size={19} strokeWidth={1.9} /> : <Icon size={19} strokeWidth={1.9} />}
+            <span>{t(up && kind === "rtl" ? "sub.mode.SURFACE" : `fleet.action.${kind}Short`)}</span>
           </button>
         ))}
         {more.length > 0 && (

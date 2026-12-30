@@ -4500,6 +4500,7 @@
       "rtlAlt": "{{dist}} távolságra tér vissza az otthonba {{alt}} m-en, majd leszáll",
       "rtl": "{{dist}} távolságra tér vissza az otthonba a saját RTL magasságán",
       "rtlDrive": "{{dist}} távolságot megy vissza az otthonba",
+      "surface": "Ott jön fel a felszínre, ahol van, nem megy haza",
       "land": "Itt száll le {{alt}} m-ről",
       "mission": "{{from}} → {{to}}: repüli a feltöltött missziót",
       "hold": "{{from}} → {{to}}: megáll, ahol van",

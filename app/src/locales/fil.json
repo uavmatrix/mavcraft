@@ -4500,6 +4500,7 @@
       "rtlAlt": "Babalik sa home na {{dist}} ang layo sa {{alt}} m, saka lalapag",
       "rtl": "Babalik sa home na {{dist}} ang layo sa sarili nitong taas ng RTL",
       "rtlDrive": "Babalik sa home na {{dist}} ang layo",
+      "surface": "Aahon sa ibabaw kung nasaan ito, hindi babalik sa home",
       "land": "Lalapag dito mula sa {{alt}} m",
       "mission": "{{from}} → {{to}}: lilipad sa ini-upload nitong misyon",
       "hold": "{{from}} → {{to}}: titigil kung nasaan ito",

@@ -4544,6 +4544,7 @@
       "rtlAlt": "Torna alla base a {{dist}} di distanza a {{alt}} m, poi atterra",
       "rtl": "Torna alla base a {{dist}} di distanza alla propria quota RTL",
       "rtlDrive": "Torna alla base percorrendo {{dist}}",
+      "surface": "Risale in superficie dove si trova, non torna alla base",
       "land": "Atterra qui da {{alt}} m",
       "mission": "{{from}} → {{to}}: vola la missione caricata",
       "hold": "{{from}} → {{to}}: si ferma dove si trova",

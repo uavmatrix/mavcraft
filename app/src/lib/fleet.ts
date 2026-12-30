@@ -27,7 +27,7 @@ import { setFleetDirectory, setVehicleShower, type Directory, type DirectoryLink
 import { linkName, linkNamed } from "./linkNames";
 import { adoptLegacyMeta, lookupMeta, metaKey, metaSysid, ownKeys, type MetaMap, type VehicleMeta } from "./vehicleMetaKey";
 import { isSimLink, simNumber } from "./simLinks";
-import { planAction, type ActionKind, type Plan, type PlanOptions } from "./fleetPlan";
+import { planAction, surfaces, type ActionKind, type Plan, type PlanOptions } from "./fleetPlan";
 import { armFirstFor, openArmFirst } from "./armFirst";
 import { checkLoiterRestore, forgetOldRadius, onLoiterParam } from "./loiterRadius";
 import { homesResetOnArm, newHomeWatch, rememberHome } from "./homeWatch";
@@ -608,7 +608,9 @@ export function openPreview(action: ActionKind, targets: number[], opts: PlanOpt
   useFleet.getState().set({ dialog: { kind: "preview", action, targets, opts, source }, menu: null });
 }
 
-export function jobLabel(action: FleetAction) {
+/** What a command is called; `targets` too, since Return is Surface on a submarine. */
+export function jobLabel(action: FleetAction, targets: number[] = []) {
+  if (action.kind === "rtl" && surfaces(useFleet.getState().vehicles.filter((v) => targets.includes(v.sysid)))) return t("sub.mode.SURFACE");
   if (action.kind === "mode") return t("fleet.action.modeTo", { mode: t(`mode.${action.mode}`, { defaultValue: action.mode }) });
   if (action.kind === "changeSpeed") return t("fleet.action.changeSpeedTo", { speed: fmtUnit("speed", action.speed) });
   if (action.kind === "vtolTransition") return t(action.forward ? "fleet.action.vtolForward" : "fleet.action.vtolHover");
@@ -631,7 +633,7 @@ async function startPlan(plan: Plan, quiet: boolean | "answer"): Promise<number 
   if (targets.length === 0) return null;
   try {
     const id = await core.fleetRun(plan.action, targets, plan.gap || undefined);
-    registerJob(id, plan.kind, jobLabel(plan.action), targets, plan.action, undefined, quiet === "answer");
+    registerJob(id, plan.kind, jobLabel(plan.action, targets), targets, plan.action, undefined, quiet === "answer");
     noteOrbits(plan.action, targets, id);
     // Skipped vehicles are shown too, so nobody wonders why they didn't move.
     const job = useFleet.getState().jobs[id];
@@ -837,7 +839,7 @@ const ENDED: RowState[] = ["done", "skipped", "failed"];
  */
 export async function runQuiet(kind: Job["kind"], action: FleetAction, targets: number[], timeoutMs = 60_000): Promise<Record<number, RowState>> {
   const id = await core.fleetRun(action, targets);
-  registerJob(id, kind, jobLabel(action), targets, action);
+  registerJob(id, kind, jobLabel(action, targets), targets, action);
   return jobEnd(id, targets, timeoutMs);
 }
 

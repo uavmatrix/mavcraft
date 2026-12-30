@@ -4544,6 +4544,7 @@
       "rtlAlt": "Revine acasă la {{dist}} la {{alt}} m, apoi aterizează",
       "rtl": "Revine acasă la {{dist}}, la propria altitudine RTL",
       "rtlDrive": "Conduce înapoi acasă pe {{dist}}",
+      "surface": "Urcă la suprafață acolo unde este, nu se întoarce acasă",
       "land": "Aterizează aici de la {{alt}} m",
       "mission": "{{from}} → {{to}}: zboară misiunea încărcată",
       "hold": "{{from}} → {{to}}: se oprește unde este",

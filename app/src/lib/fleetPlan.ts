@@ -315,6 +315,12 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
           skip("fleet.skip.alreadyInMode", { mode });
           break;
         }
+        // ArduSub has no Return mode: it surfaces, and stays there.
+        if (surfaces([v])) {
+          row.impact = m("fleet.impact.surface");
+          if (!v.armed) warnings.push(m("fleet.warn.disarmedRtl"));
+          break;
+        }
         const dist = fmtDist(v.dist_to_home);
         const flies = v.class !== "rover" && v.class !== "boat" && v.class !== "sub";
         // Over home already: it only changes altitude and lands.
@@ -683,10 +689,13 @@ export const allDrive = (vs: FleetVehicle[]) => vs.length > 0 && vs.every((v) =>
 /** Whether it can ever take off on command (a plane whose parameters haven't loaded may be a QuadPlane). */
 export const canTakeOff = (v: FleetVehicle) => !!v.commands?.takeoff || (v.class === "plane" && v.vtol === "unknown");
 
-/** Whether Land is more than its Hold (a rover's Land is the same mode). */
+/** Submarines only: Return and Land both bring them up to the surface, not home. */
+export const surfaces = (vs: FleetVehicle[]) => vs.length > 0 && vs.every((v) => v.commands?.rtl === "SURFACE");
+
+/** Whether Land is more than its Hold or its Return (a rover's Land is Hold, a submarine's is Surface). */
 export const canLand = (v: FleetVehicle) => {
   const land = v.commands?.land;
-  return !!land && !(land.type === "mode" && land.mode === v.commands.hold);
+  return !!land && !(land.type === "mode" && (land.mode === v.commands.hold || land.mode === v.commands.rtl));
 };
 
 /** Why a vehicle can't be sent to a point now, or null when it can. */
