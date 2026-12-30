@@ -92,6 +92,11 @@ describe("diffParams", () => {
     expect(nowThere(before, now).map((r) => r.name)).toEqual(["BATT_LOW_VOLT"]);
   });
 
+  it("finds 4.6's SYSID_ENFORCE as 4.7's MAV_OPTIONS", () => {
+    const rows = diffParams(parseParamFile("SYSID_ENFORCE,1\n").values, { MAV_OPTIONS: { value: 0 } }, null, "ardupilot");
+    expect(rows.filter((r) => r.status !== "vehicleOnly").map((r) => [r.name, r.status, r.file])).toEqual([["MAV_OPTIONS", "changed", 1]]);
+  });
+
   it("uses the docs' flags", () => {
     expect(holdFor("FOO", { g: "", t: "f", ro: 1 })).toBe("readOnly");
     expect(holdFor("BAR", { g: "", t: "f", cal: 1 })).toBe("calibration");
