@@ -4,6 +4,7 @@
 import { onSavedElsewhere } from "./prefs";
 import { create } from "zustand";
 import i18n from "../i18n";
+import { fmtCoord } from "./coords";
 import { core, type FleetVehicle } from "./core";
 import { openPreview, runPlan, runPlanQuiet, useFleet, vehicleName } from "./fleet";
 import { formationWingmen } from "./formation";
@@ -140,17 +141,8 @@ export function fmtLatLon(lat: number, lon: number) {
   return `${lat.toFixed(7)}, ${lon.toFixed(7)}`;
 }
 
-function dms(v: number, pos: string, neg: string) {
-  const a = Math.abs(v);
-  const d = Math.floor(a);
-  const mf = (a - d) * 60;
-  const m = Math.floor(mf);
-  const s = (mf - m) * 60;
-  return `${d}°${String(m).padStart(2, "0")}'${s.toFixed(2).padStart(5, "0")}"${v >= 0 ? pos : neg}`;
-}
-
 export function fmtDms(lat: number, lon: number) {
-  return `${dms(lat, "N", "S")} ${dms(lon, "E", "W")}`;
+  return fmtCoord(lat, lon, "dms");
 }
 
 /**
