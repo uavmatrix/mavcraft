@@ -1472,6 +1472,43 @@ fn errors_after_the_flight_are_not_the_flights() {
     assert_ne!(gps(1136), Status::Fail);
 }
 
+/// Which outputs the Motors graph shows, by what the log says they do.
+#[test]
+fn motor_outputs_by_their_functions() {
+    let motors = |p: &[(&str, f64)]| {
+        let mut w = DfWriter::new();
+        w.fmt(136, "PARM", "QNff", "TimeUS,Name,Value,Default");
+        w.fmt(137, "RCOU", "QH", "TimeUS,C1");
+        for (n, v) in p {
+            w.msg("PARM", &[V::U(1), V::S(n), V::F(*v), V::F(0.0)]);
+        }
+        w.msg("RCOU", &[V::U(2), V::U(1500)]);
+        open(w.buf, "out.bin").info().motors.clone()
+    };
+    // A QuadPlane: aileron, elevator, throttle, rudder and the lift motors.
+    let vtol = [
+        ("SERVO1_FUNCTION", 4.0),
+        ("SERVO2_FUNCTION", 19.0),
+        ("SERVO3_FUNCTION", 70.0),
+        ("SERVO4_FUNCTION", 21.0),
+        ("SERVO5_FUNCTION", 34.0),
+        ("SERVO6_FUNCTION", 33.0),
+        ("SERVO7_FUNCTION", 35.0),
+        ("SERVO8_FUNCTION", 0.0),
+        // Set while logging: the last value counts.
+        ("SERVO8_FUNCTION", 36.0),
+    ];
+    assert_eq!(motors(&vtol), [6, 5, 7, 8, 3]);
+    // A copter with its motors on the AUX outputs.
+    let aux = [33.0, 34.0, 35.0, 36.0];
+    let names = [9, 10, 11, 12].map(|n| format!("SERVO{n}_FUNCTION"));
+    let aux: Vec<(&str, f64)> = names.iter().map(String::as_str).zip(aux).collect();
+    assert_eq!(motors(&aux), [9, 10, 11, 12]);
+    // A helicopter's motors 1 to 3 are its swashplate, and nothing known.
+    assert!(motors(&[("H_RSC_MODE", 2.0), ("SERVO1_FUNCTION", 33.0)]).is_empty());
+    assert!(motors(&[]).is_empty());
+}
+
 /// The parameters a flight changed, with when and from what.
 #[test]
 fn parameter_changes_in_a_dataflash_log() {

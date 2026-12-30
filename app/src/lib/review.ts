@@ -55,6 +55,8 @@ export interface LogInfo {
   events: LogEvent[];
   armed: [number, number][];
   params: number;
+  /** Outputs that drive a motor, counted from 1, lift motors first. Empty when the log doesn't say which do. */
+  motors: number[];
   stats: { flight_time_s: number; distance_m: number; max_alt_m: number; max_speed_ms: number };
 }
 
@@ -523,12 +525,31 @@ export const PRESETS: { id: string; fields: [string[], string[], "left" | "right
   },
 ];
 
+/** What the presets need to know of a log. */
+type PresetLog = Pick<LogInfo, "messages"> & Partial<Pick<LogInfo, "motors">>;
+
+/** The Motors preset with the outputs the motors are on: a VTOL plane has its control surfaces on the first four. */
+function motorRows(outputs: number[]): (typeof PRESETS)[number]["fields"] {
+  return [
+    [["RCOU"], outputs.map((n) => `C${n}`), "left"],
+    [["actuator_motors"], outputs.map((n) => `control[${n - 1}]`), "left"],
+    [["SERVO_OUTPUT_RAW"], outputs.map((n) => `servo${n}_raw`), "left"],
+  ];
+}
+
 /** The fields a preset graphs in this log (first instance of each message). */
-export function presetFields(info: Pick<LogInfo, "messages">, id: string): Omit<Plotted, "color">[] {
+export function presetFields(info: PresetLog, id: string): Omit<Plotted, "color">[] {
+  if (id === "motors" && info.motors?.length) {
+    const known = fieldsIn(info, motorRows(info.motors));
+    if (known.length) return known;
+  }
   const p = PRESETS.find((x) => x.id === id);
-  if (!p) return [];
+  return p ? fieldsIn(info, p.fields) : [];
+}
+
+function fieldsIn(info: PresetLog, rows: (typeof PRESETS)[number]["fields"]): Omit<Plotted, "color">[] {
   const out: Omit<Plotted, "color">[] = [];
-  for (const [names, fields, axis] of p.fields) {
+  for (const [names, fields, axis] of rows) {
     const msg = names
       .map((n) => info.messages.filter((m) => m.name === n).sort((a, b) => (a.instance ?? 0) - (b.instance ?? 0))[0])
       .find((m) => m?.fields.some((x) => fields.includes(x.name)));
@@ -541,7 +562,7 @@ export function presetFields(info: Pick<LogInfo, "messages">, id: string): Omit<
 }
 
 /** Presets this log can show. */
-export function availablePresets(info: Pick<LogInfo, "messages">): string[] {
+export function availablePresets(info: PresetLog): string[] {
   return PRESETS.filter((p) => presetFields(info, p.id).length > 0).map((p) => p.id);
 }
 

@@ -107,6 +107,21 @@ describe("review", () => {
     expect(lines("altitude", { messages: [msg("CTUN", "NavRoll", "ThO"), msg("TECS", "h", "dh", "hdem")] })).toEqual(["TECS.h", "TECS.hdem"]);
   });
 
+  it("graphs the outputs the motors are on", () => {
+    const msg = (name: string, ...fields: string[]) => ({ key: name, name, fields: fields.map((f) => ({ name: f })), count: 10, rate_hz: 10 });
+    const eight = [1, 2, 3, 4, 5, 6, 7, 8];
+    const lines = (m: ReturnType<typeof msg>, motors: number[]) => presetFields({ messages: [m], motors }, "motors").map((f) => f.field);
+    const rcou = msg("RCOU", ...eight.map((n) => `C${n}`));
+    // A QuadPlane: its lift motors, then the throttle, not the ailerons and rudder.
+    expect(lines(rcou, [5, 6, 7, 8, 3])).toEqual(["C5", "C6", "C7", "C8", "C3"]);
+    // All six of a hexacopter.
+    expect(lines(msg("actuator_motors", ...eight.map((n) => `control[${n - 1}]`)), [1, 2, 3, 4, 5, 6])).toHaveLength(6);
+    expect(lines(msg("SERVO_OUTPUT_RAW", ...eight.map((n) => `servo${n}_raw`)), [5, 6])).toEqual(["servo5_raw", "servo6_raw"]);
+    // Not known, or outputs this log doesn't have: the first four, as before.
+    expect(lines(rcou, [])).toEqual(["C1", "C2", "C3", "C4"]);
+    expect(lines(rcou, [15, 16])).toEqual(["C1", "C2", "C3", "C4"]);
+  });
+
   it("gives each line its own colour", () => {
     const p = withColors(presetFields(msgs, "attitude"));
     expect(new Set(p.map((x) => x.color)).size).toBe(3);
