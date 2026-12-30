@@ -1,8 +1,9 @@
 // INAV and Betaflight read their mixer and receiver settings when they start:
 // a new value is saved at once and used after a restart. This remembers which
 // boards wait for one, and for what, until they restart: rebooted from the app,
-// or gone from the link meanwhile (over USB that is pulling the plug, and the
-// board can't tell how long it has been up).
+// or gone from their serial port meanwhile (over USB that is pulling the plug;
+// the board can't tell how long it has been up). A network link that goes
+// silent says nothing: the board flies on with the old settings.
 import { create } from "zustand";
 import type { FleetVehicle } from "./core";
 import { useFleet } from "./fleet";
@@ -58,13 +59,13 @@ export function clearMspRestart(sysid: number) {
   if (was) save(rest);
 }
 
-type Seen = Pick<FleetVehicle, "sysid" | "health">;
+type Seen = Pick<FleetVehicle, "sysid" | "health" | "link">;
 
-/** Those of `waiting` that went away: lost, or no longer listed. One this window hasn't seen yet says nothing. Pure. */
+/** Those of `waiting` that went away: lost on a serial port, or no longer listed. One this window hasn't seen yet says nothing. Pure. */
 export function goneBoards(waiting: number[], fleet: Seen[], before: Seen[]): number[] {
   return waiting.filter((id) => {
     const v = fleet.find((x) => x.sysid === id);
-    return v ? v.health === "lost" : before.some((x) => x.sysid === id);
+    return v ? v.health === "lost" && v.link.startsWith("msp:serial:") : before.some((x) => x.sysid === id);
   });
 }
 

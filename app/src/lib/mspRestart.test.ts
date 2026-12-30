@@ -8,7 +8,7 @@ import { goneBoards, noteMspRestart, resetMspRestart, useMspRestart, watchMspRes
 import { rebootSent } from "./rebootWatch";
 import { useApp } from "./store";
 
-const v = (sysid: number, health: FleetVehicle["health"] = "ok") => ({ sysid, health }) as FleetVehicle;
+const v = (sysid: number, health: FleetVehicle["health"] = "ok", link = "msp:serial:COM5:115200") => ({ sysid, health, link }) as FleetVehicle;
 const waiting = () => useMspRestart.getState().waiting;
 
 watchMspRestarts();
@@ -42,6 +42,8 @@ describe("settings an INAV or Betaflight board uses after a restart", () => {
     expect(Object.keys(waiting())).toEqual(["1", "2"]);
     useFleet.setState({ vehicles: [v(1, "lost"), v(2)] });
     expect(waiting()).toEqual({ 2: ["radio"] });
+    // A gap on a network link is no restart.
+    expect(goneBoards([2], [v(2, "lost", "msp:tcp:10.0.0.2:5761")], [])).toEqual([]);
     // A window that just opened hasn't heard the board yet.
     expect(goneBoards([2], [], [])).toEqual([]);
     expect(goneBoards([2], [], [v(2)])).toEqual([2]);
