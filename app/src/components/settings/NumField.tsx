@@ -14,6 +14,12 @@ export function numFieldValue(typed: string | null, value: number, min: number, 
   return c !== value ? c : null;
 }
 
+/** What a `live` NumField commits while it is typed: only a number that needs no correcting. */
+export function whileTyping(typed: string, value: number, min: number, max?: number): number | null {
+  const c = numFieldValue(typed, value, min, max);
+  return c === Number(typed) ? c : null;
+}
+
 /** A number that commits on Enter or blur; empty or invalid snaps back. */
 export function NumField({
   value,
@@ -25,6 +31,8 @@ export function NumField({
   digits = 1,
   disabled,
   width = "w-16",
+  testId,
+  live,
 }: {
   value: number;
   onCommit: (v: number) => void;
@@ -36,6 +44,9 @@ export function NumField({
   disabled?: boolean;
   /** Tailwind width class of the box. */
   width?: string;
+  testId?: string;
+  /** Also commits a number in range while it is typed, for a button beside it that waits for a change. */
+  live?: boolean;
 }) {
   const shown = String(+value.toFixed(digits));
   // What is being typed; null shows what is saved, also when a commit is rounded
@@ -51,12 +62,17 @@ export function NumField({
       <input
         className={`input ${width} num text-end`}
         type="number"
+        data-testid={testId}
         step={step}
         min={min}
         max={max}
         disabled={disabled}
         value={typed ?? shown}
-        onChange={(e) => setTyped(e.target.value)}
+        onChange={(e) => {
+          setTyped(e.target.value);
+          const c = live ? whileTyping(e.target.value, value, min, max) : null;
+          if (c !== null) onCommit(c);
+        }}
         onBlur={commit}
         onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
       />

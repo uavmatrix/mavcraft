@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { numFieldValue } from "./NumField";
+import { numFieldValue, whileTyping } from "./NumField";
 
 describe("NumField commit", () => {
   // Takeoff altitude 10 m, min 1 (Vehicle drawer).
@@ -23,5 +23,21 @@ describe("NumField commit", () => {
   it("commits nothing when the box was only visited, and the rounded number when it was typed", () => {
     expect(numFieldValue(null, 394.03, 0)).toBeNull();
     expect(numFieldValue("394", 394.03, 0)).toBe(394);
+  });
+});
+
+describe("NumField that commits while typing", () => {
+  it("takes a number in range and waits with anything unfinished", () => {
+    expect(whileTyping("12", 5, 0, 60)).toBe(12);
+    expect(whileTyping("-1.5", 0.5, -5, 5)).toBe(-1.5);
+    // Cleared, a minus sign (a number box gives ""), out of range, no change.
+    expect(whileTyping("", 5, 0, 60)).toBeNull();
+    expect(whileTyping("120", 5, 0, 60)).toBeNull();
+    expect(whileTyping("5", 5, 0, 60)).toBeNull();
+  });
+  it("is what the simulator's failures and wind use: a box of their own put a 0 in the way of a minus sign", () => {
+    const raw = import.meta.glob("../SimFaults.tsx", { query: "?raw", import: "default", eager: true })["../SimFaults.tsx"] as string;
+    expect(raw).toContain("<NumField");
+    expect(raw).not.toContain('type="number"');
   });
 });
