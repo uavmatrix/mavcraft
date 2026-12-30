@@ -1174,7 +1174,7 @@ impl Gcs {
                 break;
             }
             for raw in conn.take_unread() {
-                self.forward_rx(&raw);
+                self.forward_rx(&raw, &src);
                 self.log_unread(&raw, &src);
                 self.on_unread(&raw, &src);
             }
@@ -1182,7 +1182,7 @@ impl Gcs {
                 Ok(raw) => {
                     errors = 0;
                     self.hl_count_rx(&src, logs::raw_bytes(&raw).len());
-                    self.forward_rx(&raw);
+                    self.forward_rx(&raw, &src);
                     self.transponder_on_raw(&raw);
                     self.remote_id_on_raw(&raw);
                     self.remote_log_on_raw(&raw);
