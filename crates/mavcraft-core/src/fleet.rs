@@ -376,9 +376,9 @@ pub(crate) struct Fleet {
     unpaired_on: BTreeSet<(u8, u32)>,
     /// Unpaired vehicles heard recently, by (system id, link id).
     candidates: BTreeMap<(u8, u32), Candidate>,
-    /// Second links to a fleet vehicle, by (system id, link id): the link's
-    /// address, and when the vehicle was last heard on it.
-    second_links: BTreeMap<(u8, u32), (String, Instant)>,
+    /// Second links to a fleet vehicle, by (system id, link address): when the
+    /// vehicle was last heard there.
+    second_links: BTreeMap<(u8, String), Instant>,
     /// Vehicles the user disconnected on a link they share with others, by
     /// link address: ignored there until the user opens that link again, also
     /// when a dropped connection comes back. Heard on another link, they join
@@ -1413,15 +1413,10 @@ impl Gcs {
                 }
             }
             if matches!(msg, MavMessage::HEARTBEAT(_)) {
-                let key = (sysid, src.id);
+                let key = (sysid, src.url.clone());
                 let had = if same_here {
-                    let heard = (src.url.clone(), Instant::now());
-                    f.second_links.insert(key, heard).is_some()
-                } else if f
-                    .vehicles
-                    .get(&sysid)
-                    .is_some_and(|e| e.compid == hdr.component_id)
-                {
+                    f.second_links.insert(key, Instant::now()).is_some()
+                } else if (f.vehicles.get(&sysid)).is_some_and(|e| e.compid == hdr.component_id) {
                     f.second_links.remove(&key).is_some()
                 } else {
                     false
@@ -1684,7 +1679,7 @@ impl Gcs {
             f.adopt.retain(|_, t| Instant::now() < *t);
             let second = f.second_links.len();
             f.second_links
-                .retain(|_, (_, heard)| heard.elapsed() < SECOND_LINK_QUIET);
+                .retain(|_, heard| heard.elapsed() < SECOND_LINK_QUIET);
             f.candidates.len() != before || f.second_links.len() != second
         };
         if pairing_changed {
@@ -2180,10 +2175,10 @@ impl Gcs {
             second_links: f
                 .second_links
                 .iter()
-                .filter(|((sysid, link_id), _)| {
-                    f.vehicles.get(sysid).is_some_and(|e| e.link_id != *link_id)
+                .filter(|((sysid, link), _)| {
+                    f.vehicles.get(sysid).is_some_and(|e| e.link_url != *link)
                 })
-                .map(|((sysid, _), (link, _))| SecondLink {
+                .map(|((sysid, link), _)| SecondLink {
                     sysid: *sysid,
                     link: link.clone(),
                 })
