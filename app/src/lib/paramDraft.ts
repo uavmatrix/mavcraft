@@ -42,5 +42,12 @@ export function useParamEdits(shown: string): [ParamDraft, (next: ParamDraft | (
 /** `now` without the edits that a write of `sent` is done with: not what it left in `kept`, nor what was typed since. */
 export const withoutWritten = (now: ParamDraft, sent: ParamDraft, kept: ParamDraft): ParamDraft => Object.fromEntries(Object.entries(now).filter(([k, v]) => k in kept || v !== sent[k]));
 
+const drops = new Set<() => void>();
+/** Other edits that wait for one drone (lib/tuneStore.ts) go when these do. */
+export const onDropDraft = (drop: () => void) => void drops.add(drop);
+
 /** A link opened, its cable was pulled, or the drone was removed: the next one may be another behind the same id. */
-export const dropParamDraft = () => useParamDraft.setState({ edits: NONE });
+export function dropParamDraft() {
+  useParamDraft.setState({ edits: NONE });
+  for (const drop of drops) drop();
+}

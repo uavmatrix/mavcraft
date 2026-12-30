@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { core } from "./core";
 import { shownSysid } from "./fleet";
 import { errorText } from "./actions";
+import { onDropDraft } from "./paramDraft";
 import { guard } from "./safety";
 import { useApp } from "./store";
 import i18n from "../i18n";
@@ -177,3 +178,6 @@ export function resetTune() {
     last: {},
   });
 }
+// Also while no tuning page is open: the next drone may have the same id, and
+// it would be offered this one's gains, to write and by Undo.
+onDropDraft(resetTune);
