@@ -2,8 +2,8 @@
 //! with its `.dbf` names and `.prj` projection, alone or zipped).
 //!
 //! Everything comes out as WGS84 points, polygons (with their holes) and lines.
-//! Shapefiles in UTM are converted; other projected systems are refused with a
-//! message that says what to do.
+//! Shapefiles in UTM are converted; other projected systems, and older datums
+//! that don't match GPS positions, are refused with a message that says what to do.
 
 use std::io::{Cursor, Read};
 
@@ -414,18 +414,48 @@ fn le_f64(b: &[u8], at: usize) -> Option<f64> {
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Proj {
     Geographic,
-    Utm { zone: u8, north: bool },
+    /// `unit`: metres in one of its units.
+    Utm {
+        zone: u8,
+        north: bool,
+        unit: f64,
+    },
+}
+
+/// The number after the name in the first (or last) `key["name",number,...]` of a .prj in capitals.
+fn wkt_number(up: &str, key: &str, last: bool) -> Option<f64> {
+    let tag = format!("{key}[");
+    let at = if last { up.rfind(&tag) } else { up.find(&tag) }?;
+    let after_name = up[at + tag.len()..].splitn(3, '"').nth(2)?;
+    let number = after_name.trim_start_matches([',', ' ']);
+    let end = number.find([',', ']']).unwrap_or(number.len());
+    number[..end].trim().parse().ok()
+}
+
+/// Whether a .prj's datum lies where GPS does. Every datum made for satellite
+/// positions (WGS84, ETRS89, NAD83, GDA, SIRGAS...) is on an ellipsoid with this
+/// radius, to a few metres; the ones from before (NAD27, ED50, OSGB36, Tokyo...)
+/// are on others, and their coordinates are 50 to 500 m from the same GPS ones.
+fn matches_gps(up: &str) -> bool {
+    wkt_number(up, "SPHEROID", false)
+        .or_else(|| wkt_number(up, "ELLIPSOID", false))
+        .is_none_or(|a| (a - 6_378_137.0).abs() < 5.0)
 }
 
 fn projection(prj: Option<&str>) -> Result<Proj, Error> {
     let Some(p) = prj.map(str::trim).filter(|p| !p.is_empty()) else {
         return Ok(Proj::Geographic);
     };
-    if !p.to_ascii_uppercase().starts_with("PROJCS") {
+    let up = p.to_ascii_uppercase();
+    if !matches_gps(&up) {
+        return Err(bad(
+            "the shapefile uses an older map datum, which is up to a few hundred metres off from GPS positions; save it as WGS84 (EPSG:4326)",
+        ));
+    }
+    if !up.starts_with("PROJCS") {
         return Ok(Proj::Geographic);
     }
     // Name like "WGS_1984_UTM_Zone_33N", "ETRS89 / UTM zone 32N" or "NAD83 / UTM zone 15N".
-    let up = p.to_ascii_uppercase();
     if let Some(i) = up.find("UTM") {
         let rest = &up[i + 3..];
         if let Some(z) = rest.find("ZONE") {
@@ -441,6 +471,10 @@ fn projection(prj: Option<&str>) -> Result<Proj, Error> {
                     return Ok(Proj::Utm {
                         zone,
                         north: h == 'N',
+                        // The last one is the length; the one before it is the angle.
+                        unit: wkt_number(&up, "UNIT", true)
+                            .filter(|u| *u > 0.1)
+                            .unwrap_or(1.0),
                     });
                 }
             }
@@ -633,7 +667,7 @@ pub fn from_shapefile(
 fn to_point(x: f64, y: f64, alt: Option<f64>, proj: Proj) -> Result<GeoPoint, Error> {
     let (lat, lon) = match proj {
         Proj::Geographic => (y, x),
-        Proj::Utm { zone, north } => utm_to_latlon(x, y, zone, north),
+        Proj::Utm { zone, north, unit } => utm_to_latlon(x * unit, y * unit, zone, north),
     };
     if !(-90.0..=90.0).contains(&lat) || !(-180.0..=180.0).contains(&lon) {
         return Err(bad("coordinates are not WGS84 latitude/longitude; add the .prj file or save as WGS84 (EPSG:4326)"));
@@ -845,14 +879,16 @@ mod tests {
             projection(Some(prj)).unwrap(),
             Proj::Utm {
                 zone: 32,
-                north: true
+                north: true,
+                unit: 1.0
             }
         );
         assert_eq!(
             projection(Some("PROJCS[\"ETRS89 / UTM zone 33S\"]")).unwrap(),
             Proj::Utm {
                 zone: 33,
-                north: false
+                north: false,
+                unit: 1.0
             }
         );
         assert!(projection(Some("PROJCS[\"Lambert\"]")).is_err());
@@ -867,6 +903,62 @@ mod tests {
         );
         let f = from_shapefile(&shp, None, Some(prj)).unwrap();
         assert!((f[0].points[0].lat - 59.91).abs() < 0.05);
+    }
+
+    /// .prj files as ArcGIS and QGIS write them.
+    #[test]
+    fn refuses_datums_that_are_off_from_gps() {
+        let geographic = |datum: &str, spheroid: &str| {
+            format!(
+                r#"GEOGCS["GCS",DATUM["{datum}",SPHEROID[{spheroid}]],PRIMEM["Greenwich",0.0],UNIT["Degree",0.0174532925199433]]"#
+            )
+        };
+        let utm = |g: &str, unit: &str| {
+            format!(
+                r#"PROJCS["X_UTM_Zone_13N",{g},PROJECTION["Transverse_Mercator"],PARAMETER["Scale_Factor",0.9996],UNIT[{unit}]]"#
+            )
+        };
+        let nad83 = geographic(
+            "D_North_American_1983",
+            r#""GRS_1980",6378137.0,298.257222101"#,
+        );
+        let wgs84 = geographic("D_WGS_1984", r#""WGS_1984",6378137.0,298.257223563"#);
+        for g in [&nad83, &wgs84] {
+            assert_eq!(projection(Some(g)).unwrap(), Proj::Geographic);
+        }
+        // 213 m off in Colorado, 127 m in Germany and 463 m in Tokyo.
+        let nad27 = geographic(
+            "D_North_American_1927",
+            r#""Clarke_1866",6378206.4,294.978698213898"#,
+        );
+        let ed50 = geographic("D_European_1950", r#""International_1924",6378388.0,297.0"#);
+        let tokyo = geographic("D_Tokyo", r#""Bessel_1841",6377397.155,299.1528128"#);
+        for g in [&nad27, &ed50, &tokyo] {
+            let metre = utm(g, r#""Meter",1.0"#);
+            for prj in [g, &metre] {
+                let e = projection(Some(prj)).unwrap_err().to_string();
+                assert!(e.contains("datum"), "{prj}: {e}");
+            }
+        }
+        // US survey feet, as American states use: the same place as in metres.
+        let at = |prj: &str, x: f64, y: f64| {
+            to_point(x, y, None, projection(Some(prj)).unwrap()).unwrap()
+        };
+        let m = at(&utm(&nad83, r#""Meter",1.0"#), 500_000.0, 4_427_757.0);
+        let ft = 0.3048006096012192;
+        let f = at(
+            &utm(&nad83, r#""Foot_US",0.3048006096012192"#),
+            500_000.0 / ft,
+            4_427_757.0 / ft,
+        );
+        assert!(
+            (m.lat - 40.0).abs() < 1e-3 && (m.lon + 105.0).abs() < 1e-9,
+            "{m:?}"
+        );
+        assert!(
+            (m.lat - f.lat).abs() < 1e-9 && (m.lon - f.lon).abs() < 1e-9,
+            "{f:?}"
+        );
     }
 
     #[test]
