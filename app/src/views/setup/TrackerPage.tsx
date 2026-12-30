@@ -13,7 +13,7 @@ import { useFleet, vehicleName } from "../../lib/fleet";
 import { useApp } from "../../lib/store";
 import { openTools } from "../../lib/tools";
 import { linkLabel } from "../../lib/linkLabel";
-import { AXES, AXIS_PARAMS, limitsProblem, moveOutput, outputOf, outputParams, outputsOf, pwmLimits, testPwm, testRange, TRACKER_PARAMS, type Axis, type TrackerParams } from "../../lib/trackerSetup";
+import { AXES, AXIS_PARAMS, changedLimits, limitsProblem, moveOutput, outputOf, outputParams, outputsOf, pwmLimits, testPwm, testRange, TRACKER_PARAMS, type Axis, type TrackerParams } from "../../lib/trackerSetup";
 import { SectionTitle } from "../../components/ParamControls";
 import { ConfirmButton } from "../../components/VehicleActions";
 import { Dial } from "../../components/TrackerDial";
@@ -317,6 +317,7 @@ function Setup({ tr }: { tr: TrackerView }) {
                 p={p}
                 tr={tr}
                 save={save}
+                write={write}
                 move={async (to) => {
                   const ok = await run(`out-${a}`, async () => {
                     for (const w of moveOutput(p, a, to)) await write(w.name, w.value);
@@ -351,7 +352,7 @@ function Setup({ tr }: { tr: TrackerView }) {
 
 type Save = (name: string, value: number) => Promise<boolean>;
 
-function AxisCard({ axis, p, tr, save, move }: { axis: Axis; p: TrackerParams; tr: TrackerView; save: Save; move: (to: number) => Promise<void> }) {
+function AxisCard({ axis, p, tr, save, write, move }: { axis: Axis; p: TrackerParams; tr: TrackerView; save: Save; write: (name: string, value: number) => Promise<number>; move: (to: number) => Promise<void> }) {
   const { t } = useTranslation();
   const n = AXIS_PARAMS[axis];
   const out = outputOf(p, axis);
@@ -360,16 +361,28 @@ function AxisCard({ axis, p, tr, save, move }: { axis: Axis; p: TrackerParams; t
   const [max, setMax] = useState(lim.max);
   const [trim, setTrim] = useState(lim.trim);
   const [testAt, setTestAt] = useState(lim.trim);
-  useEffect(() => {
-    setMin(lim.min);
-    setMax(lim.max);
-    setTrim(lim.trim);
-    setTestAt(lim.trim);
-  }, [out, lim.min, lim.max, lim.trim]);
+  // Each on its own: saving one must not drop what is typed in the others.
+  useEffect(() => setMin(lim.min), [out, lim.min]);
+  useEffect(() => setMax(lim.max), [out, lim.max]);
+  useEffect(() => setTrim(lim.trim), [out, lim.trim]);
+  useEffect(() => setTestAt(lim.trim), [out, lim.min, lim.max, lim.trim]);
   const problem = limitsProblem(min, max, trim);
   const dirty = min !== lim.min || max !== lim.max || trim !== lim.trim;
   const now = out !== null ? tr.servoOut[out - 1] : undefined;
   const { busy, msg, run } = useRunner();
+  const limits = useRunner();
+  // One after the other, up to the first the tracker doesn't take; that is said next to the button.
+  const saveLimits = () => {
+    if (out === null) return;
+    const changed = changedLimits(out, lim, { min, max, trim });
+    return limits.run(
+      "limits",
+      async () => {
+        for (const x of changed) await write(x.name, x.value);
+      },
+      t("tracker.setup.saved", { name: changed.map((x) => x.name).join(", ") }),
+    );
+  };
   const onoff = p[n.type] === 1;
   const range = testRange(lim);
   const pwm = testPwm(testAt, lim);
@@ -423,18 +436,13 @@ function AxisCard({ axis, p, tr, save, move }: { axis: Axis; p: TrackerParams; t
             <span className="flex-1 text-[10.5px] text-warn text-end">{dirty && problem ? t(`tracker.setup.limits.${problem}`) : ""}</span>
             <button
               className="btn h-6 px-2 text-[11px]"
-              disabled={!dirty || !!problem}
-              onClick={() =>
-                void (async () => {
-                  if (min !== lim.min) await save(`SERVO${out}_MIN`, min);
-                  if (max !== lim.max) await save(`SERVO${out}_MAX`, max);
-                  if (trim !== lim.trim) await save(`SERVO${out}_TRIM`, trim);
-                })()
-              }
+              disabled={!dirty || !!problem || !!limits.busy}
+              onClick={() => void saveLimits()}
             >
               {t("tracker.setup.saveLimits")}
             </button>
           </div>
+          {limits.msg && <div className={`px-3 pb-2 text-[11px] text-end ${limits.msg.ok ? "text-ok" : "text-bad"}`}>{limits.msg.text}</div>}
         </>
       )}
       {axis === "yaw" ? (
