@@ -3,7 +3,7 @@
 // and the routes are checked against each other over time before anything
 // is sent. Pure functions (tested); the card is FleetMissionPanel.tsx.
 import type { FleetVehicle, MissionItem } from "./core";
-import { CMD, heightAboveHome, isNavWithPosition, keepsHeight, renumber, speedChange, usesAlt } from "./mission";
+import { CMD, heightAboveHome, isNavWithPosition, keepsHeight, PLACE_HEIGHT, renumber, speedChange, usesAlt } from "./mission";
 import { commandDef } from "./missionCommands";
 import { flightOrder, vehicleSpeeds, type SpeedModel } from "./missionStats";
 import { paramValue, type Params } from "./paramNames";
@@ -119,10 +119,14 @@ export function offsetRoute(items: MissionItem[], d: number): MissionItem[] {
 
 const LAND_CMDS: number[] = [CMD.NAV_LAND, 85];
 
-/** Raise every row that has a height by `dz` metres (not landings). */
+/**
+ * Raise every row that has a height by `dz` metres: not landings, nor camera
+ * targets and a home to set, which stay where they are on the ground (a home
+ * set higher would lift every height over it once more).
+ */
 export function raise(items: MissionItem[], dz: number): MissionItem[] {
   if (!dz) return items;
-  return items.map((it, i) => (i > 0 && usesAlt(it) && !LAND_CMDS.includes(it.command) ? { ...it, z: it.z + dz } : it));
+  return items.map((it, i) => (i > 0 && usesAlt(it) && !LAND_CMDS.includes(it.command) && !PLACE_HEIGHT.has(it.command) ? { ...it, z: it.z + dz } : it));
 }
 
 /**
