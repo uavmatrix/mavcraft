@@ -75,6 +75,25 @@ describe("airspace mission check", () => {
     expect(checkMission(hill.path, [tma], undefined, hill.ground)).toMatchObject([{ from: 3, to: 3 }]);
   });
 
+  it("puts the hills in the right place on the legs of a jump and on the way home", () => {
+    // Rows 2 and 3 to the east, a jump from 3 back to 2, then home: a valley between 2 and 3, a hill between home and 2.
+    const ground = (lon: number) => (Math.abs(lon - 10.03) < 0.004 ? -150 : Math.abs(lon - 10.01) < 0.004 ? 160 : 100);
+    const m = mission(50);
+    const items = [...m.slice(0, 3), { ...m[3], frame: 10 }, { ...item(4, CMD.DO_JUMP, 0, 0, 0), param1: 2, param2: 1 }, { ...m[4], seq: 5 }];
+    const path = missionPath(items, 100, (_lat, lon) => ground(lon));
+    const plain = samplePath(path);
+    const s = samplePath(path, plain.map((p) => ground(p.lon)));
+    expect(s.map((p) => [p.seq, p.lat, p.lon])).toEqual(plain.map((p) => [p.seq, p.lat, p.lon]));
+    // Every point is as high over the ground as its height above the sea says, whichever of the two it keeps.
+    for (const p of s) expect(p.amsl! - p.agl!).toBeCloseTo(ground(p.lon), 6);
+    const over = (seq: number, lon: number) => s.filter((p) => p.seq === seq && Math.abs(p.lon - lon) < 0.001);
+    // Row 3 follows the terrain down into the valley, the jump back and the way home go level over it.
+    expect(over(3, 10.03)[0]).toMatchObject({ agl: 50, amsl: -100 });
+    expect(over(4, 10.03)[0].agl).toBeCloseTo(300, 0);
+    expect(over(5, 10.03)[0].agl).toBeCloseTo(300, 0);
+    expect(over(5, 10.01)[0].agl).toBeCloseTo(-10, 0);
+  });
+
   it("finds airspace the path crosses, with the rows", () => {
     const r = box("r1", "restricted", 59.99, 10.015, 60.01, 10.025);
     const far = box("far", "restricted", 61, 11, 61.1, 11.1);
