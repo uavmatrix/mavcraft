@@ -19,7 +19,7 @@ import { missionRefusalText, readFrom, startWrite, usePlanOnVehicle, writeFailed
 import { PlanSyncChip } from "../components/plan/PlanSyncChip";
 import { flyPlanInSim } from "../lib/sitl";
 import { fmtDistance } from "../lib/geo";
-import { fieldText, fmtNum, fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
+import { fieldText, fmtNum, fromDisplay, signedFixed, toDisplay, type Dim, unitOf, useUnits } from "../lib/units";
 import { bulkHeightRows, bulkValues, changeCommand, CMD, fmtDuration, heightRow, legs, missingPosition, missingTakeoff, movedTo, moveRows, newWaypointAlt, px4MissionNeeds, renumber, surfaceAlt, usesAlt, waypointAfter, withTakeoff } from "../lib/mission";
 import { insertRow, prevPos, removeRows, withCommandRow, withTakeoffRow } from "../lib/missionEdit";
 import { CATEGORIES, FRAMES, commandDef, commandsFor, defaultFrameFor, framesFor, paramField } from "../lib/missionCommands";
@@ -1301,9 +1301,9 @@ const Row = memo(function Row({ i, it, leg, selected, act, dragging, inner = fal
         {/* The badge has its own room: over the name it would lose its minus, and read as so much clear. */}
         <CommandSelect className={`w-full ${low ? "pe-[74px] text-ellipsis" : ""}`} value={it.command} onChange={(c) => act.command(i, c)} locked={inner} />
         {low && (
-          <span className="absolute end-6 top-1/2 -translate-y-1/2 px-1 rounded bg-bad/20 text-bad text-[10px] num pointer-events-none whitespace-nowrap inline-flex items-center gap-0.5" title={t("map3d.clearBadgeTitle")}>
+          <span className={`absolute end-6 top-1/2 -translate-y-1/2 px-1 rounded ${low.clearance < 0 ? "bg-bad/20 text-bad" : "bg-warn/20 text-warn"} text-[10px] num pointer-events-none whitespace-nowrap inline-flex items-center gap-0.5`} title={t("map3d.clearBadgeTitle")}>
             <Mountain size={10} aria-hidden />
-            {fmtNum("alt", low.clearance, 0)} {unitOf("alt")}
+            {isolate(`${signedFixed(toDisplay("alt", low.clearance), 0)} ${unitOf("alt")}`)}
           </span>
         )}
       </div>
