@@ -28,6 +28,9 @@ use crate::autopilot::Firmware;
 use crate::gcs::{our_sysid, Gcs, GCS_COMPID};
 use crate::Error;
 
+/// The autopilot itself, answering for gimbals and cameras wired to it.
+const AUTOPILOT: u8 = MavComponent::MAV_COMP_ID_AUTOPILOT1 as u8;
+
 const MSG_CAMERA_INFORMATION: f32 = 259.0;
 const MSG_CAMERA_SETTINGS: f32 = 260.0;
 const MSG_CAMERA_CAPTURE_STATUS: f32 = 262.0;
@@ -225,6 +228,8 @@ pub(crate) struct CameraState {
     zoom: Option<f32>,
     recording: bool,
     recording_ms: u32,
+    /// It has said "recording" at least once, so its "not recording" counts.
+    reports_video: bool,
     status_at: Instant,
     images: i32,
     /// CAMERA_FOV_STATUS, degrees.
@@ -296,6 +301,12 @@ impl Store {
             self.search = Search::Idle;
             self.search_id = self.search_id.wrapping_add(1);
             self.after_restart = true;
+            // Nothing will say that these stopped.
+            for c in &mut self.cameras {
+                if c.comp == AUTOPILOT && !c.reports_video {
+                    c.recording = false;
+                }
+            }
         }
     }
 
@@ -460,6 +471,7 @@ impl Store {
                     zoom: None,
                     recording: false,
                     recording_ms: 0,
+                    reports_video: false,
                     status_at: now,
                     images: -1,
                     fov: None,
@@ -518,10 +530,18 @@ impl Store {
             }
             MavMessage::CAMERA_CAPTURE_STATUS(m) => {
                 if let Some(c) = self.camera_from(comp, m.camera_device_id) {
-                    c.recording = m.video_status == 1;
-                    c.recording_ms = m.recording_time_ms;
-                    c.status_at = now;
                     c.images = m.image_count;
+                    let recording = m.video_status == 1;
+                    c.reports_video |= recording;
+                    // ArduPilot answers for cameras on its own ports and
+                    // scripts, and always says "not recording" for them
+                    // (AP_Camera_Backend::send_camera_capture_status). Go by
+                    // what it accepted, or Stop would never be offered.
+                    if recording || c.reports_video || comp != AUTOPILOT {
+                        c.recording = recording;
+                        c.recording_ms = m.recording_time_ms;
+                        c.status_at = now;
+                    }
                 }
             }
             MavMessage::PARAM_EXT_VALUE(_)
@@ -1923,6 +1943,56 @@ mod tests {
             (Some("video"), Some(40.0), true, 7)
         );
         assert!(c.recording_ms >= 5000);
+    }
+
+    #[test]
+    fn recording_on_an_autopilot_camera_can_be_stopped() {
+        let info = || {
+            MavMessage::CAMERA_INFORMATION(CAMERA_INFORMATION_DATA {
+                flags: CameraCapFlags::CAMERA_CAP_FLAGS_CAPTURE_VIDEO,
+                ..Default::default()
+            })
+        };
+        let status = |video_status, recording_time_ms, image_count| {
+            MavMessage::CAMERA_CAPTURE_STATUS(CAMERA_CAPTURE_STATUS_DATA {
+                video_status,
+                recording_time_ms,
+                image_count,
+                ..Default::default()
+            })
+        };
+        let mut s = store();
+        let t0 = Instant::now();
+        // What `camera_video` notes once the camera took the command.
+        let accepted = |s: &mut Store| {
+            s.cameras[0].recording = true;
+            s.cameras[0].status_at = t0;
+        };
+        s.apply(&hdr(1), &info(), t0);
+        accepted(&mut s);
+        // ArduPilot says "not recording" for these whatever they do.
+        s.apply(&hdr(1), &status(0, 0, 4), t0 + Duration::from_secs(5));
+        let v = view(&s, &no_fallback(), 0.0, t0 + Duration::from_secs(6));
+        assert!(v.cameras[0].recording);
+        assert_eq!((v.cameras[0].recording_ms, v.cameras[0].images), (6000, 4));
+        // After a restart nothing says that it stopped.
+        s.restarted(1);
+        assert!(!s.cameras[0].recording);
+        // One that does report its recording is believed.
+        s.apply(&hdr(1), &status(1, 900, 4), t0);
+        assert_eq!(
+            (s.cameras[0].recording, s.cameras[0].recording_ms),
+            (true, 900)
+        );
+        s.apply(&hdr(1), &status(0, 0, 4), t0);
+        assert!(!s.cameras[0].recording);
+
+        // A camera that answers for itself is always believed.
+        let mut s = store();
+        s.apply(&hdr(100), &info(), t0);
+        accepted(&mut s);
+        s.apply(&hdr(100), &status(0, 0, 0), t0);
+        assert!(!s.cameras[0].recording);
     }
 
     #[test]
