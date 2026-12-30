@@ -214,6 +214,39 @@ fn px4_gets_manual_control_and_link_loss_stops() {
     r.joy.shutdown();
 }
 
+/// MANUAL_CONTROL's throttle is channel 3 also on a vehicle whose radio sends
+/// throttle on channel 1, so that is the stick to check before it flies.
+#[test]
+fn manual_control_ignores_the_channel_map() {
+    let r = setup(14717, false);
+    wait_until("parameters", Duration::from_secs(20), || {
+        r.gcs.param("RCMAP_THROTTLE").is_some()
+    });
+    r.gcs.set_param("RCMAP_THROTTLE", 1.0).unwrap();
+    r.gcs.set_param("RCMAP_ROLL", 3.0).unwrap();
+    let mut p = r.joy.profile("pad");
+    p.output = OutputMode::RcOverride;
+    r.joy.set_profile("pad", p.clone());
+    wait_until("the channel map", Duration::from_secs(4), || {
+        r.joy.live().roles == [2, 1, 0, 3]
+    });
+    p.output = OutputMode::ManualControl;
+    r.joy.set_profile("pad", p);
+    wait_until("fixed channels", Duration::from_secs(4), || {
+        r.joy.live().roles == [0, 1, 2, 3]
+    });
+
+    r.dev.set("pad", "a2", 1.0);
+    sleep(Duration::from_millis(200));
+    assert_eq!(r.joy.enable(false), Err(JoyError::ThrottleHigh));
+    // Full roll is not the throttle.
+    r.dev.set("pad", "a2", -1.0);
+    r.dev.set("pad", "a0", 1.0);
+    sleep(Duration::from_millis(200));
+    assert_eq!(r.joy.enable(false), Ok(()));
+    r.joy.shutdown();
+}
+
 #[test]
 fn needs_a_device_and_a_vehicle() {
     let gcs = Gcs::new(Arc::new(|_| {}));
