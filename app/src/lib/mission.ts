@@ -54,8 +54,8 @@ export function usesAlt(it: MissionItem) {
   return def ? def.pos || !!def.alt : it.frame !== FRAME_MISSION;
 }
 
-/** A home to set and camera targets: their height is the place's own, not one to fly at. */
-const PLACE_HEIGHT = new Set<number>([179, 195, 201]);
+/** A home to set and camera targets (80 is the oldest kind): their height is the place's own, not one to fly at. */
+export const PLACE_HEIGHT = new Set<number>([80, 179, 195, 201]);
 
 /**
  * The rows of `sel` that one height for all of them is for: those flown at it.
