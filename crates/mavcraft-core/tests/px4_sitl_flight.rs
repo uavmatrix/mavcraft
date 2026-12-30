@@ -784,3 +784,68 @@ fn px4_starts_a_new_plan_from_the_top() {
         gcs.telemetry().wp_current == 1
     });
 }
+
+/// Follow me on PX4 with "Face me" on: beside the ground station, with the
+/// nose at it. PX4 takes the heading of DO_REPOSITION in radians.
+#[test]
+fn px4_quad_follows_and_faces_the_ground_station() {
+    use mavcraft_core::follow::{Placement, Settings, State};
+    use mavcraft_core::ground::{DevicePosition, Source};
+    let Some(_px4) = Px4::start("10040", "sihsim_quadx") else {
+        return;
+    };
+    let l = Link::open();
+    let gcs = &l.gcs;
+    gcs.set_mode("HOLD").unwrap();
+    l.arm();
+    gcs.takeoff(15.0).unwrap();
+    wait_until("climb to 13 m", Duration::from_secs(60), || {
+        gcs.telemetry().alt_rel > 13.0
+    });
+    l.mode_is("HOLD", 30);
+
+    let t = gcs.telemetry();
+    let me = (t.home_lat, t.home_lon);
+    gcs.ground_source(Some(Source::Device));
+    let push = || {
+        gcs.ground_push(DevicePosition {
+            lat: me.0,
+            lon: me.1,
+            alt_msl: None,
+            accuracy: Some(3.0),
+            speed: Some(0.0),
+            course: None,
+        })
+    };
+    push();
+    let settings = Settings {
+        placement: Placement::Right,
+        distance: 25.0,
+        height: 15.0,
+        ..Default::default()
+    };
+    gcs.follow_start(1, settings).unwrap();
+    // How far the nose is off the ground station, once beside it.
+    let off = |t: &mavcraft_core::state::Telemetry| {
+        let to_me = geo::bearing(t.lat, t.lon, me.0, me.1);
+        ((to_me - f64::from(t.heading) + 540.0).rem_euclid(360.0) - 180.0).abs()
+    };
+    let t0 = Instant::now();
+    loop {
+        push();
+        sleep(Duration::from_millis(500));
+        let t = gcs.telemetry();
+        let away = geo::distance(t.lat, t.lon, me.0, me.1);
+        if (away - 25.0).abs() < 3.0 && off(&t) < 10.0 {
+            break;
+        }
+        let (state, h) = (gcs.follow_status().state, t.heading);
+        assert!(
+            t0.elapsed() < Duration::from_secs(45),
+            "{away:.0} m away, heading {h:.0}, {:.0} deg off: {state:?}",
+            off(&t)
+        );
+    }
+    assert_eq!(gcs.follow_status().state, State::Following);
+    gcs.follow_stop();
+}
