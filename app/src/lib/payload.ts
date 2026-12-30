@@ -4,9 +4,8 @@
 // from the core; the panel never guesses.
 import { create } from "zustand";
 import { core, inTauri, type CameraView, type GimbalView, type PartRef, type PayloadView } from "./core";
-import { errorText } from "./actions";
+import { toastFailure } from "./actions";
 import { guard } from "./safety";
-import { useApp } from "./store";
 
 /** How often the panel refreshes the payload state. */
 export const POLL_MS = 250;
@@ -107,7 +106,7 @@ export async function send(f: () => Promise<unknown>): Promise<boolean> {
   try {
     return await guard({ kind: "camera" }, f);
   } catch (e) {
-    useApp.getState().toast("error", errorText(e));
+    toastFailure(e);
     return false;
   }
 }

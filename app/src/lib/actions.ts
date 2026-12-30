@@ -153,6 +153,13 @@ function oneRefusal(shown: string, why: unknown) {
   for (const x of toasts) if (x.autopilot && x.raw === why && (x.lines?.length ?? 1) === 1) dismissToast(x.id);
 }
 
+/** Pop up why a core call failed. A refusal is the vehicle's answer to a command; anything else is the app's. */
+export function toastFailure(e: unknown) {
+  const refused = isCoreError(e) && e.code === "rejected";
+  useApp.getState().toast("error", errorText(e), { source: refused ? "command" : "app", raw: noAnswerRaw(e) });
+  if (refused) oneRefusal(errorText(e), e.detail);
+}
+
 /** Run a core call; show an error toast on failure and an optional success toast. */
 export async function run<T>(p: Promise<T>, okKey?: string, okVars?: Record<string, unknown>): Promise<T | undefined> {
   try {
@@ -160,9 +167,7 @@ export async function run<T>(p: Promise<T>, okKey?: string, okVars?: Record<stri
     if (okKey) useApp.getState().toast("ok", t(okKey, okVars));
     return r;
   } catch (e) {
-    // A refusal is the vehicle's answer to a command; anything else is the app's.
-    useApp.getState().toast("error", errorText(e), { source: isCoreError(e) && e.code === "rejected" ? "command" : "app", raw: noAnswerRaw(e) });
-    if (isCoreError(e) && e.code === "rejected") oneRefusal(errorText(e), e.detail);
+    toastFailure(e);
     return undefined;
   }
 }

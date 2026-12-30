@@ -6,6 +6,7 @@ vi.mock("./windowBridge", () => ({ shareToast: vi.fn() }));
 import { useMessageLog, useMessagePrefs } from "./messageLog";
 import { TOAST_LINE_TTL, useApp } from "./store";
 import { autopilotGroup, popAutopilot, run } from "./actions";
+import { send } from "./payload";
 
 const fleet = (sysid: number, text: string, severity = 3) => ({ severity, text: `David PI5: ${text}`, t_ms: 0, from: { sysid, text } });
 
@@ -114,6 +115,12 @@ describe("a refused command", () => {
     popAutopilot({ severity: 2, text: "PreArm: Waiting for RC", t_ms: 0 });
     await refused();
     expect(up()).toEqual(["PreArm", expect.stringContaining(why)]);
+  });
+
+  it("pops up once for a camera command too, which doesn't go through run()", async () => {
+    popAutopilot({ severity: 2, text: why, t_ms: 0 });
+    await send(() => Promise.reject({ code: "rejected", message: `rejected: ${why}`, detail: why }));
+    expect(up()).toEqual([expect.stringContaining(why)]);
   });
 
   it("leaves the vehicle's text when it shares a card, or when the refusal has no pop-up", async () => {
