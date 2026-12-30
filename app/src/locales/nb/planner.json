@@ -1,7 +1,8 @@
 {
   "takeoffAlt": "Avgangshøyde",
   "frame": "Høyderamme",
-  "speed": "Krysshastighet (for tider)",
+  "speed": "Planfart",
+  "speedHelp": "Brukes til planens tider og er farten i et flåteoppdrag. Et enkelt fartøy flyr sin egen fart til et punkt setter en.",
   "spline": "Veipunkttype",
   "types": {
     "straight": "Rett",

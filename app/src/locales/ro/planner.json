@@ -1,7 +1,8 @@
 {
   "takeoffAlt": "Altitudinea de decolare",
   "frame": "Cadrul altitudinii",
-  "speed": "Viteză de croazieră (pentru timpi)",
+  "speed": "Viteza planului",
+  "speedHelp": "Calculează timpii planului și este viteza unei misiuni de flotă. Un singur vehicul zboară cu viteza proprie până când un punct setează una.",
   "spline": "Tipul punctului de traseu",
   "types": {
     "straight": "Dreaptă",

@@ -1,7 +1,8 @@
 {
   "takeoffAlt": "Taas ng takeoff",
   "frame": "Altitude frame",
-  "speed": "Bilis ng cruise (para sa oras)",
+  "speed": "Bilis ng plano",
+  "speedHelp": "Batayan ng mga oras ng plano at bilis ng misyon ng fleet. Ang iisang sasakyan ay lumilipad sa sarili nitong bilis hanggang magtakda ang isang punto.",
   "spline": "Uri ng waypoint",
   "types": {
     "straight": "Tuwid",

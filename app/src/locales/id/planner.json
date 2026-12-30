@@ -1,7 +1,8 @@
 {
   "takeoffAlt": "Ketinggian lepas landas",
   "frame": "Bingkai ketinggian",
-  "speed": "Kecepatan jelajah (untuk waktu)",
+  "speed": "Kecepatan rencana",
+  "speedHelp": "Dipakai untuk menghitung waktu rencana dan menjadi kecepatan misi armada. Satu wahana terbang dengan kecepatannya sendiri sampai sebuah titik menetapkannya.",
   "spline": "Jenis waypoint",
   "types": { "straight": "Lurus", "spline": "Spline" },
   "splineHelp": "Waypoint spline melengkung halus melewati setiap titik (ArduCopter dan Rover).",

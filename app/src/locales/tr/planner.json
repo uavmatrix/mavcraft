@@ -1,7 +1,8 @@
 {
   "takeoffAlt": "Kalkış irtifası",
   "frame": "İrtifa çerçevesi",
-  "speed": "Seyir hızı (süreler için)",
+  "speed": "Plan hızı",
+  "speedHelp": "Planın sürelerini hesaplar ve filo görevinin hızıdır. Tek bir araç, bir nokta hız belirleyene kadar kendi hızıyla uçar.",
   "spline": "Rota noktası türü",
   "types": {
     "straight": "Düz",

@@ -1,7 +1,8 @@
 {
   "takeoffAlt": "Visina poletanja",
   "frame": "Okvir visine",
-  "speed": "Brzina krstarenja (za vremena)",
+  "speed": "Brzina plana",
+  "speedHelp": "Njome se računaju vremena plana i to je brzina misije flote. Jedno vozilo leti sopstvenom brzinom dok je neka tačka ne postavi.",
   "spline": "Tip putne tačke",
   "types": {
     "straight": "Prava",

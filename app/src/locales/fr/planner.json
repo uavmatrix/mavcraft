@@ -1,7 +1,8 @@
 {
   "takeoffAlt": "Altitude de décollage",
   "frame": "Repère d'altitude",
-  "speed": "Vitesse de croisière (pour les durées)",
+  "speed": "Vitesse du plan",
+  "speedHelp": "Sert à calculer les durées du plan et c'est la vitesse d'une mission de flotte. Un véhicule seul vole à sa propre vitesse jusqu'à ce qu'un point en fixe une.",
   "spline": "Type de waypoint",
   "types": { "straight": "Droit", "spline": "Spline" },
   "splineHelp": "Les waypoints spline passent en courbe douce par chaque point (ArduCopter et Rover).",

@@ -1,11 +1,12 @@
-// The plan's speed only counts its times: a vehicle flies its own until the
-// mission sets one. Where points are placed and edited nothing may promise it.
+// The plan's speed counts its times and sets a fleet mission's: a single vehicle
+// flies its own until the mission sets one. Where points are placed and edited
+// nothing may promise otherwise.
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import "../../i18n";
 import type { MissionItem } from "../../lib/core";
 import { useApp } from "../../lib/store";
-import { MapHint } from "./MapHint";
+import { MapHint, NewPoints } from "./MapHint";
 import { usePointCard } from "../../lib/planMap";
 import { PointCard, type PointEdits } from "./PointCard";
 
@@ -31,8 +32,16 @@ describe("the speed in Plan", () => {
   });
   it("isn't among what each new point gets", () => {
     Object.assign(useApp.getInitialState().settings, { planSpeed: 3, defaultWpAlt: 30 });
-    const html = renderToStaticMarkup(<MapHint />);
-    expect(html).toContain("30 m");
-    expect(html).not.toContain("m/s");
+    const bar = renderToStaticMarkup(<MapHint />);
+    expect(bar).toContain("30 m");
+    expect(bar).not.toContain("m/s");
+    const box = renderToStaticMarkup(<NewPoints surface={false} />);
+    expect(box.indexOf("Plan speed")).toBeGreaterThan(box.indexOf("What each new point gets"));
+    expect(box).toContain("A single vehicle flies its own speed");
+  });
+  it("can still be set for a rover or boat, whose new points get nothing", () => {
+    const box = renderToStaticMarkup(<NewPoints surface />);
+    expect(box).toContain("Plan speed");
+    expect(box).not.toContain("What each new point gets");
   });
 });

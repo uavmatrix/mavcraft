@@ -848,7 +848,7 @@ export function PlanView() {
                   </select>
                 </>
               )}
-              <label className="flex items-center gap-1 text-dim shrink-0 max-[1240px]:hidden">
+              <label className="flex items-center gap-1 text-dim shrink-0 max-[1240px]:hidden" title={t("planner.speedHelp")}>
                 <span>{t("planner.speed")}</span>
                 <NumInput className="w-10" dim="speed" digits={1} value={s.settings.planSpeed} onCommit={(v) => v > 0 && s.setSettings({ planSpeed: v })} />
                 {unitOf("speed")}

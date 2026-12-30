@@ -1,7 +1,8 @@
 {
   "takeoffAlt": "Altitude de decolagem",
   "frame": "Referência de altitude",
-  "speed": "Velocidade de cruzeiro (para tempos)",
+  "speed": "Velocidade do plano",
+  "speedHelp": "Calcula os tempos do plano e é a velocidade de uma missão de frota. Um único veículo voa na própria velocidade até que um ponto defina uma.",
   "spline": "Tipo de ponto de passagem",
   "types": {
     "straight": "Reto",

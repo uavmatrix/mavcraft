@@ -1,7 +1,8 @@
 {
   "takeoffAlt": "Starthöjd",
   "frame": "Höjdreferens",
-  "speed": "Kryssfart (för tider)",
+  "speed": "Planhastighet",
+  "speedHelp": "Används för planens tider och är hastigheten för ett flottuppdrag. Ett ensamt fordon flyger sin egen hastighet tills en punkt anger en.",
   "spline": "Vägpunktstyp",
   "types": {
     "straight": "Rak",
