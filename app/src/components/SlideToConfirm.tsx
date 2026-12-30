@@ -62,16 +62,21 @@ export function SlideToConfirm({ label, releaseLabel, onConfirm, disabled, tone 
       last = Math.max(0, Math.min(max(), ev.clientX - x0));
       setX(last);
     };
-    const up = () => {
+    const end = () => {
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerup", up);
-      el.removeEventListener("pointercancel", up);
+      el.removeEventListener("pointercancel", end);
       setDragging(false);
+    };
+    // Only letting go confirms. A slide the system took over (a notification
+    // swipe, a second finger, another app) springs back: nobody released it.
+    const up = () => {
+      end();
       if (last >= max() - 2) onConfirm();
     };
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerup", up);
-    el.addEventListener("pointercancel", up);
+    el.addEventListener("pointercancel", end);
   };
 
   const pct = max() > 0 ? x / max() : 0;
