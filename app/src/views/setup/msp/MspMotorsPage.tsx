@@ -151,6 +151,12 @@ export function MspMotorsPage() {
       <PropsOff />
       {armed && <p className="px-3 pt-2 text-[11px] text-warn">{t("setup.disarmFirst")}</p>}
       {err && <p className="px-3 pt-2 text-[11px] text-bad">{err}</p>}
+      {/* Without the stop values nothing here can spin: ask for them again, as the other pages do. */}
+      {err && !stop && !armed && (
+        <button className="btn h-7 px-3 mx-3 mt-2" onClick={() => void load()}>
+          {t("setup.msp.retry")}
+        </button>
+      )}
       {stop && stop.length === 0 && <p className="px-3 pt-2 text-[11px] text-warn">{t("setup.msp.motors.none")}</p>}
       {!stop && !err && <Lead>{t("setup.msp.motors.loading")}</Lead>}
       {stop && stop.length > 0 && (
