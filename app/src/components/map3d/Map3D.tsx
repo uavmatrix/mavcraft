@@ -44,7 +44,7 @@ import { addWaypointAt } from "../../lib/planClick";
 import { fmtNum, unitOf } from "../../lib/units";
 import { areaRev, boundsAround, lastArea, rangeForZoom, save3d, saved3d, saveOnClose, setArea, viewKey, zoomForRange } from "../../lib/flyMapView";
 import { newTileHealth, noteTile } from "../../lib/tileHealth";
-import { TilesFailing } from "../TilesFailing";
+import { NOTICE, NOTICES, TilesFailing } from "../TilesFailing";
 import { useBlocker } from "../../lib/placement";
 
 /** A click on a vehicle or traffic icon on the 3D Fly map; true when used. */
@@ -550,16 +550,16 @@ export default function Map3D({ editable, windowed = false, notice }: { editable
     <div className="absolute inset-0 z-[450]">
       {/* Like the 2D map, the scene runs on under the right-edge rail, so no strip is left uncovered. The controls stay clear of the rail. */}
       <div ref={el} className={`mvx-3d absolute start-0 top-0 bottom-0 bg-[#1c2420] ${windowed ? "end-0" : "-end-(--rail-w)"}`} />
-      <div className={`absolute left-1/2 -translate-x-1/2 top-2.5 z-10 flex flex-col items-center gap-1.5 ${under}`}>
+      <div className={`${NOTICES} top-2.5 z-10 flex flex-col items-center gap-1.5 ${under}`}>
         {notice}
         {problem && (
-          <button className="btn shadow-lg text-xs" onClick={openDrawer}>
+          <button className={`${NOTICE} text-xs`} onClick={openDrawer}>
             <KeyRound size={13} className="text-warn" />
             {t(`map3d.problem.${problem.what}${problem.why === "key" ? "Key" : "Failed"}`)}
           </button>
         )}
         {googleNear && (
-          <button className="btn shadow-lg text-xs" onClick={openDrawer}>
+          <button className={`${NOTICE} text-xs`} onClick={openDrawer}>
             <AlertTriangle size={13} className="text-warn" />
             {t("map3d.usageWarn", { used: usage.google, limit: prefs.googleMonthlyLimit })}
           </button>
