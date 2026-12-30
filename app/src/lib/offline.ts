@@ -266,8 +266,8 @@ async function terrainTilesHeight(lat: number, lon: number): Promise<number | nu
   if (!p) {
     p = elevationTile(tx, ty).catch(() => null);
     decoded.set(k, p);
-    // Keep about 16 decoded tiles (4 MB).
-    if (decoded.size > 16) decoded.delete(decoded.keys().next().value!);
+    // Keep about 48 decoded tiles (12 MB), what a route of 200 km goes over.
+    if (decoded.size > 48) decoded.delete(decoded.keys().next().value!);
   }
   const d = await p;
   if (!d) {
@@ -291,6 +291,11 @@ const kvCache = new Map<string, number | null>();
 /** After Kartverket didn't answer, terrain tiles are used for this long before asking again. */
 const KV_RETRY_MS = 30_000;
 let kvRetryAt = 0;
+
+/** For a look at the ground at thousands of points: groundElevation without Kartverket, where each is a request of its own. */
+export async function quickGround(lat: number, lon: number): Promise<number | null> {
+  return useApp.getState().settings.elevationProvider === "off" ? null : terrainTilesHeight(lat, lon);
+}
 
 /** Ground height in metres above sea level, from the chosen elevation provider. */
 export async function groundElevation(lat: number, lon: number): Promise<number | null> {
