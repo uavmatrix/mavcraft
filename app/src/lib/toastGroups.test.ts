@@ -11,7 +11,7 @@ import { send } from "./payload";
 const fleet = (sysid: number, text: string, severity = 3) => ({ severity, text: `David PI5: ${text}`, t_ms: 0, from: { sysid, text } });
 
 beforeEach(() => {
-  useMessagePrefs.getState().set({ silenced: [], muted: [], autopilotPopupFrom: "info" });
+  useMessagePrefs.getState().set({ silenced: [], muted: [], popupFrom: "info", autopilotPopupFrom: "info" });
   useMessageLog.setState({ app: [] });
   useApp.setState({ toasts: [], t: null });
 });
@@ -115,6 +115,21 @@ describe("a refused command", () => {
     popAutopilot({ severity: 2, text: "PreArm: Waiting for RC", t_ms: 0 });
     await refused();
     expect(up()).toEqual(["PreArm", expect.stringContaining(why)]);
+  });
+
+  it("pops up once when the vehicle's text comes after the refusal", async () => {
+    await refused();
+    popAutopilot({ severity: 2, text: why, t_ms: 0 });
+    popAutopilot({ severity: 2, text: "PreArm: Waiting for RC", t_ms: 0 });
+    expect(up()).toEqual([expect.stringContaining(why), "PreArm"]);
+  });
+
+  it("leaves the same words from another vehicle", async () => {
+    useApp.setState({ t: { sysid: 1 } as never });
+    popAutopilot(fleet(2, why, 2));
+    await refused();
+    popAutopilot(fleet(3, why, 2));
+    expect(up()).toHaveLength(3);
   });
 
   it("pops up once for a camera command too, which doesn't go through run()", async () => {
