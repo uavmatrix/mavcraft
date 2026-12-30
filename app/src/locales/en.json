@@ -4426,6 +4426,7 @@
       "title": "Links",
       "primary": "Primary",
       "noVehicle": "No vehicle heard yet",
+      "second": "Second link to {{name}}",
       "remove": "Close this link",
       "udpPort": "UDP port",
       "add": "Add link",
