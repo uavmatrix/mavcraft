@@ -1823,6 +1823,7 @@
       "cw": "Po směru hodinových ručiček",
       "ccw": "Proti směru hodinových ručiček",
       "legend": "Písmeno = pořadí testu, číslo = výstup",
+      "legendPx4": "Číslo = číslo motoru v PX4, ne výstup",
       "motorOrder": "Pořadí motorů",
       "diagramHelp": "Klepněte na motor, aby se roztočil a zkontrolujte směr.",
       "testMotors": "Test motorů",

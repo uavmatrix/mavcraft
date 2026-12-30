@@ -1762,6 +1762,7 @@
       "cw": "Clockwise",
       "ccw": "Counter-clockwise",
       "legend": "Letter = test order, number = output",
+      "legendPx4": "Number = motor number in PX4, not the output",
       "motorOrder": "Motor order",
       "diagramHelp": "Tap a motor to spin it and check its direction.",
       "testMotors": "Test motors",

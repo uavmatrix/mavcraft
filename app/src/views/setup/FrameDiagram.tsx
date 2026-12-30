@@ -91,10 +91,11 @@ export function FrameDiagram({
   );
 }
 
-export function FrameLegend() {
+/** `numbered` as on the diagram it stands under: PX4's own motor numbers. Which output a motor is on is set on the Actuators page. */
+export function FrameLegend({ numbered }: { numbered?: boolean }) {
   const { t } = useTranslation();
   return (
-    <div className="flex gap-3 text-[10.5px] text-dim">
+    <div className="flex flex-wrap gap-x-3 text-[10.5px] text-dim">
       <span>
         <i className="inline-block w-2 h-2 rounded-full border border-ok me-1" />
         {t("setup.frame.cw")}
@@ -103,7 +104,7 @@ export function FrameLegend() {
         <i className="inline-block w-2 h-2 rounded-full border border-warn me-1" />
         {t("setup.frame.ccw")}
       </span>
-      <span>{t("setup.frame.legend")}</span>
+      <span>{t(numbered ? "setup.frame.legendPx4" : "setup.frame.legend")}</span>
     </div>
   );
 }

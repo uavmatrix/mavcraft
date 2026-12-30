@@ -1762,6 +1762,7 @@
       "cw": "Myötäpäivään",
       "ccw": "Vastapäivään",
       "legend": "Kirjain = testijärjestys, numero = lähtö",
+      "legendPx4": "Numero = moottorin numero PX4:ssä, ei lähtö",
       "motorOrder": "Moottorin järjestys",
       "diagramHelp": "Napauta moottoria pyöittääksesi sitä ja tarkistaaksesi sen suunnan.",
       "testMotors": "Testaa moottoreita",

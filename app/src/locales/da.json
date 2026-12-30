@@ -1761,6 +1761,7 @@
       "cw": "Med uret",
       "ccw": "Mod uret",
       "legend": "Bogstav = testrækkefølge, tal = udgang",
+      "legendPx4": "Tal = motorens nummer i PX4, ikke udgangen",
       "motorOrder": "Motorrækkefølge",
       "diagramHelp": "Tryk på en motor for at få den til at dreje og kontrollere retningen.",
       "testMotors": "Test motorer",

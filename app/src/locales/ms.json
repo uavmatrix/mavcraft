@@ -1749,6 +1749,7 @@
       "cw": "Ikut jam",
       "ccw": "Lawan jam",
       "legend": "Huruf = susunan ujian, nombor = output",
+      "legendPx4": "Nombor = nombor motor dalam PX4, bukan output",
       "motorOrder": "Susunan motor",
       "diagramHelp": "Ketik motor untuk memusingkannya dan menyemak arahnya.",
       "testMotors": "Uji motor",

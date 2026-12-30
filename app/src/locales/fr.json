@@ -1793,6 +1793,7 @@
       "cw": "Sens horaire",
       "ccw": "Sens anti-horaire",
       "legend": "Lettre = ordre de test, chiffre = sortie",
+      "legendPx4": "Chiffre = numéro du moteur dans PX4, pas la sortie",
       "motorOrder": "Ordre des moteurs",
       "diagramHelp": "Touchez un moteur pour le faire tourner et vérifier son sens.",
       "testMotors": "Tester les moteurs",

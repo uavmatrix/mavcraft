@@ -1747,6 +1747,7 @@
       "cw": "顺时针",
       "ccw": "逆时针",
       "legend": "字母 = 测试顺序,数字 = 输出",
+      "legendPx4": "数字 = PX4 中的电机编号，不是输出",
       "motorOrder": "电机顺序",
       "diagramHelp": "点击电机使其转动,以检查转向。",
       "testMotors": "测试电机",

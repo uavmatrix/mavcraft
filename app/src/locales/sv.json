@@ -1761,6 +1761,7 @@
       "cw": "Medurs",
       "ccw": "Moturs",
       "legend": "Bokstav = testordning, siffra = utgång",
+      "legendPx4": "Siffra = motorns nummer i PX4, inte utgången",
       "motorOrder": "Motorordning",
       "diagramHelp": "Tryck på en motor för att snurra den och kontrollera dess riktning.",
       "testMotors": "Testa motorer",

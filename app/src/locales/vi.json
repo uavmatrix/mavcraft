@@ -1749,6 +1749,7 @@
       "cw": "Thuận chiều kim đồng hồ",
       "ccw": "Ngược chiều kim đồng hồ",
       "legend": "Chữ = thứ tự kiểm tra, số = đầu ra",
+      "legendPx4": "Số = số động cơ trong PX4, không phải đầu ra",
       "motorOrder": "Thứ tự động cơ",
       "diagramHelp": "Nhấn một động cơ để quay và kiểm tra chiều quay.",
       "testMotors": "Kiểm tra động cơ",

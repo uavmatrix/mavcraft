@@ -141,7 +141,7 @@ export function Px4ActuatorsPage() {
         </>
       ) : (
         <div className="mx-3 mt-2 rounded-lg border border-line bg-panel p-3 flex gap-4">
-          <div className="shrink-0 flex flex-col items-center gap-1">
+          <div className="shrink-0 w-[250px] flex flex-col items-center gap-1">
             {layout ? (
               <FrameDiagram
                 layout={layout}
@@ -156,7 +156,7 @@ export function Px4ActuatorsPage() {
             ) : (
               <p className="w-[190px] text-[11px] text-dim">{t("setup.frame.noDiagram")}</p>
             )}
-            <FrameLegend />
+            {layout && <FrameLegend numbered />}
           </div>
           <div className="flex-1 min-w-0 flex flex-col gap-2">
             <label className="text-[11px] text-dim">

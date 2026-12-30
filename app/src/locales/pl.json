@@ -1824,6 +1824,7 @@
       "cw": "Zgodnie z ruchem wskazówek zegara",
       "ccw": "Przeciwnie do ruchu wskazówek zegara",
       "legend": "Litera = kolejność testu, cyfra = wyjście",
+      "legendPx4": "Cyfra = numer silnika w PX4, nie wyjście",
       "motorOrder": "Kolejność silników",
       "diagramHelp": "Kliknij silnik, aby go uruchomić i sprawdzić kierunek.",
       "testMotors": "Testuj silniki",
