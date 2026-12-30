@@ -27,7 +27,7 @@ import { manualUrl, type LinkKind } from "../lib/manualLink";
 import { activeFilter, ConnectionRow, ConnectionSummary, ConnectionToolbar, linkMatches, linkText } from "./ConnectionList";
 import { isUavlink, useDefaultBrand, nextUdpPort } from "../lib/uavlink";
 import { SaveFleetButton, SavedFleetsSection, useSavedFleetsSummary } from "./SavedFleets";
-import { forgetLoadedFleet } from "../lib/savedFleets";
+import { forgetLoadedFleet, useReopen } from "../lib/savedFleets";
 import { openLinkDoctor } from "../lib/linkDoctor";
 import { isMobile } from "../lib/platform";
 
@@ -76,6 +76,7 @@ function StatusCard() {
   const s = useApp();
   const vehicles = useFleet((f) => f.vehicles);
   const links = useFleet((f) => f.links);
+  const reopen = useReopen();
   const [filter, setFilter] = useState("");
   useEffect(() => void refreshLinks(), [s.connected]);
   if (!s.connected) {
@@ -104,9 +105,32 @@ function StatusCard() {
           {rows.map((u) => (
             <ConnectionRow key={u} url={u} removable={shown.length > 1} />
           ))}
+          {!reopen.restoring && reopen.pending.filter((u) => !shown.includes(u)).map((u) => <NotOpenRow key={u} url={u} />)}
           {q && !rows.length && <p className="px-3 py-2 text-[10.5px] text-dim">{t("connections.noMatch")}</p>}
         </>
       )}
+    </div>
+  );
+}
+
+/** A link from last time that did not open, because the drone was off for example: try it again, or forget it. */
+function NotOpenRow({ url }: { url: string }) {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const again = async () => {
+    setBusy(true);
+    if (await connectAnother(url, true)) void refreshLinks();
+    setBusy(false);
+  };
+  return (
+    <div className="flex items-center gap-2 ps-3 pe-1.5 py-1.5 border-b border-line/60" data-not-open={url}>
+      <LinkLabel url={url} sub={t("link.notConnected")} />
+      <button className="btn btn-ghost h-6 w-6 p-0" title={t("connections.remove")} aria-label={`${t("connections.remove")}: ${linkText(url)}`} onClick={() => void removeConnection(url)}>
+        <Trash2 size={12} />
+      </button>
+      <button className="btn h-6" disabled={busy} onClick={() => void again()}>
+        {t("link.connect")}
+      </button>
     </div>
   );
 }
