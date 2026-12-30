@@ -46,8 +46,11 @@ const drops = new Set<() => void>();
 /** Other edits that wait for one drone (lib/tuneStore.ts) go when these do. */
 export const onDropDraft = (drop: () => void) => void drops.add(drop);
 
-/** A link opened, its cable was pulled, or the drone was removed: the next one may be another behind the same id. */
+/** The link's cable was pulled: only the Params page's edits go. What was tuned waits for the drone that answers, as it is mostly the same one. */
+export const dropTypedParams = () => useParamDraft.setState({ edits: NONE });
+
+/** A link opened, the drone was removed, restarted by itself or became one of another kind: this may be another drone behind the same id. */
 export function dropParamDraft() {
-  useParamDraft.setState({ edits: NONE });
+  dropTypedParams();
   for (const drop of drops) drop();
 }
