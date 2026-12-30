@@ -294,7 +294,7 @@ export interface ToolsStore {
   fwPhase: { phase: FwPhase; left_s: number | null } | null;
   /** The last retry: attempt number and what went wrong before it. */
   fwRetry: { attempt: number; detail: string } | null;
-  /** The connected vehicle's board, kept between visits to the page. */
+  /** The connected vehicle's board, kept between visits to the page, by its link and system id. */
   fwVehicle: { link: string; info: VehicleBoard } | null;
   set: (p: Partial<ToolsStore>) => void;
 }

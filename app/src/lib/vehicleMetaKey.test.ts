@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { adoptLegacyMeta, linkKey, lookupMeta, metaKey, metaLink, metaSysid } from "./vehicleMetaKey";
-import { moveMetaWhenDone, moveVehicleMeta, registerJob, setVehicleMeta, startFleetBridge, useFleet, vehicleColor, vehicleName } from "./fleet";
+import { ACTIVE_COLOR, activeVehicleColor, moveMetaWhenDone, moveVehicleMeta, nameVehicle, registerJob, setVehicleMeta, startFleetBridge, useFleet, vehicleColor, vehicleName } from "./fleet";
 import { useKnownDrones } from "./knownDrones";
 import { useApp } from "./store";
 import * as coreModule from "./core";
@@ -89,6 +89,18 @@ describe("names follow the drone, not its id", () => {
     useFleet.setState({ vehicles: [veh(1, DF3)] });
     expect(vehicleName(1)).toBe("DF3 quad");
     expect(vehicleColor(1)).toBe("#123456");
+  });
+
+  it("a drone given only a name keeps its colours", () => {
+    useFleet.setState({ vehicles: [veh(2, USB)] });
+    nameVehicle(2, " Survey ");
+    expect(vehicleName(2)).toBe("Survey");
+    expect(activeVehicleColor(2)).toBe(ACTIVE_COLOR);
+    nameVehicle(2, "Survey", "#4dd4d4");
+    expect(activeVehicleColor(2)).toBe("#4dd4d4");
+    // Named again: the colour picked before stays.
+    nameVehicle(2, "Mapper");
+    expect([vehicleName(2), vehicleColor(2)]).toEqual(["Mapper", "#4dd4d4"]);
   });
 
   it("a rename while the drone is away stays with its link", () => {

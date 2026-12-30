@@ -1,6 +1,6 @@
 //! Link configuration and opening of MAVLink transports.
 
-use std::net::ToSocketAddrs;
+use std::net::{SocketAddr, TcpStream, ToSocketAddrs, UdpSocket};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -328,7 +328,7 @@ impl LinkConfig {
                 Ok((conn, Some(LinkGuard::Msp(guard)), Waker(Wake::Nothing)))
             }
             LinkConfig::Tcp { host, port } => {
-                let (link, wake) = tcp_connect(&format!("{host}:{port}"))
+                let (link, wake) = tcp_connect(format!("{host}:{port}"), TCP_CONNECT, TCP_READ)
                     .and_then(|s| Ok((s.try_clone()?, s)))
                     .and_then(|(s, wake)| Ok((NetLink::tcp(s)?, wake)))
                     .map_err(|e| Error::Open(self.to_url(), e.to_string()))?;
@@ -371,14 +371,14 @@ impl LinkConfig {
             LinkConfig::Udp { bind, port } => udp_socket(&format!("{bind}:{port}"))
                 .and_then(NetLink::udp_in)
                 .map(Mav::Net),
-            LinkConfig::UdpOut { host, port } => format!("{host}:{port}")
-                .to_socket_addrs()
-                .and_then(|mut a| a.next().ok_or_else(|| std::io::Error::other("no address")))
-                .and_then(|to| NetLink::udp_out(udp_socket("0.0.0.0:0")?, to))
+            LinkConfig::UdpOut { host, port } => udp_target(&format!("{host}:{port}"))
+                .and_then(|to| NetLink::udp_out(udp_socket(any_port_for(&to))?, to))
                 .map(Mav::Net),
-            LinkConfig::Tcp { host, port } => tcp_connect(&format!("{host}:{port}"))
-                .and_then(NetLink::tcp)
-                .map(Mav::Net),
+            LinkConfig::Tcp { host, port } => {
+                tcp_connect(format!("{host}:{port}"), TCP_CONNECT, TCP_READ)
+                    .and_then(NetLink::tcp)
+                    .map(Mav::Net)
+            }
             LinkConfig::Serial { port, baud } => {
                 SerialLink::open(port, *baud, READ_TIMEOUT).map(Mav::Serial)
             }
@@ -396,8 +396,8 @@ impl LinkConfig {
 /// How often a waiting reader gets to look at its stop flag.
 const READ_TIMEOUT: Duration = Duration::from_millis(200);
 
-fn udp_socket(bind: &str) -> std::io::Result<std::net::UdpSocket> {
-    let s = std::net::UdpSocket::bind(bind)?;
+fn udp_socket(bind: &str) -> std::io::Result<UdpSocket> {
+    let s = UdpSocket::bind(bind)?;
     s.set_read_timeout(Some(READ_TIMEOUT))?;
     Ok(s)
 }
@@ -415,21 +415,50 @@ fn signed(conn: Mav) -> Connection {
 /// two minutes, with longer and longer pauses between its tries: a drone back
 /// in range would be noticed that much later (`Gcs` tries again by itself).
 const TCP_CONNECT: Duration = Duration::from_secs(5);
+const TCP_READ: Duration = Duration::from_millis(100);
 
-/// Connect to the first address behind `host:port` that answers.
-fn tcp_connect(addr: &str) -> std::io::Result<std::net::TcpStream> {
-    use std::net::TcpStream;
+/// Connect to the first address behind `host:port` that answers within
+/// `timeout`, with `read` as its read timeout. A name can have several:
+/// `localhost` is `::1` and then `127.0.0.1` on most computers, and many
+/// programs listen on the second only.
+pub(crate) fn tcp_connect(
+    addr: impl ToSocketAddrs,
+    timeout: Duration,
+    read: Duration,
+) -> std::io::Result<TcpStream> {
     let mut last = std::io::Error::other("no address");
     for a in addr.to_socket_addrs()? {
-        match TcpStream::connect_timeout(&a, TCP_CONNECT) {
+        match TcpStream::connect_timeout(&a, timeout) {
             Ok(s) => {
-                s.set_read_timeout(Some(Duration::from_millis(100)))?;
+                s.set_read_timeout(Some(read))?;
                 return Ok(s);
             }
             Err(e) => last = e,
         }
     }
     Err(last)
+}
+
+/// Where UDP for `host:port` goes: the name's IPv4 address if it has one,
+/// else its IPv6 one. UDP can't tell which of them somebody listens on, and
+/// ground stations and vehicles listen on IPv4 (`0.0.0.0`), while `localhost`
+/// is `::1` first on most computers.
+pub(crate) fn udp_target(addr: &str) -> std::io::Result<SocketAddr> {
+    prefer_v4(addr.to_socket_addrs()?).ok_or_else(|| std::io::Error::other("no address"))
+}
+
+fn prefer_v4(addrs: impl Iterator<Item = SocketAddr>) -> Option<SocketAddr> {
+    addrs.min_by_key(SocketAddr::is_ipv6)
+}
+
+/// The address to bind a socket to that sends to `to`: any free port, of the
+/// same kind (IPv4 or IPv6).
+pub(crate) fn any_port_for(to: &SocketAddr) -> &'static str {
+    if to.is_ipv6() {
+        "[::]:0"
+    } else {
+        "0.0.0.0:0"
+    }
 }
 
 /// Gets a link's reader back to its stop flag when the link closes.
@@ -441,7 +470,7 @@ pub struct Waker(Wake);
 enum Wake {
     Nothing,
     /// Shut the socket: the read fails at once.
-    Tcp(std::net::TcpStream),
+    Tcp(TcpStream),
     Serial(Arc<AtomicBool>),
 }
 
@@ -644,6 +673,36 @@ mod tests {
             let _ = tell.send(cfg.open_guarded().is_err());
         });
         assert_eq!(told.recv_timeout(Duration::from_secs(10)), Ok(true));
+    }
+
+    /// `localhost` as most computers have it.
+    fn localhost(port: u16) -> [SocketAddr; 2] {
+        [
+            ([0u16, 0, 0, 0, 0, 0, 0, 1], port).into(),
+            ([127, 0, 0, 1], port).into(),
+        ]
+    }
+
+    #[test]
+    fn udp_goes_to_the_ipv4_address_of_a_name_that_has_both() {
+        let [v6, v4] = localhost(14445);
+        assert_eq!(prefer_v4([v6, v4].into_iter()), Some(v4));
+        assert_eq!(prefer_v4([v4, v6].into_iter()), Some(v4));
+        assert_eq!(any_port_for(&v4), "0.0.0.0:0");
+        // Only an IPv6 address: the socket has to be one too.
+        assert_eq!(prefer_v4([v6].into_iter()), Some(v6));
+        assert_eq!(any_port_for(&v6), "[::]:0");
+        assert_eq!(prefer_v4([].into_iter()), None);
+    }
+
+    /// SITL, an NMEA server: many listen on the second address only.
+    #[test]
+    fn tcp_tries_every_address_of_a_name() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addrs = localhost(listener.local_addr().unwrap().port());
+        let s = tcp_connect(&addrs[..], Duration::from_secs(2), TCP_READ).unwrap();
+        assert_eq!(s.peer_addr().unwrap(), addrs[1]);
+        assert!(tcp_connect(&addrs[..0], TCP_CONNECT, TCP_READ).is_err());
     }
 
     #[test]

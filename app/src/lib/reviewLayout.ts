@@ -52,6 +52,18 @@ export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.ma
 /** A share of the page that leaves both sides usable. */
 export const clampShare = (v: number) => clamp(v, 0.12, 0.88);
 
+/** Narrower than this the page can't hold the field list, the graph and the map beside each other, px. */
+const NARROW = 700;
+/** Lower than this the graph would have no height left over a map, px. */
+const FLAT = 420;
+
+/** What a page of this size has room for: `forced` is where the map goes when there is no choice (a phone). */
+export function roomFor(width: number, height: number): { narrow: boolean; forced: "below" | "beside" | null } {
+  const narrow = width < NARROW;
+  // A phone held sideways is narrow and low: beside the graph is the only place left.
+  return { narrow, forced: !narrow ? null : height < FLAT ? "beside" : "below" };
+}
+
 export interface Shown {
   graph: boolean;
   fields: boolean;

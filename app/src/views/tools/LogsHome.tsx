@@ -29,6 +29,7 @@ import {
 import { isPhone } from "../../lib/platform";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { inTauri } from "../../lib/core";
+import { showsFolders } from "../../lib/device";
 import {
   byDay,
   dayLabel,
@@ -225,10 +226,12 @@ export function LogsHome() {
           <FolderOpen size={13} />
           {t("logLibrary.openFile")}
         </button>
-        <button className="btn btn-ghost h-7 shrink-0" onClick={() => void logsApi.openFolder().catch(() => {})}>
-          <FolderOpen size={13} />
-          {t("logLibrary.showFolder")}
-        </button>
+        {showsFolders && (
+          <button className="btn btn-ghost h-7 shrink-0" onClick={() => void logsApi.openFolder().catch(() => {})}>
+            <FolderOpen size={13} />
+            {t("logLibrary.showFolder")}
+          </button>
+        )}
         <button className="btn h-7 shrink-0" data-on={settingsOpen} onClick={() => setPrefs({ settingsOpen: !settingsOpen })}>
           <Settings2 size={13} />
           {t("logLibrary.recording")}
@@ -398,9 +401,11 @@ function Actions({ f, compact, live }: { f: LibraryFile; compact?: boolean; live
           {!compact && t("logLibrary.replay")}
         </button>
       )}
-      <button className="btn btn-ghost h-[22px] w-[22px] p-0" title={t("logLibrary.showInFolder")} onClick={() => void logsApi.openFolder(f.path).catch(() => {})}>
-        <FolderOpen size={12} />
-      </button>
+      {showsFolders && (
+        <button className="btn btn-ghost h-[22px] w-[22px] p-0" title={t("logLibrary.showInFolder")} onClick={() => void logsApi.openFolder(f.path).catch(() => {})}>
+          <FolderOpen size={12} />
+        </button>
+      )}
       <button className="btn btn-ghost h-[22px] w-[22px] p-0" title={t("logLibrary.more")} onClick={() => setMenu((m) => !m)}>
         <MoreHorizontal size={12} />
       </button>
@@ -810,10 +815,12 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
       <div className="py-2 flex flex-col gap-1.5">
         <div className="flex items-center gap-2">
           <span className="text-[12px] font-medium flex-1">{t("logs.folder")}</span>
-          <button className="btn h-6 text-[11px]" onClick={() => void logsApi.openFolder().catch(() => {})}>
-            <FolderOpen size={12} />
-            {t("logLibrary.show")}
-          </button>
+          {showsFolders && (
+            <button className="btn h-6 text-[11px]" onClick={() => void logsApi.openFolder().catch(() => {})}>
+              <FolderOpen size={12} />
+              {t("logLibrary.show")}
+            </button>
+          )}
           <button
             className="btn h-6 text-[11px]"
             onClick={async () => {

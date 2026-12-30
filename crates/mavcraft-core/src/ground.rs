@@ -6,7 +6,7 @@
 //! with a growing pause. A panic inside a session ends that session only.
 
 use std::io::Read;
-use std::net::{TcpStream, ToSocketAddrs, UdpSocket};
+use std::net::UdpSocket;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
@@ -376,16 +376,9 @@ fn session(source: &Source, live: &Shared, stop: &AtomicBool) -> (ErrorCode, Str
             }
         }
         Source::Tcp { host, port } => {
-            let addr = match (host.trim(), *port).to_socket_addrs().map(|mut a| a.next()) {
-                Ok(Some(a)) => a,
-                Ok(None) => return (ErrorCode::Connect, host.clone(), false),
-                Err(e) => return (ErrorCode::Connect, e.to_string(), false),
-            };
-            match TcpStream::connect_timeout(&addr, Duration::from_secs(5)) {
-                Ok(s) => {
-                    let _ = s.set_read_timeout(Some(Duration::from_millis(200)));
-                    Reader::Stream(Box::new(s))
-                }
+            let (within, read) = (Duration::from_secs(5), Duration::from_millis(200));
+            match crate::link::tcp_connect((host.trim(), *port), within, read) {
+                Ok(s) => Reader::Stream(Box::new(s)),
                 Err(e) => return (ErrorCode::Connect, e.to_string(), false),
             }
         }

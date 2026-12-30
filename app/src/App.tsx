@@ -13,7 +13,7 @@ import { startLogsBridge, useLogs } from "./lib/logs";
 import { startPreflight } from "./lib/preflight";
 import { inTauri } from "./lib/core";
 import { isMobile } from "./lib/platform";
-import { applyCot, applyGroundStation } from "./lib/groundStation";
+import { applyCot, applyGroundStationOrSay } from "./lib/groundStation";
 import { startFollowBridge } from "./lib/follow";
 import { startRemoteIdBridge } from "./lib/remoteId";
 import { startSigning } from "./lib/signing";
@@ -64,7 +64,7 @@ export function App() {
   useEffect(() => {
     if (inTauri) {
       void startLogsBridge();
-      void applyGroundStation().catch(() => {});
+      void applyGroundStationOrSay();
       if (useApp.getState().settings.cotOut) {
         // A saved target that no longer resolves: turn it off and say why,
         // as the drawer does, rather than show it on with nothing sent.

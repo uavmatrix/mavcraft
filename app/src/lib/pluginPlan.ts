@@ -7,9 +7,10 @@ import type { MissionItem } from "./core";
 import { useApp } from "./store";
 import { isNavWithPosition } from "./mission";
 import { missionStats, newTrack, TERRAIN_FRAMES, vehicleSpeeds } from "./missionStats";
-import { withVehicleHome } from "./homeItem";
+import { homeAmsl, withVehicleHome } from "./homeItem";
 import { planVehicle } from "./surveyState";
-import { homeAmsl } from "./airspaceCheck";
+import { returnPlace, returnTo, returnToKey } from "./returnTo";
+import { returnFlight } from "./terrainProfile";
 import { groundElevation } from "./offline";
 import { ignoresAltitude } from "./mission";
 import { findingsFor, usePluginLive } from "./pluginLive";
@@ -94,7 +95,7 @@ export async function planEvent(items = useApp.getState().mission, now = Date.no
     if (g0 !== null) terrainRows.forEach((it, i) => gs[i] !== null && rowGround.set(it.seq, (gs[i] as number) - g0));
   }
   const track = newTrack();
-  const stats = missionStats(plan, model, { track, surface, groundAt: (seq) => rowGround.get(seq) ?? null });
+  const stats = missionStats(plan, model, { track, surface, groundAt: (seq) => rowGround.get(seq) ?? null, returnPlace: returnPlace(returnTo(), returnFlight(), plan) });
   // A terrain row with no ground known: its heights can't be told, so none are given.
   const h0 = stats?.terrainGuessed ? null : homeAmsl(plan);
   const pts = thin<{ t: number; lat: number; lon: number; alt: number }>(track.points.length ? track.points : [{ t: 0, lat: home.x, lon: home.y, alt: 0 }]);
@@ -122,7 +123,7 @@ export async function planEvent(items = useApp.getState().mission, now = Date.no
  */
 export function planInputs(st = useApp.getState()): string {
   const { model, surface } = walkModel(st);
-  return `${planKey(withVehicleHome(st.mission))}|${surface ? 1 : 0}|${JSON.stringify(model)}`;
+  return `${planKey(withVehicleHome(st.mission))}|${surface ? 1 : 0}|${JSON.stringify(model)}|${returnToKey()}`;
 }
 
 /** The speeds the walk times the plan with, as Plan's mission stats use them. */

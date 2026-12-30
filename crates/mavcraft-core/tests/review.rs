@@ -1743,6 +1743,101 @@ fn calculated_graphs() {
     assert_eq!(ulg.formula(&f).unwrap().t.len(), key.count);
 }
 
+/// A formula over messages logged at different rates: a heading is read the
+/// short way round, and a mode is one of the modes there are.
+#[test]
+fn a_formula_across_messages_reads_headings_and_modes() {
+    let mut w = DfWriter::new();
+    w.fmt(133, "MODE", "QMBB", "TimeUS,Mode,ModeNum,Rsn");
+    w.fmt(135, "GPS", "QBHff", "TimeUS,NSats,Flags,Spd,GCrs");
+    w.fmt(136, "ATT", "Qff", "TimeUS,Roll,Yaw");
+    // Turning right through north at 20 deg/s; the course over ground is the
+    // heading, logged half as often and between its samples.
+    let yaw = |s: f64| (340.0 + 20.0 * s).rem_euclid(360.0);
+    for i in 0..100u64 {
+        let (t, s) = (1_000_000 + i * 100_000, i as f64 / 10.0);
+        if let Some(mode) = [(0, 4), (20, 3), (60, 6)].iter().find(|m| m.0 == i) {
+            w.msg("MODE", &[V::U(t), V::U(mode.1), V::U(mode.1), V::U(1)]);
+        }
+        w.msg("ATT", &[V::U(t), V::F(0.0), V::F(yaw(s))]);
+        if i % 2 == 0 {
+            let at = V::U(t + 50_000);
+            // Satellites 10 and 13, flags 1 and 4, in turn.
+            let odd = i / 2 % 2;
+            let (sats, flags) = (V::U(10 + 3 * odd), V::U(1 + 3 * odd));
+            w.msg("GPS", &[at, sats, flags, V::F(5.0), V::F(yaw(s + 0.05))]);
+        }
+    }
+    let log = open(w.buf, "turn.bin");
+    let drift = log.formula("wrap180(ATT.Yaw - GPS.GCrs)").unwrap();
+    let worst = drift.v.iter().filter(|v| !v.is_nan()).map(|v| v.abs());
+    assert!(worst.fold(0.0, f64::max) < 0.01, "{:?}", drift.v);
+    let mode = log.formula("MODE.Mode + 0 * ATT.Roll").unwrap();
+    for (t, want) in [(0.5, 4.0), (1.9, 4.0), (2.1, 3.0), (5.9, 3.0), (9.8, 6.0)] {
+        assert_eq!(mode.at(t), Some(want), "at {t}");
+    }
+    // Counts and flags have the value of a sample, never one in between.
+    let only = |f: &str, allowed: [f64; 2]| {
+        let v = log.formula(&format!("{f} + 0 * ATT.Roll")).unwrap().v;
+        // No value before the first GPS sample and after the last.
+        assert_eq!(v.iter().filter(|v| v.is_nan()).count(), 2, "{f}");
+        assert!(v.iter().all(|v| v.is_nan() || allowed.contains(v)), "{f}");
+    };
+    only("GPS.NSats", [10.0, 13.0]);
+    only("GPS.Flags", [1.0, 4.0]);
+}
+
+/// The same on a PX4 log, where a heading without a unit is in radians.
+#[test]
+fn a_formula_across_px4_messages() {
+    use std::f64::consts::{PI, TAU};
+    let mut w = UlWriter::new();
+    w.format("vehicle_status", "uint64_t timestamp;uint8_t nav_state;");
+    w.format(
+        "vehicle_local_position",
+        "uint64_t timestamp;float heading;",
+    );
+    w.format("vehicle_rates_setpoint", "uint64_t timestamp;float yaw;");
+    w.format("battery_status", "uint64_t timestamp;float voltage_v;");
+    let [st, pos, rate, bat] = [
+        "vehicle_status",
+        "vehicle_local_position",
+        "vehicle_rates_setpoint",
+        "battery_status",
+    ]
+    .map(|m| w.add(m, 0));
+    // Turning right through south, where PX4's heading goes from π to -π.
+    let heading = |s: f64| (PI - 1.0 + 0.3 * s + PI).rem_euclid(TAU) - PI;
+    for i in 0..100u64 {
+        let (t, s) = (2_000_000 + i * 100_000, i as f64 / 10.0);
+        if i % 10 == 0 {
+            let nav = if i < 50 { 3 } else { 5 };
+            w.data(st, &Body::default().u64(t).u8(nav).0);
+        }
+        if i % 2 == 0 {
+            w.data(pos, &Body::default().u64(t).f32(heading(s) as f32).0);
+            let r = if i % 4 == 0 { 2.0 } else { -2.0 };
+            w.data(rate, &Body::default().u64(t).f32(r).0);
+        }
+        w.data(bat, &Body::default().u64(t).f32(16.0).0);
+    }
+    let log = open(w.buf, "turn.ulg");
+    let read = |f: &str| {
+        let f = format!("{f} + 0 * battery_status.voltage_v");
+        log.formula(&f).unwrap()
+    };
+    let nav = read("vehicle_status.nav_state");
+    assert_eq!((nav.at(4.9), nav.at(5.0)), (Some(3.0), Some(5.0)));
+    let turn = read("vehicle_local_position.heading");
+    for (t, v) in turn.t.iter().zip(&turn.v).filter(|(_, v)| !v.is_nan()) {
+        let off = (v - heading(*t) + PI).rem_euclid(TAU) - PI;
+        assert!(off.abs() < 0.001, "{v} at {t}");
+    }
+    // A turn rate has the same name, but doesn't go round.
+    let rate = read("vehicle_rates_setpoint.yaw");
+    assert!(rate.at(0.1).unwrap().abs() < 0.001);
+}
+
 /// A part cut after a shorter mission, fence and rally list went up holds
 /// those, without the last items of the longer ones before.
 #[test]

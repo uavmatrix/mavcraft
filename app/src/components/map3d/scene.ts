@@ -989,8 +989,9 @@ export class Scene3D {
       }
       // The way back a jump flies: dashed, as on the 2D map; red or yellow where it is too low.
       for (const j of p.jumps ?? []) {
-        const [from, to] = j.vertices.map((v) => v.seq);
-        const low = legs.find((l) => l.jump && l.fromSeq === from && l.seq === to);
+        const [from, to] = j.vertices;
+        const low = legs.find((l) => l.jump && l.fromSeq === from.seq && l.seq === to.seq && (!l.end || (l.end.lat === to.lat && l.end.lon === to.lon)));
+        if (j.ret?.unsent && !low) continue;
         const color = !low ? ROUTE_AHEAD : low.clearance < 0 ? ROUTE_HIT : ROUTE_LOW;
         const positions = j.samples.flatMap((s, i) => (j.planned[i] === null ? [] : [this.pos(s.lat, s.lon, j.planned[i]!)]));
         if (positions.length < 2) continue;

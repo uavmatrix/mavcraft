@@ -119,7 +119,9 @@ describe("sendButton sends the vehicle's own command", () => {
 
   it("triggers the camera on the vehicle on the link", async () => {
     vehicle(profile("ardupilot", "copter"));
-    await sendButton(btn({ type: "camera" }), "none");
+    // Ends with the vehicle's answer (buttonFleet.test.ts).
+    void sendButton(btn({ type: "camera" }), "none");
+    await vi.waitFor(() => expect(sent().length).toBeGreaterThan(0));
     expect(sent()).toEqual([["fleet_run", { action: { kind: "triggerCamera" }, targets: [7] }]]);
   });
 });
