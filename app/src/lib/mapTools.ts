@@ -4,8 +4,9 @@
 import { onSavedElsewhere } from "./prefs";
 import { create } from "zustand";
 import i18n from "../i18n";
-import { core } from "./core";
-import { openPreview, runPlan, useFleet, vehicleName } from "./fleet";
+import { fmtCoord } from "./coords";
+import { core, type FleetVehicle } from "./core";
+import { openPreview, runPlan, runPlanQuiet, useFleet, vehicleName } from "./fleet";
 import { formationWingmen } from "./formation";
 import { MAX_ORBIT_RADIUS, MIN_ORBIT_RADIUS, planAction, type ActionKind, type PlanOptions } from "./fleetPlan";
 import { holdsPlan, saysNoMission, usePlanOnVehicle } from "./planOnVehicle";
@@ -140,17 +141,8 @@ export function fmtLatLon(lat: number, lon: number) {
   return `${lat.toFixed(7)}, ${lon.toFixed(7)}`;
 }
 
-function dms(v: number, pos: string, neg: string) {
-  const a = Math.abs(v);
-  const d = Math.floor(a);
-  const mf = (a - d) * 60;
-  const m = Math.floor(mf);
-  const s = (mf - m) * 60;
-  return `${d}°${String(m).padStart(2, "0")}'${s.toFixed(2).padStart(5, "0")}"${v >= 0 ? pos : neg}`;
-}
-
 export function fmtDms(lat: number, lon: number) {
-  return `${dms(lat, "N", "S")} ${dms(lon, "E", "W")}`;
+  return fmtCoord(lat, lon, "dms");
 }
 
 /**
@@ -229,12 +221,12 @@ export function footprint(lat: number, lon: number, alt: number, heading: number
   });
 }
 
-/** Leave a footprint where the active vehicle is now (after a picture). */
-export function stampFootprint() {
-  const tel = live.t;
+/** Leave a footprint under each vehicle that took a picture, where it was when it was asked for one. */
+export function stampFootprints(at: Pick<FleetVehicle, "lat" | "lon" | "alt_rel" | "heading" | "has_position">[]) {
   const s = useMapTools.getState();
-  if (!tel?.has_position || !s.footprint) return;
-  s.set({ footprints: [...s.footprints.slice(-499), footprint(tel.lat, tel.lon, tel.alt_rel, tel.heading, s.hfov, s.vfov)] });
+  const seen = at.filter((v) => v.has_position);
+  if (!seen.length || !s.footprint) return;
+  s.set({ footprints: [...s.footprints, ...seen.map((v) => footprint(v.lat, v.lon, v.alt_rel, v.heading, s.hfov, s.vfov))].slice(-500) });
 }
 
 // ------------------------------------------------------------------ fence
@@ -371,8 +363,8 @@ export function mapCommand(kind: ActionKind, opts: PlanOptions, preview = false,
     s.toast("info", r?.skip ? t(r.skip.key, { ...r.skip.vars }) : t("fleet.preview.nothing"));
     return;
   }
-  void runPlan(plan, true);
-  if (kind === "triggerCamera") stampFootprint();
+  if (kind === "triggerCamera") void runPlanQuiet(plan).then((took) => stampFootprints(vs.filter((v) => took.includes(v.sysid))));
+  else void runPlan(plan, true);
 }
 
 /** Ground height at a point, or null when the map doesn't know it within 2 s. */

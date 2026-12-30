@@ -11,6 +11,8 @@ describe("coords", () => {
   });
   it("carries rounded seconds into minutes", () => {
     expect(fmtCoord(10.9999999, 0, "dms").startsWith(`11°00'00.00"N`)).toBe(true);
+    // Every whole minute, as it is read back from typed degrees and minutes.
+    for (let m = 0; m < 60; m++) for (const d of [1, 2, 59]) expect(fmtCoord(d + m / 60, 0, "dms")).toBe(`${d}°${String(m).padStart(2, "0")}'00.00"N 0°00'00.00"E`);
   });
   it("MGRS of the Washington Monument matches the USNG reference", () => {
     // USNG reference: 18S UJ 23487 06483 (to the metre, truncation may differ by one).

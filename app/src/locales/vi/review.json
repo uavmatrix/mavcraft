@@ -61,6 +61,7 @@
     "disarmed": "Đã disarm",
     "error": "Lỗi {{sub}} (mã {{code}})",
     "errorCleared": "{{sub}} đã xóa",
+    "ekfCore": "EKF đã chuyển sang lõi {{n}}",
     "event": "Sự kiện {{id}}"
   },
   "evId": {

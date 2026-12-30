@@ -61,6 +61,7 @@
     "disarmed": "已上鎖",
     "error": "{{sub}}錯誤(代碼 {{code}})",
     "errorCleared": "{{sub}}已清除",
+    "ekfCore": "EKF 已切換到核心 {{n}}",
     "event": "事件 {{id}}"
   },
   "evId": {

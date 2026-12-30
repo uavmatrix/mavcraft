@@ -53,6 +53,37 @@ impl From<ReviewError> for CmdError {
 struct Open {
     generation: u64,
     log: Option<Arc<ReviewLog>>,
+    /// How many times a log was picked, in any window.
+    picks: u64,
+    /// The pick `log` came from.
+    shown: u64,
+}
+
+impl Open {
+    /// A log is picked: its place in the order they were.
+    fn pick(&mut self) -> u64 {
+        self.picks += 1;
+        self.picks
+    }
+
+    /// The log of `pick` is read: the open one from now on, with its
+    /// generation. None when a log picked after it is open already: a big log
+    /// takes seconds to read, and must not push out the one picked since.
+    fn put(&mut self, pick: u64, log: Arc<ReviewLog>) -> Option<u64> {
+        if pick < self.shown {
+            return None;
+        }
+        self.generation += 1;
+        self.log = Some(log);
+        self.shown = pick;
+        Some(self.generation)
+    }
+
+    /// The log of `pick` can't be read. One picked before it was given up for
+    /// it and doesn't open any more, seconds after the error.
+    fn failed(&mut self, pick: u64) {
+        self.shown = self.shown.max(pick);
+    }
 }
 
 /// A log as opened: its info and the generation to pass with requests about it.
@@ -123,14 +154,20 @@ pub async fn review_pick(
 
 #[tauri::command]
 pub async fn review_open(state: State<'_, ReviewState>, path: String) -> CmdResult<Opened> {
-    let log = off_thread(move || Ok(ReviewLog::open(&PathBuf::from(path))?)).await?;
-    let info = log.info().clone();
-    let generation = {
-        let mut open = state.log.lock().map_err(io_err)?;
-        open.generation += 1;
-        open.log = Some(Arc::new(log));
-        open.generation
+    let pick = state.log.lock().map_err(io_err)?.pick();
+    let log = match off_thread(move || Ok(ReviewLog::open(&PathBuf::from(path))?)).await {
+        Ok(log) => log,
+        Err(e) => {
+            state.log.lock().map_err(io_err)?.failed(pick);
+            return Err(e);
+        }
     };
+    let info = log.info().clone();
+    let put = state.log.lock().map_err(io_err)?.put(pick, Arc::new(log));
+    let generation = put.ok_or_else(|| CmdError {
+        code: "review_superseded".into(),
+        detail: None,
+    })?;
     // Every preview matched photos to the log that was open before.
     state.preview.lock().map_err(io_err)?.clear();
     Ok(Opened { info, generation })
@@ -519,6 +556,43 @@ fn base64(b: &[u8]) -> String {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+    use mavcraft_core::review::dataflash::writer::{Writer, V};
+
+    fn log(name: &str) -> Arc<ReviewLog> {
+        let mut w = Writer::new();
+        w.fmt(136, "ATT", "Qff", "TimeUS,Roll,Yaw");
+        for i in 0..5u64 {
+            w.msg(
+                "ATT",
+                &[V::U(1_000_000 + i * 100_000), V::F(0.0), V::F(9.0)],
+            );
+        }
+        Arc::new(ReviewLog::from_bytes(name.into(), w.buf).unwrap())
+    }
+
+    #[test]
+    fn the_log_picked_last_stays_open() {
+        let mut open = Open::default();
+        // A big log is picked, then a small one, which is read first.
+        let (big, small) = (open.pick(), open.pick());
+        assert_eq!(open.put(small, log("small.bin")), Some(1));
+        assert_eq!(open.put(big, log("big.bin")), None);
+        assert_eq!(open.generation, 1);
+        assert_eq!(open.log.as_ref().unwrap().info().name, "small.bin");
+        // Read in the order they were picked, each opens in turn.
+        let (a, b) = (open.pick(), open.pick());
+        assert_eq!(open.put(a, log("a.bin")), Some(2));
+        assert_eq!(open.put(b, log("b.bin")), Some(3));
+        assert_eq!(open.log.as_ref().unwrap().info().name, "b.bin");
+        // The second can't be read: the first doesn't open after its error.
+        let (big, broken) = (open.pick(), open.pick());
+        open.failed(broken);
+        assert_eq!(open.put(big, log("big.bin")), None);
+        let next = open.pick();
+        assert_eq!(open.put(next, log("next.bin")), Some(4));
+    }
+
     #[test]
     fn base64() {
         assert_eq!(super::base64(b"Man"), "TWFu");

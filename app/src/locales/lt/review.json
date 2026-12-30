@@ -61,6 +61,7 @@
     "disarmed": "Disarmuota",
     "error": "{{sub}} klaida (kodas {{code}})",
     "errorCleared": "{{sub}} – išvalyta",
+    "ekfCore": "EKF persijungė į branduolį {{n}}",
     "event": "Įvykis {{id}}"
   },
   "evId": {

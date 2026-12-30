@@ -435,7 +435,7 @@ impl Joystick {
         }
         sh.session = Some(Session {
             key,
-            url: gcs.link_url(),
+            url: open_link(gcs),
             target,
             kind,
             output,
@@ -707,11 +707,20 @@ impl Joystick {
                 let g = &self.inner.gcs;
                 if let Some(s) = sh.session.as_mut() {
                     let target = g.target();
+                    let link = open_link(g);
+                    // Heard over another of its links now, with the one it
+                    // was driven over still open: carry on.
+                    if target == s.target
+                        && link != s.url
+                        && s.url.as_ref().is_some_and(|u| g.link_is_open(u))
+                    {
+                        s.url = link.clone();
+                    }
                     if dev.is_none() {
                         stop_why = Some(StopReason::DeviceLost);
                     } else if g.is_replaying() {
                         stop_why = Some(StopReason::Replay);
-                    } else if target.0 == 0 || (target == s.target && g.link_url() != s.url) {
+                    } else if target.0 == 0 || (target == s.target && link != s.url) {
                         stop_why = Some(StopReason::LinkLost);
                     } else if target != s.target && !g.fleet().iter().any(|v| v.sysid == s.target.0)
                     {
@@ -734,7 +743,7 @@ impl Joystick {
                         }
                         log::info!("joystick: vehicle {} -> {}", s.target.0, target.0);
                         s.target = target;
-                        s.url = g.link_url();
+                        s.url = link;
                         s.last = [None; CHANNELS];
                         s.armed = false;
                         s.waiting = Some(JoyError::SticksOff);
@@ -1228,6 +1237,12 @@ fn virtual_device(v: [f32; 4]) -> RawDevice {
         gamepad: Some(virtual_sticks()),
         needs_focus: false,
     }
+}
+
+/// The link of the active vehicle while it is open: not one that failed and is
+/// being opened again, where another vehicle may answer.
+fn open_link(gcs: &Gcs) -> Option<String> {
+    gcs.vehicle_link().filter(|u| gcs.link_is_open(u))
 }
 
 /// Auto: MANUAL_CONTROL for PX4 and ArduSub, RC override otherwise.

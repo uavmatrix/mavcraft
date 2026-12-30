@@ -61,6 +61,7 @@
     "disarmed": "Kilitli",
     "error": "{{sub}} hatası (kod {{code}})",
     "errorCleared": "{{sub}} temizlendi",
+    "ekfCore": "EKF, {{n}} numaralı çekirdeğe geçti",
     "event": "Olay {{id}}"
   },
   "evId": {

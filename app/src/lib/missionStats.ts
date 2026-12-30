@@ -51,6 +51,8 @@ export interface SpeedModel {
   rtlAlt: number | null;
   rtlSpeed: number | null;
   rtlLoiterS: number;
+  /** It flies to its return height on a straight slope to home (ArduPlane), instead of climbing first and coming back level. */
+  rtlSlope: boolean;
 }
 
 export const DEFAULT_MODEL: SpeedModel = {
@@ -67,6 +69,7 @@ export const DEFAULT_MODEL: SpeedModel = {
   rtlAlt: 15,
   rtlSpeed: null,
   rtlLoiterS: 5,
+  rtlSlope: false,
 };
 
 /** Where each number came from, for the panel to say. */
@@ -121,9 +124,11 @@ export function vehicleSpeeds(params: Params, firmware: string | null | undefine
       },
     };
   }
+  // ALT_HOLD_RTL is in cm; RTL_ALTITUDE (4.7) in m. -1 means "return at the current height".
+  const rtl = p("RTL_ALTITUDE") ?? p("ALT_HOLD_RTL");
+  const planeRtl = rtl === undefined || rtl < 0 ? null : p("RTL_ALTITUDE") !== undefined ? rtl : rtl / 100;
   if (cls === "plane" && !vtol) {
     const cruise = pick(p("AIRSPEED_CRUISE")) ?? (pick(p("TRIM_ARSPD_CM")) !== undefined ? p("TRIM_ARSPD_CM")! / 100 : null);
-    const rtl = p("RTL_ALTITUDE") ?? p("ALT_HOLD_RTL");
     return {
       cruise,
       fromVehicle: has,
@@ -136,10 +141,10 @@ export function vehicleSpeeds(params: Params, firmware: string | null | undefine
         landSlowAlt: pick(p("LAND_FLARE_ALT")) ?? 3,
         accel: 0,
         fixedWing: true,
-        // ALT_HOLD_RTL is in cm; RTL_ALTITUDE (4.7) in m. -1 means "return at the current height".
-        rtlAlt: rtl === undefined || rtl < 0 ? null : p("RTL_ALTITUDE") !== undefined ? rtl : rtl / 100,
+        rtlAlt: planeRtl,
         rtlSpeed: null,
         rtlLoiterS: 0,
+        rtlSlope: true,
       },
     };
   }
@@ -155,6 +160,8 @@ export function vehicleSpeeds(params: Params, firmware: string | null | undefine
   if (vtol && cls === "plane") {
     // QuadPlane: Q_WP_SPEED_UP/DN in cm/s; Q_LAND_FINAL_SPD (m/s), Q_LAND_FINAL_ALT and Q_RTL_ALT (m).
     const down = cms("Q_WP_SPEED_DN", 1.5);
+    // It comes home on its wing at RTL_ALTITUDE and circles there, unless Q_RTL_MODE has it land: at home (1, 2), or with a QRTL from where it is (3).
+    const mode = p("Q_RTL_MODE") ?? 0;
     return {
       cruise: pick(p("AIRSPEED_CRUISE")) ?? null,
       fromVehicle: has,
@@ -167,9 +174,10 @@ export function vehicleSpeeds(params: Params, firmware: string | null | undefine
         landSlowAlt: si("Q_LAND_FINAL_ALT", 6),
         accel: 2.5,
         fixedWing: false,
-        rtlAlt: si("Q_RTL_ALT", 15),
+        rtlAlt: mode === 3 ? si("Q_RTL_ALT", 15) : planeRtl,
         rtlSpeed: null,
-        rtlLoiterS: 0,
+        rtlLoiterS: mode === 0 ? -1 : 0,
+        rtlSlope: true,
       },
     };
   }
@@ -192,7 +200,8 @@ export function vehicleSpeeds(params: Params, firmware: string | null | undefine
       circleAccel: cms("WPNAV_ACCEL", 2.5) / 2,
       circleRate: Math.abs(p("CIRCLE_RATE") ?? 20),
       fixedWing: false,
-      rtlAlt: cms("RTL_ALT", 15),
+      // RTL_ALT 0: at the height it has.
+      rtlAlt: (p("RTL_ALT") ?? 1500) > 0 ? cms("RTL_ALT", 15) : null,
       rtlSpeed: pos(p("RTL_SPEED")) ? p("RTL_SPEED")! / 100 : null,
       rtlLoiterS: Math.max(0, rtlLoiter / 1000),
     },
@@ -537,21 +546,20 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
         vertical(rel(it));
         continue;
       case CMD.NAV_RETURN_TO_LAUNCH: {
-        out.end = m.fixedWing ? "loiter" : "rtl";
+        // A wait that never ends circles or hovers over home, also when home isn't known yet.
+        out.open = !m.fixedWing && m.rtlLoiterS < 0;
+        out.end = m.fixedWing || out.open ? "loiter" : "rtl";
         if (!homeOk) break;
         stop();
         const place = opt.returnPlace?.({ lat, lon }) ?? { lat: home.x, lon: home.y, alt: m.rtlAlt };
-        if (!opt.surface && place.alt !== null && alt < place.alt) vertical(place.alt, "ret");
-        legTo(place.lat, place.lon, alt, m.rtlSpeed ?? v, true);
+        const at = opt.surface ? null : place.alt;
+        // Up to its return height first, unless it flies there in a straight line.
+        if (at !== null && alt < at && !m.rtlSlope) vertical(at, "ret");
+        legTo(place.lat, place.lon, m.rtlSlope ? (at ?? alt) : alt, m.rtlSpeed ?? v, true);
         stop("ret");
-        if (!m.fixedWing) {
-          if (m.rtlLoiterS < 0) {
-            out.end = "loiter";
-            out.open = true;
-          } else {
-            spend(m.rtlLoiterS, "ret");
-            land("ret");
-          }
+        if (out.end === "rtl") {
+          spend(m.rtlLoiterS, "ret");
+          land("ret");
         }
         break;
       }

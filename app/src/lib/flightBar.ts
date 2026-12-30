@@ -6,6 +6,7 @@
 // control panel gadget (lib/actionButtons.ts), sent through buttonSend.
 import type { VehicleProfile } from "./core";
 import { definePrefs } from "./prefs";
+import type { GadgetCfg } from "./store";
 import { CONFIRMS, cleanButton, newButtonId, type ActionButton, type ActionType, type Confirm } from "./actionButtons";
 import { fromDisplay } from "./units";
 import { cleanBtnSize, type BtnSize } from "./gadgetLook";
@@ -145,6 +146,20 @@ export function entriesFor(p: Pick<FlightBarPrefs, "layouts"> & Partial<FlightBa
     out.push(c);
   }
   return out;
+}
+
+/**
+ * The other buttons a key presses, on control panels and on Flight controls
+ * (their lists for the connected kind of vehicle): all of them would go off.
+ */
+export function alsoOnKey(b: Pick<ActionButton, "id" | "key">, gadgets: Pick<GadgetCfg, "kind" | "buttons" | "flightLayouts">[], layouts: FlightBarPrefs["layouts"], group: Group): ActionButton[] {
+  if (!b.key) return [];
+  const out = new Map<string, ActionButton>();
+  for (const g of gadgets) {
+    const on = g.kind === "flight" ? entriesFor({ layouts: g.flightLayouts ?? layouts }, group, !!g.flightLayouts).flatMap((e) => e.button ?? []) : (g.buttons ?? []);
+    for (const x of on) if (x.id !== b.id && x.key === b.key) out.set(x.id, x);
+  }
+  return [...out.values()];
 }
 
 /** Whether something set to show `show` shows for these targets. */

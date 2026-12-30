@@ -421,34 +421,67 @@ impl Gcs {
                     ..Default::default()
                 })
             }
-            FollowMethod::Reposition => {
-                let (frame, z) = if v.fw == autopilot::Firmware::Px4 {
-                    // PX4 takes the altitude above mean sea level.
-                    (
-                        MavFrame::MAV_FRAME_GLOBAL_INT,
-                        tel.alt_msl - tel.alt_rel + t.height,
-                    )
-                } else {
-                    (MavFrame::MAV_FRAME_GLOBAL_RELATIVE_ALT_INT, t.height)
-                };
-                MavMessage::COMMAND_INT(COMMAND_INT_DATA {
-                    // Default speed; bit 0: switch to the guided/hold mode.
-                    param1: -1.0,
-                    param2: 1.0,
-                    param4: t.yaw.unwrap_or(f32::NAN),
-                    x: (t.lat * 1e7).round() as i32,
-                    y: (t.lon * 1e7).round() as i32,
-                    z,
-                    command: MavCmd::MAV_CMD_DO_REPOSITION,
-                    target_system: v.sys,
-                    target_component: v.comp,
-                    frame,
-                    ..Default::default()
-                })
-            }
+            FollowMethod::Reposition => MavMessage::COMMAND_INT(reposition(
+                v.fw,
+                (v.sys, v.comp),
+                tel.alt_msl - tel.alt_rel,
+                t,
+            )),
         };
         self.tx(&conn, &msg)
             .map(|_| ())
             .map_err(crate::view_only::io_err)
+    }
+}
+
+/// DO_REPOSITION to `t`, for a vehicle whose home is `home_alt` above mean sea level.
+fn reposition(
+    fw: autopilot::Firmware,
+    (sys, comp): (u8, u8),
+    home_alt: f32,
+    t: &follow::Target,
+) -> COMMAND_INT_DATA {
+    let (frame, z) = if fw == autopilot::Firmware::Px4 {
+        // PX4 takes the altitude above mean sea level.
+        (MavFrame::MAV_FRAME_GLOBAL_INT, home_alt + t.height)
+    } else {
+        (MavFrame::MAV_FRAME_GLOBAL_RELATIVE_ALT_INT, t.height)
+    };
+    COMMAND_INT_DATA {
+        // Default speed; bit 0: switch to the guided/hold mode.
+        param1: -1.0,
+        param2: 1.0,
+        // Radians, though older message definitions say degrees.
+        param4: t.yaw.map_or(f32::NAN, f32::to_radians),
+        x: (t.lat * 1e7).round() as i32,
+        y: (t.lon * 1e7).round() as i32,
+        z,
+        command: MavCmd::MAV_CMD_DO_REPOSITION,
+        target_system: sys,
+        target_component: comp,
+        frame,
+        ..Default::default()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reposition_sends_the_heading_in_radians() {
+        let mut t = follow::Target {
+            lat: 47.0,
+            lon: 8.0,
+            height: 20.0,
+            yaw: Some(270.0),
+        };
+        let m = reposition(autopilot::Firmware::Px4, (1, 1), 480.0, &t);
+        assert!((m.param4 - 1.5 * std::f32::consts::PI).abs() < 1e-3);
+        assert_eq!((m.x, m.y, m.z), (470_000_000, 80_000_000, 500.0));
+        t.yaw = None;
+        let m = reposition(autopilot::Firmware::ArduPilot, (1, 1), 480.0, &t);
+        assert!(m.param4.is_nan());
+        assert_eq!(m.z, 20.0);
     }
 }

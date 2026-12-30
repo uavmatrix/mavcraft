@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Camera, Check, FolderOpen, MapPin, Minus, Plus, Wand2 } from "lucide-react";
+import { showsFolders } from "../../../lib/device";
 import { tools } from "../../../lib/tools";
 import { useApp } from "../../../lib/store";
 import { api, fmtCamera, fmtLogTime, photoError, reviewError, useReview, type GeotagMode, type Photo, type Preview, type Written } from "../../../lib/review";
@@ -177,7 +178,7 @@ export function GeotagPanel() {
               </div>
               <p className="text-[11px] text-dim -mt-1">{inPlace ? t("review.geo.inPlaceHelp") : t("review.geo.copyHelp")}</p>
               {written && (
-                <button className="flex items-center gap-1.5 text-ok text-[12px] hover:underline self-start" onClick={() => void tools.reveal(written.folder)}>
+                <button className="flex items-center gap-1.5 text-ok text-[12px] enabled:hover:underline self-start" disabled={!showsFolders} onClick={() => void tools.reveal(written.folder)}>
                   <Check size={13} />
                   {t("review.geo.done", { count: written.written })}
                 </button>

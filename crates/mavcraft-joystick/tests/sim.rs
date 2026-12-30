@@ -434,6 +434,78 @@ fn follows_the_active_vehicle_safely() {
     joy.shutdown();
 }
 
+/// Closing the link of another vehicle, the first one opened, is nothing to
+/// the vehicle being flown: the joystick goes on.
+#[test]
+fn closing_another_vehicles_link_leaves_the_joystick_on() {
+    let (gcs, joy, dev, _sims) = two_vehicles(14711);
+    gcs.set_active(2).unwrap();
+    wait_until("drives vehicle 2", Duration::from_secs(5), || {
+        let s = joy.status();
+        s.vehicle == Some(2) && s.waiting.is_none()
+    });
+    let fleet = gcs.fleet();
+    let first = fleet.iter().find(|v| v.sysid == 1).unwrap().link.clone();
+    assert_eq!(gcs.link_url().as_ref(), Some(&first));
+    gcs.remove_link(&first).unwrap();
+    sleep(Duration::from_millis(500));
+    let st = joy.status();
+    assert!(st.enabled, "stopped: {:?}", st.stopped);
+    dev.set("pad", "a0", 1.0);
+    wait_until("the sticks still work", Duration::from_secs(5), || {
+        gcs.telemetry().rc[5] > 1800
+    });
+    joy.shutdown();
+}
+
+/// The link of the vehicle being flown fails (cable pulled, vehicle restarted)
+/// while another one stays open: the joystick stops, and doesn't go on by
+/// itself once the link is back.
+#[test]
+fn a_failed_link_stops_the_joystick() {
+    use mavcraft_sim::SimOptions;
+    let (gcs, joy, _dev, _sims) = two_vehicles(14713);
+    let start = || {
+        std::thread::spawn(|| {
+            let o = SimOptions {
+                sysid: 3,
+                ..Default::default()
+            };
+            Sim::start_with("tcpin:127.0.0.1:14715", o).unwrap()
+        })
+    };
+    let third = start();
+    let tcp = LinkConfig::Tcp {
+        host: "127.0.0.1".into(),
+        port: 14715,
+    };
+    gcs.pair_trusted(&[1, 2, 3]);
+    wait_until("vehicle 3's link", Duration::from_secs(5), || {
+        gcs.add_link(&tcp).is_ok()
+    });
+    wait_until("vehicle 3", Duration::from_secs(5), || {
+        gcs.fleet().len() == 3
+    });
+    gcs.set_active(3).unwrap();
+    wait_until("drives vehicle 3", Duration::from_secs(5), || {
+        let s = joy.status();
+        s.vehicle == Some(3) && s.waiting.is_none()
+    });
+    drop(third.join().unwrap());
+    wait_until("link lost", Duration::from_secs(5), || {
+        joy.status().stopped == Some(StopReason::LinkLost)
+    });
+    assert_eq!(gcs.target().0, 3, "still the one in use");
+    let back = start();
+    wait_until("the link is back", Duration::from_secs(15), || {
+        gcs.link_is_open(&tcp.to_url())
+    });
+    sleep(Duration::from_millis(300));
+    assert!(!joy.status().enabled);
+    joy.shutdown();
+    drop(back.join().unwrap());
+}
+
 /// A button for AUTO or Start mission on a disarmed copter isn't sent (AUTO
 /// would leave it unable to arm); the app gets `not_armed` and asks to arm.
 #[test]

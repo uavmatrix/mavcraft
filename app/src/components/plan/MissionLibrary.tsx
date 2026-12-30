@@ -8,11 +8,12 @@ import { useApp, live } from "../../lib/store";
 import { inTauri, isCoreError, type MissionItem, type Opened, type PlanFence, type RallyPoint } from "../../lib/core";
 import { rallyForFile } from "../../lib/geofenceImport";
 import { errorText } from "../../lib/actions";
+import { showsFolders } from "../../lib/device";
 import { tools } from "../../lib/tools";
 import { fmtDist, useUnits } from "../../lib/units";
 import { useLogbook, startLogbook } from "../../lib/logbook";
 import { closeFleetMission } from "../../lib/fleetMission";
-import { defaultSite, groupMissions, libraryApi, missionAt, refreshLibrary, siteChoices, useLibrary, type LibraryMission } from "../../lib/missionLibrary";
+import { defaultSite, groupMissions, libraryApi, missionAt, refreshLibrary, filedAs, siteChoices, useLibrary, type LibraryMission } from "../../lib/missionLibrary";
 import { locale } from "../../lib/locale";
 
 export interface PlanNow {
@@ -99,6 +100,15 @@ export function MissionLibraryPanel({ plan, onOpen }: { plan: () => PlanNow; onO
   }
 
   const siteName = site === NEW_SITE ? newSite.trim() : site;
+  /** Name and site as the library filed the mission in the planner: they may differ from what was typed. A field the user went on typing in (it isn't `was` any more) stays. */
+  const showFiled = (path: string, was: { name: string; site: string }) => {
+    const now = filedAs(path);
+    if (!now) return null;
+    useLibrary.getState().set({ current: now });
+    setName((n) => (n.trim() === was.name ? now.name : n));
+    setSite((s) => (s === was.site ? now.site : s));
+    return now;
+  };
   const saveNow = async () => {
     const p = plan();
     if (p.items.length < 2 || !name.trim()) return;
@@ -109,9 +119,10 @@ export function MissionLibraryPanel({ plan, onOpen }: { plan: () => PlanNow; onO
       const path = await libraryApi.save({ site: siteName, name: name.trim(), items: p.items, fence: p.fence, rally: await rallyForFile(p.rally), vehicle: p.vehicle, overwrite: replace || same });
       useLibrary.getState().set({ current: { path, name: name.trim(), site: siteName } });
       useApp.getState().set({ missionDirty: false });
-      setMsg({ tone: "ok", text: t("missionLibrary.saved", { name: name.trim() }) });
       setReplace(false);
       await refreshLibrary();
+      const now = showFiled(path, { name: name.trim(), site });
+      setMsg({ tone: "ok", text: t("missionLibrary.saved", { name: now?.name ?? name.trim() }) });
     } catch (e) {
       if (isCoreError(e) && e.code === "mission_exists") {
         setReplace(true);
@@ -155,6 +166,7 @@ export function MissionLibraryPanel({ plan, onOpen }: { plan: () => PlanNow; onO
       if (current?.path === m.path) useLibrary.getState().set({ current: { path, name: nextName.trim(), site: nextSite } });
       setEditing(null);
       await refreshLibrary();
+      showFiled(path, m);
     } catch (e) {
       setMsg({ tone: "bad", text: isCoreError(e) && e.code === "mission_exists" ? t("missionLibrary.existsMove", { name: e.detail }) : errorText(e) });
     }
@@ -255,9 +267,11 @@ export function MissionLibraryPanel({ plan, onOpen }: { plan: () => PlanNow; onO
           <span className="flex-1 truncate" title={lib.root}>
             {t("missionLibrary.count", { count: total })}
           </span>
-          <button className="btn btn-ghost h-6 px-1.5" onClick={() => void tools.reveal(lib.root)} title={lib.root}>
-            <FolderOpen size={12} /> {t("missionLibrary.openFolder")}
-          </button>
+          {showsFolders && (
+            <button className="btn btn-ghost h-6 px-1.5" onClick={() => void tools.reveal(lib.root)} title={lib.root}>
+              <FolderOpen size={12} /> {t("missionLibrary.openFolder")}
+            </button>
+          )}
         </div>
       )}
     </Card>

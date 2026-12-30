@@ -1470,6 +1470,158 @@ fn errors_after_the_flight_are_not_the_flights() {
     let gps = |at| status(&report(at, 11, 2), "gps");
     assert_ne!(gps(1136), gps(700));
     assert_ne!(gps(1136), Status::Fail);
+    // The EKF going back to its lane 0 is a switch in flight like any other;
+    // code 0 of a failsafe says that it is over.
+    assert_eq!(status(&report(700, 24, 0), "errors"), Status::Warn);
+    assert_eq!(status(&report(700, 5, 0), "errors"), Status::Pass);
+}
+
+/// Every EKF core logs its test ratios; the report is about the one flown on.
+#[test]
+fn the_ekf_check_reads_the_core_flown_on() {
+    // Core 0's and core 1's velocity ratio and the primary core, by time.
+    let ekf = |f: fn(f64) -> (f64, f64, u64)| {
+        let mut w = DfWriter::new();
+        w.fmt(141, "XKF4", "QBcccccb", "TimeUS,C,SV,SP,SH,SM,SVT,PI");
+        w.fmt(130, "FMTU", "QBNN", "TimeUS,FmtType,UnitIds,MultIds");
+        let units = [V::U(1), V::U(141), V::S("s#------"), V::S("F-------")];
+        w.msg("FMTU", &units);
+        for i in 0..600u64 {
+            let (a, b, pi) = f(i as f64 / 10.0);
+            for (c, sv) in [(0, a), (1, b)] {
+                let (t, low) = (V::U(1_000_000 + i * 100_000), || V::F(0.1));
+                let row = [t, V::U(c), V::F(sv), low(), low(), low(), low(), V::U(pi)];
+                w.msg("XKF4", &row);
+            }
+        }
+        let r = analyze(&open(w.buf, "lanes.bin"));
+        r.checks.into_iter().find(|c| c.id == "ekf").unwrap()
+    };
+    // Its IMU went bad at 20 s, the EKF changed to core 1 and stayed there.
+    let c = ekf(|t| {
+        if t < 20.0 {
+            (0.2, 0.1, 0)
+        } else {
+            (2.5, 0.1, 1)
+        }
+    });
+    assert_eq!((c.status, c.reason), (Status::Pass, "ok"), "{c:?}");
+    // Core 1 has trouble while it is flown on; core 0 knows nothing of it.
+    let c = ekf(|t| (0.1, if t > 40.0 { 1.5 } else { 0.1 }, (t > 10.0) as u64));
+    assert_eq!((c.status, c.reason), (Status::Fail, "rejected"), "{c:?}");
+    assert_eq!(c.fields, [["XKF4[1]".to_string(), "SV".into()]]);
+    // And while it isn't.
+    let c = ekf(|_| (0.1, 1.5, 0));
+    assert_eq!(c.status, Status::Pass, "{c:?}");
+}
+
+/// The same with PX4's estimators, and not while disarmed.
+#[test]
+fn the_ekf_check_reads_the_px4_estimator_flown_on() {
+    // Estimator 1's height ratio by time; armed from 10 s, flown on 1 from 20 to 40 s.
+    let ekf = |f: fn(f64) -> f32| {
+        let mut w = UlWriter::new();
+        w.format("vehicle_status", "uint64_t timestamp;uint8_t arming_state;");
+        w.format(
+            "estimator_selector_status",
+            "uint64_t timestamp;uint8_t primary_instance;",
+        );
+        w.format("estimator_status", "uint64_t timestamp;float vel_test_ratio;float pos_test_ratio;float hgt_test_ratio;float mag_test_ratio;");
+        let st = w.add("vehicle_status", 0);
+        let sel = w.add("estimator_selector_status", 0);
+        let est = [0, 1].map(|i| w.add("estimator_status", i));
+        for i in 0..600u64 {
+            let (t, s) = (2_000_000 + i * 100_000, i as f64 / 10.0);
+            let armed = if s >= 10.0 { 2 } else { 1 };
+            w.data(st, &Body::default().u64(t).u8(armed).0);
+            let on = u8::from((20.0..40.0).contains(&s));
+            w.data(sel, &Body::default().u64(t).u8(on).0);
+            for (id, hgt) in est.into_iter().zip([0.2, f(s)]) {
+                let b = Body::default().u64(t).f32(0.1).f32(0.1).f32(hgt).f32(0.1);
+                w.data(id, &b.0);
+            }
+        }
+        let r = analyze(&open(w.buf, "estimators.ulg"));
+        r.checks.into_iter().find(|c| c.id == "ekf").unwrap()
+    };
+    // Trouble before arming and while 0 is flown on.
+    let c = ekf(|s| if (20.0..40.0).contains(&s) { 0.1 } else { 1.7 });
+    assert_eq!((c.status, c.reason), (Status::Pass, "ok"), "{c:?}");
+    // Trouble while it is flown on.
+    let c = ekf(|s| if (25.0..30.0).contains(&s) { 1.7 } else { 0.1 });
+    assert_eq!((c.status, c.reason), (Status::Fail, "rejected"), "{c:?}");
+    let shown = [
+        "estimator_status[1]".to_string(),
+        "hgt_test_ratio".to_string(),
+    ];
+    assert_eq!(c.fields, [shown]);
+}
+
+/// ArduPilot often leaves the ARM message out of the log that arming starts
+/// (times and messages as ArduCopter and ArduPlane 4.6.2 log them).
+#[test]
+fn armed_from_when_it_armed_without_the_arm_message() {
+    // A flight from 60 s on, after an attempt to arm logged 0 to 15 s.
+    let log = |early: bool, text: Option<&str>, copter: bool, disarm: bool| {
+        let mut w = DfWriter::new();
+        w.fmt(130, "MSG", "QZ", "TimeUS,Message");
+        w.fmt(131, "EV", "QB", "TimeUS,Id");
+        w.fmt(132, "MODE", "QMBB", "TimeUS,Mode,ModeNum,Rsn");
+        w.fmt(
+            133,
+            "ARM",
+            "QBIBB",
+            "TimeUS,ArmState,ArmChecks,Forced,Method",
+        );
+        w.fmt(134, "CTUN", "Qf", "TimeUS,Alt");
+        let at = |s: f64| V::U(7_000_000 + (s * 1e6) as u64);
+        let mode = |w: &mut DfWriter, s: f64, m: u64| {
+            w.msg("MODE", &[at(s), V::U(m), V::U(m), V::U(2)]);
+        };
+        if early {
+            mode(&mut w, 0.0, 4);
+            for i in 0..150 {
+                w.msg("CTUN", &[at(f64::from(i) / 10.0), V::F(0.0)]);
+            }
+            // Texts and events are logged while the rest isn't.
+            w.msg("MSG", &[at(45.0), V::S("PreArm: Need Position Estimate")]);
+        }
+        if let Some(text) = text {
+            w.msg("MSG", &[at(60.0), V::S(text)]);
+        }
+        mode(&mut w, 60.0, 4);
+        for i in 0..300u32 {
+            let t = 60.0 + f64::from(i) / 10.0;
+            // A slow card drops data in flight, and another mode follows.
+            if (180..200).contains(&i) {
+                continue;
+            }
+            w.msg("CTUN", &[at(t), V::F(f64::from(i.min(100)) / 10.0)]);
+            if copter && i == 10 {
+                w.msg("EV", &[at(t), V::U(15)]);
+            }
+            // That is no arming.
+            if i == 200 {
+                mode(&mut w, t, 9);
+            }
+        }
+        if disarm {
+            w.msg("ARM", &[at(90.0), V::U(0), V::U(0), V::U(0), V::U(1)]);
+        }
+        open(w.buf, "arm.bin").info().armed.clone()
+    };
+    let near = |got: Vec<[f64; 2]>, want: [f64; 2]| {
+        let ok = got.len() == 1 && (0..2).all(|i| (got[0][i] - want[i]).abs() < 0.2);
+        assert!(ok, "{got:?}, not {want:?}");
+    };
+    // A plane or rover says so, and a copter doesn't.
+    near(log(true, Some("Throttle armed"), false, true), [60.0, 90.0]);
+    near(log(true, None, true, true), [60.0, 90.0]);
+    // The battery fell out in the air: no disarm.
+    near(log(true, None, true, false), [60.0, 89.9]);
+    near(log(false, None, true, false), [0.0, 29.9]);
+    // Nothing says that it armed.
+    assert!(log(false, None, false, false).is_empty());
 }
 
 /// The parameters a flight changed, with when and from what.

@@ -75,6 +75,16 @@ export async function refreshLibrary(): Promise<void> {
   }
 }
 
+/** The mission in the planner as the library filed it at `path`: characters a file name can't have are replaced, so its name and site may differ from what was typed. Null when another plan is there now. */
+export function filedAs(path: string): LibraryStore["current"] {
+  const { lib, current } = useLibrary.getState();
+  if (current?.path !== path) return null;
+  // Windows and macOS find "farm a-b" in the folder "Farm A-B": the list has it by the folder's own name.
+  const same = path.toLowerCase();
+  const m = lib?.missions.find((x) => x.path === path) ?? lib?.missions.find((x) => x.path.toLowerCase() === same);
+  return m ? { path: m.path, name: m.name, site: m.site } : null;
+}
+
 // ------------------------------------------------------------------ logic
 
 /** Where a mission is: home (slot 0, global frame) or else its first item with a position. */

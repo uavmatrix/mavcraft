@@ -1,7 +1,8 @@
 import { LANGUAGES } from "./language";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   anyYZoom,
+  api,
   availablePresets,
   CALC,
   changeText,
@@ -13,6 +14,7 @@ import {
   keepFormula,
   movePane,
   openFormula,
+  openLog,
   closeFormula,
   packPanes,
   panesMoved,
@@ -29,6 +31,7 @@ import {
   type Plotted,
   type YZoom,
   eventSeverity,
+  eventText,
   fmtLogTime,
   nearestOnTrack,
   niceTicks,
@@ -50,6 +53,7 @@ import {
   type LogInfo,
   photoError,
 } from "./review";
+import { useApp } from "./store";
 
 const msgs: Pick<LogInfo, "messages"> = {
   messages: [
@@ -155,6 +159,11 @@ describe("review", () => {
   it("rates events", () => {
     expect(eventSeverity({ kind: "error", t: 0, subsys: 6, code: 1 })).toBe(2);
     expect(eventSeverity({ kind: "error", t: 0, subsys: 6, code: 0 })).toBe(0);
+    // Back to EKF core 0: the code is the core, not "cleared".
+    const lane = { kind: "error", t: 0, subsys: 24, code: 0 } as const;
+    expect(eventSeverity(lane)).toBe(2);
+    expect(eventText(lane)).toBe("EKF switched to core 0");
+    expect(eventText({ ...lane, subsys: 6 })).toBe("Battery failsafe cleared");
     expect(eventSeverity({ kind: "text", t: 0, level: 4, text: "" })).toBe(1);
     expect(eventSeverity({ kind: "armed", t: 0 })).toBe(0);
   });
@@ -408,5 +417,56 @@ describe("parameter changes and cutting", () => {
   it("names the cut-out part after the log, the stretch and whether its location is hidden", () => {
     expect(cutName("flight.bin", [130, 520.4], false)).toBe("flight_cut_2m10s-8m40s.bin");
     expect(cutName("2026-12-20_20-36-52.tlog", [0, 3725], true)).toBe("2026-12-20_20-36-52_cut_0m00s-1h02m05s_anon.tlog");
+  });
+});
+
+describe("two logs picked one after the other", () => {
+  const info = (name: string, generation: number) => ({ ...msgs, name, path: `/logs/${name}`, duration_s: 60, modes: [], events: [], armed: [], generation }) as unknown as LogInfo;
+  afterEach(() => vi.restoreAllMocks());
+
+  /** Both picked; returns how to finish reading each. */
+  function pickBoth() {
+    const done: Record<string, { ok: (i: LogInfo) => void; fail: (e: unknown) => void }> = {};
+    vi.spyOn(api, "open").mockImplementation((path) => new Promise((ok, fail) => (done[path] = { ok, fail })));
+    vi.spyOn(api, "track").mockRejectedValue("x");
+    vi.spyOn(api, "report").mockRejectedValue("x");
+    vi.spyOn(api, "paramChanges").mockResolvedValue([]);
+    useReview.setState({ info: null, loading: null });
+    const reads = [openLog("/logs/big.bin"), openLog("/logs/small.bin")];
+    return { done, reads };
+  }
+
+  it("keeps the last one when the first takes longer to read", async () => {
+    const { done, reads } = pickBoth();
+    done["/logs/small.bin"].ok(info("small.bin", 1));
+    await reads[1];
+    expect(useReview.getState()).toMatchObject({ info: { name: "small.bin" }, loading: null });
+    useApp.setState({ toasts: [] });
+    done["/logs/big.bin"].fail({ code: "review_superseded" });
+    await reads[0];
+    expect(useReview.getState()).toMatchObject({ info: { name: "small.bin" }, loading: null });
+    expect(useApp.getState().toasts).toEqual([]);
+  });
+
+  it("still says it reads the second when the first is ready", async () => {
+    const { done, reads } = pickBoth();
+    done["/logs/big.bin"].ok(info("big.bin", 2));
+    await reads[0];
+    expect(useReview.getState()).toMatchObject({ info: { name: "big.bin" }, loading: "small.bin" });
+    done["/logs/small.bin"].ok(info("small.bin", 3));
+    await reads[1];
+    expect(useReview.getState()).toMatchObject({ info: { name: "small.bin" }, loading: null });
+  });
+
+  it("doesn't close the second for what the page still asked about the first", async () => {
+    const { done, reads } = pickBoth();
+    // The core has the second one by the time these are asked.
+    vi.mocked(api.track).mockRejectedValue({ code: "review_stale" });
+    vi.mocked(api.report).mockRejectedValue({ code: "review_stale" });
+    useApp.setState({ toasts: [] });
+    done["/logs/big.bin"].ok(info("big.bin", 4));
+    await reads[0];
+    expect(useReview.getState()).toMatchObject({ info: { name: "big.bin" }, loading: "small.bin" });
+    expect(useApp.getState().toasts).toEqual([]);
   });
 });

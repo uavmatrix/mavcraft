@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MissionItem } from "./core";
 import { destination } from "./geo";
-import { batteryEstimate, batteryParams, circleSpeed, DEFAULT_MODEL, flightOrder, heightOverGround, missionStats, vehicleSpeeds, type SpeedModel } from "./missionStats";
+import { batteryEstimate, batteryParams, circleSpeed, DEFAULT_MODEL, flightOrder, heightOverGround, missionStats, newTrack, vehicleSpeeds, type SpeedModel } from "./missionStats";
 import { buildProfile, routeVertices, sampleRoute } from "./terrainProfile";
 
 const HOME = { lat: -35.363261, lon: 149.16523 };
@@ -94,6 +94,19 @@ describe("missionStats", () => {
     const s = missionStats([home(), takeoff(50), wp(1000, 0, 50), rtl()], { ...plain, fixedWing: true })!;
     expect(s.end).toBe("loiter");
     expect(s.time.ret).toBeCloseTo(100, 0);
+  });
+
+  it("ArduPlane reaches its return height on the way, up or down", () => {
+    const plane = { ...plain, fixedWing: true, rtlSlope: true, rtlAlt: 100 };
+    const to = (z: number, m = plane) => {
+      const track = newTrack();
+      const s = missionStats([home(), takeoff(z), wp(1000, 0, z), rtl()], m, { track })!;
+      return [Math.round(s.time.ret), s.maxAlt, track.points.at(-1)!.alt];
+    };
+    expect(to(50)).toEqual([100, 100, 100]);
+    expect(to(150)).toEqual([100, 150, 100]);
+    // A vehicle that comes back level climbs first: 50 m at 2 m/s.
+    expect(to(50, { ...plane, rtlSlope: false })).toEqual([125, 100, 100]);
   });
 
   it("follows DO_CHANGE_SPEED, delays and loiters", () => {
@@ -236,9 +249,25 @@ describe("vehicleSpeeds", () => {
     expect(vehicleSpeeds({ WPNAV_SPEED_DN: { value: 150 }, LAND_SPEED_HIGH: { value: 0 } }, "ardupilot", "copter").model.landHigh).toBe(1.5);
   });
   it("reads QuadPlane landing and RTL settings in their own units", () => {
-    const m = vehicleSpeeds({ Q_WP_SPEED_UP: { value: 300 }, Q_WP_SPEED_DN: { value: 200 }, Q_LAND_FINAL_SPD: { value: 0.4 }, Q_LAND_FINAL_ALT: { value: 5 }, Q_RTL_ALT: { value: 25 }, AIRSPEED_CRUISE: { value: 20 } }, "ardupilot", "plane", true);
+    const m = vehicleSpeeds({ Q_WP_SPEED_UP: { value: 300 }, Q_WP_SPEED_DN: { value: 200 }, Q_LAND_FINAL_SPD: { value: 0.4 }, Q_LAND_FINAL_ALT: { value: 5 }, Q_RTL_ALT: { value: 25 }, Q_RTL_MODE: { value: 3 }, AIRSPEED_CRUISE: { value: 20 } }, "ardupilot", "plane", true);
     expect(m.cruise).toBe(20);
     expect(m.model).toMatchObject({ up: 3, down: 2, land: 0.4, landSlowAlt: 5, rtlAlt: 25, fixedWing: false });
+  });
+  it("takes a QuadPlane home at RTL_ALTITUDE, and lands it only when Q_RTL_MODE says so", () => {
+    // As flown in ArduPlane SITL: with Q_RTL_MODE 0, the default, it circles over home and never lands.
+    const m = (mode?: number) => vehicleSpeeds({ RTL_ALTITUDE: { value: 20 }, Q_RTL_ALT: { value: 15 }, ...(mode === undefined ? {} : { Q_RTL_MODE: { value: mode } }) }, "ardupilot", "plane", true).model;
+    expect([undefined, 0, 1, 2, 3].map((x) => [m(x).rtlAlt, m(x).rtlLoiterS])).toEqual([[20, -1], [20, -1], [20, 0], [20, 0], [15, 0]]);
+    const plan = [home(), takeoff(30), wp(1000, 0, 60), rtl()];
+    expect(missionStats(plan, { ...m(0), cruise: 20 })).toMatchObject({ end: "loiter", open: true });
+    expect(missionStats(plan, { ...m(1), cruise: 20 })).toMatchObject({ end: "rtl", open: false });
+    // Planned before any vehicle told where home is.
+    const nowhere = [{ ...home(), x: 0, y: 0 }, ...plan.slice(1)];
+    expect(missionStats(nowhere, { ...m(0), cruise: 20 })).toMatchObject({ end: "loiter", open: true });
+    expect(missionStats(nowhere, { ...m(1), cruise: 20 })).toMatchObject({ end: "rtl", open: false });
+  });
+  it("comes home at the height it has with RTL_ALT 0", () => {
+    expect(vehicleSpeeds({ RTL_ALT: { value: 0 } }, "ardupilot", "copter").model.rtlAlt).toBeNull();
+    expect(vehicleSpeeds({}, "ardupilot", "copter").model.rtlAlt).toBe(15);
   });
   it("keeps PX4's never-land RTL", () => {
     expect(vehicleSpeeds({ RTL_LAND_DELAY: { value: -1 } }, "px4", "copter").model.rtlLoiterS).toBe(-1);
