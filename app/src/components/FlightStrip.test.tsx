@@ -5,6 +5,7 @@ import type { FleetVehicle, VehicleCommands } from "../lib/core";
 import { useUnits } from "../lib/units";
 import table from "../lib/vehicleCommands.fixture.json";
 import { useFleet } from "../lib/fleet";
+import { ActionButton } from "./FleetPanel";
 import { FLIGHT_STRIP, FlightStrip, type StripCtx } from "./FlightStrip";
 
 vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ setFocus: async () => {} }) }));
@@ -78,6 +79,14 @@ describe("Return and Land on the flight strip", () => {
     expect(html).toContain(">Surface<");
     expect(html).toContain("not back home");
     for (const no of [">RTL<", ">Land<"]) expect(html).not.toContain(no);
+  });
+
+  it("the Fleet panel's button says the same", () => {
+    const button = (ids: number[]) => renderToStaticMarkup(<ActionButton kind="rtl" icon={null} targets={ids} />);
+    strip("sub");
+    expect(button([1])).toContain(">Surface<");
+    strip("copter");
+    expect(button([1])).toContain(">RTL<");
   });
 
   it("a copter keeps both", () => {
