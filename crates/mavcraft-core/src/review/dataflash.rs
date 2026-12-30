@@ -669,6 +669,64 @@ impl DataFlash {
         }
     }
 
+    /// When the vehicle armed, in a log that didn't get the message about it:
+    /// before `off`, its first disarm, or at any time when it never disarmed
+    /// (the power was lost in flight).
+    fn missed_arming(&self, data: &[u8], off: Option<f64>) -> Option<f64> {
+        let before = off.unwrap_or(f64::INFINITY);
+        // Planes and rovers say one, copters the other (a real board doesn't).
+        let said = self.each(data, "MSG").filter_map(|(f, p)| {
+            let text = Self::get_text(f, p, "Message")?.to_ascii_lowercase();
+            matches!(text.trim_end(), "arming motors" | "throttle armed")
+                .then(|| self.time_s(f, p))?
+        });
+        if let Some(t) = said.filter(|t| *t < before).last() {
+            return Some(t);
+        }
+        // Without either, only a copter that took off tells that it was armed:
+        // AUTO_ARMED (15) and NOT_LANDED (28).
+        let up = self.each(data, "EV").find_map(|(f, p)| {
+            matches!(Self::get(f, p, "Id")? as u32, 15 | 28).then(|| self.time_s(f, p))?
+        });
+        // It armed before it took off, so a break in flight is none of this.
+        let before = up.filter(|t| *t < before).or(off)?;
+        // A log that an attempt to arm started stops again after 15 seconds,
+        // and goes on where the vehicle arms, with the flight mode first.
+        // Without such a break it was armed from the start.
+        let resumed = self
+            .each(data, "MODE")
+            .filter_map(|(f, p)| self.time_s(f, p))
+            .filter(|&t| t < before && self.resumes_at(data, t))
+            .last();
+        Some(resumed.unwrap_or(0.0))
+    }
+
+    /// Whether the log went on at `t` after a second or more without data. A
+    /// vehicle that arms while the log runs has the message about it.
+    fn resumes_at(&self, data: &[u8], t: f64) -> bool {
+        // What is written on its own, also while nothing else is.
+        const ONCE: [&str; 13] = [
+            "ARM", "CMD", "ERR", "EV", "FMTU", "FNCE", "MODE", "MSG", "MULT", "PARM", "RALY",
+            "UNIT", "VER",
+        ];
+        // Logged together with the mode, not before it.
+        const TOGETHER_S: f64 = 0.2;
+        let last = self
+            .fmts
+            .iter()
+            .flatten()
+            .filter(|f| !ONCE.contains(&f.name.as_str()))
+            .filter_map(|f| {
+                let typ = self.type_named(&f.name)?;
+                let time = |o: &u32| self.time_s(f, &data[*o as usize..*o as usize + f.len - 3]);
+                let offs = &self.by_type[typ as usize];
+                let n = offs.partition_point(|o| time(o).is_some_and(|x| x < t - TOGETHER_S));
+                time(offs.get(n.checked_sub(1)?)?)
+            })
+            .fold(f64::NEG_INFINITY, f64::max);
+        t - last >= 1.0
+    }
+
     /// Events, flight modes and armed stretches.
     pub(crate) fn timeline(
         &self,
@@ -720,33 +778,13 @@ impl DataFlash {
         let mut armed: Vec<[f64; 2]> = Vec::new();
         let mut since: Option<f64> = None;
         // ArduPilot starts a log when the vehicle arms (LOG_DISARMED off, the
-        // default) and the ARM message itself is often not in it, though
-        // its "Arming motors" text is (the log keeps the texts and data from
-        // before arming with their own times). The arming is then that
-        // text; without it, a log whose first change is a disarm (or that
-        // never disarms) was armed from its start.
+        // default), and the message that says so is often not in it. The first
+        // change is then a disarm, or there is none at all.
         let first_off = arm_changes.first().filter(|c| !c.1).map(|c| c.0);
         if first_off.is_some() || arm_changes.is_empty() {
-            let before = first_off.unwrap_or(f64::INFINITY);
-            let arming_text = self
-                .each(data, "MSG")
-                .filter_map(|(f, p)| {
-                    let t = self.time_s(f, p)?;
-                    let text = Self::get_text(f, p, "Message")?;
-                    (t < before && text.trim_end().eq_ignore_ascii_case("arming motors"))
-                        .then_some(t)
-                })
-                .last();
-            match (arming_text, first_off) {
-                (Some(t), _) => {
-                    since = Some(t);
-                    ev.push(Event::Armed { t });
-                }
-                (None, Some(_)) => {
-                    since = Some(0.0);
-                    ev.push(Event::Armed { t: 0.0 });
-                }
-                (None, None) => {}
+            if let Some(t) = self.missed_arming(data, first_off) {
+                since = Some(t);
+                ev.push(Event::Armed { t });
             }
         }
         for (t, on) in arm_changes {
