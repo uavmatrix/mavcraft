@@ -53,15 +53,15 @@ export function linkKind(url: string): keyof typeof KIND_ICON {
 
 export { linkAddress, linkText };
 
-/** How one link is doing, worst first: the vehicle's data, then the link itself. */
-export function linkTone(on: Pick<FleetVehicle, "health">[], uav: UavLink | undefined, isUav: boolean): Tone {
+/** How one link is doing, worst first: the vehicle's data, then the link itself. `second`: a vehicle of another link is heard here too. */
+export function linkTone(on: Pick<FleetVehicle, "health">[], uav: UavLink | undefined, isUav: boolean, second = false): Tone {
   if (isUav) {
     if (!uav || uav.state === "connecting" || uav.access === "pending") return "warn";
     if (uav.access === "denied") return "bad";
     if (noTelemetry(uav)) return "warn";
   }
   if (on.some((v) => v.health === "lost")) return "bad";
-  if (!on.length || on.some((v) => v.health === "stale")) return "warn";
+  if (on.length ? on.some((v) => v.health === "stale") : !second) return "warn";
   return "ok";
 }
 
@@ -91,14 +91,14 @@ export function ConnectionSummary({ links }: { links: string[] }) {
   const s = useApp();
   const vehicles = useFleet((f) => f.vehicles);
   const uavs = useUavlink((u) => u.links);
-  const candidates = useFleet((f) => f.pairing.candidates);
+  const { candidates, second_links: second } = useFleet((f) => f.pairing);
   const prefs = useAlerts();
   const rows = links.map((u) => {
     const on = vehicles.filter((v) => v.link === u);
     const uav = uavs.find((l) => `${UAVLINK_PREFIX}${l.id}` === u);
     const isUav = isUavlink(u);
     const { clash, name } = clashOn(u, vehicles, candidates);
-    return { tone: linkTone(on, uav, isUav), issues: rowIssues({ on, isUav, uav, clash: clash ? name : null, prefs }) };
+    return { tone: linkTone(on, uav, isUav, second.some((l) => l.link === u)), issues: rowIssues({ on, isUav, uav, clash: clash ? name : null, prefs }) };
   });
   // A row with a "!" is not OK, whatever its link says.
   const n = (k: Tone) => rows.filter((r) => r.tone === k && (k !== "ok" || !r.issues.length)).length;
@@ -236,7 +236,9 @@ export function ConnectionRow({ url, removable }: { url: string; removable: bool
   const on = vehicles.filter((v) => v.link === url);
   // A drone heard here with the id of a fleet vehicle on another link: it
   // isn't shown, so the row says so until the clash is fixed.
-  const candidates = useFleet((f) => f.pairing.candidates);
+  const { candidates, second_links } = useFleet((f) => f.pairing);
+  // A vehicle that uses another link is heard here too: this one is its second.
+  const second = second_links.filter((l) => l.link === url);
   const { clash, name: clashName } = clashOn(url, vehicles, candidates);
   const isUav = isUavlink(url);
   const id = isUav ? url.slice(UAVLINK_PREFIX.length) : null;
@@ -245,7 +247,7 @@ export function ConnectionRow({ url, removable }: { url: string; removable: bool
   const issues = rowIssues({ on, isUav, uav, clash: clash ? clashName : null, prefs });
   // The vehicle with the most loss, when it is enough to warn about.
   const loss = linkIssue(false, Math.max(0, ...on.filter((v) => v.health === "ok").map((v) => v.link_loss_pct)));
-  const tone = worstTone(linkTone(on, uav, isUav), LEVEL_TONE[loss?.level ?? "ok"]);
+  const tone = worstTone(linkTone(on, uav, isUav, second.length > 0), LEVEL_TONE[loss?.level ?? "ok"]);
   const needsYou = isUav && !!uav && (uav.access !== "granted" || (uav.state === "connecting" && !!uav.error));
   const [open, setOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
@@ -282,7 +284,8 @@ export function ConnectionRow({ url, removable }: { url: string; removable: bool
     // Heard here, but not in the fleet: it waits for Add (NewVehicles).
     // One hidden there (Not mine) counts too: it is heard all the same.
     const waiting = candidates.filter((c) => c.link === url).length;
-    if (!lead) return waiting ? t("pair.newTitle", { count: waiting }) : t("fleet.links.noVehicle");
+    if (!lead && waiting) return t("pair.newTitle", { count: waiting });
+    if (!lead) return second.length ? t("fleet.links.second", { name: second.map((l) => vehicleName(l.sysid)).join(", ") }) : t("fleet.links.noVehicle");
     if (lead.health !== "ok") return t(`fleet.health.${lead.health}`, { s: Math.round(lead.age_ms / 1000) });
     if (lead.high_latency) return t("highLatency.viaSatellite", { s: Math.round(lead.age_ms / 1000) });
     return null;

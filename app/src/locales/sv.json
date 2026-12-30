@@ -4425,6 +4425,7 @@
       "title": "Länkar",
       "primary": "Primär",
       "noVehicle": "Ingen farkost hörd ännu",
+      "second": "Andra länk till {{name}}",
       "remove": "Stäng den här länken",
       "udpPort": "UDP-port",
       "add": "Lägg till länk",

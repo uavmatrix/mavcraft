@@ -4405,6 +4405,7 @@
       "title": "リンク",
       "primary": "メイン",
       "noVehicle": "まだ機体を検出していません",
+      "second": "{{name}} への 2 本目のリンク",
       "remove": "このリンクを閉じる",
       "udpPort": "UDP ポート",
       "add": "リンクを追加",

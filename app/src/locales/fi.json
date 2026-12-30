@@ -4426,6 +4426,7 @@
       "title": "Yhteydet",
       "primary": "Ensisijainen",
       "noVehicle": "Kulkuneuvoa ei ole vielä kuultu",
+      "second": "Toinen yhteys: {{name}}",
       "remove": "Sulje tämä yhteys",
       "udpPort": "UDP-portti",
       "add": "Lisää yhteys",
