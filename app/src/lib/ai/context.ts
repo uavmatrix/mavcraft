@@ -117,12 +117,13 @@ export function healthOf(t: Telemetry, modes: { custom_mode: number; name: strin
     ekf: t.has_ekf ? { flags: t.ekf_flags, velocity: r2(t.ekf_vel_var), posHoriz: r2(t.ekf_pos_var), posVert: r2(t.ekf_hgt_var), compass: r2(t.ekf_compass_var) } : null,
     vibration: t.vibe_x || t.vibe_y || t.vibe_z ? { x: r2(t.vibe_x), y: r2(t.vibe_y), z: r2(t.vibe_z) } : null,
     gps: { fix: t.gps_fix, sats: t.gps_sats, hdop: r2(t.gps_hdop) },
-    battery: { voltage: r2(t.battery_voltage), current: r2(t.battery_current), remaining: t.battery_remaining, ...(t.has_cells ? { cellMin: r2(t.battery_cell_min) } : {}) },
+    battery: { voltage: r2(t.battery_voltage), current: r2(t.battery_current), remaining: t.battery_remaining >= 0 ? t.battery_remaining : null, ...(t.has_cells ? { cellMin: r2(t.battery_cell_min) } : {}) },
     link: {
       lossPct: r2(t.link_loss_pct),
       msgsPerS: Math.round(t.link_msgs_per_s),
-      ...(t.rssi ? { rssi: t.rssi, remRssi: t.remrssi } : {}),
-      ...(t.rc_rssi ? { rcRssi: t.rc_rssi } : {}),
+      // 255 is MAVLink's "unknown", not a perfect signal.
+      ...(t.rssi && t.rssi < 255 ? { rssi: t.rssi, ...(t.remrssi < 255 ? { remRssi: t.remrssi } : {}) } : {}),
+      ...(t.rc_rssi && t.rc_rssi < 255 ? { rcRssi: t.rc_rssi } : {}),
       heartbeatAgeMs: t.heartbeat_age_ms,
       ...(t.high_latency ? { highLatency: true } : {}),
     },
