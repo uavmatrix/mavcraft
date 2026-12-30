@@ -128,11 +128,11 @@ export function PreflightDrawer() {
 function AutoRow({ r }: { r: ItemState }) {
   const res = r.result!;
   return (
-    <div className="flex items-center gap-2 px-3 h-[26px] border-b border-line/40" title={res.detail}>
+    <div className="flex items-center gap-2 px-3 py-0.5 min-h-[26px] border-b border-line/40" title={res.detail}>
       <i className={`w-2 h-2 rounded-full shrink-0 ${DOT[res.level]}`} />
       {r.plugin && <Puzzle size={11} className="text-dim shrink-0" data-testid="preflight-plugin-item" />}
-      <span className={`flex-1 min-w-0 truncate text-[12px] ${res.level === "bad" ? "text-bad" : ""}`}>{r.label}</span>
-      <b className={`num font-medium text-[11.5px] whitespace-nowrap ${TEXT[res.level]}`}>{res.value}</b>
+      <span className={`flex-1 min-w-0 wrap-break-word leading-tight text-[12px] ${res.level === "bad" ? "text-bad" : ""}`}>{r.label}</span>
+      <b className={`num font-medium text-[11.5px] leading-tight text-end max-w-[35%] ${TEXT[res.level]}`}>{res.value}</b>
       <span className="num text-[10px] text-dim w-[58px] text-end whitespace-nowrap">{res.rule}</span>
     </div>
   );
@@ -140,13 +140,13 @@ function AutoRow({ r }: { r: ItemState }) {
 
 function ManualRow({ r }: { r: ItemState }) {
   return (
-    <button className="w-full flex items-center gap-2 px-3 h-[26px] border-b border-line/40 hover:bg-raised text-start" onClick={() => toggleTick(r.item.id)}>
+    <button className="w-full flex items-center gap-2 px-3 py-0.5 min-h-[26px] border-b border-line/40 hover:bg-raised text-start" onClick={() => toggleTick(r.item.id)}>
       <span
         className={`w-3.5 h-3.5 rounded-[3px] border shrink-0 flex items-center justify-center ${r.passed ? "bg-ok border-ok text-bg" : "border-line bg-bg"}`}
       >
         {r.passed && <Check size={10} strokeWidth={3} />}
       </span>
-      <span className={`flex-1 min-w-0 truncate text-[12px] ${r.passed ? "text-muted" : ""}`}>{r.label}</span>
+      <span className={`flex-1 min-w-0 wrap-break-word leading-tight text-[12px] ${r.passed ? "text-muted" : ""}`}>{r.label}</span>
     </button>
   );
 }
