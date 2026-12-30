@@ -380,7 +380,8 @@ export async function startSim(opts: { plan?: MissionItem[] } = {}): Promise<boo
     // Decided now, not before the download: the links may have changed meanwhile.
     const app = useApp.getState();
     // Each link takes its own simulator only (by system id), never another sender.
-    if (app.connected && isSimLink(app.linkUrl)) await core.addLink(first.url, false, first.sysid);
+    // Any of them, not the first link only: that can be a real vehicle's.
+    if (app.connected && [app.linkUrl, ...useFleet.getState().links].some(isSimLink)) await core.addLink(first.url, false, first.sysid);
     else {
       const replace = async () => {
         // A simulator replaces the link set: next start doesn't reopen it.
