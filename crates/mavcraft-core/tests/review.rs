@@ -1472,6 +1472,69 @@ fn errors_after_the_flight_are_not_the_flights() {
     assert_ne!(gps(1136), Status::Fail);
 }
 
+/// ArduPilot often leaves the ARM message out of the log that arming starts
+/// (times and messages as ArduCopter and ArduPlane 4.6.2 log them).
+#[test]
+fn armed_from_when_it_armed_without_the_arm_message() {
+    // A flight from 60 s on, after an attempt to arm logged 0 to 15 s.
+    let log = |early: bool, text: Option<&str>, copter: bool, disarm: bool| {
+        let mut w = DfWriter::new();
+        w.fmt(130, "MSG", "QZ", "TimeUS,Message");
+        w.fmt(131, "EV", "QB", "TimeUS,Id");
+        w.fmt(132, "MODE", "QMBB", "TimeUS,Mode,ModeNum,Rsn");
+        w.fmt(
+            133,
+            "ARM",
+            "QBIBB",
+            "TimeUS,ArmState,ArmChecks,Forced,Method",
+        );
+        w.fmt(134, "CTUN", "Qf", "TimeUS,Alt");
+        let at = |s: f64| V::U(7_000_000 + (s * 1e6) as u64);
+        let mode = |w: &mut DfWriter, s: f64, m: u64| {
+            w.msg("MODE", &[at(s), V::U(m), V::U(m), V::U(2)]);
+        };
+        if early {
+            mode(&mut w, 0.0, 4);
+            for i in 0..150 {
+                w.msg("CTUN", &[at(f64::from(i) / 10.0), V::F(0.0)]);
+            }
+            // Texts and events are logged while the rest isn't.
+            w.msg("MSG", &[at(45.0), V::S("PreArm: Need Position Estimate")]);
+        }
+        if let Some(text) = text {
+            w.msg("MSG", &[at(60.0), V::S(text)]);
+        }
+        mode(&mut w, 60.0, 4);
+        for i in 0..300u32 {
+            let t = 60.0 + f64::from(i) / 10.0;
+            w.msg("CTUN", &[at(t), V::F(f64::from(i.min(100)) / 10.0)]);
+            if copter && i == 10 {
+                w.msg("EV", &[at(t), V::U(15)]);
+            }
+            // Another mode in flight is no arming.
+            if i == 200 {
+                mode(&mut w, t, 9);
+            }
+        }
+        if disarm {
+            w.msg("ARM", &[at(90.0), V::U(0), V::U(0), V::U(0), V::U(1)]);
+        }
+        open(w.buf, "arm.bin").info().armed.clone()
+    };
+    let near = |got: Vec<[f64; 2]>, want: [f64; 2]| {
+        let ok = got.len() == 1 && (0..2).all(|i| (got[0][i] - want[i]).abs() < 0.2);
+        assert!(ok, "{got:?}, not {want:?}");
+    };
+    // A plane or rover says so, and a copter doesn't.
+    near(log(true, Some("Throttle armed"), false, true), [60.0, 90.0]);
+    near(log(true, None, true, true), [60.0, 90.0]);
+    // The battery fell out in the air: no disarm.
+    near(log(true, None, true, false), [60.0, 89.9]);
+    near(log(false, None, true, false), [0.0, 29.9]);
+    // Nothing says that it armed.
+    assert!(log(false, None, false, false).is_empty());
+}
+
 /// The parameters a flight changed, with when and from what.
 #[test]
 fn parameter_changes_in_a_dataflash_log() {
