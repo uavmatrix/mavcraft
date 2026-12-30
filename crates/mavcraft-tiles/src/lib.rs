@@ -1057,11 +1057,17 @@ impl TileStore {
 
     // ------------------------------------------------------------ sets
 
+    /// A set whose first layer (the map itself) has no tile at all is never
+    /// complete: the server answered "no such tile" for every one, as it does
+    /// for a mistyped address or an area it doesn't cover.
     pub fn sets(&self) -> Result<Vec<SetInfo>> {
         let db = self.db.lock().unwrap();
         let mut q = db.prepare(
             "SELECT s.id, s.name, s.provider, s.map_type, s.layers, s.north, s.south, s.east, s.west,
-                    s.min_zoom, s.max_zoom, s.created, s.complete,
+                    s.min_zoom, s.max_zoom, s.created,
+                    s.complete AND (s.provider = 'imported' OR EXISTS
+                      (SELECT 1 FROM set_tiles st JOIN tiles t ON t.id = st.tile_id
+                       WHERE st.set_id = s.id AND t.layer = json_extract(s.layers, '$[0].key'))),
                     (SELECT COUNT(*) FROM set_tiles st WHERE st.set_id = s.id),
                     (SELECT COALESCE(SUM(t.size), 0) FROM set_tiles st JOIN tiles t ON t.id = st.tile_id
                        WHERE st.set_id = s.id)
@@ -1623,8 +1629,14 @@ mod tests {
         let wide = spec(zoomed_in.layers.clone());
         {
             let s = TileStore::open(&path, "mavcraft-test").unwrap();
-            s.create_set(&zoomed_in).unwrap();
-            s.create_set(&wide).unwrap();
+            for sp in [&zoomed_in, &wide] {
+                let id = s.create_set(sp).unwrap();
+                let tile = put(&s, &plan(sp)[0], 100);
+                s.db.lock()
+                    .unwrap()
+                    .execute("INSERT INTO set_tiles VALUES (?1, ?2)", [id, tile])
+                    .unwrap();
+            }
             let db = s.db.lock().unwrap();
             db.execute_batch("UPDATE sets SET complete = 1; PRAGMA user_version = 0")
                 .unwrap();
@@ -1890,10 +1902,14 @@ mod tests {
                     let path = req.split(' ').nth(1).unwrap_or("").to_string();
                     *h.lock().unwrap().entry(path.clone()).or_default() += 1;
                     std::thread::sleep(delay);
+                    // Under /none/ it has no tiles, under /some/ only at zoom 10.
+                    let none = path.starts_with("/none/")
+                        || (path.starts_with("/some/") && !path.starts_with("/some/10/"));
+                    let status = if none { "404 Not Found" } else { "200 OK" };
                     let body = format!("tile {path}");
                     let _ = write!(
                         c,
-                        "HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nCache-Control: max-age=86400\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                        "HTTP/1.1 {status}\r\nContent-Type: image/png\r\nCache-Control: max-age=86400\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
                         body.len()
                     );
                 });
@@ -1911,6 +1927,45 @@ mod tests {
             std::thread::sleep(Duration::from_millis(20));
         }
         false
+    }
+
+    #[test]
+    fn a_set_without_any_map_tile_is_not_complete() {
+        let (s, _d) = store();
+        let (base, _) = server(Duration::ZERO);
+        let url = |dir: &str| Some(format!("{base}/{dir}/{{z}}/{{x}}/{{y}}.png"));
+        s.register(
+            ["none", "some", "all"]
+                .map(|k| LayerUrl {
+                    key: k.into(),
+                    url: url(k),
+                })
+                .into(),
+        );
+        let get = |layers: &[&str]| {
+            let id = s
+                .create_set(&SetSpec {
+                    max_zoom: 11,
+                    ..spec(layers.iter().map(|k| layer(k)).collect())
+                })
+                .unwrap();
+            let p = s
+                .download_set(id, &AtomicBool::new(false), &|_| {})
+                .unwrap();
+            assert_eq!((p.done, p.failed), (p.total, 0));
+            s.sets()
+                .unwrap()
+                .into_iter()
+                .find(|x| x.id == id)
+                .unwrap()
+                .complete
+        };
+        assert!(!get(&["none"]));
+        // The ground heights came, the map didn't.
+        assert!(!get(&["none", "all"]));
+        // Tiles missing here and there (open sea), or an overlay with nothing in this area, are normal.
+        assert!(get(&["some", "all"]));
+        assert!(get(&["all", "none"]));
     }
 
     #[test]
