@@ -3,7 +3,7 @@
 // pages in Setup.
 import { create } from "zustand";
 import { useApp } from "./store";
-import { core, onCoreEvent, type CompassMotStatus, type MagProgress, type MagReport, type RcChannelCal } from "./core";
+import { core, isCoreError, onCoreEvent, type CompassMotStatus, type MagProgress, type MagReport, type RcChannelCal } from "./core";
 import { compassMotOutcome, type CompassMotResult } from "./hardware";
 
 /** The 6 accelerometer positions in the order ArduPilot asks for them. */
@@ -159,6 +159,10 @@ export function magOnReport(m: MagState, r: MagReport): MagState {
   // Finished once every compass that reported progress has a result.
   return { ...m, reports, running: Object.keys(m.progress).some((id) => !reports[Number(id)]) };
 }
+
+/** Whether a start that got no answer did start: its answer got lost, but the
+ *  vehicle sends progress. Pure. */
+export const magStartedAnyway = (e: unknown, m: MagState) => isCoreError(e) && e.code === "timeout" && m.running && Object.keys(m.progress).length > 0;
 
 interface CalStore {
   accel: AccelState;

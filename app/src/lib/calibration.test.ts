@@ -5,6 +5,7 @@ import {
   accelOnPos,
   magOnProgress,
   magOnReport,
+  magStartedAnyway,
   fixedYawDeg,
   MOT_IDLE,
   calAfterSwitch,
@@ -432,6 +433,16 @@ describe("calibrating again", () => {
   const fresh = { running: true, progress: {}, reports: {}, autosave: true };
   const progress = (compass_id: number, pct = 10, attempt = 1) => ({ compass_id, pct, status: 2, attempt, mask: [], direction: [0, 0, 0] as [number, number, number] });
   const report = (compass_id: number, status = 4) => ({ compass_id, status, fitness: 5, offsets: [1, 2, 3] as [number, number, number], diag: [1, 1, 1] as [number, number, number], offdiag: [0, 0, 0] as [number, number, number], autosaved: true });
+
+  it("counts a start without an answer as started when progress came", () => {
+    const timeout = { code: "timeout", detail: "calibration", message: "" };
+    const going = { running: true, autosave: true, reports: {}, progress: { 0: { compass_id: 0 } as never } };
+    expect(magStartedAnyway(timeout, going)).toBe(true);
+    expect(magStartedAnyway(timeout, { ...going, progress: {} })).toBe(false);
+    // Cancelled meanwhile.
+    expect(magStartedAnyway(timeout, { ...going, running: false })).toBe(false);
+    expect(magStartedAnyway({ code: "rejected", detail: "x", message: "" }, going)).toBe(false);
+  });
 
   it("ignores the last compass result until this calibration makes progress", () => {
     let m = magOnReport(fresh, report(0));

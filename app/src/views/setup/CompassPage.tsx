@@ -2,9 +2,9 @@
 // sphere coverage map, fit quality and offsets; and large-vehicle calibration.
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { core, isCoreError, type MagProgress, type MagReport } from "../../lib/core";
+import { core, type MagProgress, type MagReport } from "../../lib/core";
 import { run } from "../../lib/actions";
-import { fitnessGrade, fixedYawDeg, magFailed, magNeedsAccept, maskBits, MAG_SUCCESS, useCal } from "../../lib/calibration";
+import { fitnessGrade, fixedYawDeg, magFailed, magNeedsAccept, magStartedAnyway, maskBits, MAG_SUCCESS, useCal } from "../../lib/calibration";
 import { useApp, useVehicle } from "../../lib/store";
 import { ParamSeg, SectionTitle } from "../../components/ParamControls";
 import { OrientationPicker } from "../../components/BoardOrientation";
@@ -67,8 +67,7 @@ export function CompassPage() {
     const ok = await run(
       core.magCalStart(0, mag.autosave).then(
         () => true,
-        // Its answers got lost but it is sending progress: it did start.
-        (e) => (isCoreError(e) && e.code === "timeout" && Object.keys(useCal.getState().mag.progress).length > 0 ? true : Promise.reject(e)),
+        (e) => (magStartedAnyway(e, useCal.getState().mag) ? true : Promise.reject(e)),
       ),
     );
     if (!ok) setCal({ mag: { ...useCal.getState().mag, running: false } });

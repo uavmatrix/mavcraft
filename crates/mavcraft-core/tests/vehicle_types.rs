@@ -735,8 +735,9 @@ fn a_refused_test_or_calibration_says_why() {
 fn a_lost_calibration_cancel_is_sent_again() {
     let (fake, gcs, _ev) = single(15239, AP, MavType::MAV_TYPE_QUADROTOR, None);
     let lose = |n: u32| fake.st.lock().unwrap().lose = n;
+    // Start is not: a late repeat would undo a cancel.
     lose(1);
-    gcs.mag_cal_start(0, true).expect("start");
+    assert!(matches!(gcs.mag_cal_start(0, true), Err(Error::Timeout(_))));
     lose(2);
     gcs.mag_cal_cancel(0).expect("cancel");
     lose(1);
@@ -747,7 +748,6 @@ fn a_lost_calibration_cancel_is_sent_again() {
     assert_eq!(
         got,
         [
-            MavCmd::MAV_CMD_DO_START_MAG_CAL,
             MavCmd::MAV_CMD_DO_CANCEL_MAG_CAL,
             MavCmd::MAV_CMD_DO_ACCEPT_MAG_CAL,
             MavCmd::MAV_CMD_PREFLIGHT_CALIBRATION,
