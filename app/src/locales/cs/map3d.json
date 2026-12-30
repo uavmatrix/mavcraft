@@ -45,7 +45,6 @@
   },
   "fix": "Zvednout WP {{seq}} na {{z}}",
   "more": "+{{count}} dalších",
-  "clearBadge": "{{v}} volno",
   "clearBadgeTitle": "Tento úsek se přibližuje blíž než minimální odstup od země nebo budov",
   "usageWarn": "Google 3D: {{used}} z vašich {{limit}} relací tento měsíc",
   "section": "3D zobrazení",

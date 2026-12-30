@@ -45,7 +45,6 @@
   },
   "fix": "Hæv WP {{seq}} til {{z}}",
   "more": "+{{count}} mere",
-  "clearBadge": "{{v}} fri",
   "clearBadgeTitle": "Dette ben kommer tættere på end minimumsafstanden til jorden eller bygninger",
   "usageWarn": "Google 3D: {{used}} af dine {{limit}} sessioner denne måned",
   "section": "3D-visning",

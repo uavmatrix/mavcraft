@@ -45,7 +45,6 @@
   },
   "fix": "Pakelti WP {{seq}} iki {{z}}",
   "more": "+{{count}} daugiau",
-  "clearBadge": "{{v}} laisva",
   "clearBadgeTitle": "Ši atkarpa priartėja arčiau nei leidžiamas mažiausias atstumas iki žemės ar pastatų",
   "usageWarn": "Google 3D: {{used}} iš jūsų {{limit}} sesijų šį mėnesį",
   "section": "3D vaizdas",

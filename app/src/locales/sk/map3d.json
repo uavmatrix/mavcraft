@@ -45,7 +45,6 @@
   },
   "fix": "Zvýšiť WP {{seq}} na {{z}}",
   "more": "+{{count}} ďalších",
-  "clearBadge": "{{v}} voľno",
   "clearBadgeTitle": "Tento úsek sa približuje bližšie než minimálny odstup od terénu alebo budov",
   "usageWarn": "Google 3D: {{used}} z vašich {{limit}} relácií tento mesiac",
   "section": "3D zobrazenie",

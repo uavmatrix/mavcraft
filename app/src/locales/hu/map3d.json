@@ -45,7 +45,6 @@
   },
   "fix": "WP {{seq}} emelése {{z}} magasságra",
   "more": "+{{count}} további",
-  "clearBadge": "{{v}} szabad",
   "clearBadgeTitle": "Ez a szakasz a minimális távolságnál közelebb halad a talajhoz vagy az épületekhez",
   "usageWarn": "Google 3D: {{used}} / {{limit}} munkamenet ebben a hónapban",
   "section": "3D nézet",

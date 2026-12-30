@@ -45,7 +45,6 @@
   },
   "fix": "הרם את WP {{seq}} ל-{{z}}",
   "more": "+{{count}} נוספים",
-  "clearBadge": "{{v}} פנוי",
   "clearBadgeTitle": "הקטע הזה מתקרב לקרקע או למבנים מתחת למרווח המינימלי",
   "usageWarn": "Google 3D: {{used}} מתוך {{limit}} הסשנים שלך החודש",
   "section": "תצוגה תלת-ממדית",

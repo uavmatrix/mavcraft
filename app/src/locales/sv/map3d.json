@@ -45,7 +45,6 @@
   },
   "fix": "Höj WP {{seq}} till {{z}}",
   "more": "+{{count}} till",
-  "clearBadge": "{{v}} fri",
   "clearBadgeTitle": "Den här sträckan kommer närmare än minimiavståndet till marken eller byggnader",
   "usageWarn": "Google 3D: {{used}} av dina {{limit}} sessioner denna månad",
   "section": "3D-vy",

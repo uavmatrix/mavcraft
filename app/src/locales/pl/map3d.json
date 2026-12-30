@@ -45,7 +45,6 @@
   },
   "fix": "Podnieś WP {{seq}} do {{z}}",
   "more": "+{{count}} więcej",
-  "clearBadge": "{{v}} wolne",
   "clearBadgeTitle": "Ten odcinek zbliża się do ziemi lub budynków bliżej niż minimalny prześwit",
   "usageWarn": "Google 3D: {{used}} z {{limit}} sesji w tym miesiącu",
   "section": "Widok 3D",

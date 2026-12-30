@@ -45,7 +45,6 @@
   },
   "fix": "Itaas ang WP {{seq}} sa {{z}}",
   "more": "+{{count}} pa",
-  "clearBadge": "{{v}} ang malinaw",
   "clearBadgeTitle": "Mas lumalapit ang leg na ito kaysa sa minimum na clearance sa lupa o mga gusali",
   "usageWarn": "Google 3D: {{used}} sa iyong {{limit}} na session ngayong buwan",
   "section": "3D view",
