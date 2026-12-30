@@ -4,7 +4,8 @@ import { TOOLS, runTool, toolsFor, type AiContext } from "./tools";
 import { settingRows } from "./settingStores";
 import { SETTING_DEFS } from "./appSettings";
 import { useApp } from "../store";
-import type { Param } from "../core";
+import type { Param, Telemetry } from "../core";
+import { healthOf } from "./context";
 import type { Docs } from "../paramDocs";
 
 const param = (name: string, value: number, ptype = 4): Param => ({ name, value, ptype, index: 0 });
@@ -132,6 +133,24 @@ describe("assistant tools", () => {
     expect(runTool("param_details", { name: "SERIAL0_BAUD" }, ctx()).content).toMatchObject({ value: 115, valueName: "115200", rebootRequired: true });
     const ports = runTool("serial_ports", {}, ctx()).content as { port: string; baudRate: number; protocolName: string }[];
     expect(ports[0]).toMatchObject({ port: "SERIAL0", baudRate: 115200, protocolName: "MAVLink2" });
+  });
+
+  it("gives live telemetry in degrees and with units, and says what isn't known", () => {
+    const t = { armed: true, mode: "AUTO", roll: Math.PI / 6, pitch: -0.1, yaw: -3.1, heading: 182, airspeed: 17.94, groundspeed: 16, climb: -1.23, alt_rel: 80.04, alt_msl: 664, throttle: 45, gps_fix: 6, gps_sats: 10, gps_hdop: 1.21, battery_voltage: 12.6, battery_current: 8, battery_remaining: -1, link_loss_pct: 0, has_position: true, lat: -35.3, lon: 149.1 } as unknown as Telemetry;
+    const live = (x: Partial<Telemetry> = {}) => runTool("live_telemetry", {}, ctx({ telemetry: { ...t, ...x }, share: { ...ctx().share, telemetry: true } })).content;
+    expect(live()).toMatchObject({ mode: "AUTO", roll: "30 °", pitch: "-5.7 °", heading: "182 °", airspeed: "17.9 m/s", climb: "-1.2 m/s", alt_rel: "80 m", battery_voltage: "12.6 V", battery_remaining: "unknown", gps_sats: "10", position: { lat: -35.3, lon: 149.1 } });
+    expect(live({ has_position: false, lat: 0, lon: 0, battery_remaining: 57 })).toMatchObject({ position: "unknown", battery_remaining: "57 %" });
+    expect(live({ battery_voltage: 0, battery_current: 0, gps_hdop: 99.99 })).toMatchObject({ battery_voltage: "unknown", battery_current: "unknown", gps_hdop: "unknown" });
+    expect(JSON.stringify(live())).not.toMatch(/null|NaN/);
+  });
+
+  it("doesn't give an unknown signal strength (255) or battery level (-1) as a value", () => {
+    const h = (x: Partial<Telemetry>) => healthOf({ battery_voltage: 12.6, battery_remaining: 57, rssi: 0, remrssi: 0, rc_rssi: 0, ...x } as unknown as Telemetry, []);
+    expect(h({ rssi: 255, remrssi: 255, rc_rssi: 255, battery_remaining: -1 })).toMatchObject({ battery: { remaining: null } });
+    expect(h({ battery_voltage: 0, battery_current: 0, gps_hdop: 99.99 })).toMatchObject({ battery: { voltage: null, current: null }, gps: { hdop: null } });
+    const link = h({ rssi: 255, remrssi: 255, rc_rssi: 255 }).link;
+    expect([link.rssi, link.remRssi, link.rcRssi]).toEqual([undefined, undefined, undefined]);
+    expect(h({ rssi: 180, remrssi: 170, rc_rssi: 90 })).toMatchObject({ battery: { remaining: 57 }, link: { rssi: 180, remRssi: 170, rcRssi: 90 } });
   });
 
   it("follows the share switches", () => {

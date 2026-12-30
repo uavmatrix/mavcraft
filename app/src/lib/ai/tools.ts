@@ -30,6 +30,7 @@ import { draftMission, type MissionDraft, type MissionRequest, type PlanContext 
 import { matchModes, modeRows } from "./modes";
 import { buttonFloor, cleanButton, confirmAtLeast, CONFIRMS, ICONS, COLORS, type ActionButton, type Confirm } from "../actionButtons";
 import { acceptsSetServo, isFlightCritical, servoFunctionName } from "../outputs";
+import { FIELDS } from "../fields";
 import { LOG_TOOLS } from "./logTools";
 import { countArg } from "./args";
 import { searchTopics, type Autopilot } from "./troubleshoot";
@@ -93,8 +94,8 @@ export interface AiHealth {
   sensorsOff: string[];
   ekf: { flags: number; velocity: number; posHoriz: number; posVert: number; compass: number } | null;
   vibration: { x: number; y: number; z: number } | null;
-  gps: { fix: number; sats: number; hdop: number };
-  battery: { voltage: number; current: number; remaining: number; cellMin?: number };
+  gps: { fix: number; sats: number; hdop: number | null };
+  battery: { voltage: number | null; current: number | null; remaining: number | null; cellMin?: number };
   link: { lossPct: number; msgsPerS: number; rssi?: number; remRssi?: number; rcRssi?: number; heartbeatAgeMs?: number; highLatency?: boolean };
   cpuLoad?: number;
   systemStatus?: number;
@@ -271,7 +272,7 @@ export const TOOLS: ToolDef[] = [
     name: "live_telemetry",
     kind: "read",
     needs: "telemetry",
-    description: "A snapshot of live telemetry: attitude, speeds, altitude, position, GPS, battery, link quality.",
+    description: "A snapshot of live telemetry: attitude (degrees), speeds, altitude (alt_rel is above home), position, GPS (gps_fix 3 is a 3D fix, 5 and 6 RTK), battery, link quality.",
     input_schema: obj({}),
   },
   {
@@ -429,6 +430,9 @@ export function toolsFor(share: AiShare): ToolDef[] {
 }
 
 const MAX_RESULTS = 60;
+
+/** What live_telemetry reads, by its key in FIELDS. */
+const LIVE_FIELDS = ["roll", "pitch", "heading", "airspeed", "groundspeed", "climb", "alt_rel", "alt_msl", "throttle", "gps_sats", "gps_hdop", "battery_voltage", "battery_current", "battery_remaining", "link_loss"];
 
 function brief(name: string, p: Param | undefined, doc: Doc | undefined) {
   return {
@@ -667,9 +671,17 @@ export function runTool(name: string, input: Record<string, unknown>, ctx: AiCon
     case "live_telemetry": {
       const t = ctx.telemetry;
       if (!t) return noVehicle;
-      const pick = ["armed", "mode", "roll", "pitch", "yaw", "heading", "airspeed", "groundspeed", "climb", "alt_rel", "alt_msl", "lat", "lon", "has_position", "gps_fix", "gps_sats", "gps_hdop", "battery_voltage", "battery_current", "battery_remaining", "link_loss_pct", "throttle"] as const;
-      const out: Record<string, unknown> = { vehicle: ctx.vehicle?.name };
-      for (const k of pick) out[k] = (t as unknown as Record<string, unknown>)[k];
+      const out: Record<string, unknown> = { vehicle: ctx.vehicle?.name, armed: t.armed, mode: t.mode };
+      // The gadgets' own fields: attitude in degrees (the link has radians), each value with its unit, and an unknown one said to be unknown.
+      for (const k of LIVE_FIELDS) {
+        const f = FIELDS.find((x) => x.key === k)!;
+        // The core has 0 V and an HDOP of 99.99 for "not sent": no reading, not a flat battery or a bad fix.
+        const none = (k === "gps_hdop" && t.gps_hdop >= 99) || ((k === "battery_voltage" || k === "battery_current") && !t.battery_voltage);
+        const v = none ? NaN : f.get(t);
+        out[k] = Number.isFinite(v) ? `${+v.toFixed(Math.max(1, f.decimals))}${f.unit && ` ${f.unit}`}` : "unknown";
+      }
+      out.position = t.has_position ? { lat: t.lat, lon: t.lon } : "unknown";
+      out.gps_fix = t.gps_fix;
       return { content: out };
     }
 
