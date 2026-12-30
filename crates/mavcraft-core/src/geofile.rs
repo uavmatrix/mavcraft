@@ -442,6 +442,29 @@ fn matches_gps(up: &str) -> bool {
         .is_none_or(|a| (a - 6_378_137.0).abs() < 5.0)
 }
 
+/// The .prj (in capitals) up to its height system, and that one.
+fn split_heights(up: &str) -> (&str, &str) {
+    let at = ["VERTCS[", "VERT_CS["]
+        .iter()
+        .filter_map(|k| up.find(k))
+        .min();
+    up.split_at(at.unwrap_or(up.len()))
+}
+
+/// Metres in one unit of the lengths in `up`.
+fn metres(up: &str) -> Option<f64> {
+    // The last one is the length; the one before it is the angle, in radians.
+    wkt_number(up, "UNIT", true).filter(|u| *u > 0.1)
+}
+
+/// Metres in one unit of the shapefile's own heights: its height system's,
+/// or without one the unit its positions are in.
+fn height_unit(prj: Option<&str>) -> f64 {
+    let up = prj.unwrap_or_default().to_ascii_uppercase();
+    let (flat, heights) = split_heights(&up);
+    metres(heights).or_else(|| metres(flat)).unwrap_or(1.0)
+}
+
 fn projection(prj: Option<&str>) -> Result<Proj, Error> {
     let Some(p) = prj.map(str::trim).filter(|p| !p.is_empty()) else {
         return Ok(Proj::Geographic);
@@ -471,10 +494,7 @@ fn projection(prj: Option<&str>) -> Result<Proj, Error> {
                     return Ok(Proj::Utm {
                         zone,
                         north: h == 'N',
-                        // The last one is the length; the one before it is the angle.
-                        unit: wkt_number(&up, "UNIT", true)
-                            .filter(|u| *u > 0.1)
-                            .unwrap_or(1.0),
+                        unit: metres(split_heights(&up).0).unwrap_or(1.0),
                     });
                 }
             }
@@ -567,6 +587,7 @@ pub fn from_shapefile(
         return Err(bad("not a shapefile"));
     }
     let proj = projection(prj)?;
+    let height = height_unit(prj);
     let names = dbf.and_then(dbf_names).unwrap_or_default();
     let mut out = Vec::new();
     let mut at = 100;
@@ -661,6 +682,9 @@ pub fn from_shapefile(
             }
         }
     }
+    for p in out.iter_mut().flat_map(|f| &mut f.points) {
+        p.alt = p.alt.map(|z| z * height);
+    }
     Ok(out)
 }
 
@@ -737,6 +761,20 @@ mod tests {
         let mut out = vec![0u8; 100];
         out[..4].copy_from_slice(&9994i32.to_be_bytes());
         out[32..36].copy_from_slice(&5i32.to_le_bytes());
+        out.extend(1i32.to_be_bytes());
+        out.extend(((rec.len() / 2) as i32).to_be_bytes());
+        out.extend(rec);
+        out
+    }
+
+    fn point_z_shp(x: f64, y: f64, z: f64) -> Vec<u8> {
+        let mut rec = 11i32.to_le_bytes().to_vec();
+        for v in [x, y, z, 0.0] {
+            rec.extend(v.to_le_bytes());
+        }
+        let mut out = vec![0u8; 100];
+        out[..4].copy_from_slice(&9994i32.to_be_bytes());
+        out[32..36].copy_from_slice(&11i32.to_le_bytes());
         out.extend(1i32.to_be_bytes());
         out.extend(((rec.len() / 2) as i32).to_be_bytes());
         out.extend(rec);
@@ -959,6 +997,25 @@ mod tests {
             (m.lat - f.lat).abs() < 1e-9 && (m.lon - f.lon).abs() < 1e-9,
             "{f:?}"
         );
+        // A height system after it has a unit of its own.
+        let feet_up = r#",VERTCS["NAVD_1988",VDATUM["NAVD_1988"],PARAMETER["Vertical_Shift",0.0],UNIT["Foot_US",0.3048006096012192]]"#;
+        let both = utm(&nad83, r#""Meter",1.0"#) + feet_up;
+        assert_eq!(at(&both, 500_000.0, 4_427_757.0).lat, m.lat);
+        // The heights in the file: a point with z 100.
+        let feet = utm(&nad83, r#""Foot_US",0.3048006096012192"#);
+        let deg = nad83.clone() + feet_up;
+        for (prj, x, y, z) in [
+            (&both, 500_000.0, 4_427_757.0, 100.0 * ft),
+            (&feet, 500_000.0 / ft, 4_427_757.0 / ft, 100.0 * ft),
+            (&deg, -105.0, 40.0, 100.0 * ft),
+            (&nad83, -105.0, 40.0, 100.0),
+        ] {
+            let p = from_shapefile(&point_z_shp(x, y, 100.0), None, Some(prj)).unwrap();
+            assert!(
+                (p[0].points[0].alt.unwrap() - z).abs() < 1e-6,
+                "{prj}: {p:?}"
+            );
+        }
     }
 
     #[test]
