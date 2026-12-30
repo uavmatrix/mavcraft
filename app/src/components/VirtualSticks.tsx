@@ -17,7 +17,7 @@ import { EyeOff, Gamepad2, Settings2, X } from "lucide-react";
 import { inTauri } from "../lib/core";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
-import { joy, joyEnable, stickAxisUse, stickMode, STICK_MODES, throttleStick, useJoy, useStickRoles, VIRTUAL_KEY, withStickMode, type Profile, type Roles, type StickMode } from "../lib/joystick";
+import { joy, joyEnable, joyWaitText, stickAxisUse, stickMode, STICK_MODES, throttleStick, useJoy, useStickRoles, VIRTUAL_KEY, withStickMode, type Profile, type Roles, type StickMode } from "../lib/joystick";
 import { openSetup } from "../views/SetupView";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { Item, MenuBox, Sep } from "./GadgetMenu";
@@ -63,6 +63,8 @@ export function VirtualSticks({ bottom }: { bottom: number }) {
   const vals = useRef<Vals>([0, 0, 0, 0]);
   const sending = !!status?.enabled && status.device === VIRTUAL_KEY;
   const otherSending = !!status?.enabled && status.device !== VIRTUAL_KEY;
+  // On, but the vehicle isn't driven yet: say why.
+  const waiting = sending ? status.waiting : null;
 
   // The layout manager steps them around the readouts at the bottom of the
   // view (telemetry strip, heading-line legend, update card, toasts): anything
@@ -145,8 +147,8 @@ export function VirtualSticks({ bottom }: { bottom: number }) {
         )}
         <div className={`flex items-center gap-1 rounded-full bg-black/45 backdrop-blur-xs border border-white/15 p-0.5 ${isPhone && !sending && !otherSending ? "" : "ps-2.5"}`}>
           {/* A phone's sticks leave no room for the name; who else has control still shows. */}
-          <span hidden={isPhone && !sending && !otherSending} className={`text-[11px] font-semibold ${sending ? "text-primary" : "text-white/75"}`}>
-            {sending ? t("vjoy.inControl") : otherSending ? t("vjoy.otherInUse") : t("vjoy.title")}
+          <span hidden={isPhone && !sending && !otherSending} className={`text-[11px] font-semibold ${waiting ? "text-warn" : sending ? "text-primary" : "text-white/75"}`}>
+            {waiting ? joyWaitText(waiting, status?.vehicle) : sending ? t("vjoy.inControl") : otherSending ? t("vjoy.otherInUse") : t("vjoy.title")}
           </span>
           {sending ? (
             <button className="h-6 px-3 rounded-full bg-bad text-white text-[11px] font-semibold hover:brightness-110" onClick={() => void run(joy.disable())}>
