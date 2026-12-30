@@ -294,6 +294,8 @@ describe("the flight home after a Return row", () => {
     // A QuadPlane comes home as a plane, at its RTL altitude and not at Q_RTL_ALT.
     const quad = { kind: { vtol: "yes" } };
     expect(returnFlight({ ...none, vehicleSeen: true, t: on("ardupilot", "plane"), profile: quad, params: { RTL_ALTITUDE: { value: 100 }, Q_RTL_ALT: { value: 15 } } })).toEqual({ alt: 100, slope: true });
+    // Q_RTL_MODE 3: a QRTL, which flies down to Q_RTL_ALT on the way.
+    expect(returnFlight({ ...none, vehicleSeen: true, t: on("ardupilot", "plane"), profile: quad, params: { RTL_ALTITUDE: { value: 100 }, Q_RTL_ALT: { value: 15 }, Q_RTL_MODE: { value: 3 } } })).toEqual({ alt: 15, slope: true });
     expect(returnFlight({ ...none, vehicleSeen: true, t: on("px4", "plane"), profile: quad, params: {} })).toEqual({ alt: 60, slope: false });
   });
 });
