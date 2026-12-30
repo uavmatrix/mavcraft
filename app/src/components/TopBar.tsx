@@ -19,6 +19,7 @@ import { activeVehicleColor, useFleet, useFleetShown, useVehicleLink, vehicleCol
 import { TerrainChip } from "./TerrainChip";
 import { TransponderChip } from "./TransponderChip";
 import { SetupChip, useIdentifyVehicle } from "../views/setup/Wizard";
+import { useFinishBattPresets } from "../lib/batteryPreset";
 import { ArmChecksChip } from "./AutopilotChecks";
 import { AgentChip } from "./AgentChip";
 import { RemoteIdChip } from "./RemoteIdChip";
@@ -89,6 +90,7 @@ export function TopBar() {
   const { t } = useTranslation();
   const s = useApp();
   useIdentifyVehicle();
+  useFinishBattPresets();
   const start = useStartShown();
   const tel = s.t;
   const fixNames = t("gps.fix", { returnObjects: true }) as string[];
