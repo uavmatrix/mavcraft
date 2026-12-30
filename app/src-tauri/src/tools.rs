@@ -1430,34 +1430,11 @@ fn download_retry(
     cancel: &AtomicBool,
     urls: &[String],
 ) -> Result<Vec<u8>, mavcraft_firmware::Error> {
-    let mut last = None;
-    'urls: for u in urls {
-        for attempt in 1..=3u64 {
-            match manifest::download(u, &|done, total| {
-                emit(app, ToolsEvent::FwDownload { done, total })
-            }) {
-                Ok(b) => return Ok(b),
-                Err(e) => {
-                    log::warn!("download {u} attempt {attempt}: {e}");
-                    // A missing file won't appear on retry: try the next URL.
-                    let missing = e.to_string().contains("404");
-                    last = Some(e);
-                    if cancel.load(Ordering::SeqCst) {
-                        return Err(mavcraft_firmware::Error::Cancelled);
-                    }
-                    if missing {
-                        continue 'urls;
-                    }
-                    std::thread::sleep(Duration::from_secs(attempt));
-                }
-            }
-        }
-        // It may well exist: never settle for the next, less exact file.
-        break;
-    }
-    Err(last.unwrap_or(mavcraft_firmware::Error::Download(
-        "nothing to download".into(),
-    )))
+    manifest::download_first(urls, cancel, Duration::from_secs(1), |u| {
+        manifest::download(u, &|done, total| {
+            emit(app, ToolsEvent::FwDownload { done, total })
+        })
+    })
 }
 
 /// Write a board in DFU mode: an ArduPilot build with its bootloader (`url`
