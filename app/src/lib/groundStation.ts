@@ -5,6 +5,8 @@
 
 import { invoke } from "./vehicleInvoke";
 import { useApp } from "./store";
+import { errorText } from "./actions";
+import i18n from "../i18n";
 
 /** Push the saved ground station settings to the core. Forwarding errors reject. */
 export async function applyGroundStation(): Promise<void> {
@@ -13,6 +15,17 @@ export async function applyGroundStation(): Promise<void> {
   // View only first refuses in the core, so nothing slips through while the rest applies.
   await invoke("set_view_only", { on: !!s.viewOnly });
   await invoke("gcs_set_forward", { target: s.mavForward ? s.mavForwardHost : null });
+}
+
+/** `applyGroundStation`, turning forwarding off and saying why when its target can't be used. */
+export async function applyGroundStationOrSay(): Promise<void> {
+  try {
+    await applyGroundStation();
+  } catch (e) {
+    const s = useApp.getState();
+    s.setSettings({ mavForward: false });
+    s.toast("error", i18n.t("groundStation.forwardError", { error: errorText(e) }));
+  }
 }
 
 /** Start, restart or stop the Cursor-on-Target output from the saved settings. Errors reject. */
