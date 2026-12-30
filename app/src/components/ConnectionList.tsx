@@ -278,6 +278,7 @@ export function ConnectionRow({ url, removable }: { url: string; removable: bool
       return t(`highLatency.row.${st.key}`, { s: st.s, names: viaSat.map((v) => vehicleName(v.sysid)).join(", "), count: viaSat.length });
     }
     // Heard here, but not in the fleet: it waits in the Fleet list for Add.
+    // One hidden there (Not mine) counts too: it is heard all the same.
     const waiting = candidates.filter((c) => c.link === url).length;
     if (!lead) return waiting ? t("pair.newTitle", { count: waiting }) : t("fleet.links.noVehicle");
     if (lead.health !== "ok") return t(`fleet.health.${lead.health}`, { s: Math.round(lead.age_ms / 1000) });
