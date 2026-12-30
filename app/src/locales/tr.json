@@ -2620,7 +2620,7 @@
     "lastKnown": "bilinen son değer, araç duyulmuyor"
   },
   "vehicleClass": {
-    "copter": "Helikopter",
+    "copter": "Multikopter",
     "plane": "Uçak",
     "rover": "Rover",
     "boat": "Tekne",
@@ -3489,7 +3489,7 @@
         "dev": "Geliştirme"
       },
       "vehicle": {
-        "Copter": "Helikopter",
+        "Copter": "Multikopter",
         "Plane": "Uçak",
         "Rover": "Rover",
         "Sub": "Denizaltı",
@@ -4916,7 +4916,7 @@
   },
   "preflight": {
     "profile": {
-      "copter": "Helikopter",
+      "copter": "Multikopter",
       "plane": "Uçak",
       "vtol": "VTOL",
       "rover": "Rover"
