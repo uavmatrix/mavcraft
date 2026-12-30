@@ -1511,6 +1511,48 @@ fn the_ekf_check_reads_the_core_flown_on() {
     assert_eq!(c.status, Status::Pass, "{c:?}");
 }
 
+/// The same with PX4's estimators, and not while disarmed.
+#[test]
+fn the_ekf_check_reads_the_px4_estimator_flown_on() {
+    // Estimator 1's height ratio by time; armed from 10 s, flown on 1 from 20 to 40 s.
+    let ekf = |f: fn(f64) -> f32| {
+        let mut w = UlWriter::new();
+        w.format("vehicle_status", "uint64_t timestamp;uint8_t arming_state;");
+        w.format(
+            "estimator_selector_status",
+            "uint64_t timestamp;uint8_t primary_instance;",
+        );
+        w.format("estimator_status", "uint64_t timestamp;float vel_test_ratio;float pos_test_ratio;float hgt_test_ratio;float mag_test_ratio;");
+        let st = w.add("vehicle_status", 0);
+        let sel = w.add("estimator_selector_status", 0);
+        let est = [0, 1].map(|i| w.add("estimator_status", i));
+        for i in 0..600u64 {
+            let (t, s) = (2_000_000 + i * 100_000, i as f64 / 10.0);
+            let armed = if s >= 10.0 { 2 } else { 1 };
+            w.data(st, &Body::default().u64(t).u8(armed).0);
+            let on = u8::from((20.0..40.0).contains(&s));
+            w.data(sel, &Body::default().u64(t).u8(on).0);
+            for (id, hgt) in est.into_iter().zip([0.2, f(s)]) {
+                let b = Body::default().u64(t).f32(0.1).f32(0.1).f32(hgt).f32(0.1);
+                w.data(id, &b.0);
+            }
+        }
+        let r = analyze(&open(w.buf, "estimators.ulg"));
+        r.checks.into_iter().find(|c| c.id == "ekf").unwrap()
+    };
+    // Trouble before arming and while 0 is flown on.
+    let c = ekf(|s| if (20.0..40.0).contains(&s) { 0.1 } else { 1.7 });
+    assert_eq!((c.status, c.reason), (Status::Pass, "ok"), "{c:?}");
+    // Trouble while it is flown on.
+    let c = ekf(|s| if (25.0..30.0).contains(&s) { 1.7 } else { 0.1 });
+    assert_eq!((c.status, c.reason), (Status::Fail, "rejected"), "{c:?}");
+    let shown = [
+        "estimator_status[1]".to_string(),
+        "hgt_test_ratio".to_string(),
+    ];
+    assert_eq!(c.fields, [shown]);
+}
+
 /// The parameters a flight changed, with when and from what.
 #[test]
 fn parameter_changes_in_a_dataflash_log() {
