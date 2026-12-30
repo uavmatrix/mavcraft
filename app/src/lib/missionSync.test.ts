@@ -66,8 +66,8 @@ describe("raise", () => {
     expect(raise([home, item(1, 85, LAT, LON, 0)], 5)[1].z).toBe(0);
   });
   it("leaves camera targets and a home to set where they are", () => {
-    const r = raise([home, item(1, 195, LAT, LON, 2), item(2, 179, LAT, LON, 584, { frame: 0 }), item(3, 113, 0, 0, 40, { frame: 2 }), wp(4, 0, 100, 30)], 5);
-    expect(r.map((x) => x.z)).toEqual([0, 2, 584, 45, 35]);
+    const r = raise([home, item(1, 195, LAT, LON, 2), item(2, 179, LAT, LON, 584, { frame: 0 }), item(3, 113, 0, 0, 40, { frame: 2 }), wp(4, 0, 100, 30), item(5, 201, LAT, LON, 2), item(6, 80, LAT, LON, 2)], 5);
+    expect(r.map((x) => x.z)).toEqual([0, 2, 584, 45, 35, 2, 2]);
   });
 });
 
