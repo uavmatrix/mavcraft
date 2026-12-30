@@ -33,8 +33,20 @@ export function onVoicesChanged(cb: () => void): () => void {
 
 let queued = 0;
 
-/** Speak a line. Urgent lines cut in front of whatever is being said. */
-export function say(text: string, urgent = false) {
+/**
+ * The language a drone message is read in. ArduPilot and PX4 write English,
+ * whatever language the app is in; without this the system reads it with the
+ * app language's voice. Undefined (the app's language) for a pilot's own
+ * warning and for a script's message in another alphabet.
+ */
+const messageLang = (text: string, fixed: boolean) => (fixed || /[^\x00-\x7f]/.test(text) ? undefined : "en");
+
+/**
+ * Speak a line. Urgent lines cut in front of whatever is being said. `lang` is
+ * the text's language when it isn't the app's: it picks the system's voice
+ * unless the pilot picked one.
+ */
+export function say(text: string, urgent = false, lang?: string) {
   const p = useAlerts.getState();
   if (!synth || !p.speech || !text) return;
   if (urgent) {
@@ -44,12 +56,14 @@ export function say(text: string, urgent = false) {
   } else if (queued >= 3) {
     return; // don't build up a backlog of stale announcements
   }
-  speak(text, () => {});
+  speak(text, () => {}, lang);
 }
 
-function speak(text: string, after: () => void) {
+function speak(text: string, after: () => void, lang?: string) {
   const p = useAlerts.getState();
   const u = new SpeechSynthesisUtterance(text);
+  // Unset, it is read as the page's language: the app's.
+  if (lang && lang !== i18n.language) u.lang = lang;
   u.volume = p.volume;
   u.rate = p.rate;
   const v = p.voice && synth!.getVoices().find((x) => x.name === p.voice);
@@ -78,7 +92,7 @@ function naturalPack(lang: string): VoicePack | null {
 }
 
 /** Plays a planned line; resolves when it has been said (or cut off). */
-function play(pack: VoicePack, files: string[], text: string, urgent: boolean): Promise<void> {
+function play(pack: VoicePack, files: string[], text: string, urgent: boolean, lang?: string): Promise<void> {
   const p = useAlerts.getState();
   if (urgent) {
     synth?.cancel();
@@ -88,7 +102,7 @@ function play(pack: VoicePack, files: string[], text: string, urgent: boolean): 
   const run = clipsGen(); // after playLine's own stop
   return played.then((ok) => {
     // Not when it was cut off: by an urgent line, Stop or mute.
-    if (!ok && clipsGen() === run) say(text, urgent);
+    if (!ok && clipsGen() === run) say(text, urgent, lang);
   });
 }
 
@@ -121,8 +135,8 @@ export function sayAlert(key: string, vars: (t: TFunction) => Record<string, str
   if (!text) return;
   const pack = naturalPack(lang);
   const files = pack && planAlert(pack.index, lang, key, v, text);
-  if (pack && files) return play(pack, files, text, urgent);
-  say(text, urgent);
+  if (pack && files) return play(pack, files, text, urgent, lang);
+  say(text, urgent, lang);
 }
 
 /**
@@ -140,7 +154,7 @@ export function sayAlert(key: string, vars: (t: TFunction) => Record<string, str
 export function sayLine(text: string, urgent = false, from?: string, fixed = false) {
   const p = useAlerts.getState();
   if (!p.speech || !text) return;
-  if (!p.natural) return say(from ? `${from}: ${text}` : text, urgent);
+  if (!p.natural) return say(from ? `${from}: ${text}` : text, urgent, messageLang(text, fixed));
   if (urgent) {
     // Cuts in: lines waiting their turn are dropped, what is playing stops.
     cancelLines();
@@ -201,19 +215,19 @@ async function sayNatural(run: number, text: string, urgent: boolean, from: stri
     if (!live(run)) return;
   }
   if (!body) {
-    say(from ? `${from}: ${text}` : text, urgent);
+    say(from ? `${from}: ${text}` : text, urgent, messageLang(text, fixed));
     return;
   }
-  if (!from) return atMost(play(body.pack, body.files, text, urgent), 30_000);
+  if (!from) return atMost(play(body.pack, body.files, text, urgent, messageLang(text, fixed)), 30_000);
   // The name in the pack that says the message (English when the picked
   // language has no pattern for it): a kept clip is a disk read, else it is
   // fetched for next time in that language.
   if (await prepare(body.lang, from)) body = planBody(lang, text) ?? body;
   if (!live(run)) return;
   const name = planText(body.pack.index, from);
-  if (name) return atMost(play(body.pack, [...name, ...body.files], `${from}: ${text}`, urgent), 30_000);
+  if (name) return atMost(play(body.pack, [...name, ...body.files], `${from}: ${text}`, urgent, messageLang(text, fixed)), 30_000);
   // Name not recorded yet: the system voice says it, then Ava the rest.
-  if (!synth) return atMost(play(body.pack, body.files, text, urgent), 30_000);
+  if (!synth) return atMost(play(body.pack, body.files, text, urgent, messageLang(text, fixed)), 30_000);
   if (urgent) {
     stopClips();
     synth.cancel();
@@ -221,7 +235,7 @@ async function sayNatural(run: number, text: string, urgent: boolean, from: stri
   }
   await atMost(new Promise<void>((done) => speak(from, done)), 10_000);
   if (!live(run)) return;
-  await atMost(play(body.pack, body.files, text, urgent), 30_000);
+  await atMost(play(body.pack, body.files, text, urgent, messageLang(text, fixed)), 30_000);
 }
 
 /** Waits for `p`, but never longer than `ms`: a webview that drops an
@@ -273,11 +287,11 @@ export async function testVoices() {
   const line = t("alerts.testLine");
   const pack = naturalPack(lang);
   const files = pack && planText(pack.index, line);
-  if (!pack || !files) return say(line, true);
+  if (!pack || !files) return say(line, true, lang);
   const played = playLine(pack, files, p.volume, true, p.rate);
   const run = clipsGen(); // after playLine's own stop
   const ok = await played;
   if (clipsGen() !== run) return; // cut off by an urgent alert or another Test
-  if (!ok) say(line, true);
-  say(t("alerts.testFallbackLine"));
+  if (!ok) say(line, true, lang);
+  say(t("alerts.testFallbackLine"), false, lang);
 }
