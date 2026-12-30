@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { Crosshair, Gamepad2, Plus, Trash2, X } from "lucide-react";
 import { core, inTauri } from "../../lib/core";
 import { run } from "../../lib/actions";
+import { STICKS, useStickName } from "../../lib/stickName";
 import { useApp, useVehicle } from "../../lib/store";
 import {
   CHANNELS,
@@ -473,9 +474,10 @@ function Channels({ api, profile, update, label }: { api: LiveApi; profile: Prof
     setDetecting(detecting === i ? null : i);
   };
 
+  const stickName = useStickName();
   const roleName = (i: number) => {
     const r = roles.indexOf(i);
-    return r >= 0 ? t(`setup.radio.role.${["roll", "pitch", "throttle", "yaw"][r]}`) : "";
+    return r >= 0 ? stickName(STICKS[r]) : "";
   };
 
   const sourceValue = (s: Source) => (s.type === "axis" ? s.input : s.type === "buttons" ? "@buttons" : "");

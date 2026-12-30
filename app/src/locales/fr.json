@@ -5166,6 +5166,7 @@
     "stickHelp": "{{y}} (haut et bas) et {{x}} (gauche et droite)",
     "role": {
       "roll": "roulis",
+      "steering": "direction",
       "pitch": "tangage",
       "throttle": "gaz",
       "yaw": "lacet",

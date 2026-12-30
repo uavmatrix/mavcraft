@@ -7,6 +7,7 @@ import { rescale, zeroOffset } from "../../../lib/hardware";
 import type { InUse } from "../../../lib/inUse";
 import { armedNow, ask } from "../../../lib/safety";
 import { shownSysid } from "../../../lib/fleet";
+import { useStickName } from "../../../lib/stickName";
 import { useApp, useVehicle } from "../../../lib/store";
 import { Row, useParam } from "../../../components/ParamControls";
 import { arrow } from "../../../lib/bidi";
@@ -155,7 +156,8 @@ export function ChannelSelect({
   inUse?: (n: number) => InUse | null;
 }) {
   const { t } = useTranslation();
-  const now = (use: InUse) => (use.role ? t(`setup.radio.role.${use.role}`) : (use.what ?? ""));
+  const stickName = useStickName();
+  const now = (use: InUse) => (use.role ? stickName(use.role) : (use.what ?? ""));
   const pick = async (n: number) => {
     const use = n > 0 ? inUse?.(n) : null;
     if (use) {

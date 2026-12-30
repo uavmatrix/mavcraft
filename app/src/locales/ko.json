@@ -5086,6 +5086,7 @@
     "stickHelp": "{{y}} (위아래) 및 {{x}} (좌우)",
     "role": {
       "roll": "롤",
+      "steering": "조향",
       "pitch": "피치",
       "throttle": "스로틀",
       "yaw": "요",

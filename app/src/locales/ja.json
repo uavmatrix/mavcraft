@@ -5086,6 +5086,7 @@
     "stickHelp": "{{y}}（上下）と {{x}}（左右）",
     "role": {
       "roll": "ロール",
+      "steering": "ステアリング",
       "pitch": "ピッチ",
       "throttle": "スロットル",
       "yaw": "ヨー",

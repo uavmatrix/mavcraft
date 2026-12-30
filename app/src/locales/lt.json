@@ -5220,6 +5220,7 @@
     "stickHelp": "{{y}} (aukštyn ir žemyn) ir {{x}} (kairėn ir dešinėn)",
     "role": {
       "roll": "posvyris",
+      "steering": "vairas",
       "pitch": "polinkis",
       "throttle": "droselis",
       "yaw": "posūkis",
