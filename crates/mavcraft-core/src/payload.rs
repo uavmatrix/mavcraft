@@ -28,6 +28,9 @@ use crate::autopilot::Firmware;
 use crate::gcs::{our_sysid, Gcs, GCS_COMPID};
 use crate::Error;
 
+/// The autopilot itself, answering for gimbals and cameras wired to it.
+const AUTOPILOT: u8 = MavComponent::MAV_COMP_ID_AUTOPILOT1 as u8;
+
 const MSG_CAMERA_INFORMATION: f32 = 259.0;
 const MSG_CAMERA_SETTINGS: f32 = 260.0;
 const MSG_CAMERA_CAPTURE_STATUS: f32 = 262.0;
@@ -225,6 +228,8 @@ pub(crate) struct CameraState {
     zoom: Option<f32>,
     recording: bool,
     recording_ms: u32,
+    /// It has said "recording" at least once, so its "not recording" counts.
+    reports_video: bool,
     status_at: Instant,
     images: i32,
     /// CAMERA_FOV_STATUS, degrees.
@@ -233,6 +238,14 @@ pub(crate) struct CameraState {
     lens_fov: Option<(f32, f32)>,
     /// Object tracking: what we started and what the camera reports.
     pub(crate) track: crate::camera_track::TrackState,
+}
+
+impl CameraState {
+    /// The vehicle doesn't say whether this camera records: `recording` is
+    /// what we asked for last.
+    fn assumed_recording(&self) -> bool {
+        self.comp == AUTOPILOT && !self.reports_video
+    }
 }
 
 /// Payload state of the active vehicle.
@@ -264,6 +277,9 @@ pub struct Store {
     /// ViewPro and Topotek drivers) keeps tracking, and must still offer Stop
     /// when its vehicle is shown again.
     kept_tracks: Vec<(u8, u8, u8, crate::camera_track::TrackKind)>,
+    /// Recordings we started on cameras that never report them, by vehicle,
+    /// component and camera, with the start: kept the same way.
+    kept_recordings: Vec<(u8, u8, u8, Instant)>,
 }
 
 impl Store {
@@ -278,10 +294,19 @@ impl Store {
                     .iter()
                     .filter_map(|c| Some((old, c.comp, c.device, c.track.requested?))),
             );
+            let mut recordings = std::mem::take(&mut self.kept_recordings);
+            recordings.retain(|k| k.0 != old);
+            recordings.extend(
+                self.cameras
+                    .iter()
+                    .filter(|c| c.recording && c.assumed_recording())
+                    .map(|c| (old, c.comp, c.device, c.status_at)),
+            );
             *self = Store {
                 sysid,
                 search_id: self.search_id.wrapping_add(1),
                 kept_tracks: kept,
+                kept_recordings: recordings,
                 ..Default::default()
             };
         }
@@ -296,6 +321,13 @@ impl Store {
             self.search = Search::Idle;
             self.search_id = self.search_id.wrapping_add(1);
             self.after_restart = true;
+            for c in &mut self.cameras {
+                // Nothing will say that these stopped.
+                if c.assumed_recording() {
+                    c.recording = false;
+                }
+                c.reports_video = false;
+            }
         }
     }
 
@@ -460,6 +492,7 @@ impl Store {
                     zoom: None,
                     recording: false,
                     recording_ms: 0,
+                    reports_video: false,
                     status_at: now,
                     images: -1,
                     fov: None,
@@ -486,6 +519,12 @@ impl Store {
                         let mut c = c;
                         if let Some(k) = self.take_kept_track(c.comp, c.device) {
                             c.track.resumed(k);
+                        }
+                        let key = (self.sysid, c.comp, c.device);
+                        let kept = &mut self.kept_recordings;
+                        if let Some(i) = kept.iter().position(|k| (k.0, k.1, k.2) == key) {
+                            c.recording = true;
+                            c.status_at = kept.remove(i).3;
                         }
                         self.cameras.push(c)
                     }
@@ -518,10 +557,18 @@ impl Store {
             }
             MavMessage::CAMERA_CAPTURE_STATUS(m) => {
                 if let Some(c) = self.camera_from(comp, m.camera_device_id) {
-                    c.recording = m.video_status == 1;
-                    c.recording_ms = m.recording_time_ms;
-                    c.status_at = now;
                     c.images = m.image_count;
+                    let recording = m.video_status == 1;
+                    c.reports_video |= recording;
+                    // ArduPilot answers for cameras on its own ports and
+                    // scripts, and always says "not recording" for them
+                    // (AP_Camera_Backend::send_camera_capture_status). Go by
+                    // what it accepted, or Stop would never be offered.
+                    if recording || !c.assumed_recording() {
+                        c.recording = recording;
+                        c.recording_ms = m.recording_time_ms;
+                        c.status_at = now;
+                    }
                 }
             }
             MavMessage::PARAM_EXT_VALUE(_)
@@ -1923,6 +1970,67 @@ mod tests {
             (Some("video"), Some(40.0), true, 7)
         );
         assert!(c.recording_ms >= 5000);
+    }
+
+    #[test]
+    fn recording_on_an_autopilot_camera_can_be_stopped() {
+        let info = || {
+            MavMessage::CAMERA_INFORMATION(CAMERA_INFORMATION_DATA {
+                flags: CameraCapFlags::CAMERA_CAP_FLAGS_CAPTURE_VIDEO,
+                ..Default::default()
+            })
+        };
+        let status = |video_status, recording_time_ms, image_count| {
+            MavMessage::CAMERA_CAPTURE_STATUS(CAMERA_CAPTURE_STATUS_DATA {
+                video_status,
+                recording_time_ms,
+                image_count,
+                ..Default::default()
+            })
+        };
+        let mut s = store();
+        let t0 = Instant::now();
+        // What `camera_video` notes once the camera took the command.
+        let accepted = |s: &mut Store| {
+            s.cameras[0].recording = true;
+            s.cameras[0].status_at = t0;
+        };
+        s.apply(&hdr(1), &info(), t0);
+        accepted(&mut s);
+        // ArduPilot says "not recording" for these whatever they do.
+        s.apply(&hdr(1), &status(0, 0, 4), t0 + Duration::from_secs(5));
+        let v = view(&s, &no_fallback(), 0.0, t0 + Duration::from_secs(6));
+        assert!(v.cameras[0].recording);
+        assert_eq!((v.cameras[0].recording_ms, v.cameras[0].images), (6000, 4));
+        // Still so after another vehicle was shown.
+        s.for_vehicle(2);
+        s.apply(&hdr(1), &info(), t0);
+        assert!(!s.cameras[0].recording);
+        s.for_vehicle(1);
+        s.apply(&hdr(1), &info(), t0 + Duration::from_secs(8));
+        let v = view(&s, &no_fallback(), 0.0, t0 + Duration::from_secs(9));
+        assert_eq!(
+            (v.cameras[0].recording, v.cameras[0].recording_ms),
+            (true, 9000)
+        );
+        // After a restart nothing says that it stopped.
+        s.restarted(1);
+        assert!(!s.cameras[0].recording);
+        // One that does report its recording is believed.
+        s.apply(&hdr(1), &status(1, 900, 4), t0);
+        assert_eq!(
+            (s.cameras[0].recording, s.cameras[0].recording_ms),
+            (true, 900)
+        );
+        s.apply(&hdr(1), &status(0, 0, 4), t0);
+        assert!(!s.cameras[0].recording);
+
+        // A camera that answers for itself is always believed.
+        let mut s = store();
+        s.apply(&hdr(100), &info(), t0);
+        accepted(&mut s);
+        s.apply(&hdr(100), &status(0, 0, 0), t0);
+        assert!(!s.cameras[0].recording);
     }
 
     #[test]
