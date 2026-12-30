@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 /**
  * What a NumField commits when it loses focus, or null for nothing. `typed` is
@@ -12,12 +12,6 @@ export function numFieldValue(typed: string | null, value: number, min: number, 
   if (typed === null || typed.trim() === "" || !isFinite(v)) return null;
   const c = Math.max(min, max !== undefined ? Math.min(max, v) : v);
   return c !== value ? c : null;
-}
-
-/** What a `live` NumField commits while it is typed: only a number that needs no correcting. */
-export function whileTyping(typed: string, value: number, min: number, max?: number): number | null {
-  const c = numFieldValue(typed, value, min, max);
-  return c === Number(typed) ? c : null;
 }
 
 /** A number that commits on Enter or blur; empty or invalid snaps back. */
@@ -45,15 +39,18 @@ export function NumField({
   /** Tailwind width class of the box. */
   width?: string;
   testId?: string;
-  /** Also commits a number in range while it is typed, for a button beside it that waits for a change. */
+  /** Also commits while a number is typed, for a button beside it that waits for a change. */
   live?: boolean;
 }) {
   const shown = String(+value.toFixed(digits));
   // What is being typed; null shows what is saved, also when a commit is rounded
   // back to the same value (port 8554.4 → 8554).
   const [typed, setTyped] = useState<string | null>(null);
+  // What a `live` box had before the typing: emptied, it goes back to that, not to a number passed on the way.
+  const before = useRef(value);
   const commit = () => {
-    const c = numFieldValue(typed, value, min, max);
+    const empty = live && typed !== null && (typed.trim() === "" || !isFinite(Number(typed)));
+    const c = empty ? (before.current !== value ? before.current : null) : numFieldValue(typed, value, min, max);
     if (c !== null) onCommit(c);
     setTyped(null);
   };
@@ -70,9 +67,10 @@ export function NumField({
         value={typed ?? shown}
         onChange={(e) => {
           setTyped(e.target.value);
-          const c = live ? whileTyping(e.target.value, value, min, max) : null;
+          const c = live ? numFieldValue(e.target.value, value, min, max) : null;
           if (c !== null) onCommit(c);
         }}
+        onFocus={() => (before.current = value)}
         onBlur={commit}
         onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
       />

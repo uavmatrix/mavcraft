@@ -115,13 +115,13 @@ function Failures({ r }: { r: SimInstance }) {
         {f === "gpsGlitch" && (
           <label className="flex flex-col gap-1">
             <span className="text-muted text-[11px]">{t("simFaults.glitchM")}</span>
-            <NumField width="w-full !text-start" min={1} max={5000} value={p.glitchM} onCommit={(v) => p.set({ glitchM: v })} />
+            <NumField width="w-full !text-start" min={1} max={5000} digits={2} value={p.glitchM} onCommit={(v) => p.set({ glitchM: v })} />
           </label>
         )}
         {f === "baroDrift" && (
           <label className="flex flex-col gap-1">
             <span className="text-muted text-[11px]">{t("simFaults.driftMs")}</span>
-            <NumField width="w-full !text-start" min={-5} max={5} step={0.1} value={p.driftMs} onCommit={(v) => p.set({ driftMs: v })} />
+            <NumField width="w-full !text-start" min={-5} max={5} step={0.1} digits={2} value={p.driftMs} onCommit={(v) => p.set({ driftMs: v })} />
           </label>
         )}
         {f === "motorFail" && (
@@ -225,7 +225,7 @@ function WindControls({ r }: { r: SimInstance }) {
   const field = (k: keyof Wind, label: string, lo: number, hi: number, step = 1) => (
     <label className="flex flex-col gap-1">
       <span className="text-muted text-[11px]">{label}</span>
-      <NumField live width="w-full !text-start" min={lo} max={hi} step={step} value={w[k]} onCommit={(v) => edit({ [k]: v })} testId={`sim-wind-${k}`} />
+      <NumField live digits={2} width="w-full !text-start" min={lo} max={hi} step={step} value={w[k]} onCommit={(v) => edit({ [k]: v })} testId={`sim-wind-${k}`} />
     </label>
   );
   return (
