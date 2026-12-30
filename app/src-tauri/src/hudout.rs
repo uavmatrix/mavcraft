@@ -167,7 +167,9 @@ pub(crate) async fn hud_out_start(
                 .map_err(io_err)?
                 .join(&product);
             if let Some(mb) = opts.max_mb.filter(|&m| m > 0) {
-                crate::prune_recordings(&dir, &product, mb.saturating_mul(1024 * 1024));
+                let running = crate::recordings_running(&state);
+                let max = mb.saturating_mul(1024 * 1024);
+                crate::prune_recordings(&dir, &product, max, &running);
             }
             let stem = format!("{product}-HUD");
             first = Some(dir.join(recording_name(&stem, &ext)).display().to_string());
@@ -309,6 +311,11 @@ pub(crate) fn hud_out_status() -> Option<Status> {
         stats: r.out.stats(),
         sdp: r.out.udp_sdp(),
     })
+}
+
+/// The file the output is recorded to now.
+pub(crate) fn recording() -> Option<std::path::PathBuf> {
+    OUT.lock().unwrap().as_ref()?.out.recording()
 }
 
 /// This computer's addresses on other networks, for the RTSP link others open.
