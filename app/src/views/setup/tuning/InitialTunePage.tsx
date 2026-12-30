@@ -7,6 +7,7 @@ import { ArrowRight, Calculator, Check, Info } from "lucide-react";
 import { SectionTitle } from "../../../components/ParamControls";
 import {
   afterHover,
+  hoverWait,
   changed,
   CHEMISTRY,
   DEFAULT_INPUTS,
@@ -73,6 +74,7 @@ export function InitialTunePage() {
   const writing = useTune((s) => s.writing);
   const defaults = useApp((s) => s.paramDefaults);
   const hover = afterHover(params, fw, defaults);
+  const wait = hoverWait(params, fw, defaults);
   const hoverChanges = changed(hover);
 
   const set = (p: Partial<TuneInputs>) => setDraft((d) => ({ ...d, ...p }));
@@ -211,7 +213,9 @@ export function InitialTunePage() {
         <li>{t(quad ? "initialTune.step1Q" : "initialTune.step1")}</li>
         <li>
           {t("initialTune.step2")}
-          {!hover.length && hoverValue(params, fw, pre.mot) > 0 && <div className="mt-0.5 text-[11.5px] text-dim">{t("initialTune.hoverNotYet", { value: fmt(`${pre.mot}_THST_HOVER`, hoverValue(params, fw, pre.mot)) })}</div>}
+          {wait && (
+            <div className="mt-0.5 text-[11.5px] text-dim">{t(`initialTune.${wait.why}`, { param: wait.param, value: fmt(`${pre.mot}_THST_HOVER`, hoverValue(params, fw, pre.mot)) })}</div>
+          )}
           {hover.length > 0 && (
             <div className="mt-1.5 mb-1 rounded-md border border-line px-2.5 py-1.5 text-fg">
               {hover.map((s) => (

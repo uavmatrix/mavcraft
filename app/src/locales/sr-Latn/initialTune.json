@@ -111,6 +111,7 @@
   "step2": "Sletite i disarmujte, pa podignite mešanje gasa na 0.5 i podesite kontroler vertikalnog ubrzanja prema naučenom potisku za lebdenje.",
   "hoverNow": "Naučen potisak za lebdenje: {{value}}",
   "hoverNotYet": "Potisak za lebdenje još nije naučen. {{value}} je početna vrednost: prvo lebdite.",
+  "hoverLearnOff": "Učenje lebdenja je isključeno. Podesite {{param}} na 2 da bi letelica naučila svoj potisak za lebdenje.",
   "step3": "Podesite harmonijski notch iz zapisa leta:",
   "step4": "Letite autotune na svakoj osi, pa proverite rezultat na grafiku podešavanja.",
   "source": "Iz ArduPilot vodiča za podešavanje (Setting the Aircraft Up for Tuning). Ovo su polazne tačke za tipičan ram; proverite svaku vrednost pre leta.",

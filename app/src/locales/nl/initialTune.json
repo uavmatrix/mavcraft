@@ -109,6 +109,7 @@
   "step2": "Land en disarm, zet de gasmix daarna op 0,5 en stel de regelaar voor verticale acceleratie in op basis van de geleerde zweefstuwkracht.",
   "hoverNow": "Geleerde zweefstuwkracht: {{value}}",
   "hoverNotYet": "De zweefstuwkracht is nog niet geleerd. {{value}} is een startwaarde: zweef eerst.",
+  "hoverLearnOff": "Het leren van de zweefstuwkracht staat uit. Zet {{param}} op 2 zodat het voertuig zijn zweefstuwkracht leert.",
   "step3": "Stel de harmonische notch in op basis van een vluchtlog:",
   "step4": "Vlieg autotune op elke as en controleer daarna het resultaat in de afstellingsgrafiek.",
   "source": "Uit de ArduPilot-afstellingsgids (Setting the Aircraft Up for Tuning). Dit zijn startpunten voor een gangbaar frame; controleer elke waarde voordat je vliegt.",

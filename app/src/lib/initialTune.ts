@@ -249,6 +249,16 @@ export function hoverLearned(hover: number | undefined, start?: number): boolean
   return ![...START_HOVER, ...(start === undefined ? [] : [start])].some((v) => same(v, hover));
 }
 
+/** Why the after-hover step waits: not hovered yet, or learning is off so a hover changes nothing. Null when it doesn't wait. */
+export function hoverWait(params: Params, fw?: string | null, defaults: Record<string, number> = {}): { why: "hoverNotYet" | "hoverLearnOff"; param: string } | null {
+  const pre = tunePrefix(params, fw);
+  if (!pre) return null;
+  const hover = paramValue(params, `${pre.mot}_THST_HOVER`, fw);
+  if (hover === undefined || !(hover > 0) || hoverLearned(hover, defaults[`${pre.mot}_THST_HOVER`])) return null;
+  const param = `${pre.mot}_HOVER_LEARN`;
+  return { why: paramValue(params, param, fw) === 0 ? "hoverLearnOff" : "hoverNotYet", param };
+}
+
 /**
  * After the first hover has learned MOT_THST_HOVER: the throttle mix goes up
  * to 0.5 and the vertical acceleration controller follows the hover thrust

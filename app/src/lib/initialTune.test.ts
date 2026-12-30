@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { afterHover, calculate, changed, DEFAULT_INPUTS, hoverLearned, inputErrors, LIMITS, suggest, tunePrefix, type TuneInputs } from "./initialTune";
+import { afterHover, calculate, changed, DEFAULT_INPUTS, hoverLearned, hoverWait, inputErrors, LIMITS, suggest, tunePrefix, type TuneInputs } from "./initialTune";
 import { defFor, planWrites } from "./tuning";
 
 const p = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
@@ -282,6 +282,14 @@ describe("after the first hover", () => {
     expect(hoverLearned(0.2658931)).toBe(true);
     expect(hoverLearned(0)).toBe(false);
     expect(hoverLearned(undefined)).toBe(false);
+  });
+
+  it("says why it waits", () => {
+    expect(hoverWait(COPTER, "ardupilot")?.why).toBe("hoverNotYet");
+    expect(hoverWait({ ...COPTER, MOT_HOVER_LEARN: { value: 2 } }, "ardupilot")?.why).toBe("hoverNotYet");
+    // Learning off: a hover would change nothing.
+    expect(hoverWait({ ...COPTER, MOT_HOVER_LEARN: { value: 0 } }, "ardupilot")).toEqual({ why: "hoverLearnOff", param: "MOT_HOVER_LEARN" });
+    expect(hoverWait(LEARNED, "ardupilot")).toBeNull();
   });
 
   it("passes the review with a low learned hover", () => {

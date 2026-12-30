@@ -109,6 +109,7 @@
   "step2": "Mag-land at mag-disarm, saka itaas ang throttle mix sa 0.5 at itakda ang vertical acceleration controller base sa natutunang hover thrust.",
   "hoverNow": "Natutunang hover thrust: {{value}}",
   "hoverNotYet": "Hindi pa natututunan ang hover thrust. Panimulang value lang ang {{value}}: mag-hover muna.",
+  "hoverLearnOff": "Naka-off ang pag-aaral ng hover. Itakda ang {{param}} sa 2 para matutunan ng sasakyan ang hover thrust nito.",
   "step3": "Itakda ang harmonic notch mula sa flight log:",
   "step4": "Mag-autotune sa bawat axis, saka suriin ang resulta sa tuning graph.",
   "source": "Mula sa ArduPilot tuning guide (Setting the Aircraft Up for Tuning). Panimulang punto ito para sa karaniwang frame; suriin ang bawat value bago lumipad.",

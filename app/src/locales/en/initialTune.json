@@ -109,6 +109,7 @@
   "step2": "Land and disarm, then raise the throttle mix to 0.5 and set the vertical acceleration controller from the learned hover thrust.",
   "hoverNow": "Learned hover thrust: {{value}}",
   "hoverNotYet": "Hover thrust isn't learned yet. {{value}} is a start value: hover first.",
+  "hoverLearnOff": "Hover learning is off. Set {{param}} to 2 so that the vehicle learns its hover thrust.",
   "step3": "Set up the harmonic notch from a flight log:",
   "step4": "Fly autotune on each axis, then check the result on the tuning graph.",
   "source": "From the ArduPilot tuning guide (Setting the Aircraft Up for Tuning). These are starting points for a typical frame; check every value before you fly.",

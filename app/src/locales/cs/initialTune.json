@@ -113,6 +113,7 @@
   "step2": "Přistaňte a odzbrojte, pak zvyšte mix plynu na 0,5 a nastavte regulátor svislého zrychlení podle naučeného tahu při visu.",
   "hoverNow": "Naučený tah při visu: {{value}}",
   "hoverNotYet": "Tah při visu ještě není naučený. {{value}} je výchozí hodnota: nejdřív proveďte vis.",
+  "hoverLearnOff": "Učení visu je vypnuté. Nastavte {{param}} na 2, aby se stroj naučil svůj tah při visu.",
   "step3": "Nastavte harmonický notch z letového záznamu:",
   "step4": "Spusťte autotune na každé ose, pak výsledek zkontrolujte v grafu ladění.",
   "source": "Z průvodce laděním ArduPilot (Setting the Aircraft Up for Tuning). Jsou to výchozí body pro typickou konstrukci; každou hodnotu před letem zkontrolujte.",

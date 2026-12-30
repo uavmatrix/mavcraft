@@ -113,6 +113,7 @@
   "step2": "Pristaňte a disarmujte, potom zvýšte mix plynu na 0.5 a nastavte regulátor vertikálneho zrýchlenia podľa naučeného ťahu na visenie.",
   "hoverNow": "Naučený ťah na visenie: {{value}}",
   "hoverNotYet": "Ťah na visenie ešte nie je naučený. {{value}} je počiatočná hodnota: najprv viste.",
+  "hoverLearnOff": "Učenie visenia je vypnuté. Nastavte {{param}} na 2, aby sa stroj naučil svoj ťah na visenie.",
   "step3": "Nastavte harmonický notch zo záznamu letu:",
   "step4": "Spustite autotune na každej osi, potom výsledok skontrolujte v grafe ladenia.",
   "source": "Podľa príručky ArduPilot na ladenie (Setting the Aircraft Up for Tuning). Ide o východiskové hodnoty pre typický rám; pred letom skontrolujte každú hodnotu.",

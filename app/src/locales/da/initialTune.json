@@ -109,6 +109,7 @@
   "step2": "Land og afvæbn, hæv derefter gasblandingen til 0,5, og sæt den lodrette accelerationsregulator ud fra det lærte svævetryk.",
   "hoverNow": "Lært svævetryk: {{value}}",
   "hoverNotYet": "Svævetrykket er ikke lært endnu. {{value}} er en startværdi: svæv først.",
+  "hoverLearnOff": "Svævelæring er slået fra. Sæt {{param}} til 2, så fartøjet lærer sit svævetryk.",
   "step3": "Opsæt den harmoniske notch ud fra en flyvelog:",
   "step4": "Flyv autotune på hver akse, og kontrollér derefter resultatet på tuningsgrafen.",
   "source": "Fra ArduPilots tuningvejledning (Setting the Aircraft Up for Tuning). Dette er startpunkter for en typisk ramme; kontrollér hver værdi, før du flyver.",

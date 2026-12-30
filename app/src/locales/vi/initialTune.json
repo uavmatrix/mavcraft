@@ -109,6 +109,7 @@
   "step2": "Hạ cánh và disarm, sau đó nâng trộn ga lên 0,5 và đặt bộ điều khiển gia tốc thẳng đứng theo lực đẩy khi lơ lửng đã học được.",
   "hoverNow": "Lực đẩy khi lơ lửng đã học được: {{value}}",
   "hoverNotYet": "Chưa học được lực đẩy khi lơ lửng. {{value}} là giá trị ban đầu: hãy bay lơ lửng trước.",
+  "hoverLearnOff": "Tính năng học lơ lửng đang tắt. Đặt {{param}} thành 2 để phương tiện học lực đẩy khi lơ lửng.",
   "step3": "Đặt bộ lọc notch hài hòa từ nhật ký bay:",
   "step4": "Bay autotune trên từng trục, sau đó kiểm tra kết quả trên biểu đồ tinh chỉnh.",
   "source": "Từ hướng dẫn tinh chỉnh của ArduPilot (Setting the Aircraft Up for Tuning). Đây là điểm khởi đầu cho khung thông thường; hãy kiểm tra từng giá trị trước khi bay.",

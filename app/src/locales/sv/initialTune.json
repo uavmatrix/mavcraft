@@ -109,6 +109,7 @@
   "step2": "Landa och avväpna, höj sedan gasblandningen till 0,5 och ställ in regulatorn för vertikal acceleration utifrån den inlärda svävningsdragkraften.",
   "hoverNow": "Inlärd svävningsdragkraft: {{value}}",
   "hoverNotYet": "Svävningsdragkraften är inte inlärd än. {{value}} är ett startvärde: sväva först.",
+  "hoverLearnOff": "Inlärning av svävning är av. Sätt {{param}} till 2 så att farkosten lär sig sin svävningsdragkraft.",
   "step3": "Ställ in det harmoniska notch-filtret från en flygloggfil:",
   "step4": "Flyg autotune på varje axel och kontrollera sedan resultatet i tuningsgrafen.",
   "source": "Från ArduPilots tuningguide (Setting the Aircraft Up for Tuning). Dessa är startpunkter för en typisk ram; kontrollera varje värde innan du flyger.",

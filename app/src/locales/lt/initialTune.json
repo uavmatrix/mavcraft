@@ -113,6 +113,7 @@
   "step2": "Nutūpkite ir disarmuokite, tada droselio mišinį padidinkite iki 0.5 ir nustatykite vertikalaus pagreičio valdiklį pagal išmoktą kybojimo trauką.",
   "hoverNow": "Išmokta kybojimo trauka: {{value}}",
   "hoverNotYet": "Kybojimo trauka dar neišmokta. {{value}} yra pradinė reikšmė: pirmiausia pakybokite.",
+  "hoverLearnOff": "Kybojimo mokymasis išjungtas. Nustatykite {{param}} į 2, kad aparatas išmoktų savo kybojimo trauką.",
   "step3": "Nustatykite harmoninį notch filtrą pagal skrydžio žurnalą:",
   "step4": "Skraskite autotune kiekvienoje ašyje, tada rezultatą patikrinkite derinimo grafike.",
   "source": "Iš ArduPilot derinimo vadovo (Setting the Aircraft Up for Tuning). Tai pradiniai taškai tipiniam rėmui; prieš skrendant patikrinkite kiekvieną reikšmę.",
