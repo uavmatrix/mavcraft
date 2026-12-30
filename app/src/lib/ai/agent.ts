@@ -93,6 +93,9 @@ let generation = 0;
 /** The question being asked now. */
 let asking = "";
 
+/** Stands in the history for a turn the model left empty: the providers refuse a history with an empty one. */
+const NOTHING_SAID = "(No answer.)";
+
 /** What a question without an answer (error, Stop) leaves in the history, so "try again" still knows what about. */
 const unanswered = (q: string): Turn[] => [
   { role: "user", text: q },
@@ -179,7 +182,10 @@ export async function converse(
     }
     const a = parseAnswer(provider, json);
     if (cancelled()) break;
-    turns.push({ role: "assistant", text: a.text, calls: a.calls, raw: a.raw });
+    // Declined: nothing of it counts, tool calls included. The question leaves the
+    // history too, or the model would decline what is asked after it as well.
+    if (a.stop === "refusal") return { turns: retried ? withoutThinking(history) : history, text, looked, proposals, stop: a.stop };
+    turns.push({ role: "assistant", text: a.raw === null ? NOTHING_SAID : a.text, calls: a.calls, raw: a.raw });
     if (a.text) text = text ? `${text}\n\n${a.text}` : a.text;
     stop = a.stop;
     if (!a.calls.length || round === MAX_ROUNDS) break;
