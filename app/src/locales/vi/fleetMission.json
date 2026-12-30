@@ -52,6 +52,7 @@
     "needsVtol": "Kế hoạch có mục VTOL; phương tiện này không phải VTOL",
     "planeNoTakeoff": "Máy bay cần một mục cất cánh trong kế hoạch",
     "outsideFence": "Dòng {{n}} nằm ngoài hàng rào",
+    "crossesFence": "Tuyến của nó ra ngoài hàng rào trên đường đi",
     "returnGuessed": "Không đọc được độ cao quay về: giả định giá trị mặc định",
     "noPosition": "Chưa có vị trí"
   },

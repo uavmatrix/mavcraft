@@ -52,6 +52,7 @@
     "needsVtol": "Planul are elemente VTOL; acest vehicul nu este VTOL",
     "planeNoTakeoff": "Un avion are nevoie de un element de decolare în plan",
     "outsideFence": "Rândul {{n}} este în afara gardului",
+    "crossesFence": "Ruta lui iese din gard pe drum",
     "returnGuessed": "Altitudinea de revenire nu a putut fi citită: se presupune cea implicită",
     "noPosition": "Încă nu există poziție"
   },

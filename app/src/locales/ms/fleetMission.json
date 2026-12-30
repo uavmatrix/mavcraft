@@ -52,6 +52,7 @@
     "needsVtol": "Pelan ada item VTOL; kenderaan ini bukan VTOL",
     "planeNoTakeoff": "Kapal terbang memerlukan item berlepas dalam pelan",
     "outsideFence": "Baris {{n}} berada di luar pagar",
+    "crossesFence": "Laluannya keluar dari pagar dalam perjalanan",
     "returnGuessed": "Ketinggian pulangnya tidak dapat dibaca: nilai lalai diandaikan",
     "noPosition": "Belum ada kedudukan"
   },

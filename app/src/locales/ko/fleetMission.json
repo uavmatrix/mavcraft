@@ -52,6 +52,7 @@
     "needsVtol": "계획에 VTOL 항목이 있음; 이 기체는 VTOL이 아님",
     "planeNoTakeoff": "비행기는 계획에 이륙 항목이 필요함",
     "outsideFence": "{{n}}행이 펜스 밖에 있음",
+    "crossesFence": "경로가 중간에 펜스를 벗어남",
     "returnGuessed": "복귀 고도를 읽지 못해 기본값으로 가정합니다",
     "noPosition": "아직 위치 없음"
   },

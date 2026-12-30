@@ -52,6 +52,7 @@
     "needsVtol": "计划包含 VTOL 项目；此飞行器不是 VTOL",
     "planeNoTakeoff": "固定翼飞机需要计划中包含起飞项目",
     "outsideFence": "第 {{n}} 行超出围栏范围",
+    "crossesFence": "其航线途中超出围栏",
     "returnGuessed": "无法读取其返航高度：按默认值计算",
     "noPosition": "尚无位置"
   },

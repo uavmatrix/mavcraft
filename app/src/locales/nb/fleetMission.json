@@ -52,6 +52,7 @@
     "needsVtol": "Planen har VTOL-punkter; dette fartøyet er ikke en VTOL",
     "planeNoTakeoff": "Et fly trenger et avgangspunkt i planen",
     "outsideFence": "Rad {{n}} er utenfor gjerdet",
+    "crossesFence": "Ruten går utenfor gjerdet underveis",
     "returnGuessed": "Returhøyden kunne ikke leses: standardverdien antas",
     "noPosition": "Ingen posisjon ennå"
   },

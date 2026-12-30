@@ -52,6 +52,7 @@
     "needsVtol": "O plano tem itens VTOL; este veículo não é VTOL",
     "planeNoTakeoff": "Um avião precisa de um item de decolagem no plano",
     "outsideFence": "A linha {{n}} está fora da cerca",
+    "crossesFence": "A rota sai da cerca pelo caminho",
     "returnGuessed": "Não foi possível ler a altitude de retorno: assume-se a padrão",
     "noPosition": "Sem posição ainda"
   },

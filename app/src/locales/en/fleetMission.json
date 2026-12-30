@@ -52,6 +52,7 @@
     "needsVtol": "The plan has VTOL items; this vehicle is not a VTOL",
     "planeNoTakeoff": "A plane needs a takeoff item in the plan",
     "outsideFence": "Row {{n}} is outside the fence",
+    "crossesFence": "Its route leaves the fence on the way",
     "returnGuessed": "Its return altitude couldn't be read: the default is assumed",
     "noPosition": "No position yet"
   },

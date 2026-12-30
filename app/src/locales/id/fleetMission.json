@@ -52,6 +52,7 @@
     "needsVtol": "Rencana punya item VTOL; kendaraan ini bukan VTOL",
     "planeNoTakeoff": "Pesawat butuh item lepas landas di rencana",
     "outsideFence": "Baris {{n}} di luar fence",
+    "crossesFence": "Rutenya keluar dari fence di tengah jalan",
     "returnGuessed": "Ketinggian kembalinya tidak dapat dibaca: nilai bawaan yang dipakai",
     "noPosition": "Belum ada posisi"
   },

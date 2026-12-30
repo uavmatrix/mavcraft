@@ -2,6 +2,7 @@ import { newWaypoint } from "./mission";
 import { describe, expect, it } from "vitest";
 import {
   breachAt,
+  legBreaches,
   deletePickedGeo,
   fenceHome,
   geoClickAt,
@@ -323,5 +324,42 @@ describe("markWritten", () => {
     useGeo.setState({ rally: [] });
     markWritten("rally", sent);
     expect(useGeo.getState().rallyDirty).toBe(true);
+  });
+});
+
+describe("legBreaches", () => {
+  const p = (n: number, e: number) => ({ lat: 60 + n / 111_320, lon: 10 + e / (111_320 * Math.cos((60 * Math.PI) / 180)) });
+  const poly = (inclusion: boolean, ...c: [number, number][]) => ({ kind: "polygon" as const, inclusion, points: c.map(([n, e]) => p(n, e)), radius: 0 });
+  const circle = (inclusion: boolean, n: number, e: number, radius: number) => ({ kind: "circle" as const, inclusion, points: [p(n, e)], radius });
+  it("finds a keep-out zone between two points that are both outside it", () => {
+    expect(legBreaches([circle(false, 500, 0, 20)], p(0, 0), p(1000, 0), false)).toBe(true);
+    expect(legBreaches([poly(false, [490, -10], [490, 10], [510, 10], [510, -10])], p(0, 0), p(1000, 0), false)).toBe(true);
+    expect(legBreaches([circle(false, 500, 25, 20)], p(0, 0), p(1000, 0), false)).toBe(false);
+    // Past the end of the leg, not on it.
+    expect(legBreaches([circle(false, 1100, 0, 20)], p(0, 0), p(1000, 0), false)).toBe(false);
+  });
+  it("finds the way across the notch of a keep-in zone", () => {
+    const u = poly(true, [0, 0], [0, 300], [300, 300], [300, 200], [100, 200], [100, 100], [300, 100], [300, 0]);
+    expect(legBreaches([u], p(200, 50), p(200, 250), false)).toBe(true);
+    expect(legBreaches([u], p(50, 50), p(50, 250), false)).toBe(false);
+  });
+  it("wants the whole way in one of two zones that overlap, in both of them without their union", () => {
+    const two = [circle(true, 0, 0, 100), circle(true, 150, 0, 100)];
+    expect(legBreaches(two, p(0, 0), p(150, 0), true)).toBe(false);
+    expect(legBreaches(two, p(0, 0), p(150, 0), false)).toBe(true);
+    expect(legBreaches([two[0], circle(true, 250, 0, 100)], p(0, 0), p(250, 0), true)).toBe(true);
+  });
+  it("lets a leg run along the edge, and a point stand still", () => {
+    const square = (inclusion: boolean) => [poly(inclusion, [0, 0], [0, 100], [100, 100], [100, 0])];
+    for (const e of [0, 100]) {
+      expect(legBreaches(square(false), p(-50, e), p(200, e), false)).toBe(false);
+      expect(legBreaches(square(false), p(e, -50), p(e, 200), false)).toBe(false);
+      expect(legBreaches(square(true), p(0, e), p(100, e), false)).toBe(false);
+      expect(legBreaches(square(true), p(e, 0), p(e, 100), false)).toBe(false);
+    }
+    // 2 m over it is.
+    expect(legBreaches(square(false), p(-50, 2), p(200, 2), false)).toBe(true);
+    expect(legBreaches(square(true), p(0, -2), p(100, -2), false)).toBe(true);
+    expect(legBreaches([circle(true, 0, 0, 100)], p(10, 0), p(10, 0), false)).toBe(false);
   });
 });

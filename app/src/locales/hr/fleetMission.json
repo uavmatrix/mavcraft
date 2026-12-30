@@ -52,6 +52,7 @@
     "needsVtol": "Plan ima VTOL stavke; ovo vozilo nije VTOL",
     "planeNoTakeoff": "Avion treba stavku polijetanja u planu",
     "outsideFence": "Redak {{n}} je izvan geoograde",
+    "crossesFence": "Njegova ruta putem izlazi iz geoograde",
     "returnGuessed": "Visina povratka nije se mogla pročitati: uzima se zadana",
     "noPosition": "Još nema položaja"
   },

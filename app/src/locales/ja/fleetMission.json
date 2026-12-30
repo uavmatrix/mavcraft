@@ -52,6 +52,7 @@
     "needsVtol": "プランに VTOL 項目があります。この機体は VTOL ではありません",
     "planeNoTakeoff": "飛行機にはプランに離陸項目が必要です",
     "outsideFence": "行 {{n}} がフェンスの外にあります",
+    "crossesFence": "ルートが途中でフェンスの外に出ます",
     "returnGuessed": "帰還高度を読み取れませんでした。既定値とみなします",
     "noPosition": "位置情報がまだありません"
   },
