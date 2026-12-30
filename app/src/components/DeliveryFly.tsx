@@ -18,28 +18,13 @@ import { holdVehicle, releaseVehicle, stopThenRelease, useHold } from "../lib/se
 import type { StripCtx } from "./FlightStrip";
 import { isolate } from "../lib/bidi";
 import { valuesOld } from "../lib/staleness";
+import { useLostFocus } from "../lib/useLostFocus";
 
 const HOLD_MS = 900;
 /** The buttons grow when a language needs two lines. */
 const BTN = "h-auto min-h-7 min-w-0 py-0.5 leading-tight";
 /** How long a yes to "move the winch while armed?" counts after it was given or last used. */
 const OK_MS = 60_000;
-
-/** Calls `lost` when the window loses focus or is hidden: a press can't outlive the operator switching away. */
-function useLostFocus(lost: () => void) {
-  const ref = useRef(lost);
-  ref.current = lost;
-  useEffect(() => {
-    const blur = () => ref.current();
-    const hidden = () => document.hidden && ref.current();
-    window.addEventListener("blur", blur);
-    document.addEventListener("visibilitychange", hidden);
-    return () => {
-      window.removeEventListener("blur", blur);
-      document.removeEventListener("visibilitychange", hidden);
-    };
-  }, []);
-}
 
 const isPressKey = (e: React.KeyboardEvent) => e.key === " " || e.key === "Enter";
 

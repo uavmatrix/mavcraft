@@ -1925,11 +1925,12 @@ async fn camera_stop_tracking(
 #[tauri::command]
 async fn gimbal_rate(
     state: State<'_, AppState>,
+    expect: Option<u8>,
     part: PartRef,
     pitch: f32,
     yaw: f32,
 ) -> CmdResult<()> {
-    blocking(&state.gcs, move |g| g.gimbal_rate(part, pitch, yaw)).await
+    blocking_for(&state.gcs, expect, move |g| g.gimbal_rate(part, pitch, yaw)).await
 }
 
 #[tauri::command]
@@ -1953,13 +1954,23 @@ async fn camera_video(state: State<'_, AppState>, part: PartRef, start: bool) ->
 }
 
 #[tauri::command]
-async fn camera_zoom(state: State<'_, AppState>, part: PartRef, zoom: Zoom) -> CmdResult<()> {
-    blocking(&state.gcs, move |g| g.camera_zoom(part, zoom)).await
+async fn camera_zoom(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+    part: PartRef,
+    zoom: Zoom,
+) -> CmdResult<()> {
+    blocking_for(&state.gcs, expect, move |g| g.camera_zoom(part, zoom)).await
 }
 
 #[tauri::command]
-async fn camera_focus(state: State<'_, AppState>, part: PartRef, focus: Focus) -> CmdResult<()> {
-    blocking(&state.gcs, move |g| g.camera_focus(part, focus)).await
+async fn camera_focus(
+    state: State<'_, AppState>,
+    expect: Option<u8>,
+    part: PartRef,
+    focus: Focus,
+) -> CmdResult<()> {
+    blocking_for(&state.gcs, expect, move |g| g.camera_focus(part, focus)).await
 }
 
 #[tauri::command]
