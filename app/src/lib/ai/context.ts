@@ -13,7 +13,7 @@ import { settingRows } from "./settingStores";
 import type { AiShare } from "./settings";
 import { ACFLY_DOCS } from "./acflyDocs";
 import type { PlanContext } from "./missionPlan";
-import { fleetDirectory } from "../fleetDirectory";
+import { fleetDirectory, linkOfVehicle } from "../fleetDirectory";
 import { logItemFor } from "../messageLog";
 import { vehicleRows } from "./vehicles";
 import { freshPrearmTexts, fromArduPilot, fromPx4, useHealth } from "../autopilotChecks";
@@ -22,9 +22,15 @@ import { useReview } from "../review";
 import type { AiHealth } from "./tools";
 import type { Telemetry } from "../core";
 
-/** Which vehicle, on which link, the app is showing now (null when none). */
+/**
+ * Which vehicle, on which link, the app is showing now (null when none). The
+ * link is the vehicle's own: the app's (`linkUrl`) is the first one open, and
+ * becomes another when that one is closed.
+ */
 export function vehicleKey(s: { t: { sysid: number; compid: number } | null; linkUrl?: string | null } = useApp.getState()): string | null {
-  return s.t ? `${s.linkUrl ?? ""}#${s.t.sysid}:${s.t.compid}` : null;
+  const t = s.t;
+  if (!t) return null;
+  return `${linkOfVehicle(t.sysid) ?? s.linkUrl ?? ""}#${t.sysid}:${t.compid}`;
 }
 
 export function snapshot(share: AiShare): AiContext {

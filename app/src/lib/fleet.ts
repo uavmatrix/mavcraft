@@ -157,7 +157,7 @@ export const useFleet = create<FleetStore>((set) => ({
   dialog: null,
   addDrone: false,
   addDronePrefill: null,
-  pairing: { candidates: [], free_sysid: 0, taken_sysids: [] },
+  pairing: { candidates: [], free_sysid: 0, taken_sysids: [], second_links: [] },
   hidden: [],
   switching: null,
   links: [],
@@ -540,7 +540,7 @@ export function directory(): Directory {
     fleets: fleets.map((f) => ({ name: f.name, links: [...f.links] })),
   };
 }
-setFleetDirectory(directory);
+setFleetDirectory(directory, (sysid) => useFleet.getState().vehicles.find((v) => v.sysid === sysid)?.link);
 // The assistant's Show card does what a click in the Fleet panel does (fleetDirectory.ts says what that sends).
 setVehicleShower(makeActive);
 

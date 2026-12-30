@@ -740,22 +740,18 @@ impl VehicleState {
 
     /// Refresh time-dependent fields before handing out a snapshot.
     pub fn snapshot(&mut self) -> Telemetry {
-        self.snapshot_at(Instant::now())
-    }
-
-    fn snapshot_at(&mut self, now: Instant) -> Telemetry {
+        // Both against the last heartbeat, not the clock: with the link quiet
+        // (or a replay paused) everything stands still together.
+        //
         // A wind estimate the vehicle stopped sending (a stream turned off, a
         // copter that lost its airspeed estimate) is not shown as current,
         // even while the link itself is fine.
-        if self
-            .last_wind
-            .is_some_and(|at| now.saturating_duration_since(at) > WIND_STALE)
-        {
-            self.telemetry.has_wind = false;
-            self.last_wind = None;
+        if let (Some(at), Some(heard)) = (self.last_wind, self.last_heartbeat) {
+            if heard.saturating_duration_since(at) > WIND_STALE {
+                self.telemetry.has_wind = false;
+                self.last_wind = None;
+            }
         }
-        // Against the last heartbeat, not the clock: with the link quiet (or
-        // a replay paused) everything stands still together.
         if let (Some(at), Some(heard)) = (self.last_nav, self.last_heartbeat) {
             if heard.saturating_duration_since(at) > NAV_STALE {
                 let t = &mut self.telemetry;
@@ -1854,11 +1850,15 @@ mod tests {
         let t0 = v.last_nav.unwrap();
         let secs = Duration::from_secs;
         // The link went quiet, or a replay is paused: nothing changes.
-        v.last_heartbeat = Some(t0 + secs(1));
-        assert_eq!(v.snapshot_at(t0 + secs(60)).wp_dist, 634.0);
+        if let Some(at) = Instant::now().checked_sub(secs(60)) {
+            v.last_nav = Some(at);
+            v.last_heartbeat = Some(at + secs(1));
+            assert_eq!(v.snapshot().wp_dist, 634.0);
+        }
+        v.last_nav = Some(t0);
         // ArduPlane in MANUAL: heartbeats, but no NAV_CONTROLLER_OUTPUT.
         v.last_heartbeat = Some(t0 + secs(6));
-        let t = v.snapshot_at(t0 + secs(6));
+        let t = v.snapshot();
         assert!(!t.has_nav);
         assert_eq!(
             (t.wp_dist, t.xtrack_error, t.target_bearing),
@@ -1880,14 +1880,24 @@ mod tests {
         });
         let mut v = VehicleState::new();
         v.apply(0, &wind);
-        let t0 = Instant::now();
-        assert!(v.snapshot_at(t0 + Duration::from_secs(5)).has_wind);
-        // Heartbeats may still come, but no WIND for longer than WIND_STALE.
-        assert!(!v.snapshot_at(t0 + Duration::from_secs(11)).has_wind);
-        assert!(!v.snapshot_at(t0 + Duration::from_secs(12)).has_wind);
+        let t0 = v.last_wind.unwrap();
+        v.last_heartbeat = Some(t0 + Duration::from_secs(5));
+        assert!(v.snapshot().has_wind);
+        // Heartbeats still come, but no WIND for longer than WIND_STALE.
+        v.last_heartbeat = Some(t0 + Duration::from_secs(11));
+        assert!(!v.snapshot().has_wind);
+        assert!(!v.snapshot().has_wind);
         // It comes back with the next estimate.
         v.apply(1, &wind);
+        v.last_heartbeat = v.last_wind;
         assert!(v.snapshot().has_wind);
+        // Nothing comes any more (a replay is paused): it stands still.
+        let quiet = Duration::from_secs(20);
+        if let Some(at) = Instant::now().checked_sub(quiet) {
+            v.last_wind = Some(at);
+            v.last_heartbeat = Some(at);
+            assert!(v.snapshot().has_wind);
+        }
     }
 
     #[test]

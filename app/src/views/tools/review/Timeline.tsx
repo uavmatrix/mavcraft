@@ -71,9 +71,9 @@ export function Timeline() {
           key={i}
           className="absolute top-1 h-[14px] overflow-hidden text-[10px] leading-[14px] px-1 text-black/80 font-medium whitespace-nowrap"
           style={{ left: x(m.t0), width: Math.max(1, x(m.t1) - x(m.t0)), background: modeColor(m.name), opacity: 0.85 }}
-          title={`${modeName(m.name)} ${fmtLogTime(m.t0)}–${fmtLogTime(m.t1)}`}
+          title={`${modeName(m.name, info)} ${fmtLogTime(m.t0)}–${fmtLogTime(m.t1)}`}
         >
-          {x(m.t1) - x(m.t0) > 40 ? modeName(m.name) : ""}
+          {x(m.t1) - x(m.t0) > 40 ? modeName(m.name, info) : ""}
         </div>
       ))}
       {/* Armed */}

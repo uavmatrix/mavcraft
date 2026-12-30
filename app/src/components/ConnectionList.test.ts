@@ -51,6 +51,10 @@ describe("connection rows", () => {
     expect(linkTone([{ health: "ok" }], uav({ access: "pending" }), true)).toBe("warn");
     expect(linkTone([], uav({ access: "denied" }), true)).toBe("bad");
     expect(linkTone([{ health: "ok" }], uav(), true)).toBe("ok");
+    // The second link to a vehicle: heard, so not waiting.
+    expect(linkTone([], undefined, false, true)).toBe("ok");
+    expect(linkTone([], uav(), true, true)).toBe("ok");
+    expect(linkTone([], uav({ access: "pending" }), true, true)).toBe("warn");
     expect(linkTone([], uav({ telemetryActive: false }), true)).toBe("warn");
   });
 

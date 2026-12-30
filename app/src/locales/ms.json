@@ -4405,6 +4405,7 @@
       "title": "Pautan",
       "primary": "Utama",
       "noVehicle": "Belum dengar kenderaan",
+      "second": "Pautan kedua ke {{name}}",
       "remove": "Tutup pautan ini",
       "udpPort": "Port UDP",
       "add": "Tambah pautan",
