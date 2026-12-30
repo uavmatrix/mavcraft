@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { VehicleProfile } from "./core";
-import { cleanEntry, defaultEntries, entriesFor, groupOf, missingBuiltins, moveEntry, newEntry, resetGroup, setEntries, showsFor, stepTo, builtinConfirm, confirmsFor, flightButtonConfirm, useFlightBar, type BarEntry } from "./flightBar";
+import { cleanEntry, defaultEntries, entriesFor, groupOf, missingBuiltins, moveEntry, newEntry, resetGroup, setEntries, showsFor, stepTo, typedStep, builtinConfirm, confirmsFor, flightButtonConfirm, useFlightBar, type BarEntry } from "./flightBar";
+import { useUnits } from "./units";
 
 const prof = (cls: string, vtol = "no") => ({ kind: { firmware: "ardupilot", class: cls, vtol } }) as unknown as VehicleProfile;
 
@@ -101,5 +102,22 @@ describe("extra Flight controls rows", () => {
   it("start empty when they keep their own lists", () => {
     expect(entriesFor({ layouts: {} }, "copter", true)).toEqual([]);
     expect(entriesFor({ layouts: {} }, "copter").length).toBeGreaterThan(0);
+  });
+
+  it("keeps the step button while a step that is too big is typed", () => {
+    useUnits.getState().reset();
+    const at = (b: "alt" | "speed", text: string) => typedStep(b, text);
+    // 1640 ft is just within the 500 m a step may be; one digit more isn't.
+    useUnits.getState().set({ alt: "ft" });
+    expect(at("alt", "1640")).toBeCloseTo(499.87, 2);
+    expect(at("alt", "16400")).toBeNull();
+    useUnits.getState().reset();
+    expect(at("alt", "-25")).toBe(-25);
+    for (const text of ["501", "0", "", "-", "x"]) expect(at("alt", text), text).toBeNull();
+    // Whatever is typed, the entry stays a step button.
+    for (const text of ["5", "50", "500", "5000", "50000"]) {
+      const step = typedStep("alt", text) ?? 10;
+      expect(cleanEntry({ id: "alt", builtin: "alt", show: "always", press: "step", step })?.press, text).toBe("step");
+    }
   });
 });
