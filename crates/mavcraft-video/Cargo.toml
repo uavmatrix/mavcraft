@@ -18,7 +18,7 @@ reqwest = { version = "0.13", default-features = false, features = ["rustls-no-p
 mp4 = "0.14"
 bytes = "1"
 socket2 = "0.6"
-base64 = "0.22"
+base64 = "0.23"
 # TLS (rustls) for RTMPS and https cameras, and SRT encryption.
 tokio-rustls = { version = "0.26", default-features = false, features = ["aws-lc-rs", "tls12"] }
 webpki-roots = "1"
