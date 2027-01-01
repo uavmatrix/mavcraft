@@ -20,7 +20,7 @@ ureq = "3"
 socket2 = "0.6"
 # PX4 simulator archives (.tar.gz with links) and their checksums.
 tar = "0.4"
-sha2 = "0.10"
+sha2 = "0.11"
 
 # Simulators stop with the app, even when it is killed: a kill-on-close job
 # object on Windows, the parent-death signal on Linux.
