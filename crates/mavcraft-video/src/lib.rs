@@ -191,7 +191,7 @@ pub async fn run_audio(
     audio: watch::Receiver<bool>,
 ) -> Result<(), VideoError> {
     let parsed = url::Url::parse(url).map_err(|_| VideoError::Unsupported(url.into()))?;
-    let (itx, irx) = mpsc::channel(8);
+    let (itx, irx) = mpsc::channel(FRAME_QUEUE);
     match parsed.scheme() {
         "rtsp" | "rtsps" => {
             let (mut itx, mut irx) = (itx, irx);
@@ -203,7 +203,9 @@ pub async fn run_audio(
                     tx.clone(),
                     Some(FIRST_FRAME),
                     STALL,
-                    None,
+                    // After a loss the picture waits for the next keyframe,
+                    // which some cameras send only every ten seconds.
+                    Some(NO_FRAME_LIMIT),
                 )
                 .await;
                 match r {
@@ -216,7 +218,7 @@ pub async fn run_audio(
                     }
                     r => return r,
                 }
-                (itx, irx) = mpsc::channel(8);
+                (itx, irx) = mpsc::channel(FRAME_QUEUE);
             }
         }
         "http" | "https" => {
@@ -263,6 +265,80 @@ pub const FIRST_FRAME: Duration = Duration::from_secs(15);
 /// has gone this long without a whole frame.
 pub const NO_FRAME_LIMIT: Duration = Duration::from_secs(15);
 
+/// Frames that may wait for the UI, about half a second of video. A hiccup
+/// on the network hands over many at once, which must not count as a slow UI.
+pub const FRAME_QUEUE: usize = 16;
+
+/// How long the gate waits for a keyframe from a camera whose rhythm isn't
+/// known. Some send only one, and refresh the picture bit by bit instead.
+const KEY_WAIT: Duration = Duration::from_secs(2);
+
+/// A picture older than this, while the camera still sends, is not live.
+const STALE: Duration = Duration::from_secs(2);
+
+/// Hands frames on without waiting for a slow UI. Every frame builds on the
+/// one before it, so once one is skipped the rest are too, up to the next
+/// keyframe: decoding them anyway smears the picture, and hardware decoders
+/// give up on them.
+#[derive(Default)]
+pub(crate) struct FrameGate {
+    /// Skipping since then.
+    waiting: Option<Instant>,
+    last_key: Option<Instant>,
+    /// The longest time between two keyframes so far.
+    key_gap: Duration,
+    /// When a frame was last passed on.
+    passed: Option<Instant>,
+}
+
+impl FrameGate {
+    /// Skip everything up to the next keyframe (the source lost data).
+    pub(crate) fn lost(&mut self) {
+        self.waiting.get_or_insert_with(Instant::now);
+    }
+
+    /// Pass the frame `ev` on, or skip it. False when nobody listens any more.
+    pub(crate) fn send(&mut self, tx: &mpsc::Sender<VideoEvent>, ev: VideoEvent) -> bool {
+        let now = Instant::now();
+        let key = matches!(ev, VideoEvent::Frame { key: true, .. });
+        if key {
+            if let Some(last) = self.last_key.replace(now) {
+                self.key_gap = self.key_gap.max(now - last);
+            }
+        }
+        // A keyframe that is long overdue isn't coming: a smeared picture
+        // is better than none.
+        let limit = (self.key_gap * 3 / 2).clamp(KEY_WAIT, NO_FRAME_LIMIT * 4 / 5);
+        if !key && self.waiting.is_some_and(|since| now - since < limit) {
+            return !tx.is_closed();
+        }
+        match tx.try_send(ev) {
+            Ok(()) => {
+                self.waiting = None;
+                self.passed = Some(now);
+                true
+            }
+            Err(mpsc::error::TrySendError::Full(_)) => {
+                if self.waiting.is_none() {
+                    log::debug!("video: UI behind, skipping to the next keyframe");
+                }
+                self.lost();
+                true
+            }
+            Err(mpsc::error::TrySendError::Closed(_)) => false,
+        }
+    }
+
+    /// Whether the picture stopped a while ago. True once per stop.
+    fn went_stale(&mut self) -> bool {
+        let stale = self.passed.is_some_and(|at| at.elapsed() > STALE);
+        if stale {
+            self.passed = None;
+        }
+        stale
+    }
+}
+
 /// Pass events from a source to `tx`, ending the source when frames stop
 /// for `stall` ([`STALL`]). `first` limits the wait for the first frame, if set.
 /// With `packets_keep`, a stream that has played stays alive while its
@@ -280,6 +356,7 @@ async fn watchdog(
     let mut deadline = first.map(|d| Instant::now() + d);
     let mut last_frame = Instant::now();
     let mut done: Option<Result<(), VideoError>> = None;
+    let mut gate = FrameGate::default();
     loop {
         let stalled = async {
             match deadline {
@@ -298,10 +375,8 @@ async fn watchdog(
                     VideoEvent::Frame { .. } => {
                         last_frame = Instant::now();
                         deadline = Some(Instant::now() + stall);
-                        // Drop frames rather than build latency if the UI is slow.
-                        match tx.try_send(ev) {
-                            Ok(()) | Err(mpsc::error::TrySendError::Full(_)) => {}
-                            Err(mpsc::error::TrySendError::Closed(_)) => return Ok(()),
+                        if !gate.send(&tx, ev) {
+                            return Ok(());
                         }
                     }
                     VideoEvent::Audio { .. } => {
@@ -310,8 +385,20 @@ async fn watchdog(
                         }
                     }
                     other => {
+                        let bytes = bytes_arrived(&other);
+                        // The camera sends, but nothing that can be shown:
+                        // the last picture must not pass for a live one.
+                        if bytes && gate.went_stale() {
+                            let ev = VideoEvent::Status {
+                                code: "video.waitingKey",
+                                detail: None,
+                            };
+                            if tx.send(ev).await.is_err() {
+                                return Ok(());
+                            }
+                        }
                         if let Some(limit) = packets_keep {
-                            if deadline.is_some() && bytes_arrived(&other) {
+                            if deadline.is_some() && bytes {
                                 let cap = last_frame + limit;
                                 deadline = Some((Instant::now() + stall).min(cap));
                             }
@@ -346,6 +433,30 @@ async fn send_sound(tx: &mpsc::Sender<VideoEvent>, ev: VideoEvent) -> bool {
         Ok(Err(_)) => false,
         Err(_) => true,
     }
+}
+
+/// The NALs of a frame in which each has its length in front (4 bytes).
+fn length_prefixed(mut data: &[u8]) -> impl Iterator<Item = &[u8]> {
+    std::iter::from_fn(move || {
+        let (len, rest) = data.split_first_chunk::<4>()?;
+        let (nal, rest) = rest.split_at_checked(u32::from_be_bytes(*len) as usize)?;
+        data = rest;
+        Some(nal)
+    })
+}
+
+/// Whether a frame has the first slice of its picture: the flag for it
+/// (`first_slice_segment_in_pic_flag`), or a `first_mb_in_slice` of 0,
+/// is the first bit after the NAL header. True when it has no slices.
+fn has_start<'a>(h265: bool, mut nals: impl Iterator<Item = &'a [u8]>) -> bool {
+    let first = if h265 {
+        nals.find(|n| h265::nal_type(n) < h265::NAL_VPS)
+            .and_then(|n| n.get(2))
+    } else {
+        nals.find(|n| matches!(h264::nal_type(n), 1..=5))
+            .and_then(|n| n.get(1))
+    };
+    first.is_none_or(|b| b & 0x80 != 0)
 }
 
 /// Whether `ev` is a transport statistics report with bytes in it.
@@ -512,6 +623,8 @@ async fn run_rtsp(
         .await;
 
     let mut configured = false;
+    let h265 = playing.streams()[idx].encoding_name() == "h265";
+    let mut gate = FrameGate::default();
     let mut audio_configured = false;
     let mut stats = stats::LinkStats::new(
         if udp { "rtsp/udp" } else { "rtsp/tcp" },
@@ -588,18 +701,20 @@ async fn run_rtsp(
                         return Ok(());
                     }
                 }
+                let mut key = f.is_random_access_point();
+                // Over UDP packets get lost. A keyframe whose top is among
+                // them is no place to start from.
+                if f.loss() > 0 {
+                    gate.lost();
+                    key &= has_start(h265, length_prefixed(f.data()));
+                }
                 let ev = VideoEvent::Frame {
-                    key: f.is_random_access_point(),
+                    key,
                     timestamp_us: us,
                     data: f.into_data(),
                 };
-                // Drop frames rather than build latency if the UI is slow.
-                match tx.try_send(ev) {
-                    Ok(()) => {}
-                    Err(mpsc::error::TrySendError::Full(_)) => {
-                        log::debug!("video: UI behind, dropping frame")
-                    }
-                    Err(mpsc::error::TrySendError::Closed(_)) => return Ok(()),
+                if !gate.send(&tx, ev) {
+                    return Ok(());
                 }
             }
             CodecItem::AudioFrame(f) if sound && Some(f.stream_id()) == audio_idx => {
@@ -693,6 +808,120 @@ mod tests {
         assert!(VideoError::Source("Connection refused".into())
             .final_status()
             .is_none());
+    }
+
+    #[test]
+    fn a_skipped_frame_takes_the_ones_that_build_on_it_along() {
+        let (tx, mut rx) = mpsc::channel(2);
+        let mut gate = FrameGate::default();
+        let f = |key, n: u8| VideoEvent::Frame {
+            key,
+            timestamp_us: 0,
+            data: vec![n],
+        };
+        let mut got = Vec::new();
+        let mut take = |rx: &mut mpsc::Receiver<VideoEvent>| {
+            while let Ok(VideoEvent::Frame { data, .. }) = rx.try_recv() {
+                got.push(data[0]);
+            }
+        };
+        for (key, n) in [(true, 1), (false, 2), (false, 3)] {
+            assert!(gate.send(&tx, f(key, n))); // no room for 3
+        }
+        take(&mut rx);
+        assert!(gate.send(&tx, f(false, 4))); // room again, but 3 is missing
+        assert!(gate.send(&tx, f(true, 5)));
+        assert!(gate.send(&tx, f(false, 6)));
+        take(&mut rx);
+        gate.lost();
+        assert!(gate.send(&tx, f(false, 7)));
+        assert!(gate.send(&tx, f(true, 8)));
+        take(&mut rx);
+        assert_eq!(got, [1, 2, 5, 6, 8]);
+        drop(rx);
+        assert!(!gate.send(&tx, f(false, 9)));
+    }
+
+    /// Seconds from the loss until frames pass again, 10 a second.
+    async fn wait_after_loss(key_every: Option<u32>) -> f32 {
+        let (tx, mut rx) = mpsc::channel(4);
+        let mut gate = FrameGate::default();
+        for n in 0..1000u32 {
+            if n == 201 {
+                gate.lost();
+            }
+            let key = n == 0 || key_every.is_some_and(|k| n % k == 0);
+            assert!(gate.send(
+                &tx,
+                VideoEvent::Frame {
+                    key,
+                    timestamp_us: 0,
+                    data: vec![0]
+                }
+            ));
+            let passed = rx.try_recv().is_ok();
+            if n > 200 && passed {
+                return (n - 201) as f32 / 10.0;
+            }
+            tokio::time::advance(Duration::from_millis(100)).await;
+        }
+        panic!("frozen for good");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn the_picture_returns_when_no_keyframe_comes() {
+        // The next one, due in 0.9 or 3.9 s.
+        assert_eq!(wait_after_loss(Some(10)).await, 0.9);
+        assert_eq!(wait_after_loss(Some(40)).await, 3.9);
+        // A camera that sends only the first.
+        assert_eq!(wait_after_loss(None).await, 2.0);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_picture_that_stands_still_while_the_camera_sends_is_not_live() {
+        let (itx, irx) = mpsc::channel(8);
+        let (tx, mut rx) = mpsc::channel(64);
+        let src = async move {
+            let _ = itx.send(frame()).await;
+            for _ in 0..5 {
+                tokio::time::sleep(Duration::from_secs(1)).await;
+                let _ = itx
+                    .send(VideoEvent::Status {
+                        code: "video.stats",
+                        detail: Some(r#"{"bytes":900}"#.into()),
+                    })
+                    .await;
+            }
+            let _ = itx.send(frame()).await;
+            Ok(())
+        };
+        watchdog(src, irx, tx, None, STALL, Some(NO_FRAME_LIMIT))
+            .await
+            .unwrap();
+        let mut got = Vec::new();
+        while let Some(ev) = rx.recv().await {
+            match ev {
+                VideoEvent::Frame { .. } => got.push("frame"),
+                VideoEvent::Status { code, .. } if code != "video.stats" => got.push(code),
+                _ => {}
+            }
+        }
+        assert_eq!(got, ["frame", "video.waitingKey", "frame"]);
+    }
+
+    #[test]
+    fn a_keyframe_without_its_top_is_recognised() {
+        let nals = |list: &[&[u8]]| -> Vec<u8> {
+            list.iter()
+                .flat_map(|n| [&(n.len() as u32).to_be_bytes(), *n].concat())
+                .collect()
+        };
+        let starts = |h265, data: &[u8]| has_start(h265, length_prefixed(data));
+        assert!(starts(false, &nals(&[&[0x06, 5], &[0x65, 0x88]])));
+        assert!(!starts(false, &nals(&[&[0x06, 5], &[0x65, 0x40]])));
+        assert!(starts(true, &nals(&[&[0x26, 1, 0x80]])));
+        assert!(!starts(true, &nals(&[&[0x26, 1, 0x40]])));
+        assert!(starts(false, &[0, 0, 0, 9, 1])); // cut short
     }
 
     #[tokio::test]
@@ -790,7 +1019,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn rtsp_stats_do_not_keep_a_stalled_stream() {
+    async fn stats_do_not_keep_a_stream_that_has_no_packet_limit() {
         let (itx, irx) = mpsc::channel(8);
         let (tx, _rx) = mpsc::channel(64);
         let w = watchdog(

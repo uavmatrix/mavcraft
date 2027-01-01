@@ -52,6 +52,8 @@ pub struct H264Depacketizer {
     step: i64,
     last_seq: Option<u16>,
     damaged: bool,
+    /// Packets were lost between the last frame and this one.
+    start_unsure: bool,
     waiting_for_key: bool,
     /// Damaged keyframes skipped in a row.
     damaged_keys: u32,
@@ -74,16 +76,19 @@ impl H264Depacketizer {
         let Some((hdr_len, marker, seq, ts)) = parse_rtp(pkt) else {
             return out;
         };
-        if let Some(last) = self.last_seq {
-            if seq != last.wrapping_add(1) {
-                self.damaged = true;
-                self.fu = None;
-            }
+        let gap = self
+            .last_seq
+            .is_some_and(|last| seq != last.wrapping_add(1));
+        if gap {
+            self.damaged = true;
+            self.fu = None;
         }
         self.last_seq = Some(seq);
         if self.ts.is_some_and(|t| t != ts) {
             // New timestamp without a marker on the previous AU: flush it.
             self.flush(&mut out);
+            // The gap may have taken the start of this frame too.
+            self.start_unsure = gap;
         }
         self.ts = Some(ts);
         let payload = &pkt[hdr_len..];
@@ -251,7 +256,10 @@ impl H264Depacketizer {
         }
         let nals = std::mem::take(&mut self.nals);
         let ts = self.ts.unwrap_or(0);
-        let damaged = std::mem::replace(&mut self.damaged, false);
+        let start_unsure = std::mem::replace(&mut self.start_unsure, false);
+        let h265 = self.codec == Some(Codec::H265);
+        let damaged = std::mem::replace(&mut self.damaged, false)
+            || (start_unsure && !crate::has_start(h265, nals.iter().map(Vec::as_slice)));
         let key = nals.iter().any(|n| self.is_key(n));
         if damaged && !key {
             // A broken reference frame would smear until the next keyframe.
@@ -270,7 +278,6 @@ impl H264Depacketizer {
         if key {
             self.damaged_keys = 0;
         }
-        let h265 = self.codec == Some(Codec::H265);
         let vps = if h265 {
             self.vps.clone()
         } else {
@@ -770,6 +777,7 @@ pub async fn run_udp_audio(
         None => pick.borrow_and_update().clone(),
     };
     let mut playing = false;
+    let mut gate = crate::FrameGate::default();
     let mut stats = crate::stats::LinkStats::new("udp", Instant::now());
     // The sender whose picture is shown: its sound is the one played.
     let mut shown: Option<std::net::IpAddr> = None;
@@ -955,10 +963,11 @@ pub async fn run_udp_audio(
                     .await;
             }
             match ev {
-                VideoEvent::Frame { .. } => match tx.try_send(ev) {
-                    Ok(()) | Err(mpsc::error::TrySendError::Full(_)) => {}
-                    Err(mpsc::error::TrySendError::Closed(_)) => return Ok(()),
-                },
+                VideoEvent::Frame { .. } => {
+                    if !gate.send(&tx, ev) {
+                        return Ok(());
+                    }
+                }
                 other => {
                     if tx.send(other).await.is_err() {
                         return Ok(());
@@ -1462,6 +1471,20 @@ mod tests {
     }
 
     #[test]
+    fn a_keyframe_whose_start_was_lost_with_the_end_of_the_last_frame_is_not_shown() {
+        let mut d = playing();
+        // A P frame whose last packet (4) is lost, together with the first
+        // slice of the keyframe after it (5): one gap over two frames.
+        assert_eq!(frames(&d.push(&rtp(3, 4000, false, &[0x41, 0x9a]))), 0);
+        // A slice that starts further down the picture (first_mb_in_slice 1).
+        assert_eq!(frames(&d.push(&rtp(6, 7000, true, &[0x65, 0x40]))), 0);
+        assert_eq!(frames(&d.push(&rtp(7, 10000, true, &[0x41, 0x9a]))), 0);
+        // The next whole keyframe plays.
+        assert_eq!(frames(&d.push(&rtp(8, 13000, true, &[0x65, 0x88]))), 1);
+        assert_eq!(frames(&d.push(&rtp(9, 16000, true, &[0x41, 0x9a]))), 1);
+    }
+
+    #[test]
     fn damaged_keyframes_in_a_row_are_shown_in_the_end() {
         let mut d = playing();
         let mut seq = 2u16;
@@ -1561,6 +1584,63 @@ mod tests {
             }
             ts = ts.wrapping_add(3000);
             tokio::time::sleep(std::time::Duration::from_millis(ms)).await;
+        }
+    }
+
+    /// A network hiccup hands over many frames at once. However many are
+    /// skipped, what is passed on must decode: after a gap comes a keyframe.
+    #[tokio::test]
+    async fn after_a_burst_the_picture_starts_again_at_a_keyframe() {
+        let port = 45_631;
+        let url = format!("udp://127.0.0.1:{port}");
+        let (tx, mut rx) = mpsc::channel(8);
+        let run = tokio::spawn(async move { crate::run(&url, tx).await });
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        let sock = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+        let mut seq = 0u16;
+        // A keyframe every 30 frames, each frame carrying its number.
+        let mut send = |n: u8| {
+            let ts = u32::from(n) * 3000;
+            let mut packet = |marker: bool, nal: &[u8]| {
+                let p = rtp(seq, ts, marker, nal);
+                sock.send_to(&p, ("127.0.0.1", port)).unwrap();
+                seq = seq.wrapping_add(1);
+            };
+            if n.is_multiple_of(30) {
+                packet(false, &[0x67, 0x42, 0xc0, 0x1f, 0xda]);
+                packet(false, &[0x68, 0xce, 0x3c, 0x80]);
+                packet(true, &[0x65, 0x88, n]);
+            } else {
+                packet(true, &[0x41, 0x9a, n]);
+            }
+        };
+        // Without awaiting, so that the first 45 are there at once.
+        (0..45).for_each(&mut send);
+        let mut got: Vec<(bool, u8)> = Vec::new();
+        for n in 45..100 {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+            send(n);
+            tokio::time::sleep(Duration::from_millis(5)).await;
+            while let Ok(ev) = rx.try_recv() {
+                if let VideoEvent::Frame { key, data, .. } = ev {
+                    got.push((key, *data.last().unwrap()));
+                }
+            }
+        }
+        while got.last() != Some(&(false, 99)) {
+            let ev = tokio::time::timeout(Duration::from_secs(5), rx.recv()).await;
+            match ev.unwrap_or_else(|_| panic!("the last frame never came: {got:?}")) {
+                Some(VideoEvent::Frame { key, data, .. }) => got.push((key, *data.last().unwrap())),
+                Some(_) => {}
+                None => panic!("ended: {got:?}"),
+            }
+        }
+        run.abort();
+        for w in got.windows(2) {
+            assert!(
+                w[1].0 || w[1].1 == w[0].1 + 1,
+                "a gap without a keyframe after it: {got:?}"
+            );
         }
     }
 

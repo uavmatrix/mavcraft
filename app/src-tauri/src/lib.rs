@@ -2220,7 +2220,8 @@ fn video_start(
         // The UI's turn that has its audio config.
         let mut configured = None;
         loop {
-            let (tx, mut rx) = tokio::sync::mpsc::channel::<VideoEvent>(8);
+            let (tx, mut rx) =
+                tokio::sync::mpsc::channel::<VideoEvent>(mavcraft_video::FRAME_QUEUE);
             let u = url.clone();
             let p = pick_rx.clone();
             let a = audio_rx.clone();
