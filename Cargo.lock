@@ -3514,7 +3514,7 @@ dependencies = [
 name = "mavcraft"
 version = "0.1.0"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "keyring",
  "log",
  "mavcraft-agent",
@@ -3629,7 +3629,7 @@ dependencies = [
 name = "mavcraft-plugins"
 version = "0.1.0"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "ed25519-dalek",
  "libc",
  "log",
@@ -3690,7 +3690,7 @@ version = "0.1.0"
 dependencies = [
  "aes 0.9.4",
  "aws-lc-rs",
- "base64 0.22.1",
+ "base64 0.23.1",
  "bytes",
  "ctr",
  "futures",
