@@ -38,4 +38,4 @@ thiserror.workspace = true
 rustls-native-certs = "0.8"
 
 [dev-dependencies]
-tokio = { workspace = true, features = ["rt-multi-thread", "macros", "time"] }
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "time", "test-util"] }

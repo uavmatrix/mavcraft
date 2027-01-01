@@ -229,23 +229,6 @@ impl H264Depacketizer {
         }
     }
 
-    /// Whether a frame has the first slice of its picture: the flag for it
-    /// (`first_slice_segment_in_pic_flag`), or a `first_mb_in_slice` of 0,
-    /// is the first bit after the NAL header. True when it has no slices.
-    fn has_start(&self, nals: &[Vec<u8>]) -> bool {
-        let first = match self.codec {
-            Some(Codec::H265) => nals
-                .iter()
-                .find(|n| h265::nal_type(n) < h265::NAL_VPS)
-                .and_then(|n| n.get(2)),
-            _ => nals
-                .iter()
-                .find(|n| matches!(h264::nal_type(n), 1..=5))
-                .and_then(|n| n.get(1)),
-        };
-        first.is_none_or(|b| b & 0x80 != 0)
-    }
-
     fn add_nal(&mut self, nal: Vec<u8>) {
         if self.codec == Some(Codec::H265) {
             match h265::nal_type(&nal) {
@@ -274,8 +257,9 @@ impl H264Depacketizer {
         let nals = std::mem::take(&mut self.nals);
         let ts = self.ts.unwrap_or(0);
         let start_unsure = std::mem::replace(&mut self.start_unsure, false);
-        let damaged =
-            std::mem::replace(&mut self.damaged, false) || (start_unsure && !self.has_start(&nals));
+        let h265 = self.codec == Some(Codec::H265);
+        let damaged = std::mem::replace(&mut self.damaged, false)
+            || (start_unsure && !crate::has_start(h265, nals.iter().map(Vec::as_slice)));
         let key = nals.iter().any(|n| self.is_key(n));
         if damaged && !key {
             // A broken reference frame would smear until the next keyframe.
@@ -294,7 +278,6 @@ impl H264Depacketizer {
         if key {
             self.damaged_keys = 0;
         }
-        let h265 = self.codec == Some(Codec::H265);
         let vps = if h265 {
             self.vps.clone()
         } else {
@@ -1644,8 +1627,15 @@ mod tests {
                 }
             }
         }
+        while got.last() != Some(&(false, 99)) {
+            let ev = tokio::time::timeout(Duration::from_secs(5), rx.recv()).await;
+            match ev.unwrap_or_else(|_| panic!("the last frame never came: {got:?}")) {
+                Some(VideoEvent::Frame { key, data, .. }) => got.push((key, *data.last().unwrap())),
+                Some(_) => {}
+                None => panic!("ended: {got:?}"),
+            }
+        }
         run.abort();
-        assert_eq!(got.last(), Some(&(false, 99)), "{got:?}");
         for w in got.windows(2) {
             assert!(
                 w[1].0 || w[1].1 == w[0].1 + 1,
