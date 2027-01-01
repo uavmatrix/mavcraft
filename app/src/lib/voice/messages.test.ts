@@ -36,6 +36,12 @@ describe("autopilot messages in Ava's voice", () => {
   const pack = englishPack();
   const said = (text: string) => planMessage(pack, "en", text)?.map((f) => f.slice(6, -4));
 
+  it("the pack shipped in the app has every clip it needs (recorded, not assumed)", () => {
+    const shipped = bundled as unknown as PackIndex;
+    const missing = [...real.sitl, ...real.curated].filter((t) => !planMessage(shipped, "en", t));
+    expect(missing).toEqual([]);
+  });
+
   it("says every message seen from ArduPilot SITL and common real ones, all of it", () => {
     const missing = [...real.sitl, ...real.curated].filter((t) => !planMessage(pack, "en", t));
     expect(missing).toEqual([]);
