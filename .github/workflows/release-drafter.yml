@@ -25,7 +25,7 @@ jobs:
       pull-requests: read
     steps:
       - name: Update release draft
-        uses: release-drafter/release-drafter@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
+        uses: release-drafter/release-drafter@a8c0645c9a394340fc4c35b945a4c5d227fd82da # v8.1.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -41,7 +41,7 @@ jobs:
       pull-requests: write
     steps:
       - name: Label the PR from its title
-        uses: release-drafter/release-drafter/autolabeler@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
+        uses: release-drafter/release-drafter/autolabeler@a8c0645c9a394340fc4c35b945a4c5d227fd82da # v8.1.0
         with:
           # Read the config from main, not the PR's merge ref: that ref is gone
           # once a PR is merged (PRs here are often merged within seconds), and
